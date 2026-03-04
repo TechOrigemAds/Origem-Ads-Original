@@ -8,10 +8,7 @@ export async function processPendingDecisions() {
     return;
   }
 
-  const { data: jobs, error } = await supabase
-    .from("decision_jobs")
-    .select("id, tenant_id, status")
-    .eq("status", "pending");
+  const { data: jobs, error } = await supabase.rpc("get_pending_decision_jobs");
 
   if (error || !jobs || jobs.length === 0) {
     return;
@@ -22,10 +19,7 @@ export async function processPendingDecisions() {
     const { error: pipelineError } = await supabase.rpc("run_decision_pipeline");
 
     if (!pipelineError) {
-      await supabase
-        .from("decision_jobs")
-        .update({ status: "done" })
-        .eq("id", job.id);
+      await supabase.rpc("mark_decision_job_done", { p_job_id: job.id });
     }
   }
 }

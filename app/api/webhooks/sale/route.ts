@@ -91,8 +91,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Enfileirar job de decisão por tenant
-    await supabase.from("decision_jobs").insert({
-      tenant_id: tenant.id,
+    await supabase.rpc("enqueue_decision_job", {
+      p_tenant_id: tenant.id,
     });
 
     return NextResponse.json({ ok: true });
@@ -162,8 +162,8 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    await supabase.from("decision_jobs").insert({
-      tenant_id: tenant.id,
+    await supabase.rpc("enqueue_decision_job", {
+      p_tenant_id: tenant.id,
     });
 
     return NextResponse.json({ ok: true });
