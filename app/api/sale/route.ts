@@ -1,0 +1,104 @@
+import { NextRequest, NextResponse } from "next/server";
+import { v4 as uuidv4 } from "uuid";
+import { requireTenantContext } from "@/lib/api-auth";
+
+type SalePayload = {
+  tracking_id?: string;
+  revenue?: number | string;
+  ad_id?: string;
+  unique_external_id?: string;
+  metadata?: Record<string, unknown> | null;
+};
+
+export async function POST(request: NextRequest) {
+  const auth = await requireTenantContext(request);
+
+  if (!auth.ok) {
+    return auth.response;
+  }
+
+  const { supabase, tenantId } = auth.context;
+
+  let payload: SalePayload;
+
+  try {
+    payload = (await request.json()) as SalePayload;
+  } catch {
+    return NextResponse.json({ error: "Body JSON inválido." }, { status: 400 });
+  }
+
+  const trackingId = payload.tracking_id?.trim();
+  const adId = payload.ad_id?.trim();
+  const uniqueExternalId = payload.unique_external_id?.trim() || null;
+  const metadata = payload.metadata ?? null;
+  const revenue = Number(payload.revenue);
+
+  if (!trackingId || !adId || !Number.isFinite(revenue) || revenue <= 0) {
+    return NextResponse.json(
+      {
+        error: "Campos obrigatórios inválidos: tracking_id, ad_id e revenue (> 0).",
+      },
+      { status: 400 }
+    );
+  }
+
+  const { data: ad, error: adError } = await supabase
+    .from("ads")
+    .select("id")
+    .eq("id", adId)
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+
+  if (adError) {
+    return NextResponse.json({ error: adError.message }, { status: 500 });
+  }
+
+  if (!ad) {
+    return NextResponse.json({ error: "Anúncio não encontrado para o tenant." }, { status: 403 });
+  }
+
+  const { data: session, error: sessionError } = await supabase
+    .from("tracking_sessions")
+    .select("ad_id")
+    .eq("tracking_id", trackingId)
+    .eq("tenant_id", tenantId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (sessionError) {
+    return NextResponse.json({ error: sessionError.message }, { status: 500 });
+  }
+
+  if (!session || session.ad_id !== adId) {
+    return NextResponse.json(
+      { error: "tracking_id inválido para este anúncio." },
+      { status: 400 }
+    );
+  }
+
+  const { error } = await supabase.from("sales").insert({
+    id: uuidv4(),
+    tracking_id: trackingId,
+    tenant_id: tenantId,
+    ad_id: adId,
+    value: revenue,
+    refund_amount: 0,
+    status: "confirmed",
+    confirmed_at: new Date().toISOString(),
+    revenue,
+    unique_external_id: uniqueExternalId,
+    metadata,
+    created_at: new Date().toISOString(),
+  });
+
+  if (error) {
+    if (error.code === "23505" && uniqueExternalId) {
+      return NextResponse.json({ success: true, duplicate: true }, { status: 200 });
+    }
+
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ success: true }, { status: 201 });
+}
