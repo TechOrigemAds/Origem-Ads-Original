@@ -28,7 +28,7 @@
           keepalive: true,
         }).catch(function () {});
       }
-    } catch (e) {
+    } catch {
       // Silencioso para não quebrar a loja
     }
   }

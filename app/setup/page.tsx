@@ -2,11 +2,29 @@ import { cookies } from "next/headers";
 
 const APP_DOMAIN = process.env.NEXT_PUBLIC_APP_DOMAIN || "";
 
+function getRequiredPublicEnv(name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_ANON_KEY") {
+  const value = process.env[name];
+
+  if (value && value.trim().length > 0) {
+    return value;
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Missing SUPABASE env vars");
+  }
+
+  return null;
+}
+
 async function getTenantFromSession() {
   // Reaproveita o supabase client público + RPC existente no app/page
-  const cookieStore = cookies();
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const cookieStore = await cookies();
+  const cookieHeader = cookieStore
+    .getAll()
+    .map(({ name, value }) => `${name}=${value}`)
+    .join("; ");
+  const supabaseUrl = getRequiredPublicEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const supabaseAnonKey = getRequiredPublicEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
 
   if (!supabaseUrl || !supabaseAnonKey) return null;
 
@@ -15,7 +33,7 @@ async function getTenantFromSession() {
   const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     global: {
       headers: {
-        Cookie: cookieStore.toString(),
+        Cookie: cookieHeader,
       },
     },
   });

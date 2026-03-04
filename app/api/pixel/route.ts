@@ -1,5 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
+import { checkApiRateLimit, extractClientIp } from "@/lib/rate-limit";
+
+type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: JsonValue }
+  | JsonValue[];
 
 type PixelEventBody = {
   event_type: string;
@@ -7,8 +16,12 @@ type PixelEventBody = {
   ad_id?: string;
   tenant_id?: string;
   revenue?: number;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, JsonValue>;
 };
+
+const PIXEL_SCOPE = "api:pixel";
+const PIXEL_RATE_LIMIT = 300;
+const PIXEL_RATE_WINDOW_SECONDS = 60;
 
 export async function POST(req: NextRequest) {
   const supabase = getSupabaseAdminClient();
@@ -17,6 +30,26 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: "Configuração de ambiente ausente no servidor." },
       { status: 500 }
+    );
+  }
+
+  const rateLimit = await checkApiRateLimit({
+    supabase,
+    scope: PIXEL_SCOPE,
+    identifier: extractClientIp(req),
+    limit: PIXEL_RATE_LIMIT,
+    windowSeconds: PIXEL_RATE_WINDOW_SECONDS,
+  });
+
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rateLimit.retryAfterSeconds),
+        },
+      }
     );
   }
 

@@ -11,6 +11,10 @@ export function getSupabaseAdminClient(): SupabaseClient | null {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl || !serviceRoleKey) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("Missing SUPABASE env vars (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)");
+    }
+
     return null;
   }
 

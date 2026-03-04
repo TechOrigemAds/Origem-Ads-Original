@@ -20,10 +20,6 @@ export default function Dashboard() {
   const [ads, setAds] = useState<Decision[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadAds();
-  }, []);
-
   async function loadAds() {
     const { data, error } = await supabase
       .from("dashboard_cache")
@@ -38,6 +34,10 @@ export default function Dashboard() {
 
     setLoading(false);
   }
+
+  useEffect(() => {
+    loadAds();
+  }, []);
 
   const scaleAds = ads.filter(a => a.decision?.toUpperCase() === "SCALE").length;
   const reduceAds = ads.filter(a => a.decision?.toUpperCase() === "REDUCE").length;

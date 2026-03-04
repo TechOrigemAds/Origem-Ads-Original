@@ -35,10 +35,10 @@ export async function GET(
 
   const trackingId = uuidv4();
 
+  const forwardedFor = req.headers.get("x-forwarded-for");
   const ip =
-    req.headers.get("x-forwarded-for") ??
-    // @ts-ignore - NextRequest em ambiente server pode expor ip
-    (req.ip as string | null) ??
+    forwardedFor?.split(",")[0]?.trim() ??
+    req.headers.get("x-real-ip") ??
     null;
 
   const userAgent = req.headers.get("user-agent");
