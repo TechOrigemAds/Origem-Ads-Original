@@ -1,75 +1,50 @@
-"use client";
+import LoginClient, { type AuthMode, type PlanType } from "./LoginClient";
 
-import { useState } from "react";
-import { supabase } from "../../lib/supabase";
-import { useRouter } from "next/navigation";
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export default function Login() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const router = useRouter();
-
-  async function handleLogin() {
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (error) {
-      alert(error.message);
-    } else {
-      router.push("/");
-    }
+function toSingle(value: string | string[] | undefined): string | null {
+  if (typeof value === "string") {
+    return value;
   }
 
-  async function handleSignup() {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-    });
-
-    if (error) {
-      alert(error.message);
-    } else {
-      alert("Conta criada. Faça login.");
-    }
+  if (Array.isArray(value)) {
+    return value[0] ?? null;
   }
+
+  return null;
+}
+
+function normalizeMode(value: string | null): AuthMode {
+  return value === "signup" || value === "login" ? value : "login";
+}
+
+function normalizePlan(value: string | null): PlanType | null {
+  return value === "starter" || value === "pro" ? value : null;
+}
+
+function normalizeNext(value: string | null): string | null {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) {
+    return null;
+  }
+
+  return value;
+}
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const params = await searchParams;
+  const modeValue = toSingle(params.mode) ?? toSingle(params.auth);
+  const planValue = toSingle(params.plan);
+  const nextValue = toSingle(params.next);
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="bg-white p-8 rounded-xl shadow w-96">
-        <h1 className="text-2xl font-bold mb-6">Login</h1>
-
-        <input
-          className="w-full mb-4 p-2 border rounded"
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-
-        <input
-          className="w-full mb-4 p-2 border rounded"
-          type="password"
-          placeholder="Senha"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-
-        <button
-          className="w-full bg-black text-white p-2 rounded mb-2"
-          onClick={handleLogin}
-        >
-          Entrar
-        </button>
-
-        <button
-          className="w-full bg-gray-300 p-2 rounded"
-          onClick={handleSignup}
-        >
-          Criar conta
-        </button>
-      </div>
-    </main>
+    <LoginClient
+      initialMode={normalizeMode(modeValue)}
+      initialPlan={normalizePlan(planValue)}
+      initialNext={normalizeNext(nextValue)}
+    />
   );
 }
