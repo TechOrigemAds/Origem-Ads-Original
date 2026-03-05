@@ -1,10 +1,15 @@
+"use client";
+
 import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 let browserClient: SupabaseClient | null = null;
 
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
 function getRequiredEnv(name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_ANON_KEY") {
-  const value = process.env[name];
+  const value = name === "NEXT_PUBLIC_SUPABASE_URL" ? SUPABASE_URL : SUPABASE_ANON_KEY;
 
   if (value && value.trim().length > 0) {
     return value;
@@ -23,5 +28,3 @@ export function getSupabaseBrowserClient(): SupabaseClient {
 
   return browserClient;
 }
-
-export const supabase = getSupabaseBrowserClient();

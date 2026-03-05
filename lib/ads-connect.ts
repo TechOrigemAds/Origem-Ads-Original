@@ -31,14 +31,17 @@ export async function handleAdsConnect(request: Request, provider: AdsProvider) 
   }
 
   const nowIso = new Date().toISOString();
-  const providerLabel = provider === "meta" ? "Meta Ads" : "Google Ads";
+  const accountId = `${provider}-${user.id.slice(0, 8)}`;
 
   const { error: upsertError } = await supabase.from("ad_accounts").upsert(
     {
       tenant_id: tenantId,
+      platform: provider,
+      account_id: accountId,
+      access_token: "oauth_placeholder",
+      account_name: "placeholder",
       provider,
-      external_account_id: `${provider}-${user.id.slice(0, 8)}`,
-      account_name: `${providerLabel} (OAuth Placeholder)`,
+      external_account_id: accountId,
       status: "connected",
       connected_at: nowIso,
       created_by: user.id,
