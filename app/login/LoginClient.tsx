@@ -5,6 +5,10 @@ import { DM_Sans, Syne } from "next/font/google";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { persistTrialContext, trackFunnelEvent } from "@/lib/funnel";
+import {
+  DEFAULT_POST_AUTH_REDIRECT,
+  sanitizeRelativeRedirect,
+} from "@/lib/auth-redirect";
 import { supabase } from "@/lib/supabase";
 
 export type AuthMode = "login" | "signup";
@@ -39,14 +43,6 @@ const initialForm: AuthForm = {
   password: "",
 };
 
-function getSafeRedirectTarget(value: string | null | undefined): string | null {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) {
-    return null;
-  }
-
-  return value;
-}
-
 export default function LoginClient({ initialMode, initialPlan, initialNext }: LoginClientProps) {
   const router = useRouter();
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -58,21 +54,21 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const postAuthTarget = useMemo(() => {
-    const fromServer = getSafeRedirectTarget(initialNext);
+    const fromServer = sanitizeRelativeRedirect(initialNext);
 
     if (fromServer) {
       return fromServer;
     }
 
     if (typeof window !== "undefined") {
-      const queryNext = getSafeRedirectTarget(new URLSearchParams(window.location.search).get("next"));
+      const queryNext = sanitizeRelativeRedirect(new URLSearchParams(window.location.search).get("next"));
 
       if (queryNext) {
         return queryNext;
       }
     }
 
-    return "/connect-ads";
+    return DEFAULT_POST_AUTH_REDIRECT;
   }, [initialNext]);
 
   function updateField(field: keyof AuthForm, value: string) {
@@ -141,7 +137,14 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
 
       setSubmitting(false);
       trackFunnelEvent("auth_login_success", { surface: "login_page" });
-      router.push(postAuthTarget);
+      const safeNext = sanitizeRelativeRedirect(postAuthTarget);
+
+      if (safeNext?.startsWith("/")) {
+        router.push(safeNext);
+      } else {
+        router.push(DEFAULT_POST_AUTH_REDIRECT);
+      }
+
       router.refresh();
       return;
     }

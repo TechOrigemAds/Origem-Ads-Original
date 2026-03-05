@@ -1,4 +1,5 @@
 import LoginClient, { type AuthMode, type PlanType } from "./LoginClient";
+import { sanitizeRelativeRedirect } from "@/lib/auth-redirect";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -22,14 +23,6 @@ function normalizePlan(value: string | null): PlanType | null {
   return value === "starter" || value === "pro" ? value : null;
 }
 
-function normalizeNext(value: string | null): string | null {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) {
-    return null;
-  }
-
-  return value;
-}
-
 export default async function LoginPage({
   searchParams,
 }: {
@@ -44,7 +37,7 @@ export default async function LoginPage({
     <LoginClient
       initialMode={normalizeMode(modeValue)}
       initialPlan={normalizePlan(planValue)}
-      initialNext={normalizeNext(nextValue)}
+      initialNext={sanitizeRelativeRedirect(nextValue)}
     />
   );
 }
