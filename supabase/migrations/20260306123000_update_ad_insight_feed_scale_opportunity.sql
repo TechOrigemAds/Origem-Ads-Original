@@ -182,12 +182,14 @@ decision_insights as (
     case
       when b.decision = 'adjust' then 'optimization'
       when b.decision = 'pause' then 'risk'
-      else 'observe'
+      when b.decision = 'observe' then 'observe'
+      else 'opportunity'
     end as insight_type,
     case
       when b.decision = 'adjust' then 'Ajustar criativo, oferta ou segmentacao antes de aumentar verba.'
       when b.decision = 'pause' then 'Pausar e realocar investimento para proteger margem.'
-      else 'Observar por mais dados antes de tomar uma acao definitiva.'
+      when b.decision = 'observe' then 'Observar por mais dados antes de tomar uma acao definitiva.'
+      else 'Oportunidade identificada; validar sinais antes de escalar.'
     end as recommendation,
     b.rationale,
     now() as generated_at
