@@ -9,7 +9,7 @@ import {
   DEFAULT_POST_AUTH_REDIRECT,
   sanitizeRelativeRedirect,
 } from "@/lib/auth-redirect";
-import { supabase } from "@/lib/supabase";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 export type AuthMode = "login" | "signup";
 export type PlanType = "starter" | "pro";
@@ -45,6 +45,7 @@ const initialForm: AuthForm = {
 
 export default function LoginClient({ initialMode, initialPlan, initialNext }: LoginClientProps) {
   const router = useRouter();
+  const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [selectedPlan] = useState<PlanType | null>(initialPlan);
   const [submitting, setSubmitting] = useState(false);

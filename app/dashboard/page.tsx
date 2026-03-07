@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { useEffect, useMemo, useState } from "react";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 type Decision = {
   ad_id: string;
@@ -17,6 +17,7 @@ type Decision = {
 };
 
 export default function Dashboard() {
+  const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const [ads, setAds] = useState<Decision[]>([]);
   const [loading, setLoading] = useState(true);
 
