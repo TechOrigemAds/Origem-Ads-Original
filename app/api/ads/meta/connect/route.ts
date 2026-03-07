@@ -1,9 +1,13 @@
-import { handleAdsConnect } from "@/lib/ads-connect";
+import { NextResponse } from "next/server";
+
+function redirectToMetaOAuth(request: Request) {
+  return NextResponse.redirect(new URL("/api/connect/meta/auth", request.url), 303);
+}
 
 export async function GET(request: Request) {
-  return handleAdsConnect(request, "meta");
+  return redirectToMetaOAuth(request);
 }
 
 export async function POST(request: Request) {
-  return handleAdsConnect(request, "meta");
+  return redirectToMetaOAuth(request);
 }

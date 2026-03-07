@@ -35,7 +35,7 @@ export default async function ConnectAdsPage({
         <h1 className="text-3xl font-bold tracking-tight">Conecte sua conta de anuncios</h1>
 
         <div className="mt-8 space-y-3">
-          <form action="/api/ads/meta/connect" method="get">
+          <form action="/api/connect/meta/auth" method="get">
             <button
               type="submit"
               className="block w-full rounded-xl border border-blue-400/40 bg-blue-500/15 px-4 py-3 text-center text-sm font-semibold text-blue-100 transition-colors hover:bg-blue-500/25"
