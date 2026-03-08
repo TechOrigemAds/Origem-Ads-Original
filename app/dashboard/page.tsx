@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -75,6 +76,23 @@ export default function Dashboard() {
 
       </div>
 
+      <div className="mb-10">
+        <Link
+          href="/dashboard/calibration"
+          className="block w-full sm:max-w-md group bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 p-6 rounded-xl shadow-lg transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 md:hover:scale-[1.02]"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold text-white mb-1">Lift Causal</h3>
+              <p className="text-emerald-100 text-sm">Meta Ads Calibration</p>
+            </div>
+            <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center group-hover:rotate-12 transition-transform">
+              <Sparkles className="w-5 h-5 text-white" />
+            </div>
+          </div>
+        </Link>
+      </div>
+
       {/* Table */}
       <div className="bg-slate-800/60 backdrop-blur rounded-xl p-6">
 
@@ -128,6 +146,31 @@ export default function Dashboard() {
 
       </div>
     </div>
+  );
+}
+
+function Sparkles({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M12 3L13.8 8.2L19 10L13.8 11.8L12 17L10.2 11.8L5 10L10.2 8.2L12 3Z"
+        fill="currentColor"
+      />
+      <path
+        d="M18 15L18.9 17.1L21 18L18.9 18.9L18 21L17.1 18.9L15 18L17.1 17.1L18 15Z"
+        fill="currentColor"
+      />
+      <path
+        d="M6 14L6.6 15.4L8 16L6.6 16.6L6 18L5.4 16.6L4 16L5.4 15.4L6 14Z"
+        fill="currentColor"
+      />
+    </svg>
   );
 }
 
