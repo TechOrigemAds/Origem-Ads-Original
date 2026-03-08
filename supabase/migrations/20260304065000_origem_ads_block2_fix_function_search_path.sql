@@ -1,5 +1,4 @@
 begin;
-
 -- =========================================================
 -- BLOCO 2 — Fixar search_path em funções do schema public
 -- Padrão enterprise: public, pg_catalog
@@ -44,7 +43,6 @@ begin
   end loop;
 end
 $$;
-
 create or replace function public.audit_public_functions_search_path()
 returns table (
   schema_name text,
@@ -77,8 +75,6 @@ as $$
     on n.oid = p.pronamespace
   where n.nspname = 'public';
 $$;
-
 revoke all on function public.audit_public_functions_search_path() from public;
 grant execute on function public.audit_public_functions_search_path() to service_role;
-
 commit;

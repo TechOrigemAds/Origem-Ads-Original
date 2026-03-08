@@ -2,184 +2,119 @@ import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireTenantContext } from "@/lib/api-auth";
 
-type RadarRow = {
-  tenant_id: string;
-  ad_account_id: string;
-  account_ref: string | null;
-  account_name: string | null;
-  platform: string | null;
-  status: string | null;
-  investment_30d: number | null;
-  revenue_30d: number | null;
-  conversions_30d: number | null;
-  roi_30d: number | null;
-  profit_30d: number | null;
-};
+export const runtime = "nodejs";
 
-type ProjectionRow = {
-  tenant_id: string;
-  ad_account_id: string;
-  platform: string | null;
-  account_name: string | null;
-  average_ticket: number | null;
-  conversions_7d: number | null;
-  revenue_7d: number | null;
-  investment_7d: number | null;
-  conversions_30d: number | null;
-  revenue_30d: number | null;
-  investment_30d: number | null;
-  projected_conversions_30d: number | null;
-  projected_revenue_30d: number | null;
-  projected_profit_30d: number | null;
-};
-
-type InsightRow = {
-  tenant_id: string;
-  ad_id: string;
-  ad_name: string | null;
-  platform: string | null;
-  period_start: string | null;
-  period_end: string | null;
-  decision: string | null;
-  confidence: string | null;
-  roi_30d: number | null;
-  revenue_30d: number | null;
-  spend_30d: number | null;
-  conversions_30d: number | null;
-  gross_profit_30d: number | null;
-  insight_type: string | null;
-  recommendation: string | null;
-  rationale: string | null;
-  generated_at: string | null;
-};
+const LIMIT = 100;
 
 type RadarResponse = {
-  radar: RadarRow[];
-  projection: ProjectionRow[];
-  insights: InsightRow[];
+  radar: Record<string, unknown>[];
+  projection: Record<string, unknown>[];
+  insights: Record<string, unknown>[];
 };
 
-const DEFAULT_LIMIT = 100;
-const MAX_LIMIT = 200;
+function isValidUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value
+  );
+}
 
-function getSafeLimit(request: NextRequest): number {
-  const rawLimit = request.nextUrl.searchParams.get("limit");
-  const parsed = Number.parseInt(rawLimit ?? "", 10);
+function getRequestedTenantId(request: NextRequest): string | null {
+  const headerTenantId = request.headers.get("x-tenant-id")?.trim() ?? "";
 
-  if (!Number.isFinite(parsed)) {
-    return DEFAULT_LIMIT;
+  if (headerTenantId) {
+    return headerTenantId;
   }
 
-  return Math.min(MAX_LIMIT, Math.max(1, parsed));
+  const queryTenantId = request.nextUrl.searchParams.get("tenant_id")?.trim() ?? "";
+  return queryTenantId || null;
 }
 
-function isUndefinedColumnError(error: { code?: string } | null): boolean {
-  return error?.code === "42703";
-}
-
-async function fetchRadarRows(params: {
+async function fetchRadarPayload(params: {
   supabase: SupabaseClient;
   tenantId: string;
-  limit: number;
-}): Promise<{ data: RadarRow[]; error: string | null }> {
-  const { supabase, tenantId, limit } = params;
+}): Promise<{ data: RadarResponse | null; error: string | null }> {
+  const { supabase, tenantId } = params;
 
-  const selectClause =
-    "tenant_id, ad_account_id, account_ref, account_name, platform, status, investment_30d, revenue_30d, conversions_30d, roi_30d, profit_30d";
+  const [radarResult, projectionResult, insightsResult] = await Promise.all([
+    supabase
+      .from("ad_profit_radar")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .order("profit_30d", { ascending: false })
+      .limit(LIMIT),
+    supabase
+      .from("ad_profit_projection")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .order("projected_profit_30d", { ascending: false })
+      .limit(LIMIT),
+    supabase
+      .from("ad_insight_feed")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .order("generated_at", { ascending: false })
+      .limit(LIMIT),
+  ]);
 
-  const orderedBy7d = await supabase
-    .from("ad_profit_radar")
-    .select(selectClause)
-    .eq("tenant_id", tenantId)
-    .order("profit_7d", { ascending: false })
-    .limit(limit);
-
-  if (!orderedBy7d.error) {
-    return {
-      data: (orderedBy7d.data ?? []) as RadarRow[],
-      error: null,
-    };
+  if (radarResult.error) {
+    return { data: null, error: radarResult.error.message };
   }
 
-  if (!isUndefinedColumnError(orderedBy7d.error)) {
-    return {
-      data: [],
-      error: orderedBy7d.error.message,
-    };
+  if (projectionResult.error) {
+    return { data: null, error: projectionResult.error.message };
   }
 
-  const orderedBy30d = await supabase
-    .from("ad_profit_radar")
-    .select(selectClause)
-    .eq("tenant_id", tenantId)
-    .order("profit_30d", { ascending: false })
-    .limit(limit);
-
-  if (orderedBy30d.error) {
-    return {
-      data: [],
-      error: orderedBy30d.error.message,
-    };
+  if (insightsResult.error) {
+    return { data: null, error: insightsResult.error.message };
   }
 
   return {
-    data: (orderedBy30d.data ?? []) as RadarRow[],
+    data: {
+      radar: (radarResult.data ?? []) as Record<string, unknown>[],
+      projection: (projectionResult.data ?? []) as Record<string, unknown>[],
+      insights: (insightsResult.data ?? []) as Record<string, unknown>[],
+    },
     error: null,
   };
 }
 
 export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireTenantContext(request);
+  const auth = await requireTenantContext(request);
 
-    if (!auth.ok) {
-      return auth.response;
-    }
-
-    const { supabase, tenantId } = auth.context;
-    const limit = getSafeLimit(request);
-
-    const [radarResult, projectionResult, insightResult] = await Promise.all([
-      fetchRadarRows({ supabase, tenantId, limit }),
-      supabase
-        .from("ad_profit_projection")
-        .select(
-          "tenant_id, ad_account_id, platform, account_name, average_ticket, conversions_7d, revenue_7d, investment_7d, conversions_30d, revenue_30d, investment_30d, projected_conversions_30d, projected_revenue_30d, projected_profit_30d"
-        )
-        .eq("tenant_id", tenantId)
-        .order("projected_revenue_30d", { ascending: false })
-        .limit(limit),
-      supabase
-        .from("ad_insight_feed")
-        .select(
-          "tenant_id, ad_id, ad_name, platform, period_start, period_end, decision, confidence, roi_30d, revenue_30d, spend_30d, conversions_30d, gross_profit_30d, insight_type, recommendation, rationale, generated_at"
-        )
-        .eq("tenant_id", tenantId)
-        .order("generated_at", { ascending: false })
-        .limit(limit),
-    ]);
-
-    if (radarResult.error) {
-      return NextResponse.json({ error: radarResult.error }, { status: 500 });
-    }
-
-    if (projectionResult.error) {
-      return NextResponse.json({ error: projectionResult.error.message }, { status: 500 });
-    }
-
-    if (insightResult.error) {
-      return NextResponse.json({ error: insightResult.error.message }, { status: 500 });
-    }
-
-    const payload: RadarResponse = {
-      radar: radarResult.data,
-      projection: (projectionResult.data ?? []) as ProjectionRow[],
-      insights: (insightResult.data ?? []) as InsightRow[],
-    };
-
-    return NextResponse.json(payload);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Internal server error";
-    return NextResponse.json({ error: message }, { status: 500 });
+  if (!auth.ok) {
+    return auth.response;
   }
+
+  const requestedTenantId = getRequestedTenantId(request);
+
+  if (!requestedTenantId) {
+    return NextResponse.json(
+      { error: "tenant_id is required (query param or x-tenant-id header)." },
+      { status: 400 }
+    );
+  }
+
+  if (!isValidUuid(requestedTenantId)) {
+    return NextResponse.json(
+      { error: "tenant_id must be a valid UUID." },
+      { status: 400 }
+    );
+  }
+
+  const { supabase, tenantId } = auth.context;
+
+  if (tenantId !== requestedTenantId) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const payloadResult = await fetchRadarPayload({
+    supabase,
+    tenantId,
+  });
+
+  if (payloadResult.error) {
+    return NextResponse.json({ error: payloadResult.error }, { status: 500 });
+  }
+
+  return NextResponse.json(payloadResult.data);
 }

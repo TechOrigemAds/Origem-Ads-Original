@@ -1,5 +1,4 @@
 begin;
-
 -- =========================================================
 -- Block 3 follow-up: safe RPC wrappers for internal.decision_jobs
 -- This avoids direct PostgREST access to internal schema tables.
@@ -24,7 +23,6 @@ begin
   values (p_tenant_id, 'pending', now());
 end;
 $$;
-
 create or replace function public.get_pending_decision_jobs()
 returns table (
   id uuid,
@@ -48,7 +46,6 @@ begin
   order by dj.created_at asc;
 end;
 $$;
-
 create or replace function public.mark_decision_job_done(p_job_id uuid)
 returns void
 language plpgsql
@@ -69,13 +66,10 @@ begin
   where id = p_job_id;
 end;
 $$;
-
 revoke all on function public.enqueue_decision_job(uuid) from public;
 revoke all on function public.get_pending_decision_jobs() from public;
 revoke all on function public.mark_decision_job_done(uuid) from public;
-
 grant execute on function public.enqueue_decision_job(uuid) to service_role;
 grant execute on function public.get_pending_decision_jobs() to service_role;
 grant execute on function public.mark_decision_job_done(uuid) to service_role;
-
 commit;

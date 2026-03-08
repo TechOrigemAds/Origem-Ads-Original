@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
 
   const { data: session, error: sessionError } = await supabase
     .from("tracking_sessions")
-    .select("ad_id")
+    .select("ad_id, expires_at")
     .eq("tracking_id", trackingId)
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
@@ -70,12 +70,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: sessionError.message }, { status: 500 });
   }
 
-  if (!session || session.ad_id !== adId) {
+  const sessionExpired =
+    !!session?.expires_at && new Date(session.expires_at).getTime() <= Date.now();
+
+  if (!session || sessionExpired || session.ad_id !== adId) {
     return NextResponse.json(
       { error: "tracking_id inválido para este anúncio." },
       { status: 400 }
     );
   }
+
+  const nowIso = new Date().toISOString();
 
   const { error } = await supabase.from("sales").insert({
     id: uuidv4(),
@@ -85,11 +90,11 @@ export async function POST(request: NextRequest) {
     value: revenue,
     refund_amount: 0,
     status: "confirmed",
-    confirmed_at: new Date().toISOString(),
+    confirmed_at: nowIso,
     revenue,
     unique_external_id: uniqueExternalId,
     metadata,
-    created_at: new Date().toISOString(),
+    created_at: nowIso,
   });
 
   if (error) {

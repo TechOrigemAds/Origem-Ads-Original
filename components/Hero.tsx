@@ -1,3 +1,5 @@
+﻿import Link from "next/link";
+
 export default function Hero() {
   return (
     <section className="relative text-center py-36 max-w-6xl mx-auto px-6 overflow-hidden">
@@ -16,13 +18,19 @@ export default function Hero() {
       </p>
 
       <div className="flex justify-center gap-4 mt-10 motion-fade-up motion-delay-2">
-        <button className="bg-blue-500 px-8 py-4 rounded-xl font-semibold hover:bg-blue-400 transition-colors">
+        <Link
+          href="/login"
+          className="bg-blue-500 px-8 py-4 rounded-xl font-semibold hover:bg-blue-400 transition-colors"
+        >
           Começar agora
-        </button>
+        </Link>
 
-        <button className="border border-gray-600 px-8 py-4 rounded-xl hover:border-gray-400 transition-colors">
+        <a
+          href="#como-funciona"
+          className="border border-gray-600 px-8 py-4 rounded-xl hover:border-gray-400 transition-colors"
+        >
           Ver como funciona
-        </button>
+        </a>
       </div>
     </section>
   );

@@ -1,4 +1,7 @@
 @import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 @theme {
   --color-background: #070b1a;
@@ -31,36 +34,34 @@ body {
 
 @layer utilities {
   .premium-glow {
-    box-shadow:
-      0 0 60px rgba(59, 130, 246, 0.35),
-      0 0 120px rgba(59, 130, 246, 0.15);
+    box-shadow: 0 0 60px rgba(59, 130, 246, 0.25);
   }
 
   .motion-fade-up {
     opacity: 0;
-    transform: translateY(24px);
-    animation: fade-up 0.7s ease-out forwards;
+    transform: translateY(20px);
+    animation: fadeUp 0.8s forwards;
   }
 
   .motion-delay-1 {
-    animation-delay: 0.12s;
+    animation-delay: 0.2s;
   }
 
   .motion-delay-2 {
-    animation-delay: 0.24s;
+    animation-delay: 0.4s;
   }
 
   .animate-glow-pulse {
-    animation: glow-pulse 3.2s ease-in-out infinite;
+    animation: glowPulse 4s infinite alternate;
   }
 
   .bar-grow {
     height: 0;
-    animation: bar-grow 0.9s ease-out forwards;
+    animation: barGrow 1s forwards;
   }
 
   .float-soft {
-    animation: float-soft 4.5s ease-in-out infinite;
+    animation: floatSoft 6s ease-in-out infinite;
   }
 
   .cta-magnetic {
@@ -107,45 +108,37 @@ body {
   }
 }
 
-@keyframes fade-up {
+@keyframes fadeUp {
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
-@keyframes glow-pulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 60px rgba(59, 130, 246, 0.35),
-      0 0 120px rgba(59, 130, 246, 0.15);
-  }
-  50% {
-    box-shadow:
-      0 0 90px rgba(59, 130, 246, 0.45),
-      0 0 150px rgba(59, 130, 246, 0.2);
-  }
-}
-
-@keyframes bar-grow {
+@keyframes glowPulse {
   from {
-    height: 0;
-    opacity: 0.4;
+    box-shadow: 0 0 30px rgba(59, 130, 246, 0.2);
   }
   to {
-    height: var(--bar-height);
-    opacity: 1;
+    box-shadow: 0 0 60px rgba(59, 130, 246, 0.4);
   }
 }
 
-@keyframes float-soft {
-  0%,
-  100% {
-    transform: translateY(0px);
+@keyframes barGrow {
+  to {
+    height: var(--bar-height);
+  }
+}
+
+@keyframes floatSoft {
+  0% {
+    transform: translateY(0);
   }
   50% {
-    transform: translateY(-8px);
+    transform: translateY(-10px);
+  }
+  100% {
+    transform: translateY(0);
   }
 }
 

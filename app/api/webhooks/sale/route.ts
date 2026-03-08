@@ -313,13 +313,16 @@ export async function POST(req: NextRequest) {
 
   const { data: session, error: sessionError } = await supabase
     .from("tracking_sessions")
-    .select("tenant_id, ad_id")
+    .select("tenant_id, ad_id, expires_at")
     .eq("tracking_id", trackingId)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
 
-  if (sessionError || !session) {
+  const sessionExpired =
+    !!session?.expires_at && new Date(session.expires_at).getTime() <= Date.now();
+
+  if (sessionError || !session || sessionExpired) {
     return NextResponse.json(
       { error: "tracking_id não encontrado para atribuição." },
       { status: 404 }

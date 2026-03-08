@@ -1,31 +1,25 @@
 begin;
-
 -- Extensões necessárias para UUIDs e criptografia
 create extension if not exists "uuid-ossp";
 create extension if not exists pgcrypto;
-
 -- 1) Evoluir tracking_sessions existente para sessão "real" (V2)
 alter table public.tracking_sessions
   add column if not exists ip_address inet,
   add column if not exists user_agent text,
   add column if not exists referrer text,
   add column if not exists expires_at timestamptz;
-
 -- Garantir unicidade lógica do token de sessão
 create unique index if not exists idx_tracking_sessions_tracking_unique
   on public.tracking_sessions (tracking_id);
-
 -- Índice para proteção de flood por IP
 create index if not exists idx_tracking_sessions_ip_created_at
   on public.tracking_sessions (ip_address, created_at);
-
 -- 2) Evoluir tenants para suportar integrações e janela de atribuição
 alter table public.tenants
   add column if not exists platform text default 'shopify',
   add column if not exists store_domain text,
   add column if not exists webhook_secret text default md5(random()::text || clock_timestamp()::text),
   add column if not exists attribution_window_days int default 7;
-
 -- 3) Evoluir tabela de sales para suportar deduplicação e metadata
 alter table public.sales
   add column if not exists unique_external_id text,
@@ -33,16 +27,13 @@ alter table public.sales
   add column if not exists external_id text,
   add column if not exists provider text default 'unknown',
   add column if not exists raw_payload jsonb;
-
 -- Deduplicação de vendas por tenant + id externo (ex: Shopify order id)
 create unique index if not exists idx_sales_tenant_unique_external_id
   on public.sales (tenant_id, unique_external_id)
   where unique_external_id is not null;
-
 create unique index if not exists idx_sales_tenant_external
   on public.sales (tenant_id, external_id)
   where external_id is not null;
-
 -- 4) Função de atribuição de venda (last-click na janela ativa)
 create or replace function public.attribute_sale(
   p_tracking_id text,
@@ -101,10 +92,8 @@ begin
   end if;
 end;
 $$;
-
 revoke all on function public.attribute_sale(text, numeric, text, jsonb) from public;
 grant execute on function public.attribute_sale(text, numeric, text, jsonb) to service_role;
-
 -- 5) Anti-fraude básico em tracking_sessions (bot detection + click flood + janela padrão)
 create or replace function public.before_insert_tracking_session()
 returns trigger
@@ -143,14 +132,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_before_insert_tracking_session on public.tracking_sessions;
-
 create trigger trg_before_insert_tracking_session
 before insert on public.tracking_sessions
 for each row
 execute function public.before_insert_tracking_session();
-
 -- 6) Event stream tracking_events (para pixel / análises avançadas)
 create table if not exists public.tracking_events (
   id uuid primary key default gen_random_uuid(),
@@ -162,7 +148,6 @@ create table if not exists public.tracking_events (
   metadata jsonb,
   created_at timestamptz not null default now()
 );
-
 alter table public.tracking_events
   add column if not exists tenant_id uuid,
   add column if not exists ad_id uuid,
@@ -174,19 +159,14 @@ alter table public.tracking_events
   add column if not exists provider text,
   add column if not exists raw_payload jsonb,
   add column if not exists created_at timestamptz not null default now();
-
 create index if not exists idx_tracking_events_tracking_id
   on public.tracking_events (tracking_id);
-
 create index if not exists idx_tracking_events_tenant
   on public.tracking_events (tenant_id);
-
 create index if not exists idx_tracking_events_tenant_created_at
   on public.tracking_events (tenant_id, created_at);
-
 create index if not exists idx_tracking_events_type
   on public.tracking_events (event_type);
-
 -- Opcional: vincular eventos ao par (ad_id, tenant_id) se existir
 do $$
 begin
@@ -207,21 +187,16 @@ exception
     raise notice 'Tabela ads ainda não existe neste ambiente, FK ignorada.';
 end
 $$;
-
 -- RLS alinhado com multi-tenant atual
 alter table public.tracking_events enable row level security;
 alter table public.tracking_events force row level security;
-
 drop policy if exists tracking_events_tenant_isolation on public.tracking_events;
-
 create policy tracking_events_tenant_isolation
 on public.tracking_events
 for all
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 grant select, insert, update, delete on public.tracking_events to authenticated;
-
 -- 7) Decision queue por tenant
 create table if not exists public.decision_jobs (
   id uuid primary key default gen_random_uuid(),
@@ -229,9 +204,6 @@ create table if not exists public.decision_jobs (
   status text default 'pending',
   created_at timestamptz default now()
 );
-
 create index if not exists idx_decision_jobs_status
   on public.decision_jobs (status);
-
 commit;
-

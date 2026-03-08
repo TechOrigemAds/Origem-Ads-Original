@@ -2,10 +2,8 @@
 -- Simplify tenant resolution for MVP by prioritizing owner/profile model.
 
 begin;
-
 alter table public.tenants
   add column if not exists owner_id uuid;
-
 do $$
 begin
   if not exists (
@@ -25,14 +23,11 @@ exception
     raise notice 'Skipping tenants_owner_id_fkey because dependencies are missing.';
 end
 $$;
-
 create unique index if not exists idx_tenants_owner_id_unique
   on public.tenants (owner_id)
   where owner_id is not null;
-
 alter table public.users_profile
   add column if not exists tenant_id uuid;
-
 do $$
 begin
   if not exists (
@@ -52,10 +47,8 @@ exception
     raise notice 'Skipping users_profile_tenant_id_fkey because dependencies are missing.';
 end
 $$;
-
 create index if not exists idx_users_profile_tenant_id
   on public.users_profile (tenant_id);
-
 -- Backfill tenants.owner_id using legacy membership tables.
 do $$
 begin
@@ -90,14 +83,12 @@ begin
   end if;
 end
 $$;
-
 -- Backfill users_profile.tenant_id using owner and legacy memberships.
 update public.users_profile up
 set tenant_id = t.id
 from public.tenants t
 where up.tenant_id is null
   and t.owner_id = up.user_id;
-
 do $$
 begin
   if to_regclass('public.tenant_members') is not null then
@@ -131,7 +122,6 @@ begin
   end if;
 end
 $$;
-
 -- Ensure each profile has a tenant, creating one when required.
 do $$
 declare
@@ -170,7 +160,6 @@ begin
   end loop;
 end
 $$;
-
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -229,10 +218,8 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.handle_new_user() from public;
 grant execute on function public.handle_new_user() to service_role;
-
 create or replace function public.get_user_tenant()
 returns uuid
 language plpgsql
@@ -289,10 +276,8 @@ begin
   return v_tenant_id;
 end;
 $$;
-
 revoke all on function public.get_user_tenant() from public;
 grant execute on function public.get_user_tenant() to authenticated, service_role;
-
 create or replace function public.is_tenant_member(p_tenant_id uuid)
 returns boolean
 language plpgsql
@@ -344,16 +329,13 @@ begin
   return false;
 end;
 $$;
-
 revoke all on function public.is_tenant_member(uuid) from public;
 grant execute on function public.is_tenant_member(uuid) to authenticated, service_role;
-
 -- Align ad_accounts with simplified owner model while keeping backward compatibility.
 alter table public.ad_accounts
   add column if not exists platform text,
   add column if not exists account_id text,
   add column if not exists access_token text;
-
 update public.ad_accounts
 set
   platform = coalesce(platform, provider, 'meta'),
@@ -363,11 +345,9 @@ where platform is null
    or account_id is null
    or account_name is null
    or account_name = '';
-
 alter table public.ad_accounts
   alter column account_name set default 'placeholder',
   alter column account_name set not null;
-
 do $$
 begin
   if not exists (
@@ -382,14 +362,11 @@ begin
   end if;
 end
 $$;
-
 create unique index if not exists idx_ad_accounts_tenant_platform
   on public.ad_accounts (tenant_id, platform);
-
 drop policy if exists ad_accounts_select_tenant_members on public.ad_accounts;
 drop policy if exists ad_accounts_insert_tenant_members on public.ad_accounts;
 drop policy if exists ad_accounts_update_tenant_members on public.ad_accounts;
-
 drop policy if exists ad_accounts_select_owner_profile on public.ad_accounts;
 create policy ad_accounts_select_owner_profile
 on public.ad_accounts
@@ -403,7 +380,6 @@ using (
       and up.tenant_id = ad_accounts.tenant_id
   )
 );
-
 drop policy if exists ad_accounts_insert_owner_profile on public.ad_accounts;
 create policy ad_accounts_insert_owner_profile
 on public.ad_accounts
@@ -417,7 +393,6 @@ with check (
       and up.tenant_id = ad_accounts.tenant_id
   )
 );
-
 drop policy if exists ad_accounts_update_owner_profile on public.ad_accounts;
 create policy ad_accounts_update_owner_profile
 on public.ad_accounts
@@ -439,5 +414,4 @@ with check (
       and up.tenant_id = ad_accounts.tenant_id
   )
 );
-
 commit;

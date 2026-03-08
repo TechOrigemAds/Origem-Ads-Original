@@ -1,5 +1,4 @@
 begin;
-
 -- Keep historical webhook/import rows usable by the new confirmed-sales analytics model.
 update public.sales
 set status = 'confirmed',
@@ -10,7 +9,6 @@ where status = 'pending'
     or external_id is not null
     or unique_external_id is not null
   );
-
 -- Ensure fallback attribution path inserts confirmed sales directly.
 create or replace function public.attribute_sale(
   p_tracking_id text,
@@ -73,8 +71,6 @@ begin
   end if;
 end;
 $$;
-
 revoke all on function public.attribute_sale(text, numeric, text, jsonb) from public;
 grant execute on function public.attribute_sale(text, numeric, text, jsonb) to service_role;
-
 commit;

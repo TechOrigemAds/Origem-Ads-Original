@@ -8,20 +8,15 @@ begin
   end if;
 end;
 $$;
-
 alter table public.users_profile
   add column if not exists created_at timestamptz;
-
 update public.users_profile
 set created_at = timezone('utc', now())
 where created_at is null;
-
 alter table public.users_profile
   alter column created_at set default timezone('utc', now());
-
 alter table public.users_profile
   alter column created_at set not null;
-
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -55,10 +50,8 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.handle_new_user() from public;
 grant execute on function public.handle_new_user() to service_role;
-
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
 after insert on auth.users

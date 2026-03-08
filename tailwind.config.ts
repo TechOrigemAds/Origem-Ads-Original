@@ -6,6 +6,10 @@ const config: Config = {
     "./components/**/*.{ts,tsx,js,jsx}",
   ],
   theme: {
+    container: {
+      center: true,
+      padding: "1.5rem",
+    },
     extend: {
       colors: {
         bg: "#070B1A",
@@ -13,6 +17,8 @@ const config: Config = {
         card: "#111827",
         "primary-blue": "#3B82F6",
         "electric-blue": "#2563EB",
+        profit: "#22C55E",
+        loss: "#EF4444",
         "profit-green": "#22C55E",
         warning: "#F59E0B",
         "loss-red": "#EF4444",

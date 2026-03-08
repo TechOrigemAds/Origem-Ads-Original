@@ -1,5 +1,4 @@
 begin;
-
 -- =========================================================
 -- BLOCO 1 — Remove elevated view execution risk
 -- Rebuild target views as SECURITY INVOKER and without security_barrier.
@@ -39,10 +38,8 @@ left join pg_class c
  and c.relnamespace = to_regnamespace('public')
 order by t.viewname;
 $$;
-
 revoke all on function public.get_target_view_security_state() from public;
 grant execute on function public.get_target_view_security_state() to service_role;
-
 do $$
 declare
   v record;
@@ -83,5 +80,4 @@ begin
   end loop;
 end
 $$;
-
 commit;

@@ -1,5 +1,4 @@
 begin;
-
 -- Utility 1: list backend cron jobs through an RPC-safe function
 create or replace function public.get_backend_cron_jobs()
 returns table (
@@ -32,7 +31,6 @@ exception
     return;
 end;
 $$;
-
 -- Utility 2: performance probe for dashboard_cache using EXPLAIN ANALYZE
 create or replace function public.dashboard_cache_perf_probe(p_tenant_id uuid)
 returns jsonb
@@ -52,10 +50,8 @@ begin
   return v_plan;
 end;
 $$;
-
 revoke all on function public.get_backend_cron_jobs() from public;
 revoke all on function public.dashboard_cache_perf_probe(uuid) from public;
 grant execute on function public.get_backend_cron_jobs() to service_role;
 grant execute on function public.dashboard_cache_perf_probe(uuid) to service_role;
-
 commit;

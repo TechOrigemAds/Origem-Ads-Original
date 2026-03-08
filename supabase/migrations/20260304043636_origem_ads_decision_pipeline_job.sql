@@ -1,5 +1,4 @@
 begin;
-
 create or replace function public.run_decision_pipeline()
 returns void
 language plpgsql
@@ -15,10 +14,8 @@ begin
 	perform public.process_ad_decisions();
 end;
 $$;
-
 revoke all on function public.run_decision_pipeline() from public;
 grant execute on function public.run_decision_pipeline() to service_role;
-
 do $cron$
 declare
 	old_job_id bigint;
@@ -51,5 +48,4 @@ exception
 		raise notice 'cron.job metadata not available in this environment.';
 end
 $cron$;
-
 commit;

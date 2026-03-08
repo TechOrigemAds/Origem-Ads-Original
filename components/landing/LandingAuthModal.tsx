@@ -1,0 +1,374 @@
+"use client";
+
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { persistTrialContext, trackFunnelEvent } from "@/lib/funnel";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
+
+type AuthMode = "signup" | "login";
+type PlanType = "starter" | "pro";
+
+type AuthForm = {
+  email: string;
+  password: string;
+};
+
+const initialForm: AuthForm = {
+  email: "",
+  password: "",
+};
+
+function normalizeMode(value: string | null): AuthMode | null {
+  return value === "signup" || value === "login" ? value : null;
+}
+
+function normalizePlan(value: string | null): PlanType | null {
+  return value === "starter" || value === "pro" ? value : null;
+}
+
+export default function LandingAuthModal() {
+  const supabase = useMemo(() => getSupabaseBrowserClient(), []);
+  const router = useRouter();
+  const [isOpen, setIsOpen] = useState(false);
+  const [mode, setMode] = useState<AuthMode>("signup");
+  const [form, setForm] = useState<AuthForm>(initialForm);
+  const [submitting, setSubmitting] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<PlanType | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  function syncUrlState(nextMode: AuthMode | null, nextPlan: PlanType | null) {
+    const url = new URL(window.location.href);
+
+    if (nextMode) {
+      url.searchParams.set("auth", nextMode);
+    } else {
+      url.searchParams.delete("auth");
+    }
+
+    if (nextMode === "signup" && nextPlan) {
+      url.searchParams.set("plan", nextPlan);
+    } else {
+      url.searchParams.delete("plan");
+    }
+
+    const query = url.searchParams.toString();
+    const nextPath = `${url.pathname}${query ? `?${query}` : ""}${url.hash}`;
+    window.history.replaceState(null, "", nextPath);
+  }
+
+  useEffect(() => {
+    function handleDocumentClick(event: MouseEvent) {
+      const target = event.target as HTMLElement | null;
+      const trigger = target?.closest<HTMLElement>("[data-auth-open]");
+
+      if (!trigger) {
+        return;
+      }
+
+      const requestedMode = normalizeMode(trigger.dataset.authOpen ?? null);
+
+      if (!requestedMode) {
+        return;
+      }
+
+      const requestedPlan = normalizePlan(trigger.dataset.authPlan ?? null);
+      const source = trigger.dataset.authSource ?? "unknown";
+
+      event.preventDefault();
+      setMode(requestedMode);
+      setSelectedPlan(requestedPlan);
+      setErrorMessage(null);
+      setSuccessMessage(null);
+      setIsOpen(true);
+      syncUrlState(requestedMode, requestedPlan);
+      trackFunnelEvent("landing_cta_clicked", {
+        source,
+        mode: requestedMode,
+        plan: requestedPlan ?? "none",
+      });
+      trackFunnelEvent("auth_modal_opened", {
+        mode: requestedMode,
+        plan: requestedPlan ?? "none",
+        source,
+      });
+    }
+
+    document.addEventListener("click", handleDocumentClick, true);
+
+    return () => {
+      document.removeEventListener("click", handleDocumentClick, true);
+    };
+  }, []);
+
+  useEffect(() => {
+    function applyFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const urlMode = normalizeMode(params.get("auth"));
+      const urlPlan = normalizePlan(params.get("plan"));
+
+      if (!urlMode) {
+        setIsOpen(false);
+        setSelectedPlan(null);
+        return;
+      }
+
+      setMode(urlMode);
+      setSelectedPlan(urlPlan);
+      setErrorMessage(null);
+      setSuccessMessage(null);
+      setIsOpen(true);
+    }
+
+    applyFromUrl();
+    window.addEventListener("popstate", applyFromUrl);
+
+    return () => {
+      window.removeEventListener("popstate", applyFromUrl);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        setSubmitting(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const email = form.email.trim();
+    const password = form.password;
+
+    if (!email || !password) {
+      setErrorMessage("Preencha email e senha para continuar.");
+      setSuccessMessage(null);
+      return;
+    }
+
+    setSubmitting(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    if (mode === "login") {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+      if (error) {
+        setErrorMessage(error.message);
+        setSubmitting(false);
+        return;
+      }
+
+      setIsOpen(false);
+      setSubmitting(false);
+      trackFunnelEvent("auth_login_success", { surface: "landing_modal" });
+      router.push("/dashboard");
+      router.refresh();
+      return;
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+    });
+
+    if (error) {
+      setErrorMessage(error.message);
+      setSubmitting(false);
+      return;
+    }
+
+    if (data.session) {
+      setIsOpen(false);
+      setSubmitting(false);
+      persistTrialContext(selectedPlan);
+      trackFunnelEvent("auth_signup_success", {
+        surface: "landing_modal",
+        plan: selectedPlan ?? "none",
+      });
+      const onboardingTarget = `/setup?onboarding=connect-ads${selectedPlan ? `&plan=${selectedPlan}` : ""}`;
+      router.push(onboardingTarget);
+      router.refresh();
+      return;
+    }
+
+    setSubmitting(false);
+    trackFunnelEvent("auth_signup_success", {
+      surface: "landing_modal",
+      plan: selectedPlan ?? "none",
+      email_confirmation_required: true,
+    });
+    setSuccessMessage(
+      "Conta criada. Verifique seu email para confirmar e depois entre para conectar sua conta Ads."
+    );
+    setMode("login");
+    syncUrlState("login", selectedPlan);
+  }
+
+  function updateField(field: keyof AuthForm, value: string) {
+    setForm((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+  }
+
+  function toggleMode() {
+    const nextMode = mode === "signup" ? "login" : "signup";
+    setMode(nextMode);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    syncUrlState(nextMode, selectedPlan);
+  }
+
+  function closeModal() {
+    setIsOpen(false);
+    setSubmitting(false);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    syncUrlState(null, null);
+  }
+
+  const selectedPlanLabel =
+    selectedPlan === "pro" ? "Pro" : selectedPlan === "starter" ? "Starter" : null;
+
+  return (
+    <div
+      className={`fixed inset-0 z-[80] flex items-center justify-center bg-black/70 px-5 backdrop-blur-sm transition-all duration-300 ${
+        isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+      }`}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          closeModal();
+        }
+      }}
+      aria-hidden={!isOpen}
+    >
+      <div
+        className={`relative w-full max-w-[460px] rounded-3xl border border-white/15 bg-[#0d1528] p-8 shadow-[0_30px_80px_rgba(0,0,0,0.45)] transition-all duration-300 ${
+          isOpen ? "translate-y-0" : "translate-y-5"
+        }`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={mode === "signup" ? "Criar conta" : "Entrar"}
+      >
+        <button
+          type="button"
+          aria-label="Fechar"
+          className="absolute right-4 top-4 text-xl text-slate-400 transition-colors hover:text-white"
+          onClick={closeModal}
+        >
+          x
+        </button>
+
+        <h2 className="font-[var(--font-landing-display)] text-3xl font-bold text-white">
+          {mode === "signup" ? "Criar conta gratis" : "Entrar na sua conta"}
+        </h2>
+        <p className="mt-2 text-sm text-slate-300">
+          {mode === "signup"
+            ? "Teste 14 dias sem cartao e veja seus anuncios com ROI real."
+            : "Bem-vindo de volta. Entre para abrir seu dashboard."}
+        </p>
+
+        {mode === "signup" ? (
+          <p className="mt-2 text-xs text-cyan-200">Fluxo rapido: email, senha e conexao Ads em menos de 30s.</p>
+        ) : null}
+
+        {mode === "signup" && selectedPlanLabel ? (
+          <p className="mt-3 rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-200">
+            Plano selecionado: {selectedPlanLabel}. Voce cria sua conta agora e pode ativar o checkout
+            Stripe na proxima etapa.
+          </p>
+        ) : null}
+
+        <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+              Email
+            </label>
+            <input
+              type="email"
+              placeholder="seu@email.com"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
+              value={form.email}
+              onChange={(event) => updateField("email", event.target.value)}
+              autoComplete="email"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+              Senha
+            </label>
+            <input
+              type="password"
+              placeholder="Minimo 8 caracteres"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
+              value={form.password}
+              onChange={(event) => updateField("password", event.target.value)}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+            />
+          </div>
+
+          {errorMessage ? (
+            <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+              {errorMessage}
+            </p>
+          ) : null}
+
+          {successMessage ? (
+            <p className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+              {successMessage}
+            </p>
+          ) : null}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="mt-1 w-full rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 px-4 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_35px_rgba(59,130,246,0.45)] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {submitting
+              ? "Processando..."
+              : mode === "signup"
+                ? "Criar conta gratis"
+                : "Entrar"}
+          </button>
+        </form>
+
+        <div className="mt-4 text-center text-xs text-slate-400">
+          {mode === "signup" ? "Ja tem conta?" : "Nao tem conta?"}
+          <button
+            type="button"
+            className="ml-1 text-blue-300 underline-offset-2 transition-colors hover:text-blue-200 hover:underline"
+            onClick={toggleMode}
+          >
+            {mode === "signup" ? "Entrar" : "Criar conta"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

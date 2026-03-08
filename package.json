@@ -6,6 +6,8 @@
     "dev": "next dev",
     "clean": "node -e \"require('fs').rmSync('.next',{ recursive: true, force: true })\"",
     "build": "next build",
+    "deploy:preview": "yarn build && vercel",
+    "deploy:prod": "yarn build && vercel --prod",
     "start": "next start",
     "lint": "eslint",
     "api": "node server.js"

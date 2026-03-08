@@ -1,23 +1,18 @@
 begin;
-
 create extension if not exists pgcrypto;
-
 create table if not exists public.user_tenants (
 	user_id uuid not null references auth.users (id) on delete cascade,
 	tenant_id uuid not null,
 	created_at timestamptz not null default now(),
 	primary key (user_id, tenant_id)
 );
-
 create table if not exists public.tenants (
 	id uuid primary key default gen_random_uuid(),
 	name text,
 	created_at timestamptz not null default now()
 );
-
 alter table public.tenants add column if not exists name text;
 alter table public.tenants add column if not exists created_at timestamptz not null default now();
-
 create table if not exists public.ads (
 	id uuid primary key default gen_random_uuid(),
 	tenant_id uuid not null,
@@ -27,14 +22,12 @@ create table if not exists public.ads (
 	platform text,
 	created_at timestamptz not null default now()
 );
-
 alter table public.ads add column if not exists tenant_id uuid;
 alter table public.ads add column if not exists name text;
 alter table public.ads add column if not exists destination_url text;
 alter table public.ads add column if not exists ad_spend numeric(14, 2) not null default 0;
 alter table public.ads add column if not exists platform text;
 alter table public.ads add column if not exists created_at timestamptz not null default now();
-
 do $$
 begin
 	if not exists (
@@ -64,7 +57,6 @@ exception
 		raise notice 'Reference table for ads foreign key not available.';
 end
 $$;
-
 create table if not exists public.tracking_sessions (
 	id uuid primary key default gen_random_uuid(),
 	tenant_id uuid not null,
@@ -76,7 +68,6 @@ create table if not exists public.tracking_sessions (
 	fbclid text,
 	created_at timestamptz not null default now()
 );
-
 alter table public.tracking_sessions add column if not exists tenant_id uuid;
 alter table public.tracking_sessions add column if not exists ad_id uuid;
 alter table public.tracking_sessions add column if not exists tracking_id text;
@@ -85,7 +76,6 @@ alter table public.tracking_sessions add column if not exists utm_campaign text;
 alter table public.tracking_sessions add column if not exists gclid text;
 alter table public.tracking_sessions add column if not exists fbclid text;
 alter table public.tracking_sessions add column if not exists created_at timestamptz not null default now();
-
 do $$
 begin
 	if not exists (
@@ -102,7 +92,6 @@ begin
 	end if;
 end
 $$;
-
 create table if not exists public.sales (
 	id uuid primary key default gen_random_uuid(),
 	tenant_id uuid not null,
@@ -112,13 +101,11 @@ create table if not exists public.sales (
 	created_at timestamptz not null default now(),
 	constraint sales_revenue_non_negative check (revenue >= 0)
 );
-
 alter table public.sales add column if not exists tenant_id uuid;
 alter table public.sales add column if not exists ad_id uuid;
 alter table public.sales add column if not exists tracking_id text;
 alter table public.sales add column if not exists revenue numeric(14, 2) not null default 0;
 alter table public.sales add column if not exists created_at timestamptz not null default now();
-
 do $$
 begin
 	if not exists (
@@ -135,7 +122,6 @@ begin
 	end if;
 end
 $$;
-
 create table if not exists public.ad_metrics_daily (
 	tenant_id uuid not null,
 	ad_id uuid not null,
@@ -146,7 +132,6 @@ create table if not exists public.ad_metrics_daily (
 	created_at timestamptz not null default now(),
 	primary key (tenant_id, ad_id, date)
 );
-
 alter table public.ad_metrics_daily add column if not exists tenant_id uuid;
 alter table public.ad_metrics_daily add column if not exists ad_id uuid;
 alter table public.ad_metrics_daily add column if not exists date date;
@@ -154,10 +139,8 @@ alter table public.ad_metrics_daily add column if not exists revenue numeric(14,
 alter table public.ad_metrics_daily add column if not exists sales_count int not null default 0;
 alter table public.ad_metrics_daily add column if not exists spend numeric(14, 2) not null default 0;
 alter table public.ad_metrics_daily add column if not exists created_at timestamptz not null default now();
-
 create unique index if not exists idx_ad_metrics_daily_tenant_ad_date
 	on public.ad_metrics_daily (tenant_id, ad_id, date);
-
 do $$
 begin
 	if not exists (
@@ -174,7 +157,6 @@ begin
 	end if;
 end
 $$;
-
 create table if not exists public.ad_decisions_cache (
 	ad_id uuid not null,
 	tenant_id uuid not null,
@@ -185,7 +167,6 @@ create table if not exists public.ad_decisions_cache (
 	calculated_at timestamptz not null default now(),
 	primary key (ad_id, tenant_id)
 );
-
 alter table public.ad_decisions_cache add column if not exists ad_id uuid;
 alter table public.ad_decisions_cache add column if not exists tenant_id uuid;
 alter table public.ad_decisions_cache add column if not exists roas numeric(14, 6) not null default 0;
@@ -193,7 +174,6 @@ alter table public.ad_decisions_cache add column if not exists total_sales int n
 alter table public.ad_decisions_cache add column if not exists decision text;
 alter table public.ad_decisions_cache add column if not exists confidence text;
 alter table public.ad_decisions_cache add column if not exists calculated_at timestamptz not null default now();
-
 do $$
 begin
 	if not exists (
@@ -210,13 +190,11 @@ begin
 	end if;
 end
 $$;
-
 create index if not exists idx_ads_tenant_id on public.ads (tenant_id);
 create index if not exists idx_sales_tenant_ad_created_at on public.sales (tenant_id, ad_id, created_at);
 create index if not exists idx_tracking_sessions_tracking_id on public.tracking_sessions (tracking_id);
 create index if not exists idx_tracking_sessions_tenant_created_at on public.tracking_sessions (tenant_id, created_at);
 create index if not exists idx_ad_decisions_cache_tenant_calc on public.ad_decisions_cache (tenant_id, calculated_at desc);
-
 create or replace function public.is_tenant_member(p_tenant_id uuid)
 returns boolean
 language sql
@@ -231,10 +209,8 @@ as $$
 			and ut.tenant_id = p_tenant_id
 	);
 $$;
-
 revoke all on function public.is_tenant_member(uuid) from public;
 grant execute on function public.is_tenant_member(uuid) to authenticated, service_role;
-
 alter table public.tenants enable row level security;
 alter table public.user_tenants enable row level security;
 alter table public.ads enable row level security;
@@ -242,7 +218,6 @@ alter table public.tracking_sessions enable row level security;
 alter table public.sales enable row level security;
 alter table public.ad_metrics_daily enable row level security;
 alter table public.ad_decisions_cache enable row level security;
-
 alter table public.tenants force row level security;
 alter table public.user_tenants force row level security;
 alter table public.ads force row level security;
@@ -250,55 +225,47 @@ alter table public.tracking_sessions force row level security;
 alter table public.sales force row level security;
 alter table public.ad_metrics_daily force row level security;
 alter table public.ad_decisions_cache force row level security;
-
 drop policy if exists tenants_tenant_isolation on public.tenants;
 create policy tenants_tenant_isolation
 on public.tenants
 for all
 using (public.is_tenant_member(id))
 with check (public.is_tenant_member(id));
-
 drop policy if exists user_tenants_self_select on public.user_tenants;
 create policy user_tenants_self_select
 on public.user_tenants
 for select
 using (user_id = auth.uid());
-
 drop policy if exists ads_tenant_isolation on public.ads;
 create policy ads_tenant_isolation
 on public.ads
 for all
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists tracking_sessions_tenant_isolation on public.tracking_sessions;
 create policy tracking_sessions_tenant_isolation
 on public.tracking_sessions
 for all
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists sales_tenant_isolation on public.sales;
 create policy sales_tenant_isolation
 on public.sales
 for all
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists ad_metrics_daily_tenant_isolation on public.ad_metrics_daily;
 create policy ad_metrics_daily_tenant_isolation
 on public.ad_metrics_daily
 for all
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists ad_decisions_cache_tenant_isolation on public.ad_decisions_cache;
 create policy ad_decisions_cache_tenant_isolation
 on public.ad_decisions_cache
 for all
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 grant select, insert, update, delete on public.tenants to authenticated;
 grant select on public.user_tenants to authenticated;
 grant select, insert, update, delete on public.ads to authenticated;
@@ -306,9 +273,7 @@ grant select, insert, update, delete on public.tracking_sessions to authenticate
 grant select, insert, update, delete on public.sales to authenticated;
 grant select, insert, update, delete on public.ad_metrics_daily to authenticated;
 grant select, insert, update, delete on public.ad_decisions_cache to authenticated;
-
 drop materialized view if exists public.ad_performance_cache;
-
 create materialized view public.ad_performance_cache as
 select
 	amd.ad_id,
@@ -325,15 +290,12 @@ select
 from public.ad_metrics_daily amd
 where amd.date >= (current_date - interval '30 day')::date
 group by amd.ad_id, amd.tenant_id;
-
 create unique index if not exists idx_ad_performance_cache_ad_tenant
 	on public.ad_performance_cache (ad_id, tenant_id);
-
 revoke all on public.ad_performance_cache from public;
 revoke all on public.ad_performance_cache from anon;
 revoke all on public.ad_performance_cache from authenticated;
 grant select on public.ad_performance_cache to service_role;
-
 create or replace function public.update_ad_metrics_daily(
 	p_from date default (current_date - interval '30 day')::date,
 	p_to date default current_date
@@ -399,8 +361,6 @@ begin
 	refresh materialized view public.ad_performance_cache;
 end;
 $$;
-
 revoke all on function public.update_ad_metrics_daily(date, date) from public;
 grant execute on function public.update_ad_metrics_daily(date, date) to service_role;
-
 commit;

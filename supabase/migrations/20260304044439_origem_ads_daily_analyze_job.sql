@@ -1,5 +1,4 @@
 begin;
-
 create or replace function public.run_daily_analyze()
 returns void
 language plpgsql
@@ -17,10 +16,8 @@ begin
 	analyze public.decision_outcomes;
 end;
 $$;
-
 revoke all on function public.run_daily_analyze() from public;
 grant execute on function public.run_daily_analyze() to service_role;
-
 do $cron$
 declare
 	existing_job_id bigint;
@@ -45,5 +42,4 @@ exception
 		raise notice 'cron.job metadata not available in this environment.';
 end
 $cron$;
-
 commit;

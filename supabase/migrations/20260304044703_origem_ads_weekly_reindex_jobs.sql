@@ -1,5 +1,4 @@
 begin;
-
 do $cron$
 declare
 	existing_job_id bigint;
@@ -83,5 +82,4 @@ exception
 		raise notice 'cron.job metadata not available in this environment.';
 end
 $cron$;
-
 commit;

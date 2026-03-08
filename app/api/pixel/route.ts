@@ -70,9 +70,9 @@ export async function POST(req: NextRequest) {
     metadata,
   } = body;
 
-  if (!tenant_id || !event_type) {
+  if (!event_type) {
     return NextResponse.json(
-      { error: "tenant_id e event_type são obrigatórios." },
+      { error: "event_type é obrigatório." },
       { status: 400 }
     );
   }
@@ -114,6 +114,13 @@ export async function POST(req: NextRequest) {
       resolvedTenantId = resolvedTenantId ?? sessionRow.tenant_id;
       resolvedAdId = resolvedAdId ?? sessionRow.ad_id;
     }
+  }
+
+  if (!resolvedTenantId) {
+    return NextResponse.json(
+      { error: "tenant_id é obrigatório ou deve ser resolvido por tracking_id." },
+      { status: 400 }
+    );
   }
 
   const { error: insertError } = await supabase.from("tracking_events").insert({

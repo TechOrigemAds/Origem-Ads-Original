@@ -12,10 +12,8 @@ AS $$
   FROM public.tenant_members
   WHERE user_id = auth.uid();
 $$;
-
 REVOKE EXECUTE ON FUNCTION public.get_user_tenant() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_user_tenant() TO authenticated;
-
 DO $$
 BEGIN
   IF NOT EXISTS (

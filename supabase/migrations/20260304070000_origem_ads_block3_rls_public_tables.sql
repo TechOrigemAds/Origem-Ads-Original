@@ -1,5 +1,4 @@
 begin;
-
 -- =========================================================
 -- BLOCO 3 — RLS EM TABELAS PÚBLICAS
 -- - Move decision_jobs and user_tenants_backup to internal schema
@@ -7,7 +6,6 @@ begin;
 -- =========================================================
 
 create schema if not exists internal;
-
 do $$
 begin
   if to_regclass('public.decision_jobs') is not null then
@@ -61,7 +59,6 @@ begin
   end if;
 end
 $$;
-
 create or replace function public.audit_block3_tables()
 returns jsonb
 language plpgsql
@@ -101,8 +98,6 @@ begin
   );
 end;
 $$;
-
 revoke all on function public.audit_block3_tables() from public;
 grant execute on function public.audit_block3_tables() to service_role;
-
 commit;

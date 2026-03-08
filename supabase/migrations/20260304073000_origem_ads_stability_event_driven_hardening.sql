@@ -1,7 +1,5 @@
 begin;
-
 create schema if not exists internal;
-
 do $$
 begin
   if to_regclass('public.decision_jobs') is not null then
@@ -16,7 +14,6 @@ begin
   end if;
 end
 $$;
-
 -- ---------------------------------------------------------
 -- Structured integration logs
 -- ---------------------------------------------------------
@@ -30,16 +27,12 @@ create table if not exists public.integration_logs (
   constraint integration_logs_level_check
     check (level in ('info', 'warn', 'error'))
 );
-
 create index if not exists idx_integration_logs_provider_created_at
   on public.integration_logs (provider, created_at desc);
-
 create index if not exists idx_integration_logs_level_created_at
   on public.integration_logs (level, created_at desc);
-
 alter table public.integration_logs enable row level security;
 alter table public.integration_logs force row level security;
-
 drop policy if exists integration_logs_service_role_all on public.integration_logs;
 create policy integration_logs_service_role_all
 on public.integration_logs
@@ -47,12 +40,10 @@ for all
 to service_role
 using (true)
 with check (true);
-
 revoke all on table public.integration_logs from public;
 revoke all on table public.integration_logs from anon;
 revoke all on table public.integration_logs from authenticated;
 grant select, insert on table public.integration_logs to service_role;
-
 -- ---------------------------------------------------------
 -- Tracking event normalization state
 -- ---------------------------------------------------------
@@ -61,7 +52,6 @@ alter table public.tracking_events
   add column if not exists normalization_status text default 'pending',
   add column if not exists normalized_at timestamptz,
   add column if not exists normalization_error text;
-
 do $$
 begin
   if not exists (
@@ -76,17 +66,14 @@ begin
   end if;
 end
 $$;
-
 create index if not exists idx_tracking_events_sale_pending_created_at
   on public.tracking_events (created_at)
   where event_type = 'sale'
     and coalesce(normalization_status, 'pending') = 'pending';
-
 create unique index if not exists idx_tracking_events_tenant_provider_external
   on public.tracking_events (tenant_id, provider, external_id)
   where event_type = 'sale'
     and external_id is not null;
-
 -- ---------------------------------------------------------
 -- DB-backed rate limiting buckets
 -- ---------------------------------------------------------
@@ -98,12 +85,10 @@ create table if not exists internal.api_rate_limits (
   updated_at timestamptz not null default now(),
   primary key (scope, identifier, window_start)
 );
-
 revoke all on table internal.api_rate_limits from public;
 revoke all on table internal.api_rate_limits from anon;
 revoke all on table internal.api_rate_limits from authenticated;
 grant select, insert, update, delete on table internal.api_rate_limits to service_role;
-
 create or replace function public.check_rate_limit(
   p_scope text,
   p_identifier text,
@@ -180,10 +165,8 @@ begin
     end as retry_after_seconds;
 end;
 $$;
-
 revoke all on function public.check_rate_limit(text, text, integer, integer) from public;
 grant execute on function public.check_rate_limit(text, text, integer, integer) to service_role;
-
 -- ---------------------------------------------------------
 -- Event-driven sales normalization (tracking_events -> sales)
 -- ---------------------------------------------------------
@@ -310,10 +293,8 @@ begin
   return v_processed_count;
 end;
 $$;
-
 revoke all on function public.normalize_pending_sale_events(integer) from public;
 grant execute on function public.normalize_pending_sale_events(integer) to service_role;
-
 create or replace function public.run_decision_pipeline()
 returns void
 language plpgsql
@@ -326,10 +307,8 @@ begin
   perform public.process_ad_decisions();
 end;
 $$;
-
 revoke all on function public.run_decision_pipeline() from public;
 grant execute on function public.run_decision_pipeline() to service_role;
-
 -- ---------------------------------------------------------
 -- Security posture validation helper
 -- ---------------------------------------------------------
@@ -394,8 +373,6 @@ begin
   );
 end;
 $$;
-
 revoke all on function public.audit_security_posture() from public;
 grant execute on function public.audit_security_posture() to service_role;
-
 commit;

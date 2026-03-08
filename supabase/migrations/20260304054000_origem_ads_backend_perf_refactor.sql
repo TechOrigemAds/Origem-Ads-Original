@@ -1,5 +1,4 @@
 begin;
-
 -- =========================================================
 -- Origem Ads | Backend Upgrade + Performance Refactor
 -- Target: 100k ads, 1M+ sales rows, dashboard query path via dashboard_cache
@@ -15,29 +14,23 @@ alter table public.sales
   add column if not exists refunded_at timestamptz,
   add column if not exists refund_amount numeric(12, 2) default 0,
   add column if not exists click_id uuid;
-
 alter table public.sales
   alter column value set default 0,
   alter column status set default 'pending',
   alter column refund_amount set default 0;
-
 update public.sales
 set value = coalesce(value, revenue, 0)
 where value is null;
-
 update public.sales
 set refund_amount = 0
 where refund_amount is null;
-
 update public.sales
 set status = 'confirmed',
     confirmed_at = coalesce(confirmed_at, created_at)
 where status is null;
-
 update public.sales
 set status = 'pending'
 where status not in ('pending', 'confirmed', 'refunded');
-
 do $$
 begin
   if not exists (
@@ -90,7 +83,6 @@ exception
     raise notice 'clicks table not available, skipping sales_click_id_fk for now.';
 end
 $$;
-
 create or replace function public.sync_sales_amounts()
 returns trigger
 language plpgsql
@@ -111,13 +103,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_sync_sales_amounts on public.sales;
 create trigger trg_sync_sales_amounts
 before insert or update on public.sales
 for each row
 execute function public.sync_sales_amounts();
-
 -- ---------------------------------------------------------
 -- SECTION 2 — SALE STATUS TRIGGER
 -- ---------------------------------------------------------
@@ -141,29 +131,24 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_mark_sale_status on public.sales;
 create trigger trg_mark_sale_status
 before update on public.sales
 for each row
 execute function public.mark_sale_status();
-
 -- ---------------------------------------------------------
 -- SECTION 3 — MULTI PLATFORM SPEND
 -- ---------------------------------------------------------
 alter table public.ad_spend_daily
   add column if not exists platform text default 'meta',
   add column if not exists date date;
-
 update public.ad_spend_daily
 set date = recorded_at
 where date is null
   and recorded_at is not null;
-
 alter table public.ad_spend_daily
   alter column platform set default 'meta',
   alter column date set default current_date;
-
 create or replace function public.sync_ad_spend_date_columns()
 returns trigger
 language plpgsql
@@ -192,42 +177,32 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_sync_ad_spend_date_columns on public.ad_spend_daily;
 create trigger trg_sync_ad_spend_date_columns
 before insert or update on public.ad_spend_daily
 for each row
 execute function public.sync_ad_spend_date_columns();
-
 create index if not exists idx_ad_spend_daily_tenant_platform_date
   on public.ad_spend_daily (tenant_id, platform, date);
-
 -- ---------------------------------------------------------
 -- SECTION 4 — HIGH SCALE INDEX STRATEGY
 -- ---------------------------------------------------------
 create index if not exists idx_sales_tenant_confirmed_at_desc
   on public.sales (tenant_id, confirmed_at desc);
-
 create index if not exists idx_sales_ad_confirmed_at_desc
   on public.sales (ad_id, confirmed_at desc);
-
 create index if not exists idx_sales_tenant_ad_confirmed_at
   on public.sales (tenant_id, ad_id, confirmed_at);
-
 create index if not exists idx_clicks_tenant_ad_created_at
   on public.clicks (tenant_id, ad_id, created_at);
-
 create index if not exists idx_ad_spend_daily_tenant_date
   on public.ad_spend_daily (tenant_id, date);
-
 create index if not exists idx_sales_click_id
   on public.sales (click_id);
-
 -- Optional helper for hot path (confirmed only)
 create index if not exists idx_sales_confirmed_tenant_ad_confirmed_at
   on public.sales (tenant_id, ad_id, confirmed_at desc)
   where status = 'confirmed';
-
 -- ---------------------------------------------------------
 -- SECTION 5 — ATTRIBUTION WINDOW
 -- ---------------------------------------------------------
@@ -249,12 +224,10 @@ join public.clicks c
 where s.status = 'confirmed'
   and s.confirmed_at is not null
   and s.confirmed_at between c.created_at and (c.created_at + interval '7 days');
-
 -- ---------------------------------------------------------
 -- SECTION 6 — DAILY SALES AGGREGATION
 -- ---------------------------------------------------------
 drop materialized view if exists public.sales_daily_agg;
-
 create materialized view public.sales_daily_agg as
 select
   s.tenant_id,
@@ -276,19 +249,15 @@ select
   end::numeric(10, 6) as approval_rate
 from public.sales s
 group by s.tenant_id, s.ad_id, coalesce(s.confirmed_at, s.created_at)::date;
-
 create unique index if not exists idx_sales_daily_agg_tenant_ad_day
   on public.sales_daily_agg (tenant_id, ad_id, day);
-
 create index if not exists idx_sales_daily_agg_tenant_day
   on public.sales_daily_agg (tenant_id, day);
-
 -- ---------------------------------------------------------
 -- SECTION 7 — ROLLING ROAS WINDOWS
 -- ---------------------------------------------------------
 drop materialized view if exists public.roas_7d;
 drop materialized view if exists public.roas_30d;
-
 create materialized view public.roas_7d as
 with sales_window as (
   select
@@ -332,10 +301,8 @@ left join sales_window sw
 left join spend_window pw
   on pw.tenant_id = k.tenant_id
  and pw.ad_id = k.ad_id;
-
 create unique index if not exists idx_roas_7d_tenant_ad
   on public.roas_7d (tenant_id, ad_id);
-
 create materialized view public.roas_30d as
 with sales_window as (
   select
@@ -379,26 +346,21 @@ left join sales_window sw
 left join spend_window pw
   on pw.tenant_id = k.tenant_id
  and pw.ad_id = k.ad_id;
-
 create unique index if not exists idx_roas_30d_tenant_ad
   on public.roas_30d (tenant_id, ad_id);
-
 -- Harden direct access to analytics materialized views (service role only)
 revoke all on public.sales_daily_agg from public;
 revoke all on public.sales_daily_agg from anon;
 revoke all on public.sales_daily_agg from authenticated;
 grant select on public.sales_daily_agg to service_role;
-
 revoke all on public.roas_7d from public;
 revoke all on public.roas_7d from anon;
 revoke all on public.roas_7d from authenticated;
 grant select on public.roas_7d to service_role;
-
 revoke all on public.roas_30d from public;
 revoke all on public.roas_30d from anon;
 revoke all on public.roas_30d from authenticated;
 grant select on public.roas_30d to service_role;
-
 -- ---------------------------------------------------------
 -- SECTION 10 — DASHBOARD CACHE (created before engine/view usage)
 -- ---------------------------------------------------------
@@ -417,7 +379,6 @@ create table if not exists public.dashboard_cache (
   updated_at timestamptz not null default now(),
   primary key (tenant_id, ad_id)
 );
-
 do $$
 begin
   if not exists (
@@ -434,26 +395,21 @@ begin
   end if;
 end
 $$;
-
 create index if not exists idx_dashboard_cache_tenant_updated_at
   on public.dashboard_cache (tenant_id, updated_at desc);
-
 alter table public.dashboard_cache enable row level security;
 alter table public.dashboard_cache force row level security;
-
 drop policy if exists dashboard_cache_tenant_isolation on public.dashboard_cache;
 create policy dashboard_cache_tenant_isolation
 on public.dashboard_cache
 for all
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 revoke all on table public.dashboard_cache from public;
 revoke all on table public.dashboard_cache from anon;
 revoke all on table public.dashboard_cache from authenticated;
 grant select on table public.dashboard_cache to authenticated;
 grant select, insert, update, delete on table public.dashboard_cache to service_role;
-
 -- ---------------------------------------------------------
 -- SECTION 11 — DECISION ENGINE
 -- ---------------------------------------------------------
@@ -463,7 +419,6 @@ alter table public.ad_decisions
   add column if not exists approval_rate numeric(10, 6) default 0,
   add column if not exists net_revenue numeric(14, 2) default 0,
   add column if not exists total_clicks int default 0;
-
 create or replace function public.process_ad_decisions()
 returns void
 language plpgsql
@@ -731,10 +686,8 @@ begin
     );
 end;
 $$;
-
 revoke all on function public.process_ad_decisions() from public;
 grant execute on function public.process_ad_decisions() to service_role;
-
 -- ---------------------------------------------------------
 -- SECTION 9 — DECISION EXPLANATION VIEW
 -- ---------------------------------------------------------
@@ -769,7 +722,6 @@ left join public.roas_7d r7
 left join public.roas_30d r30
   on r30.tenant_id = d.tenant_id
  and r30.ad_id = d.ad_id;
-
 -- ---------------------------------------------------------
 -- SECTION 12 — MATERIALIZED VIEW REFRESH
 -- ---------------------------------------------------------
@@ -808,10 +760,8 @@ begin
   end;
 end;
 $$;
-
 revoke all on function public.refresh_analytics_views() from public;
 grant execute on function public.refresh_analytics_views() to service_role;
-
 -- Keep existing cron pipeline entrypoint but route to new analytics refresh
 create or replace function public.run_decision_pipeline()
 returns void
@@ -824,10 +774,8 @@ begin
   perform public.process_ad_decisions();
 end;
 $$;
-
 revoke all on function public.run_decision_pipeline() from public;
 grant execute on function public.run_decision_pipeline() to service_role;
-
 -- ---------------------------------------------------------
 -- SECTION 13 — OPTIONAL PARTITION STRATEGY (NOT APPLIED)
 -- ---------------------------------------------------------

@@ -1,11 +1,9 @@
 begin;
-
 -- =========================================================
 -- Add 7-day ad performance materialized view for fast reads
 -- =========================================================
 
 drop materialized view if exists public.ad_performance_7d;
-
 create materialized view public.ad_performance_7d as
 select
   sda.tenant_id,
@@ -18,18 +16,14 @@ select
 from public.sales_daily_agg sda
 where sda.day >= (current_date - interval '6 day')::date
 group by sda.tenant_id, sda.ad_id;
-
 create unique index if not exists idx_ad_performance_7d_tenant_ad
   on public.ad_performance_7d (tenant_id, ad_id);
-
 create index if not exists idx_ad_performance_7d_tenant_revenue
   on public.ad_performance_7d (tenant_id, revenue desc);
-
 revoke all on public.ad_performance_7d from public;
 revoke all on public.ad_performance_7d from anon;
 revoke all on public.ad_performance_7d from authenticated;
 grant select on public.ad_performance_7d to service_role;
-
 create or replace function public.refresh_analytics_views()
 returns void
 language plpgsql
@@ -74,10 +68,8 @@ begin
   end;
 end;
 $$;
-
 revoke all on function public.refresh_analytics_views() from public;
 grant execute on function public.refresh_analytics_views() to service_role;
-
 create or replace function public.process_ad_decisions()
 returns void
 language plpgsql
@@ -345,8 +337,6 @@ begin
     );
 end;
 $$;
-
 revoke all on function public.process_ad_decisions() from public;
 grant execute on function public.process_ad_decisions() to service_role;
-
 commit;

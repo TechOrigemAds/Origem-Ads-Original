@@ -15,7 +15,6 @@ BEGIN
 	END IF;
 END;
 $$;
-
 -- ads tracking
 DO $$
 BEGIN
@@ -31,7 +30,6 @@ BEGIN
 	END IF;
 END;
 $$;
-
 -- clicks
 DO $$
 BEGIN
@@ -47,7 +45,6 @@ BEGIN
 	END IF;
 END;
 $$;
-
 -- sales
 DO $$
 BEGIN
@@ -63,7 +60,6 @@ BEGIN
 	END IF;
 END;
 $$;
-
 -- metrics
 DO $$
 BEGIN
@@ -86,7 +82,6 @@ BEGIN
 	END IF;
 END;
 $$;
-
 -- decisions
 DO $$
 BEGIN
@@ -102,7 +97,6 @@ BEGIN
 	END IF;
 END;
 $$;
-
 -- tenant_members
 DO $$
 BEGIN

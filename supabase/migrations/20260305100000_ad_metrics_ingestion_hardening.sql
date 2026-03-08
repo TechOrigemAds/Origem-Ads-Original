@@ -2,7 +2,6 @@
 -- Harden ad_metrics_daily ingestion path for real Meta/Google imports.
 
 begin;
-
 alter table public.ad_metrics_daily
   add column if not exists platform text,
   add column if not exists campaign_id text,
@@ -12,7 +11,6 @@ alter table public.ad_metrics_daily
   add column if not exists conversions int not null default 0,
   add column if not exists ingested_at timestamptz not null default now(),
   add column if not exists updated_at timestamptz not null default now();
-
 update public.ad_metrics_daily amd
 set platform = case
   when lower(coalesce(a.platform, '')) in ('meta', 'facebook', 'facebook_ads') then 'meta'
@@ -23,11 +21,9 @@ from public.ads a
 where amd.platform is null
   and a.id = amd.ad_id
   and a.tenant_id = amd.tenant_id;
-
 update public.ad_metrics_daily
 set platform = 'other'
 where platform is null;
-
 -- Best-effort backfill for source IDs when tracking_code exists in ads.
 do $$
 begin
@@ -48,11 +44,9 @@ begin
   end if;
 end
 $$;
-
 alter table public.ad_metrics_daily
   alter column platform set default 'other',
   alter column platform set not null;
-
 do $$
 begin
   if not exists (
@@ -122,23 +116,17 @@ begin
   end if;
 end
 $$;
-
 -- External ID dedupe for API imports where ad IDs come from provider payloads.
 drop index if exists public.idx_ad_metrics_daily_tenant_platform_external_ad_date;
-
 create unique index if not exists idx_ad_metrics_external_unique
   on public.ad_metrics_daily (tenant_id, platform, external_ad_id, date)
   where external_ad_id is not null;
-
 create index if not exists idx_ad_metrics_daily_tenant_date_desc
   on public.ad_metrics_daily (tenant_id, date desc);
-
 create index if not exists idx_ad_metrics_daily_tenant_platform_date_desc
   on public.ad_metrics_daily (tenant_id, platform, date desc);
-
 create index if not exists idx_ad_metrics_campaign
   on public.ad_metrics_daily (tenant_id, campaign_id, date desc);
-
 create or replace function public.trigger_set_timestamp()
 returns trigger
 language plpgsql
@@ -148,13 +136,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists set_updated_at on public.ad_metrics_daily;
 create trigger set_updated_at
 before update on public.ad_metrics_daily
 for each row
 execute function public.trigger_set_timestamp();
-
 create or replace function public.update_ad_metrics_daily(
   p_from date default (current_date - interval '30 day')::date,
   p_to date default current_date
@@ -231,10 +217,8 @@ begin
     updated_at = now();
 end;
 $$;
-
 revoke all on function public.update_ad_metrics_daily(date, date) from public;
 grant execute on function public.update_ad_metrics_daily(date, date) to service_role;
-
 create table if not exists public.sync_logs (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid,
@@ -249,10 +233,8 @@ create table if not exists public.sync_logs (
   metadata jsonb,
   created_at timestamptz not null default now()
 );
-
 alter table public.sync_logs
   add column if not exists duration_ms int;
-
 do $$
 begin
   if not exists (
@@ -313,19 +295,14 @@ begin
   end if;
 end
 $$;
-
 create index if not exists idx_sync_logs_tenant_started_at
   on public.sync_logs (tenant_id, started_at desc);
-
 create index if not exists idx_sync_logs_platform_started_at
   on public.sync_logs (platform, started_at desc);
-
 create index if not exists idx_sync_logs_status_started_at
   on public.sync_logs (status, started_at desc);
-
 alter table public.sync_logs enable row level security;
 alter table public.sync_logs force row level security;
-
 drop policy if exists sync_logs_select_tenant_members on public.sync_logs;
 create policy sync_logs_select_tenant_members
 on public.sync_logs
@@ -335,7 +312,6 @@ using (
   tenant_id is not null
   and public.is_tenant_member(tenant_id)
 );
-
 drop policy if exists sync_logs_service_role_all on public.sync_logs;
 create policy sync_logs_service_role_all
 on public.sync_logs
@@ -343,20 +319,17 @@ for all
 to service_role
 using (true)
 with check (true);
-
 revoke all on table public.sync_logs from public;
 revoke all on table public.sync_logs from anon;
 revoke all on table public.sync_logs from authenticated;
 grant select on table public.sync_logs to authenticated;
 grant select, insert, update, delete on table public.sync_logs to service_role;
-
 create table if not exists public.sync_locks (
   tenant_id uuid not null,
   platform text not null,
   locked_at timestamptz not null default now(),
   primary key (tenant_id, platform)
 );
-
 do $$
 begin
   if not exists (
@@ -384,13 +357,10 @@ begin
   end if;
 end
 $$;
-
 create index if not exists idx_sync_locks_locked_at
   on public.sync_locks (locked_at desc);
-
 alter table public.sync_locks enable row level security;
 alter table public.sync_locks force row level security;
-
 drop policy if exists sync_locks_service_role_all on public.sync_locks;
 create policy sync_locks_service_role_all
 on public.sync_locks
@@ -398,12 +368,10 @@ for all
 to service_role
 using (true)
 with check (true);
-
 revoke all on table public.sync_locks from public;
 revoke all on table public.sync_locks from anon;
 revoke all on table public.sync_locks from authenticated;
 grant select, insert, update, delete on table public.sync_locks to service_role;
-
 do $$
 begin
   if to_regclass('public.events') is not null
@@ -427,11 +395,9 @@ begin
   end if;
 end
 $$;
-
 alter table public.ad_accounts
   add column if not exists refresh_token text,
   add column if not exists token_expires_at timestamptz;
-
 update public.ad_accounts
 set status = case
   when status is null or btrim(status) = '' then 'connected'
@@ -441,7 +407,6 @@ end
 where status is null
    or btrim(status) = ''
    or lower(status) not in ('connected', 'pending', 'syncing', 'expired', 'error');
-
 do $$
 begin
   if exists (
@@ -462,12 +427,9 @@ exception
     null;
 end
 $$;
-
 create index if not exists idx_ad_accounts_tenant_status
   on public.ad_accounts (tenant_id, status);
-
 create index if not exists idx_ad_accounts_token_expires_at
   on public.ad_accounts (token_expires_at)
   where token_expires_at is not null;
-
 commit;

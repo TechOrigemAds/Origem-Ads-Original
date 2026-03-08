@@ -1,5 +1,4 @@
 begin;
-
 -- =========================================================
 -- Final checklist hardening (backend-only)
 -- - Ensure confirmed_at/refunded_at behavior also works on INSERT
@@ -48,15 +47,12 @@ begin
   return new;
 end;
 $$;
-
 -- 2) Compatibility alias expected by some checklist consumers
 alter table public.ad_decisions
   add column if not exists sales int default 0;
-
 update public.ad_decisions
 set sales = coalesce(total_sales, 0)
 where sales is distinct from coalesce(total_sales, 0);
-
 create or replace function public.sync_ad_decisions_sales_alias()
 returns trigger
 language plpgsql
@@ -66,13 +62,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_sync_ad_decisions_sales_alias on public.ad_decisions;
 create trigger trg_sync_ad_decisions_sales_alias
 before insert or update on public.ad_decisions
 for each row
 execute function public.sync_ad_decisions_sales_alias();
-
 -- 3) Explicit jobs requested: refresh + decisions every 5 minutes
 create or replace function public.run_refresh_analytics_job()
 returns void
@@ -84,7 +78,6 @@ begin
   perform public.refresh_analytics_views();
 end;
 $$;
-
 create or replace function public.run_process_ad_decisions_job()
 returns void
 language plpgsql
@@ -95,12 +88,10 @@ begin
   perform public.process_ad_decisions();
 end;
 $$;
-
 revoke all on function public.run_refresh_analytics_job() from public;
 revoke all on function public.run_process_ad_decisions_job() from public;
 grant execute on function public.run_refresh_analytics_job() to service_role;
 grant execute on function public.run_process_ad_decisions_job() to service_role;
-
 do $cron$
 declare
   v_job_id bigint;
@@ -153,5 +144,4 @@ exception
     raise notice 'cron metadata not available; scheduling skipped.';
 end
 $cron$;
-
 commit;

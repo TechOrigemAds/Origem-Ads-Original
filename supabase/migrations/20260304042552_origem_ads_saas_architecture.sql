@@ -2,9 +2,7 @@
 -- Focus: multi-tenant security, fast dashboard queries, scalable aggregations
 
 begin;
-
 create extension if not exists pgcrypto;
-
 do $$
 begin
 	create extension if not exists pg_cron;
@@ -13,14 +11,12 @@ exception
 		raise notice 'pg_cron extension could not be enabled by current role.';
 end
 $$;
-
 create table if not exists public.user_tenants (
 	user_id uuid not null references auth.users (id) on delete cascade,
 	tenant_id uuid not null,
 	created_at timestamptz not null default now(),
 	primary key (user_id, tenant_id)
 );
-
 create table if not exists public.ads (
 	id uuid primary key default gen_random_uuid(),
 	tenant_id uuid not null,
@@ -28,12 +24,10 @@ create table if not exists public.ads (
 	name text,
 	created_at timestamptz not null default now()
 );
-
 alter table public.ads add column if not exists tenant_id uuid;
 alter table public.ads add column if not exists platform text;
 alter table public.ads add column if not exists name text;
 alter table public.ads add column if not exists created_at timestamptz not null default now();
-
 do $$
 begin
 	if not exists (
@@ -47,7 +41,6 @@ begin
 	end if;
 end
 $$;
-
 create table if not exists public.clicks (
 	id uuid primary key default gen_random_uuid(),
 	ad_id uuid not null,
@@ -56,7 +49,6 @@ create table if not exists public.clicks (
 	channel text,
 	created_at timestamptz not null default now()
 );
-
 create table if not exists public.sales (
 	id uuid primary key default gen_random_uuid(),
 	tenant_id uuid not null,
@@ -66,7 +58,6 @@ create table if not exists public.sales (
 	created_at timestamptz not null default now(),
 	constraint sales_revenue_non_negative check (revenue >= 0)
 );
-
 create table if not exists public.ad_spend_daily (
 	id uuid primary key default gen_random_uuid(),
 	tenant_id uuid not null,
@@ -80,7 +71,6 @@ create table if not exists public.ad_spend_daily (
 	recorded_at date not null,
 	constraint ad_spend_daily_spend_non_negative check (spend >= 0)
 );
-
 create table if not exists public.ad_features_daily (
 	ad_id uuid not null,
 	tenant_id uuid not null,
@@ -96,7 +86,6 @@ create table if not exists public.ad_features_daily (
 	created_at timestamptz not null default now(),
 	primary key (ad_id, date)
 );
-
 create table if not exists public.ad_decisions (
 	ad_id uuid not null,
 	tenant_id uuid not null,
@@ -109,7 +98,6 @@ create table if not exists public.ad_decisions (
 	calculated_at timestamptz not null default now(),
 	primary key (ad_id, tenant_id)
 );
-
 create table if not exists public.decision_outcomes (
 	id uuid primary key default gen_random_uuid(),
 	ad_id uuid not null,
@@ -120,7 +108,6 @@ create table if not exists public.decision_outcomes (
 	result_after_7d numeric(14, 6),
 	created_at timestamptz not null default now()
 );
-
 do $$
 begin
 	if not exists (
@@ -196,19 +183,13 @@ begin
 	end if;
 end
 $$;
-
 create index if not exists idx_sales_tenant_id on public.sales (tenant_id);
 create index if not exists idx_sales_ad_id on public.sales (ad_id);
 create index if not exists idx_sales_ad_tenant_created_at on public.sales (ad_id, tenant_id, created_at);
-
 create index if not exists idx_clicks_ad_id on public.clicks (ad_id);
-
 create index if not exists idx_ad_spend_daily_ad_recorded_at on public.ad_spend_daily (ad_id, recorded_at);
-
 create index if not exists idx_ad_features_daily_tenant_date on public.ad_features_daily (tenant_id, date);
-
 create index if not exists idx_decision_outcomes_tenant_created_at on public.decision_outcomes (tenant_id, created_at);
-
 create or replace function public.is_tenant_member(p_tenant_id uuid)
 returns boolean
 language sql
@@ -223,10 +204,8 @@ as $$
 			and ut.tenant_id = p_tenant_id
 	);
 $$;
-
 revoke all on function public.is_tenant_member(uuid) from public;
 grant execute on function public.is_tenant_member(uuid) to authenticated, service_role;
-
 alter table public.user_tenants enable row level security;
 alter table public.ads enable row level security;
 alter table public.clicks enable row level security;
@@ -235,7 +214,6 @@ alter table public.ad_spend_daily enable row level security;
 alter table public.ad_features_daily enable row level security;
 alter table public.ad_decisions enable row level security;
 alter table public.decision_outcomes enable row level security;
-
 alter table public.user_tenants force row level security;
 alter table public.ads force row level security;
 alter table public.clicks force row level security;
@@ -244,62 +222,53 @@ alter table public.ad_spend_daily force row level security;
 alter table public.ad_features_daily force row level security;
 alter table public.ad_decisions force row level security;
 alter table public.decision_outcomes force row level security;
-
 drop policy if exists user_tenants_self_select on public.user_tenants;
 create policy user_tenants_self_select
 on public.user_tenants
 for select
 using (user_id = auth.uid());
-
 drop policy if exists ads_tenant_isolation on public.ads;
 create policy ads_tenant_isolation
 on public.ads
 for all
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists clicks_tenant_isolation on public.clicks;
 create policy clicks_tenant_isolation
 on public.clicks
 for all
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists sales_tenant_isolation on public.sales;
 create policy sales_tenant_isolation
 on public.sales
 for all
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists ad_spend_daily_tenant_isolation on public.ad_spend_daily;
 create policy ad_spend_daily_tenant_isolation
 on public.ad_spend_daily
 for all
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists ad_features_daily_tenant_isolation on public.ad_features_daily;
 create policy ad_features_daily_tenant_isolation
 on public.ad_features_daily
 for all
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists ad_decisions_tenant_isolation on public.ad_decisions;
 create policy ad_decisions_tenant_isolation
 on public.ad_decisions
 for all
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists decision_outcomes_tenant_isolation on public.decision_outcomes;
 create policy decision_outcomes_tenant_isolation
 on public.decision_outcomes
 for all
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 grant select, insert, update, delete on public.ads to authenticated;
 grant select, insert, update, delete on public.clicks to authenticated;
 grant select, insert, update, delete on public.sales to authenticated;
@@ -308,9 +277,7 @@ grant select, insert, update, delete on public.ad_features_daily to authenticate
 grant select, insert, update, delete on public.ad_decisions to authenticated;
 grant select, insert, update, delete on public.decision_outcomes to authenticated;
 grant select on public.user_tenants to authenticated;
-
 drop materialized view if exists public.ad_roas_30d;
-
 create materialized view public.ad_roas_30d as
 select
 	afd.ad_id,
@@ -326,15 +293,12 @@ select
 from public.ad_features_daily afd
 where afd.date >= (current_date - interval '30 day')::date
 group by afd.ad_id, afd.tenant_id;
-
 create unique index if not exists idx_ad_roas_30d_ad_tenant
 	on public.ad_roas_30d (ad_id, tenant_id);
-
 revoke all on public.ad_roas_30d from public;
 revoke all on public.ad_roas_30d from anon;
 revoke all on public.ad_roas_30d from authenticated;
 grant select on public.ad_roas_30d to service_role;
-
 create or replace function public.refresh_ad_features_daily(
 	p_from date default (current_date - interval '30 day')::date,
 	p_to date default current_date
@@ -441,7 +405,6 @@ begin
 		created_at = now();
 end;
 $$;
-
 create or replace function public.process_ad_decisions()
 returns void
 language plpgsql
@@ -530,12 +493,10 @@ begin
 	refresh materialized view public.ad_roas_30d;
 end;
 $$;
-
 revoke all on function public.refresh_ad_features_daily(date, date) from public;
 revoke all on function public.process_ad_decisions() from public;
 grant execute on function public.refresh_ad_features_daily(date, date) to service_role;
 grant execute on function public.process_ad_decisions() to service_role;
-
 do $cron$
 begin
 	if exists (select 1 from pg_namespace where nspname = 'cron') then
@@ -552,5 +513,4 @@ exception
 		raise notice 'cron.job metadata not available in this environment.';
 end
 $cron$;
-
 commit;

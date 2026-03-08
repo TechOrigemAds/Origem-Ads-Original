@@ -1,5 +1,4 @@
 begin;
-
 -- =========================================================
 -- Origem Ads | Definitive production cutover
 -- Goal: make the analytics pipeline self-sustaining with real data flow.
@@ -30,7 +29,6 @@ where ts.tracking_id is not null
   and ts.tenant_id is not null
   and ts.ad_id is not null
   and c.id is null;
-
 -- 2) Keep clicks always synced from tracking sessions
 create or replace function public.upsert_click_from_tracking_session()
 returns trigger
@@ -78,13 +76,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_tracking_sessions_to_clicks on public.tracking_sessions;
 create trigger trg_tracking_sessions_to_clicks
 after insert on public.tracking_sessions
 for each row
 execute function public.upsert_click_from_tracking_session();
-
 -- 3) Resolve sales.click_id automatically from tracking_id
 create or replace function public.resolve_sale_click_id()
 returns trigger
@@ -138,13 +134,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_resolve_sale_click_id on public.sales;
 create trigger trg_resolve_sale_click_id
 before insert on public.sales
 for each row
 execute function public.resolve_sale_click_id();
-
 -- Backfill click_id for existing sales when tracking_id exists
 update public.sales s
 set click_id = (
@@ -165,7 +159,6 @@ where s.click_id is null
       and c.ad_id = s.ad_id
       and c.tracking_id = s.tracking_id
   );
-
 -- 4) Ensure cron pipeline schedule exists exactly once
 -- remove legacy job name if still present
 do $cron$
@@ -201,8 +194,6 @@ exception
     raise notice 'cron metadata not available; schedule step skipped.';
 end
 $cron$;
-
 -- 5) Warm cache now
 select public.run_decision_pipeline();
-
 commit;
