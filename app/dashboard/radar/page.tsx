@@ -2,10 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import OpportunityBanner from "@/components/radar/OpportunityBanner";
-import ProfitRadar from "@/components/radar/ProfitRadar";
-import DecisionTable from "@/components/radar/DecisionTable";
-import InsightFeed from "@/components/radar/InsightFeed";
 import type { RadarApiResponse } from "@/components/radar/types";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -26,6 +22,25 @@ function isValidUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     value
   );
+}
+
+function toNumber(value: unknown): number {
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function formatMoney(value: number): string {
+  return value.toLocaleString("pt-BR", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  });
+}
+
+function formatInsightType(value: string): string {
+  return value
+    .replace(/_/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toUpperCase();
 }
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
@@ -196,7 +211,7 @@ export default function DashboardRadarPage() {
   }, [loadRadar]);
 
   if (loading) {
-    return <div className="p-10 text-white">Carregando radar oficial...</div>;
+    return <div className="p-8 text-center text-white">Carregando Money Leak Detector...</div>;
   }
 
   if (!isAuthenticated) {
@@ -237,10 +252,34 @@ export default function DashboardRadarPage() {
     );
   }
 
-  const radar = radarData?.radar ?? [];
-  const projection = radarData?.projection ?? [];
-  const insights = radarData?.insights ?? [];
-  const hasData = radar.length > 0 || projection.length > 0 || insights.length > 0;
+  const metrics = {
+    wasted_total: toNumber(radarData?.metrics?.wasted_total),
+    avg_confidence: toNumber(radarData?.metrics?.avg_confidence),
+    predicted_revenue: toNumber(radarData?.metrics?.predicted_revenue),
+  };
+
+  const insights = (radarData?.insights ?? []).map((insight) => {
+    const insightTypeRaw =
+      typeof insight.insight_type === "string" && insight.insight_type.length > 0
+        ? insight.insight_type
+        : typeof insight.insighttype === "string" && insight.insighttype.length > 0
+          ? insight.insighttype
+          : "observe";
+
+    return {
+      insighttype: insightTypeRaw,
+      severity: typeof insight.severity === "string" ? insight.severity : "low",
+      message:
+        typeof insight.message === "string" && insight.message.length > 0
+          ? insight.message
+          : typeof insight.recommendation === "string" && insight.recommendation.length > 0
+            ? insight.recommendation
+            : "Insight gerado automaticamente.",
+      gap_value: toNumber(insight.gap_value),
+      confidence_score: toNumber(insight.confidence_score),
+      predicted_revenue_7d: toNumber(insight.predicted_revenue_7d),
+    };
+  });
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
@@ -264,21 +303,61 @@ export default function DashboardRadarPage() {
           </div>
         </div>
 
-        {!hasData ? (
-          <section className="rounded-xl bg-slate-800/60 p-6 backdrop-blur">
-            <h2 className="text-lg font-semibold text-white">Radar vazio</h2>
-            <p className="mt-4 rounded-lg border border-slate-700 bg-slate-900/70 p-4 text-sm text-slate-300">
-              Nenhum dado retornado por /api/radar para este tenant.
-            </p>
-          </section>
-        ) : (
-          <div className="space-y-6">
-            <OpportunityBanner radar={radar} projection={projection} insights={insights} />
-            <ProfitRadar radar={radar} />
-            <DecisionTable radar={radar} projection={projection} />
-            <InsightFeed insights={insights} />
+        <div className="space-y-8">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="rounded-2xl bg-gradient-to-r from-red-500 to-red-600 p-8 text-white shadow-xl">
+              <h2 className="text-4xl font-black">R$ {formatMoney(metrics.wasted_total)}</h2>
+              <p className="text-lg opacity-90">Perdido em 7d</p>
+            </div>
+            <div className="rounded-2xl bg-gradient-to-r from-blue-500 to-blue-600 p-8 text-white shadow-xl">
+              <h2 className="text-4xl font-black">{(metrics.avg_confidence * 100).toFixed(0)}%</h2>
+              <p className="text-lg opacity-90">Confianca Insights</p>
+            </div>
+            <div className="rounded-2xl bg-gradient-to-r from-green-500 to-green-600 p-8 text-white shadow-xl">
+              <h2 className="text-4xl font-black">R$ {formatMoney(metrics.predicted_revenue)}</h2>
+              <p className="text-lg opacity-90">Projecao Receita</p>
+            </div>
           </div>
-        )}
+
+          <section>
+            <h3 className="mb-6 flex items-center text-3xl font-bold">
+              Insights Automaticos
+              <span className="ml-4 rounded-full bg-gray-200 px-3 py-1 text-sm text-slate-900">
+                {insights.length}
+              </span>
+            </h3>
+
+            <div className="grid gap-4">
+              {insights.map((insight, index) => (
+                <div
+                  key={`${insight.insighttype}-${index}`}
+                  className={`rounded-2xl border-l-8 p-6 shadow-md transition-all hover:shadow-lg ${
+                    insight.severity === "high"
+                      ? "border-red-500 bg-red-50 text-slate-900"
+                      : insight.severity === "medium"
+                        ? "border-yellow-500 bg-yellow-50 text-slate-900"
+                        : "border-green-500 bg-green-50 text-slate-900"
+                  }`}
+                >
+                  <div className="mb-2 text-xl font-bold">{insight.message}</div>
+                  <div className="grid grid-cols-2 gap-4 text-sm opacity-80 md:grid-cols-4">
+                    <span>Gap: R$ {formatMoney(insight.gap_value)}</span>
+                    <span>Conf: {(insight.confidence_score * 100).toFixed(0)}%</span>
+                    <span>Proj: R$ {formatMoney(insight.predicted_revenue_7d)}</span>
+                    <span>{formatInsightType(insight.insighttype)}</span>
+                  </div>
+                </div>
+              ))}
+
+              {insights.length === 0 ? (
+                <div className="rounded-2xl border-2 border-dashed border-gray-300 p-12 text-center text-slate-300">
+                  <p className="text-xl">Nenhum leak detectado.</p>
+                  <p className="mt-2 text-sm opacity-70">Todos anuncios performando bem.</p>
+                </div>
+              ) : null}
+            </div>
+          </section>
+        </div>
       </div>
     </main>
   );

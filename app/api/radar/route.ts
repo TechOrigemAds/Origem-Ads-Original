@@ -10,7 +10,17 @@ type RadarResponse = {
   radar: Record<string, unknown>[];
   projection: Record<string, unknown>[];
   insights: Record<string, unknown>[];
+  metrics: {
+    wasted_total: number;
+    avg_confidence: number;
+    predicted_revenue: number;
+  };
 };
+
+function toNumber(value: unknown): number {
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
 
 function isValidUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
@@ -35,7 +45,7 @@ async function fetchRadarPayload(params: {
 }): Promise<{ data: RadarResponse | null; error: string | null }> {
   const { supabase, tenantId } = params;
 
-  const [radarResult, projectionResult, insightsResult] = await Promise.all([
+  const [radarResult, projectionResult, insightsResult, confidenceResult, delayedProjectionResult] = await Promise.all([
     supabase
       .from("ad_profit_radar")
       .select("*")
@@ -54,6 +64,14 @@ async function fetchRadarPayload(params: {
       .eq("tenant_id", tenantId)
       .order("generated_at", { ascending: false })
       .limit(LIMIT),
+    supabase
+      .from("confidence_scores")
+      .select("tenantid,externaladid,confidence_score")
+      .eq("tenantid", tenantId),
+    supabase
+      .from("delayed_revenue_projection")
+      .select("tenantid,externaladid,predicted_revenue_7d")
+      .eq("tenantid", tenantId),
   ]);
 
   if (radarResult.error) {
@@ -68,11 +86,92 @@ async function fetchRadarPayload(params: {
     return { data: null, error: insightsResult.error.message };
   }
 
+  if (confidenceResult.error) {
+    return { data: null, error: confidenceResult.error.message };
+  }
+
+  if (delayedProjectionResult.error) {
+    return { data: null, error: delayedProjectionResult.error.message };
+  }
+
+  const confidenceRows = (confidenceResult.data ?? []) as Array<Record<string, unknown>>;
+  const delayedRows = (delayedProjectionResult.data ?? []) as Array<Record<string, unknown>>;
+
+  const confidenceByExternal = new Map<string, number>();
+
+  for (const row of confidenceRows) {
+    const externalId =
+      typeof row.externaladid === "string" && row.externaladid.length > 0
+        ? row.externaladid
+        : null;
+
+    if (!externalId) {
+      continue;
+    }
+
+    confidenceByExternal.set(externalId, toNumber(row.confidence_score));
+  }
+
+  const predictedByExternal = new Map<string, number>();
+
+  for (const row of delayedRows) {
+    const externalId =
+      typeof row.externaladid === "string" && row.externaladid.length > 0
+        ? row.externaladid
+        : null;
+
+    if (!externalId) {
+      continue;
+    }
+
+    predictedByExternal.set(externalId, toNumber(row.predicted_revenue_7d));
+  }
+
+  const rawInsights = (insightsResult.data ?? []) as Record<string, unknown>[];
+  const insights: Record<string, unknown>[] = rawInsights.map((row) => {
+    const externalId =
+      typeof row.external_ad_id === "string" && row.external_ad_id.length > 0
+        ? row.external_ad_id
+        : typeof row.externaladid === "string" && row.externaladid.length > 0
+          ? row.externaladid
+          : null;
+
+    const confidenceScore = externalId ? confidenceByExternal.get(externalId) : undefined;
+    const predictedRevenue = externalId ? predictedByExternal.get(externalId) : undefined;
+
+    return {
+      ...row,
+      confidence_score: confidenceScore ?? toNumber(row.confidence_score),
+      predicted_revenue_7d: predictedRevenue ?? 0,
+    } as Record<string, unknown>;
+  });
+
+  const wastedTotal = insights.reduce((sum, row) => {
+    const snakeType = typeof row.insight_type === "string" ? row.insight_type.toLowerCase() : "";
+    const camelType = typeof row.insighttype === "string" ? row.insighttype.toLowerCase() : "";
+    const insightType = snakeType || camelType;
+
+    return insightType === "moneyleak" || insightType === "money_leak"
+      ? sum + toNumber(row.gap_value)
+      : sum;
+  }, 0);
+
+  const avgConfidence = insights.length > 0
+    ? insights.reduce((sum, row) => sum + toNumber(row.confidence_score), 0) / insights.length
+    : 0;
+
+  const predictedRevenue = toNumber(insights[0]?.predicted_revenue_7d);
+
   return {
     data: {
       radar: (radarResult.data ?? []) as Record<string, unknown>[],
       projection: (projectionResult.data ?? []) as Record<string, unknown>[],
-      insights: (insightsResult.data ?? []) as Record<string, unknown>[],
+      insights,
+      metrics: {
+        wasted_total: wastedTotal,
+        avg_confidence: avgConfidence,
+        predicted_revenue: predictedRevenue,
+      },
     },
     error: null,
   };

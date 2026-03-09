@@ -4,6 +4,7 @@ type OpportunityBannerProps = {
   radar: RadarItem[];
   projection: ProjectionItem[];
   insights: InsightItem[];
+  wastedTotal?: number;
 };
 
 function toNumber(value: number | null | undefined): number {
@@ -23,6 +24,7 @@ export default function OpportunityBanner({
   radar,
   projection,
   insights,
+  wastedTotal = 0,
 }: OpportunityBannerProps) {
   const totalProfit = radar.reduce((sum, row) => sum + toNumber(row.profit_30d), 0);
   const bestRadar = [...radar].sort(
@@ -41,6 +43,8 @@ export default function OpportunityBanner({
           <h2 className="mt-1 text-2xl font-bold text-white">Radar de lucro por conta</h2>
           <p className="mt-2 text-sm text-slate-300">
             Lucro total 30d: <span className="font-semibold text-emerald-300">{formatMoney(totalProfit)}</span>
+            {" "}
+            · Vazamento detectado: <span className="font-semibold text-rose-300">{formatMoney(toNumber(wastedTotal))}</span>
             {" "}
             · Insights ativos: <span className="font-semibold text-blue-200">{insights.length}</span>
           </p>
