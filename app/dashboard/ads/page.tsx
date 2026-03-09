@@ -52,12 +52,14 @@ function oauthErrorMessage(code: string | null, details: string | null): string 
 
   const knownMessages: Record<string, string> = {
     meta_env_missing: "Variaveis de ambiente Meta OAuth ausentes no servidor.",
+    google_env_missing: "Variaveis de ambiente Google OAuth ausentes no servidor.",
     unauthorized: "Sessao expirada. Faca login novamente.",
     tenant_not_found: "Tenant nao encontrado para este usuario.",
     invalid_state: "Falha de seguranca no retorno OAuth (state invalido).",
-    token_exchange_failed: "Nao foi possivel trocar o code pelo token Meta.",
-    save_failed: "Nao foi possivel salvar a conexao Meta no banco.",
-    oauth_denied: "Conexao cancelada no Meta OAuth.",
+    token_exchange_failed: "Nao foi possivel trocar o code pelo token OAuth.",
+    save_failed: "Nao foi possivel salvar a conexao da plataforma no banco.",
+    oauth_denied: "Conexao cancelada no provedor OAuth.",
+    access_denied: "Conexao cancelada no provedor OAuth.",
   };
 
   const base = knownMessages[code] || `Erro OAuth: ${code}`;
@@ -78,6 +80,8 @@ export default function DashboardAdsPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [syncWarning, setSyncWarning] = useState<string | null>(null);
   const [oauthErrorText, setOauthErrorText] = useState<string | null>(null);
+  const [oauthSuccessText, setOauthSuccessText] = useState<string | null>(null);
+  const [googleConnectedByOAuth, setGoogleConnectedByOAuth] = useState(false);
 
   const loadAccounts = useCallback(async () => {
     setLoading(true);
@@ -135,19 +139,41 @@ export default function DashboardAdsPage() {
     const params = new URLSearchParams(window.location.search);
     const code = params.get("error");
     const details = params.get("details");
+    const connected = params.get("connected");
+    const status = params.get("status");
+
     setOauthErrorText(oauthErrorMessage(code, details));
+
+    const oauthSuccess = status === "success";
+
+    if (oauthSuccess && connected === "google") {
+      setGoogleConnectedByOAuth(true);
+      setOauthSuccessText("Google Ads conectado com sucesso.");
+      return;
+    }
+
+    if (oauthSuccess && connected === "meta") {
+      setOauthSuccessText("Meta Ads conectado com sucesso.");
+      return;
+    }
+
+    setOauthSuccessText(null);
   }, []);
 
+  const hasAccounts = accounts.length > 0;
+
   if (loading) {
-    return <div className="p-10 text-white">Carregando conexao Meta Ads...</div>;
+    return <div className="p-10 text-white">Carregando status das plataformas de midia...</div>;
   }
 
   if (!isLoggedIn) {
     return (
       <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
         <div className="mx-auto max-w-4xl rounded-xl border border-slate-700 bg-slate-900/70 p-6">
-          <h1 className="text-2xl font-bold">Meta Ads no Dashboard</h1>
-          <p className="mt-3 text-slate-300">Faca login para conectar a conta do lojista via OAuth.</p>
+          <h1 className="text-2xl font-bold">Conexoes de midia no Dashboard</h1>
+          <p className="mt-3 text-slate-300">
+            Faca login para conectar suas plataformas de anuncios via OAuth.
+          </p>
           <div className="mt-6 flex gap-3">
             <Link href="/login?next=/dashboard/ads" className="rounded-lg bg-white px-4 py-2 font-medium text-slate-900">
               Ir para login
@@ -161,15 +187,13 @@ export default function DashboardAdsPage() {
     );
   }
 
-  const hasAccounts = accounts.length > 0;
-
   return (
     <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8 flex items-center justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-[0.1em] text-slate-400">Integracoes</p>
-            <h1 className="mt-1 text-3xl font-bold">Meta Ads self-service</h1>
+            <h1 className="mt-1 text-3xl font-bold">Conexoes de Midia</h1>
           </div>
           <div className="flex gap-2">
             <Link href="/dashboard" className="rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200">
@@ -190,6 +214,12 @@ export default function DashboardAdsPage() {
           </div>
         ) : null}
 
+        {oauthSuccessText ? (
+          <div className="mb-6 rounded-xl border border-emerald-500/50 bg-emerald-500/10 p-4 text-emerald-200">
+            {oauthSuccessText}
+          </div>
+        ) : null}
+
         {errorMessage ? (
           <div className="mb-6 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-red-200">
             {errorMessage}
@@ -202,20 +232,76 @@ export default function DashboardAdsPage() {
           </div>
         ) : null}
 
+        <section className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <article className="rounded-xl border border-slate-700 bg-slate-900/70 p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.08em] text-blue-200">Plataforma</p>
+                <h2 className="mt-1 text-xl font-semibold">Meta Ads</h2>
+              </div>
+              <span
+                className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                  hasAccounts
+                    ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                    : "border-amber-400/40 bg-amber-500/10 text-amber-200"
+                }`}
+              >
+                {hasAccounts ? "Conectado" : "Nao conectado"}
+              </span>
+            </div>
+
+            <p className="mt-4 text-sm text-slate-300">
+              Conecte sua conta Meta para listar contas de anuncio e liberar sincronizacao.
+            </p>
+
+            <div className="mt-6">
+              <a
+                href="/api/connect/meta/auth"
+                className="inline-flex rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-400"
+              >
+                {hasAccounts ? "Reconectar Meta Ads" : "Conectar Meta Ads"}
+              </a>
+            </div>
+          </article>
+
+          <article className="rounded-xl border border-slate-700 bg-slate-900/70 p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.08em] text-emerald-200">Plataforma</p>
+                <h2 className="mt-1 text-xl font-semibold">Google Ads</h2>
+              </div>
+              <span
+                className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                  googleConnectedByOAuth
+                    ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                    : "border-amber-400/40 bg-amber-500/10 text-amber-200"
+                }`}
+              >
+                {googleConnectedByOAuth ? "Conectado" : "Nao conectado"}
+              </span>
+            </div>
+
+            <p className="mt-4 text-sm text-slate-300">
+              Conecte o Google Ads via OAuth dedicado para autorizar o acesso da plataforma.
+            </p>
+
+            <div className="mt-6">
+              <a
+                href="/api/connect/google/auth"
+                className="inline-flex rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-400"
+              >
+                {googleConnectedByOAuth ? "Reconectar Google Ads" : "Conectar Google Ads"}
+              </a>
+            </div>
+          </article>
+        </section>
+
         {!hasAccounts ? (
           <section className="rounded-xl border border-slate-700 bg-slate-900/70 p-6">
             <h2 className="text-xl font-semibold">Nenhuma conta Meta conectada</h2>
             <p className="mt-3 text-slate-300">
-              Conecte sua conta para listar contas de anuncio e liberar sincronizacao de campanhas.
+              Use o card de Meta Ads acima para iniciar a conexao e liberar sincronizacao.
             </p>
-            <div className="mt-6 flex gap-3">
-              <a
-                href="/api/connect/meta/auth"
-                className="rounded-lg bg-blue-500 px-4 py-2 font-medium text-white hover:bg-blue-400"
-              >
-                Conectar Meta Ads
-              </a>
-            </div>
           </section>
         ) : (
           <section className="rounded-xl border border-slate-700 bg-slate-900/70 p-6">

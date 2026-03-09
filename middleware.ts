@@ -8,7 +8,11 @@ function isPublicPath(pathname: string): boolean {
     return true;
   }
 
-  if (pathname.startsWith("/_next") || pathname.startsWith("/api") || pathname.startsWith("/auth/callback")) {
+  if (pathname.startsWith("/legal") || pathname.startsWith("/docs")) {
+    return true;
+  }
+
+  if (pathname.startsWith("/_next") || pathname.startsWith("/api") || pathname.startsWith("/auth/callback") || pathname.startsWith("/r")) {
     return true;
   }
 
