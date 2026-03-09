@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
 type ResolveIdentityEdgeRow = {
@@ -44,6 +44,50 @@ function getSafeLimit(value: number | null | undefined): number {
   }
 
   return Math.max(1, Math.min(5000, Math.trunc(parsed)));
+}
+
+function isOptionalSchemaError(error: PostgrestError | null): boolean {
+  const code = (error?.code ?? "").toUpperCase();
+
+  if (code === "42P01" || code === "42703" || code === "PGRST204") {
+    return true;
+  }
+
+  const message = `${error?.message ?? ""} ${error?.details ?? ""} ${error?.hint ?? ""}`.toLowerCase();
+
+  return (
+    message.includes("does not exist") ||
+    message.includes("relation") ||
+    message.includes("column")
+  );
+}
+
+async function log_pipeline_run(params: {
+  supabase: SupabaseClient;
+  tenantId: string | null;
+  edgesCreated: number;
+  ordersAttributed: number;
+  runtimeMs: number;
+}): Promise<void> {
+  const { supabase, tenantId, edgesCreated, ordersAttributed, runtimeMs } = params;
+
+  const { error } = await supabase.from("pipeline_runs").insert({
+    tenant_id: tenantId,
+    edges_created: edgesCreated,
+    orders_attributed: ordersAttributed,
+    runtime_ms: runtimeMs,
+  });
+
+  if (!error) {
+    return;
+  }
+
+  if (isOptionalSchemaError(error as PostgrestError)) {
+    console.warn("pipeline_runs logging skipped:", error.message);
+    return;
+  }
+
+  console.warn("pipeline_runs logging failed:", error.message);
 }
 
 export async function resolve_identity_edges(params: {
@@ -135,6 +179,7 @@ export async function run_attribution_pipeline(params?: {
 
   const tenantId = normalizeTenantId(params?.tenantId);
   const limit = getSafeLimit(params?.limit);
+  const startedAt = Date.now();
 
   const resolved = await resolve_identity_edges({
     supabase,
@@ -164,6 +209,14 @@ export async function run_attribution_pipeline(params?: {
     refreshed = refreshResult.refreshed;
     refreshError = refreshResult.error;
   }
+
+  await log_pipeline_run({
+    supabase,
+    tenantId,
+    edgesCreated: resolved.rows.length,
+    ordersAttributed: attributed.inserted,
+    runtimeMs: Date.now() - startedAt,
+  });
 
   return {
     resolved: resolved.rows.length,

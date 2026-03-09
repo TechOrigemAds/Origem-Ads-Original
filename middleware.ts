@@ -1,5 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+
+const RATE_LIMIT_PREFIX = "origem-ads-";
+const RATE_LIMIT_MAX_REQUESTS = 1000;
+const RATE_LIMIT_WINDOW = "15 m";
+
+const ratelimit =
+  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+    ? new Ratelimit({
+        redis: Redis.fromEnv(),
+        limiter: Ratelimit.slidingWindow(RATE_LIMIT_MAX_REQUESTS, RATE_LIMIT_WINDOW),
+        prefix: RATE_LIMIT_PREFIX,
+      })
+    : null;
 
 const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/pricing"]);
 
@@ -24,7 +39,54 @@ function getSafeNextValue(request: NextRequest): string {
   return next.startsWith("/") ? next : "/connect-ads";
 }
 
+function getRateLimitKey(request: NextRequest): string {
+  const forwardedFor = request.headers.get("x-forwarded-for");
+
+  if (forwardedFor) {
+    const firstIp = forwardedFor.split(",")[0]?.trim();
+
+    if (firstIp) {
+      return firstIp;
+    }
+  }
+
+  const realIp = request.headers.get("x-real-ip")?.trim();
+
+  if (realIp) {
+    return realIp;
+  }
+
+  return "anonymous";
+}
+
 export async function middleware(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+
+  if (pathname.startsWith("/api/")) {
+    if (!ratelimit) {
+      return NextResponse.next();
+    }
+
+    const rateLimitKey = getRateLimitKey(request);
+    const { success, reset } = await ratelimit.limit(rateLimitKey);
+
+    if (!success) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((reset - Date.now()) / 1000));
+
+      return NextResponse.json(
+        { error: "Rate limit (1k/15min)" },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(retryAfterSeconds),
+          },
+        }
+      );
+    }
+
+    return NextResponse.next();
+  }
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -57,7 +119,6 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const pathname = request.nextUrl.pathname;
   const isPublic = isPublicPath(pathname);
 
   if (!user && !isPublic) {
