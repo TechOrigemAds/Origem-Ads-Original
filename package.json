@@ -6,6 +6,8 @@
     "dev": "next dev",
     "clean": "node -e \"require('fs').rmSync('.next',{ recursive: true, force: true })\"",
     "build": "next build",
+    "k6:smoke": "k6 run scripts/k6-smoke.js",
+    "k6:load": "k6 run scripts/k6-load.js",
     "deploy:preview": "yarn build && vercel",
     "deploy:prod": "yarn build && vercel --prod",
     "start": "next start",
