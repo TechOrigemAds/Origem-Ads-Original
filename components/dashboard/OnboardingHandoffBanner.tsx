@@ -1,0 +1,48 @@
+type OnboardingHandoffBannerProps = {
+  headline: string;
+  summary: string;
+  nextAction: string;
+  confidenceLevel: "low" | "medium" | "high" | null;
+};
+
+function confidenceLabel(value: "low" | "medium" | "high" | null) {
+  if (value === "high") {
+    return "Confianca alta";
+  }
+  if (value === "medium") {
+    return "Confianca moderada";
+  }
+  return "Confianca inicial";
+}
+
+export function OnboardingHandoffBanner({
+  headline,
+  summary,
+  nextAction,
+  confidenceLevel,
+}: OnboardingHandoffBannerProps) {
+  return (
+    <section className="mb-4 rounded-2xl border border-cyan-400/20 bg-cyan-500/10 p-6">
+      <p className="text-xs uppercase tracking-[0.12em] text-cyan-200">
+        Primeira leitura
+      </p>
+
+      <h2 className="mt-2 text-2xl font-semibold text-white">{headline}</h2>
+
+      <p className="mt-3 text-sm text-slate-200">{summary}</p>
+
+      <div className="mt-4 flex flex-wrap gap-3">
+        <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-100">
+          {confidenceLabel(confidenceLevel)}
+        </span>
+      </div>
+
+      <div className="mt-5 rounded-xl border border-white/10 bg-slate-950/30 p-4">
+        <p className="text-xs uppercase tracking-wide text-slate-400">
+          Proximo passo recomendado
+        </p>
+        <p className="mt-2 text-sm text-slate-100">{nextAction}</p>
+      </div>
+    </section>
+  );
+}
