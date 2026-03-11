@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
+import { registerClickEvent } from "@/lib/registerClickEvent";
 
 export async function GET(
   req: NextRequest,
@@ -59,10 +60,22 @@ export async function GET(
     referrer,
   };
 
+
   // Salvar sessão (função/trigger no banco cuida de antifraude e expires_at)
   const { error: trackingError } = await supabase
     .from("tracking_sessions")
     .insert(sessionData);
+
+  // Registrar também em click_events
+  await registerClickEvent({
+    supabase,
+    tenant_id: ad.tenant_id,
+    tracking_id: trackingId,
+    campaign_id: null, // Adapte se disponível
+    ad_id: ad.id,
+    user_agent: userAgent,
+    ip,
+  });
 
   if (trackingError) {
     return NextResponse.json(

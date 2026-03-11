@@ -1,42 +1,114 @@
+
 import { NextRequest, NextResponse } from "next/server";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { requireTenantContext } from "@/lib/api-auth";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
 
 export const runtime = "nodejs";
 
 const LIMIT = 100;
 
-type RadarResponse = {
-  radar: Record<string, unknown>[];
-  projection: Record<string, unknown>[];
-  insights: Record<string, unknown>[];
-  metrics: {
-    wasted_total: number;
-    avg_confidence: number;
-    predicted_revenue: number;
-  };
-};
-
-function toNumber(value: unknown): number {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function isValidUuid(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    value
+export async function GET(request: NextRequest) {
+  // Multi-tenant: get tenant_id from session or header
+  const cookieStore = cookies();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { cookies: { get: (key) => cookieStore.get(key)?.value } }
   );
-}
 
-function getRequestedTenantId(request: NextRequest): string | null {
-  const headerTenantId = request.headers.get("x-tenant-id")?.trim() ?? "";
-
-  if (headerTenantId) {
-    return headerTenantId;
+  const tenantId = request.headers.get("x-tenant-id")?.trim() || request.nextUrl.searchParams.get("tenant_id")?.trim();
+  if (!tenantId) {
+    return NextResponse.json({ error: "tenant_id is required (query param or x-tenant-id header)." }, { status: 400 });
   }
 
-  const queryTenantId = request.nextUrl.searchParams.get("tenant_id")?.trim() ?? "";
-  return queryTenantId || null;
+  // Query ad_profit_radar_v2 (top 100 by spend)
+  const { data: ads, error: adsError } = await supabase
+    .from("ad_profit_radar_v2")
+    .select("external_ad_id,campaign_id,spend,revenue_attributed as revenue,profit_7d as profit,roas")
+    .eq("tenant_id", tenantId)
+    .order("spend", { ascending: false })
+    .limit(LIMIT);
+
+  if (adsError) {
+    return NextResponse.json({ error: adsError.message }, { status: 500 });
+  }
+
+  // Query money_leak_detector_v2
+  const { data: insights, error: insightsError } = await supabase
+    .from("money_leak_detector_v2")
+    .select("external_ad_id,radar_zone,decision,reason")
+    .eq("tenant_id", tenantId);
+
+  if (insightsError) {
+    return NextResponse.json({ error: insightsError.message }, { status: 500 });
+  }
+
+  // Summary block
+  const total_spend = ads.reduce((sum, ad) => sum + Number(ad.spend || 0), 0);
+  const total_revenue = ads.reduce((sum, ad) => sum + Number(ad.revenue || 0), 0);
+  const total_profit = ads.reduce((sum, ad) => sum + Number(ad.profit || 0), 0);
+  const avg_roas = ads.length > 0 ? total_revenue / (total_spend || 1) : 0;
+
+  // Zones block
+  const zones = {
+    money_leak: 0,
+    losing_money: 0,
+    keep_watching: 0,
+    scale_opportunity: 0,
+  };
+  for (const row of insights) {
+    if (row.radar_zone && zones.hasOwnProperty(row.radar_zone)) {
+      zones[row.radar_zone]++;
+    }
+  }
+
+  // Headline block
+  let primary = "";
+  let secondary = "";
+  let estimated_impact: number | null = null;
+  if (zones.money_leak > 0) {
+    primary = `${zones.money_leak} anúncio${zones.money_leak > 1 ? 's' : ''} estão queimando dinheiro`;
+    // Somar profit negativo dos money_leak
+    estimated_impact = insights
+      .filter((row) => row.radar_zone === "money_leak")
+      .reduce((sum, row) => {
+        const ad = ads.find((a) => a.external_ad_id === row.external_ad_id);
+        return sum + (ad && Number(ad.profit) < 0 ? Number(ad.profit) : 0);
+      }, 0);
+  }
+  if (zones.scale_opportunity > 0) {
+    secondary = `${zones.scale_opportunity} anúncio${zones.scale_opportunity > 1 ? 's' : ''} podem escalar`;
+  }
+  if (estimated_impact === 0) estimated_impact = null;
+
+  return NextResponse.json({
+    summary: {
+      total_spend,
+      total_revenue,
+      total_profit,
+      avg_roas,
+    },
+    ads: ads.map((ad) => ({
+      ad_id: ad.external_ad_id,
+      campaign_id: ad.campaign_id,
+      spend: ad.spend,
+      revenue: ad.revenue,
+      profit: ad.profit,
+      roas: ad.roas,
+    })),
+    insights: insights.map((row) => ({
+      ad_id: row.external_ad_id,
+      radar_zone: row.radar_zone,
+      decision: row.decision,
+      reason: row.reason,
+    })),
+    zones,
+    headline: {
+      primary,
+      secondary,
+      estimated_impact,
+    },
+  });
 }
 
 async function fetchRadarPayload(params: {

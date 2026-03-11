@@ -1,63 +1,101 @@
 ﻿"use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import DecisionCard from "@/components/product/DecisionCard";
-import ConfidenceIndicator from "@/components/product/ConfidenceIndicator";
-import UpsellProCard from "@/components/product/UpsellProCard";
-import { readTrialContext, trackFunnelEvent } from "@/lib/funnel";
-import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { useEffect, useState } from "react";
+import DecisionBanner from "@/components/dashboard/DecisionBanner";
+import DecisionRadar from "@/components/dashboard/DecisionRadar";
+import KpiStrip from "@/components/dashboard/KpiStrip";
+import DecisionTable from "@/components/dashboard/DecisionTable";
+import InsightFeed from "@/components/dashboard/InsightFeed";
 
-type Decision = {
-  ad_id: string;
-  ad_name: string | null;
-  roas_7d: number;
-  roas_30d: number;
-  total_sales: number;
-  approval_rate: number;
-  net_revenue: number;
-  fatigue_score: number;
-  decision: string;
-  confidence: string;
-};
-
-type DashboardApiResponse = {
-  cards?: Decision[];
+type ApiResponse = {
+  summary: {
+    total_spend: number;
+    total_revenue: number;
+    total_profit: number;
+    avg_roas: number;
+  };
+  zones: {
+    money_leak: number;
+    losing_money: number;
+    keep_watching: number;
+    scale_opportunity: number;
+  };
+  headline: {
+    primary: string;
+    secondary: string;
+    estimated_impact: number | null;
+  };
+  ads: Array<{
+    ad_id: string;
+    campaign_id: string;
+    spend: number;
+    revenue: number;
+    profit: number;
+    roas: number;
+  }>;
+  insights: Array<{
+    ad_id: string;
+    radar_zone: string;
+    decision: string;
+    reason: string;
+  }>;
 };
 
 export default function Dashboard() {
-  const supabase = useMemo(() => getSupabaseBrowserClient(), []);
-  const [ads, setAds] = useState<Decision[]>([]);
+  const [data, setData] = useState<ApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [daysOnTrial, setDaysOnTrial] = useState(0);
-  const [showUpsell, setShowUpsell] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedZone, setSelectedZone] = useState<string | null>(null);
 
-  async function loadAds() {
+  useEffect(() => {
     setLoading(true);
-    setErrorMessage(null);
-
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      setAds([]);
-      setErrorMessage("Faça login para acessar o dashboard.");
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const response = await fetch("/api/dashboard", {
-        method: "GET",
-        cache: "no-store",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
+    fetch("/api/radar", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((json) => {
+        setData(json);
+        setLoading(false);
+      })
+      .catch(() => {
+        setError("Erro ao carregar dados do painel.");
+        setLoading(false);
       });
+  }, []);
 
-      const payload = (await response.json().catch(() => null)) as DashboardApiResponse | null;
+  if (loading) {
+    return <div className="text-zinc-400 text-center py-16">Carregando painel...</div>;
+  }
+  if (error || !data) {
+    return <div className="text-rose-400 text-center py-16">{error || "Erro ao carregar dados."}</div>;
+  }
+
+  return (
+    <main className="max-w-5xl mx-auto px-2 py-8">
+      <DecisionBanner
+        primary={data.headline.primary}
+        secondary={data.headline.secondary}
+        estimatedImpact={data.headline.estimated_impact}
+      />
+      <DecisionRadar
+        zones={data.zones}
+        selected={selectedZone}
+        onSelect={setSelectedZone}
+      />
+      <KpiStrip
+        totalSpend={data.summary.total_spend}
+        totalRevenue={data.summary.total_revenue}
+        totalProfit={data.summary.total_profit}
+        avgRoas={data.summary.avg_roas}
+        totalAds={data.ads.length}
+      />
+      <DecisionTable
+        ads={data.ads}
+        insights={data.insights}
+        filterZone={selectedZone}
+      />
+      <InsightFeed insights={data.insights} />
+    </main>
+  );
+}
 
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
