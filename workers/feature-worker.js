@@ -19,6 +19,7 @@ async function run() {
 
   const pollMs = Number(env("FEATURE_WORKER_POLL_MS", "30000"));
   const queueBatch = Number(env("FEATURE_WORKER_QUEUE_BATCH", "1000"));
+  const conversationBatch = Number(env("FEATURE_WORKER_CONVERSATION_BATCH", "500"));
   const decisionWindow = env("FEATURE_WORKER_DECISION_WINDOW", "24h");
   const once = env("FEATURE_WORKER_ONCE", "0") === "1";
 
@@ -27,6 +28,15 @@ async function run() {
   });
 
   do {
+    const conversationResult = await supabase.rpc("process_conversation_batch_v1", {
+      p_limit: conversationBatch,
+    });
+    if (conversationResult.error) {
+      console.error("[feature-worker] process_conversation_batch_v1 failed:", conversationResult.error.message);
+    } else {
+      console.log("[feature-worker] conversation batch:", conversationResult.data);
+    }
+
     const refreshResult = await supabase.rpc("refresh_analytics_views");
     if (refreshResult.error) {
       console.error("[feature-worker] refresh_analytics_views failed:", refreshResult.error.message);
