@@ -5,6 +5,8 @@ type ActivationCardProps = {
   campaignId: string;
   roas: number;
   profit: number;
+  revenueSnapshot?: number | null;
+  spendSnapshot?: number | null;
   recommendation: string;
   goal: string | null;
   confidence: string | null;
@@ -15,6 +17,8 @@ export function ActivationCard({
   campaignId,
   roas,
   profit,
+  revenueSnapshot,
+  spendSnapshot,
   recommendation,
   goal,
   confidence,
@@ -54,6 +58,18 @@ export function ActivationCard({
         <input type="hidden" name="campaign_id" value={campaignId} />
         <input type="hidden" name="recommendation" value={recommendation} />
         <input type="hidden" name="goal_snapshot" value={goal ?? ""} />
+        <input
+          type="hidden"
+          name="revenue_snapshot"
+          value={revenueSnapshot ?? ""}
+        />
+        <input
+          type="hidden"
+          name="spend_snapshot"
+          value={spendSnapshot ?? ""}
+        />
+        <input type="hidden" name="roas_snapshot" value={roas} />
+        <input type="hidden" name="profit_snapshot" value={profit} />
         <input
           type="hidden"
           name="confidence_snapshot"

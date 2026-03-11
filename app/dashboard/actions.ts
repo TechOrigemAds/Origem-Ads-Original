@@ -27,6 +27,18 @@ const ALLOWED_ACTIVATION_ACTIONS = new Set([
   "review_campaign",
 ]);
 
+function parseOptionalNumber(value: FormDataEntryValue | null): number | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 export async function recordActivationActionAction(formData: FormData) {
   const supabase = await createClient();
 
@@ -38,6 +50,10 @@ export async function recordActivationActionAction(formData: FormData) {
   const goal = String(formData.get("goal_snapshot") ?? "").trim();
   const confidence = String(formData.get("confidence_snapshot") ?? "").trim();
   const recommendation = String(formData.get("recommendation") ?? "").trim();
+  const revenueSnapshot = parseOptionalNumber(formData.get("revenue_snapshot"));
+  const spendSnapshot = parseOptionalNumber(formData.get("spend_snapshot"));
+  const roasSnapshot = parseOptionalNumber(formData.get("roas_snapshot"));
+  const profitSnapshot = parseOptionalNumber(formData.get("profit_snapshot"));
 
   if (!ALLOWED_ACTIVATION_ACTIONS.has(actionType)) {
     throw new Error("record_activation_action_failed: invalid_action_type");
@@ -75,5 +91,23 @@ export async function recordActivationActionAction(formData: FormData) {
 
   if (memoryError) {
     throw new Error(`record_decision_memory_failed: ${memoryError.message}`);
+  }
+
+  const { error: outcomeError } = await supabase.rpc("record_decision_outcome", {
+    p_ad_id: adId || null,
+    p_campaign_id: campaignId || null,
+    p_action_type: actionType,
+    p_recommendation: recommendation || null,
+    p_goal_snapshot: goal || null,
+    p_confidence_snapshot: confidence || null,
+    p_revenue_snapshot: revenueSnapshot,
+    p_spend_snapshot: spendSnapshot,
+    p_roas_snapshot: roasSnapshot,
+    p_profit_snapshot: profitSnapshot,
+    p_source: "activation_card",
+  });
+
+  if (outcomeError) {
+    throw new Error(`record_decision_outcome_failed: ${outcomeError.message}`);
   }
 }

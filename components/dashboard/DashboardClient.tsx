@@ -119,6 +119,8 @@ export default function DashboardClient({
           campaignId={activation.bestAd.campaign_id}
           roas={activation.bestAd.roas}
           profit={activation.bestAd.profit}
+          revenueSnapshot={activation.bestAd.revenue}
+          spendSnapshot={activation.bestAd.spend}
           recommendation={activation.recommendation}
           goal={activation.goal}
           confidence={handoff.confidenceLevel}

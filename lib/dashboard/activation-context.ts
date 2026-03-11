@@ -5,6 +5,8 @@ export type ActivationContext = {
   bestAd: {
     ad_id: string;
     campaign_id: string;
+    revenue: number;
+    spend: number;
     roas: number;
     profit: number;
   } | null;
@@ -59,6 +61,8 @@ export async function getActivationContext(): Promise<ActivationContext> {
       return {
         ad_id: ad.ad_id ?? "",
         campaign_id: ad.campaign_id ?? "",
+        revenue,
+        spend,
         roas: spend > 0 ? revenue / spend : 0,
         profit: revenue - spend,
       };
