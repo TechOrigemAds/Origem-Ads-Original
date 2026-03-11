@@ -1,4 +1,5 @@
-import React from "react";
+import { getDashboardCopy, type DashboardLocale } from "@/lib/dashboard/dashboardCopy";
+import { formatCurrency, formatRoas } from "@/lib/dashboard/dashboardFormatters";
 
 type Props = {
   totalSpend: number;
@@ -6,33 +7,32 @@ type Props = {
   totalProfit: number;
   avgRoas: number;
   totalAds: number;
+  locale?: DashboardLocale;
 };
 
-function formatCurrency(value: number) {
-  return `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
-}
+export default function KpiStrip({ totalSpend, totalRevenue, totalProfit, avgRoas, totalAds, locale = "pt" }: Props) {
+  const copy = getDashboardCopy(locale);
 
-export default function KpiStrip({ totalSpend, totalRevenue, totalProfit, avgRoas, totalAds }: Props) {
   return (
-    <div className="flex gap-4 mb-4">
-      <div className="flex-1 bg-zinc-900 rounded-lg p-4 text-center">
-        <div className="text-zinc-400 text-xs mb-1">Investido</div>
-        <div className="text-lg font-bold">{formatCurrency(totalSpend)}</div>
+    <div className="mb-4 flex gap-4">
+      <div className="flex-1 rounded-lg bg-zinc-900 p-4 text-center">
+        <div className="mb-1 text-xs text-zinc-400">{copy.kpis.invested}</div>
+        <div className="text-lg font-bold">{formatCurrency(totalSpend, locale)}</div>
       </div>
-      <div className="flex-1 bg-zinc-900 rounded-lg p-4 text-center">
-        <div className="text-zinc-400 text-xs mb-1">Vendas</div>
-        <div className="text-lg font-bold">{formatCurrency(totalRevenue)}</div>
+      <div className="flex-1 rounded-lg bg-zinc-900 p-4 text-center">
+        <div className="mb-1 text-xs text-zinc-400">{copy.kpis.sales}</div>
+        <div className="text-lg font-bold">{formatCurrency(totalRevenue, locale)}</div>
       </div>
-      <div className="flex-1 bg-zinc-900 rounded-lg p-4 text-center">
-        <div className="text-zinc-400 text-xs mb-1">Lucro</div>
-        <div className="text-lg font-bold">{formatCurrency(totalProfit)}</div>
+      <div className="flex-1 rounded-lg bg-zinc-900 p-4 text-center">
+        <div className="mb-1 text-xs text-zinc-400">{copy.kpis.profit}</div>
+        <div className="text-lg font-bold">{formatCurrency(totalProfit, locale)}</div>
       </div>
-      <div className="flex-1 bg-zinc-900 rounded-lg p-4 text-center">
-        <div className="text-zinc-400 text-xs mb-1">Resultado</div>
-        <div className="text-lg font-bold">{avgRoas.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
+      <div className="flex-1 rounded-lg bg-zinc-900 p-4 text-center">
+        <div className="mb-1 text-xs text-zinc-400">{copy.kpis.result}</div>
+        <div className="text-lg font-bold">{formatRoas(avgRoas, locale)}</div>
       </div>
-      <div className="flex-1 bg-zinc-900 rounded-lg p-4 text-center">
-        <div className="text-zinc-400 text-xs mb-1">Anúncios</div>
+      <div className="flex-1 rounded-lg bg-zinc-900 p-4 text-center">
+        <div className="mb-1 text-xs text-zinc-400">{copy.kpis.ads}</div>
         <div className="text-lg font-bold">{totalAds}</div>
       </div>
     </div>
