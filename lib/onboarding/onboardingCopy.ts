@@ -23,6 +23,24 @@ type OnboardingGoalFormCopy = {
   submittingLabel: string;
 };
 
+type OnboardingIntegrationFormCopy = {
+  title: string;
+  description: string;
+  checklistLabel: string;
+  hasAdAccountLabel: string;
+  hasPixelLabel: string;
+  hasWhatsappSalesLabel: string;
+  hasOrderTrackingLabel: string;
+  hasAdminAccessLabel: string;
+  submitLabel: string;
+  submittingLabel: string;
+  statusLabels: {
+    not_ready: string;
+    partial: string;
+    ready: string;
+  };
+};
+
 type OnboardingCopy = {
   common: {
     eyebrow: string;
@@ -37,6 +55,7 @@ type OnboardingCopy = {
     stepLabels: Record<OnboardingStepId, string>;
   };
   goalForm: OnboardingGoalFormCopy;
+  integrationForm: OnboardingIntegrationFormCopy;
   steps: Record<OnboardingStepId, StepCopy>;
 };
 
@@ -75,6 +94,24 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       submitLabel: "Salvar objetivo e continuar",
       submittingLabel: "Salvando...",
     },
+    integrationForm: {
+      title: "Diagnostico rapido de integracao",
+      description:
+        "Marque o que sua operacao ja possui hoje. Isso ajuda o Origem Ads a adaptar o setup e a qualidade inicial dos insights.",
+      checklistLabel: "O que ja esta pronto na sua operacao",
+      hasAdAccountLabel: "Tenho conta de anuncios ativa",
+      hasPixelLabel: "Tenho pixel ou CAPI configurado",
+      hasWhatsappSalesLabel: "Vendo pelo WhatsApp",
+      hasOrderTrackingLabel: "Tenho algum tracking de pedidos ou vendas",
+      hasAdminAccessLabel: "Tenho acesso administrativo para conectar integracoes",
+      submitLabel: "Salvar integracao e continuar",
+      submittingLabel: "Salvando...",
+      statusLabels: {
+        not_ready: "Nao pronto",
+        partial: "Parcial",
+        ready: "Pronto",
+      },
+    },
     steps: {
       legal: {
         title: "Antes de comecar",
@@ -93,10 +130,10 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         secondaryCtaLabel: "Voltar para legal",
       },
       integration: {
-        title: "Conecte as fontes de dados",
-        subtitle: "A etapa de integracao existe sem chamadas reais nesta fase.",
+        title: "Diagnostico de integracao",
+        subtitle: "Vamos medir sua prontidao operacional antes de conectar fontes reais.",
         description:
-          "Nenhuma integracao real e executada aqui. Esta pagina define apenas o contrato estrutural para os proximos prompts.",
+          "Preencha o checklist para o Origem Ads adaptar setup, nivel de confianca e proximos passos de ativacao.",
         primaryCtaLabel: "Continuar para setup",
         secondaryCtaLabel: "Voltar para meta",
       },
@@ -160,6 +197,24 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       submitLabel: "Save goal and continue",
       submittingLabel: "Saving...",
     },
+    integrationForm: {
+      title: "Quick integration diagnosis",
+      description:
+        "Mark what your operation already has today. This helps Origem Ads adapt setup and initial insight quality.",
+      checklistLabel: "What is already ready in your operation",
+      hasAdAccountLabel: "I have an active ad account",
+      hasPixelLabel: "I have pixel or CAPI configured",
+      hasWhatsappSalesLabel: "I sell through WhatsApp",
+      hasOrderTrackingLabel: "I have some order or sales tracking",
+      hasAdminAccessLabel: "I have admin access to connect integrations",
+      submitLabel: "Save integration and continue",
+      submittingLabel: "Saving...",
+      statusLabels: {
+        not_ready: "Not ready",
+        partial: "Partial",
+        ready: "Ready",
+      },
+    },
     steps: {
       legal: {
         title: "Before you start",
@@ -176,9 +231,10 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         secondaryCtaLabel: "Back to legal",
       },
       integration: {
-        title: "Connect data sources",
-        subtitle: "Integration step exists without real provider calls in this phase.",
-        description: "No real integration is executed now. This page only defines structural contracts.",
+        title: "Integration diagnosis",
+        subtitle: "Let us measure operational readiness before real source connections.",
+        description:
+          "Complete the checklist so Origem Ads can adapt setup, confidence level and next activation steps.",
         primaryCtaLabel: "Continue to setup",
         secondaryCtaLabel: "Back to goal",
       },
@@ -239,6 +295,24 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       submitLabel: "Guardar objetivo y continuar",
       submittingLabel: "Guardando...",
     },
+    integrationForm: {
+      title: "Diagnostico rapido de integracion",
+      description:
+        "Marca lo que tu operacion ya tiene hoy. Esto ayuda a Origem Ads a adaptar setup y la calidad inicial de insights.",
+      checklistLabel: "Lo que ya esta listo en tu operacion",
+      hasAdAccountLabel: "Tengo cuenta de anuncios activa",
+      hasPixelLabel: "Tengo pixel o CAPI configurado",
+      hasWhatsappSalesLabel: "Vendo por WhatsApp",
+      hasOrderTrackingLabel: "Tengo tracking de pedidos o ventas",
+      hasAdminAccessLabel: "Tengo acceso administrativo para conectar integraciones",
+      submitLabel: "Guardar integracion y continuar",
+      submittingLabel: "Guardando...",
+      statusLabels: {
+        not_ready: "No listo",
+        partial: "Parcial",
+        ready: "Listo",
+      },
+    },
     steps: {
       legal: {
         title: "Antes de empezar",
@@ -255,9 +329,10 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         secondaryCtaLabel: "Volver a legal",
       },
       integration: {
-        title: "Conecta fuentes de datos",
-        subtitle: "El paso de integracion existe sin llamadas reales en esta fase.",
-        description: "No se ejecuta integracion real ahora. Esta pagina define solo el contrato estructural.",
+        title: "Diagnostico de integracion",
+        subtitle: "Midiendo tu preparacion operativa antes de conexiones reales.",
+        description:
+          "Completa el checklist para que Origem Ads adapte setup, nivel de confianza y siguientes pasos.",
         primaryCtaLabel: "Continuar a setup",
         secondaryCtaLabel: "Volver a meta",
       },
