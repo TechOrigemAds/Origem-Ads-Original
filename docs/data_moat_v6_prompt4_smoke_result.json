@@ -1,0 +1,25 @@
+{
+  "executed_at": "2026-03-11T11:40:24.866Z",
+  "run_id": "prompt4_1773229224104",
+  "result": {
+    "ok": true,
+    "run_id": "prompt4_1773229224104",
+    "created": {
+      "fallback_not_configured": 1,
+      "outcome_without_linkage": 1,
+      "low_confidence_classification": 1
+    },
+    "sale_id": "1b83ee4e-55bf-4f0e-85d0-13f58042a323",
+    "tenant_id": "dfd51f86-1480-4ab0-94fa-e2f41a8e3aa2",
+    "resolve_result": {
+      "status": "resolved",
+      "review_id": "2cd6b356-c73b-46d7-8a2a-de3724bd660c",
+      "audit_event_id": "8dfdec3a6059b17654d7206a9468b4d2953403c31e01c0484c1e2b853cda23e8"
+    },
+    "conversation_id": "ph_prompt4_prompt4_1773229224104",
+    "open_items_count": 2,
+    "resolved_review_id": "2cd6b356-c73b-46d7-8a2a-de3724bd660c",
+    "audit_resolved_count": 1,
+    "conversation_event_id": "ddaa5e2d-5ad6-4cdd-a9b3-3f16dd3c1b3c"
+  }
+}
