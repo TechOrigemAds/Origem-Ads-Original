@@ -41,6 +41,45 @@ type OnboardingIntegrationFormCopy = {
   };
 };
 
+type OnboardingSetupFormCopy = {
+  diagnosisLabel: string;
+  recommendedModeLabel: string;
+  modes: {
+    assisted: string;
+    guided: string;
+    accelerated: string;
+  };
+  goalLabel: string;
+  integrationStatusLabel: string;
+  recommendedActionsLabel: string;
+  submitLabel: string;
+  submittingLabel: string;
+  statusLabels: {
+    not_ready: string;
+    partial: string;
+    ready: string;
+  };
+};
+
+type OnboardingSyncFormCopy = {
+  diagnosisLabel: string;
+  syncModeLabel: string;
+  confidenceLabel: string;
+  blocksLabel: string;
+  submitLabel: string;
+  submittingLabel: string;
+  modeLabels: {
+    assisted: string;
+    guided: string;
+    accelerated: string;
+  };
+  confidenceLabels: {
+    low: string;
+    medium: string;
+    high: string;
+  };
+};
+
 type OnboardingCopy = {
   common: {
     eyebrow: string;
@@ -56,6 +95,8 @@ type OnboardingCopy = {
   };
   goalForm: OnboardingGoalFormCopy;
   integrationForm: OnboardingIntegrationFormCopy;
+  setupForm: OnboardingSetupFormCopy;
+  syncForm: OnboardingSyncFormCopy;
   steps: Record<OnboardingStepId, StepCopy>;
 };
 
@@ -112,6 +153,43 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         ready: "Pronto",
       },
     },
+    setupForm: {
+      diagnosisLabel: "Plano recomendado para ativacao",
+      recommendedModeLabel: "Modo de setup recomendado",
+      modes: {
+        assisted: "Assistido",
+        guided: "Guiado",
+        accelerated: "Acelerado",
+      },
+      goalLabel: "Seu objetivo",
+      integrationStatusLabel: "Seu readiness atual",
+      recommendedActionsLabel: "Proximas acoes recomendadas",
+      submitLabel: "Confirmar setup e continuar",
+      submittingLabel: "Salvando...",
+      statusLabels: {
+        not_ready: "Nao pronto",
+        partial: "Parcial",
+        ready: "Pronto",
+      },
+    },
+    syncForm: {
+      diagnosisLabel: "Preparacao da sincronizacao inicial",
+      syncModeLabel: "Modo de sync",
+      confidenceLabel: "Nivel inicial de confianca",
+      blocksLabel: "Blocos que serao preparados agora",
+      submitLabel: "Iniciar sync e continuar",
+      submittingLabel: "Iniciando...",
+      modeLabels: {
+        assisted: "Assistido",
+        guided: "Guiado",
+        accelerated: "Acelerado",
+      },
+      confidenceLabels: {
+        low: "Baixo",
+        medium: "Medio",
+        high: "Alto",
+      },
+    },
     steps: {
       legal: {
         title: "Antes de comecar",
@@ -138,18 +216,18 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         secondaryCtaLabel: "Voltar para meta",
       },
       setup: {
-        title: "Configuracao de ativacao",
-        subtitle: "Etapa de setup disponivel no fluxo guiado, sem tocar no /setup legado.",
+        title: "Plano de ativacao",
+        subtitle: "Vamos adaptar o setup com base no seu objetivo e no seu readiness.",
         description:
-          "Os detalhes de setup entram no prompt dedicado. Aqui preservamos coexistencia estrutural com o fluxo legado.",
+          "O Origem Ads montou uma recomendacao inicial para voce com o menor risco e a maior clareza possivel.",
         primaryCtaLabel: "Continuar para sync",
         secondaryCtaLabel: "Voltar para integracao",
       },
       sync: {
-        title: "Checkpoint de sincronizacao",
-        subtitle: "A fase de sync foi scaffoldada sem disparar jobs reais neste passo.",
+        title: "Sincronizacao inicial",
+        subtitle: "Vamos preparar sua primeira leitura com base no plano de ativacao.",
         description:
-          "O comportamento de sincronizacao permanece intencionalmente stubbed para reduzir risco e preparar os contratos de rota.",
+          "Nesta etapa o Origem Ads organiza o contexto inicial para reduzir ruido e preparar seus primeiros insights.",
         primaryCtaLabel: "Continuar para insight",
         secondaryCtaLabel: "Voltar para setup",
       },
@@ -215,6 +293,43 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         ready: "Ready",
       },
     },
+    setupForm: {
+      diagnosisLabel: "Recommended activation plan",
+      recommendedModeLabel: "Recommended setup mode",
+      modes: {
+        assisted: "Assisted",
+        guided: "Guided",
+        accelerated: "Accelerated",
+      },
+      goalLabel: "Your goal",
+      integrationStatusLabel: "Your current readiness",
+      recommendedActionsLabel: "Recommended next actions",
+      submitLabel: "Confirm setup and continue",
+      submittingLabel: "Saving...",
+      statusLabels: {
+        not_ready: "Not ready",
+        partial: "Partial",
+        ready: "Ready",
+      },
+    },
+    syncForm: {
+      diagnosisLabel: "Initial sync preparation",
+      syncModeLabel: "Sync mode",
+      confidenceLabel: "Initial confidence level",
+      blocksLabel: "Blocks that will be prepared now",
+      submitLabel: "Start sync and continue",
+      submittingLabel: "Starting...",
+      modeLabels: {
+        assisted: "Assisted",
+        guided: "Guided",
+        accelerated: "Accelerated",
+      },
+      confidenceLabels: {
+        low: "Low",
+        medium: "Medium",
+        high: "High",
+      },
+    },
     steps: {
       legal: {
         title: "Before you start",
@@ -239,16 +354,18 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         secondaryCtaLabel: "Back to goal",
       },
       setup: {
-        title: "Activation setup",
-        subtitle: "Setup stage is available in guided mode without touching legacy /setup.",
-        description: "Detailed setup will be implemented later. Current focus is coexistence with legacy flow.",
+        title: "Activation plan",
+        subtitle: "We will adapt setup based on your goal and readiness.",
+        description:
+          "Origem Ads prepared an initial recommendation so you can start with lower risk and clearer next steps.",
         primaryCtaLabel: "Continue to sync",
         secondaryCtaLabel: "Back to integration",
       },
       sync: {
-        title: "Sync checkpoint",
-        subtitle: "Sync stage is scaffolded and does not trigger real jobs yet.",
-        description: "Sync behavior remains stubbed to keep risk low while route contracts are prepared.",
+        title: "Initial synchronization",
+        subtitle: "We will prepare your first read based on your activation plan.",
+        description:
+          "In this step Origem Ads organizes initial context to reduce noise and prepare your first insights.",
         primaryCtaLabel: "Continue to insight",
         secondaryCtaLabel: "Back to setup",
       },
@@ -313,6 +430,43 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         ready: "Listo",
       },
     },
+    setupForm: {
+      diagnosisLabel: "Plan recomendado para activacion",
+      recommendedModeLabel: "Modo de setup recomendado",
+      modes: {
+        assisted: "Asistido",
+        guided: "Guiado",
+        accelerated: "Acelerado",
+      },
+      goalLabel: "Tu objetivo",
+      integrationStatusLabel: "Tu readiness actual",
+      recommendedActionsLabel: "Proximas acciones recomendadas",
+      submitLabel: "Confirmar setup y continuar",
+      submittingLabel: "Guardando...",
+      statusLabels: {
+        not_ready: "No listo",
+        partial: "Parcial",
+        ready: "Listo",
+      },
+    },
+    syncForm: {
+      diagnosisLabel: "Preparacion de la sincronizacion inicial",
+      syncModeLabel: "Modo de sync",
+      confidenceLabel: "Nivel inicial de confianza",
+      blocksLabel: "Bloques que se prepararan ahora",
+      submitLabel: "Iniciar sync y continuar",
+      submittingLabel: "Iniciando...",
+      modeLabels: {
+        assisted: "Asistido",
+        guided: "Guiado",
+        accelerated: "Acelerado",
+      },
+      confidenceLabels: {
+        low: "Bajo",
+        medium: "Medio",
+        high: "Alto",
+      },
+    },
     steps: {
       legal: {
         title: "Antes de empezar",
@@ -337,16 +491,18 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         secondaryCtaLabel: "Volver a meta",
       },
       setup: {
-        title: "Configuracion de activacion",
-        subtitle: "El setup guiado esta disponible sin tocar el /setup legado.",
-        description: "Los detalles de setup llegan despues. El foco actual es coexistencia con el flujo legado.",
+        title: "Plan de activacion",
+        subtitle: "Adaptaremos el setup segun tu objetivo y readiness.",
+        description:
+          "Origem Ads preparo una recomendacion inicial para empezar con menor riesgo y mayor claridad.",
         primaryCtaLabel: "Continuar a sync",
         secondaryCtaLabel: "Volver a integracion",
       },
       sync: {
-        title: "Checkpoint de sincronizacion",
-        subtitle: "La fase sync esta scaffold y no dispara jobs reales por ahora.",
-        description: "El comportamiento sync queda stubbed para reducir riesgo mientras se preparan contratos de ruta.",
+        title: "Sincronizacion inicial",
+        subtitle: "Vamos a preparar tu primera lectura basada en el plan de activacion.",
+        description:
+          "En esta etapa Origem Ads organiza el contexto inicial para reducir ruido y preparar tus primeros insights.",
         primaryCtaLabel: "Continuar a insight",
         secondaryCtaLabel: "Volver a setup",
       },
