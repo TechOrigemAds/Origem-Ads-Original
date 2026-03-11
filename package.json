@@ -10,6 +10,9 @@
     "k6:load": "k6 run scripts/k6-load.js",
     "deploy:preview": "yarn build && vercel",
     "deploy:prod": "yarn build && vercel --prod",
+    "worker:decision": "node workers/decision-worker.js",
+    "worker:feature": "node workers/feature-worker.js",
+    "worker:retrain": "node workers/retrain-worker.js",
     "start": "next start",
     "lint": "eslint",
     "api": "node server.js"
