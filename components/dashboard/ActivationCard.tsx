@@ -52,6 +52,7 @@ export function ActivationCard({
       <form action={recordActivationActionAction} className="mt-5">
         <input type="hidden" name="ad_id" value={adId} />
         <input type="hidden" name="campaign_id" value={campaignId} />
+        <input type="hidden" name="recommendation" value={recommendation} />
         <input type="hidden" name="goal_snapshot" value={goal ?? ""} />
         <input
           type="hidden"

@@ -37,6 +37,7 @@ export async function recordActivationActionAction(formData: FormData) {
     .toLowerCase();
   const goal = String(formData.get("goal_snapshot") ?? "").trim();
   const confidence = String(formData.get("confidence_snapshot") ?? "").trim();
+  const recommendation = String(formData.get("recommendation") ?? "").trim();
 
   if (!ALLOWED_ACTIVATION_ACTIONS.has(actionType)) {
     throw new Error("record_activation_action_failed: invalid_action_type");
@@ -52,5 +53,27 @@ export async function recordActivationActionAction(formData: FormData) {
 
   if (error) {
     throw new Error(`record_activation_action_failed: ${error.message}`);
+  }
+
+  const contextSnapshot = {
+    ad_id: adId || null,
+    campaign_id: campaignId || null,
+    goal_snapshot: goal || null,
+    confidence_snapshot: confidence || null,
+    source: "activation_card",
+  };
+
+  const { error: memoryError } = await supabase.rpc("record_decision_memory", {
+    p_ad_id: adId || null,
+    p_campaign_id: campaignId || null,
+    p_recommendation: recommendation || null,
+    p_action_type: actionType,
+    p_goal_snapshot: goal || null,
+    p_confidence_snapshot: confidence || null,
+    p_context_snapshot: contextSnapshot,
+  });
+
+  if (memoryError) {
+    throw new Error(`record_decision_memory_failed: ${memoryError.message}`);
   }
 }
