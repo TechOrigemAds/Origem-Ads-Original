@@ -1,8 +1,13 @@
+"use client";
+
+import { useTransition } from "react";
+
 type OnboardingHandoffBannerProps = {
   headline: string;
   summary: string;
   nextAction: string;
   confidenceLevel: "low" | "medium" | "high" | null;
+  onDismiss: () => Promise<void>;
 };
 
 function confidenceLabel(value: "low" | "medium" | "high" | null) {
@@ -20,14 +25,32 @@ export function OnboardingHandoffBanner({
   summary,
   nextAction,
   confidenceLevel,
+  onDismiss,
 }: OnboardingHandoffBannerProps) {
+  const [pending, startTransition] = useTransition();
+
   return (
     <section className="mb-4 rounded-2xl border border-cyan-400/20 bg-cyan-500/10 p-6">
-      <p className="text-xs uppercase tracking-[0.12em] text-cyan-200">
-        Primeira leitura
-      </p>
-
-      <h2 className="mt-2 text-2xl font-semibold text-white">{headline}</h2>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-xs uppercase tracking-[0.12em] text-cyan-200">
+            Primeira leitura
+          </p>
+          <h2 className="mt-2 text-2xl font-semibold text-white">{headline}</h2>
+        </div>
+        <button
+          type="button"
+          className="text-xs text-cyan-200 hover:text-white disabled:opacity-60"
+          onClick={() =>
+            startTransition(() => {
+              void onDismiss();
+            })
+          }
+          disabled={pending}
+        >
+          Entendi
+        </button>
+      </div>
 
       <p className="mt-3 text-sm text-slate-200">{summary}</p>
 

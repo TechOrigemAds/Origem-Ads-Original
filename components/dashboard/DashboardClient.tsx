@@ -7,6 +7,7 @@ import DecisionTable from "@/components/dashboard/DecisionTable";
 import InsightFeed from "@/components/dashboard/InsightFeed";
 import KpiStrip from "@/components/dashboard/KpiStrip";
 import { OnboardingHandoffBanner } from "@/components/dashboard/OnboardingHandoffBanner";
+import { dismissDashboardHandoffAction } from "@/app/dashboard/actions";
 import type { DashboardHandoffContext } from "@/lib/dashboard/handoff-context";
 
 type ApiResponse = {
@@ -52,6 +53,7 @@ export default function DashboardClient({ handoff }: DashboardClientProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
     fetch("/api/radar", { cache: "no-store" })
@@ -65,6 +67,15 @@ export default function DashboardClient({ handoff }: DashboardClientProps) {
         setLoading(false);
       });
   }, []);
+
+  async function handleDismissHandoff() {
+    try {
+      await dismissDashboardHandoffAction();
+      setDismissed(true);
+    } catch {
+      // Keep banner visible when dismiss persistence fails.
+    }
+  }
 
   if (loading) {
     return (
@@ -82,7 +93,8 @@ export default function DashboardClient({ handoff }: DashboardClientProps) {
 
   return (
     <main className="mx-auto max-w-5xl px-2 py-8">
-      {handoff.shouldShowHandoff &&
+      {!dismissed &&
+      handoff.shouldShowHandoff &&
       handoff.headline &&
       handoff.summary &&
       handoff.nextAction ? (
@@ -91,6 +103,7 @@ export default function DashboardClient({ handoff }: DashboardClientProps) {
           summary={handoff.summary}
           nextAction={handoff.nextAction}
           confidenceLevel={handoff.confidenceLevel}
+          onDismiss={handleDismissHandoff}
         />
       ) : null}
 
