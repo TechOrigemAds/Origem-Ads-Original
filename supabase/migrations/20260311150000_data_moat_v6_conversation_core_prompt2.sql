@@ -242,11 +242,11 @@ begin
     v_stage := 'closing';
     v_confidence := 0.82;
     v_strong := true;
-  elsif v_text ~ '(desconto|promocao|promo[cç][aã]o|cupom|mais barato)' then
+  elsif v_text ~ '(desconto|promocao|promoção|cupom|mais barato)' then
     v_intent := 'discount';
     v_stage := 'negotiating';
     v_confidence := 0.78;
-  elsif v_text ~ '(pre[cç]o|valor|custa|quanto|or[cç]amento)' then
+  elsif v_text ~ '((preco|preço)|valor|custa|quanto|(orcamento|orçamento))' then
     v_intent := 'price';
     v_stage := 'considering';
     v_confidence := 0.74;
@@ -254,11 +254,11 @@ begin
     v_intent := 'delivery';
     v_stage := 'considering';
     v_confidence := 0.73;
-  elsif v_text ~ '(estoque|dispon[ií]vel|tem dispon[ií]vel|tem\?)' then
+  elsif v_text ~ '(estoque|(disponivel|disponível)|tem (disponivel|disponível)|tem\?)' then
     v_intent := 'availability';
     v_stage := 'considering';
     v_confidence := 0.72;
-  elsif v_text ~ '(compar|diferen[cç]a|versus|vs\b|melhor que)' then
+  elsif v_text ~ '(compar|(diferenca|diferença)|versus|vs\b|melhor que)' then
     v_intent := 'comparison';
     v_stage := 'considering';
     v_confidence := 0.70;
@@ -268,7 +268,7 @@ begin
     v_confidence := 0.55;
   end if;
 
-  if v_text ~ '(caro|muito caro|pre[cç]o alto|valor alto)' then
+  if v_text ~ '(caro|muito caro|(preco|preço) alto|valor alto)' then
     v_objection := 'price_resistance';
     v_stage := 'negotiating';
     v_confidence := greatest(v_confidence, 0.78);
@@ -276,15 +276,15 @@ begin
     v_objection := 'delivery_friction';
     v_stage := 'negotiating';
     v_confidence := greatest(v_confidence, 0.76);
-  elsif v_text ~ '(sem estoque|indispon[ií]vel|n[aã]o tem)' then
+  elsif v_text ~ '(sem estoque|(indisponivel|indisponível)|(nao|não) tem)' then
     v_objection := 'availability_friction';
     v_stage := 'negotiating';
     v_confidence := greatest(v_confidence, 0.75);
-  elsif v_text ~ '(confian[cç]a|golpe|garantia|seguro)' then
+  elsif v_text ~ '((confianca|confiança)|golpe|garantia|seguro)' then
     v_objection := 'trust';
     v_stage := 'negotiating';
     v_confidence := greatest(v_confidence, 0.72);
-  elsif v_text ~ '(depois|agora n[aã]o|sem tempo|mais tarde)' then
+  elsif v_text ~ '(depois|agora (nao|não)|sem tempo|mais tarde)' then
     v_objection := 'timing';
     v_stage := 'considering';
     v_confidence := greatest(v_confidence, 0.70);
