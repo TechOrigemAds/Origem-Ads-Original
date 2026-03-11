@@ -81,14 +81,14 @@ create table if not exists feat.decision_outcomes (
   tenant_id uuid not null references public.tenants(id) on delete cascade,
   entity_type text not null,
   entity_id text not null,
-  window text not null,
+  decision_window text not null,
   baseline_metric numeric,
   result_metric numeric,
   delta_metric numeric,
   confidence_interval jsonb,
   measured_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
-  unique (decision_id, window)
+  unique (decision_id, decision_window)
 );
 
 create table if not exists feat.counterfactual_dataset (

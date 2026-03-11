@@ -147,7 +147,7 @@ begin
   v_baseline_roas := coalesce(v_input.roas, 0);
 
   insert into feat.decision_outcomes (
-    decision_id, tenant_id, entity_type, entity_id, window,
+    decision_id, tenant_id, entity_type, entity_id, decision_window,
     baseline_metric, result_metric, delta_metric, measured_at
   )
   values (
@@ -161,7 +161,7 @@ begin
     0,
     now()
   )
-  on conflict (decision_id, window) do nothing;
+  on conflict (decision_id, decision_window) do nothing;
 
   with opts as (
     select 'budget_down'::text as action_type, serve.score_decision_option('budget_down', v_input.ctr, v_input.cpa, v_input.roas, v_input.conversion_rate, v_input.spend_velocity, v_input.confidence_score) as score
@@ -339,7 +339,7 @@ begin
   v_baseline := coalesce(p_baseline_metric, (v_decision.features_snapshot ->> 'roas')::numeric, 0);
 
   insert into feat.decision_outcomes (
-    decision_id, tenant_id, entity_type, entity_id, window,
+    decision_id, tenant_id, entity_type, entity_id, decision_window,
     baseline_metric, result_metric, delta_metric, confidence_interval, measured_at
   )
   values (
@@ -354,7 +354,7 @@ begin
     p_confidence_interval,
     coalesce(p_measured_at, now())
   )
-  on conflict (decision_id, window)
+  on conflict (decision_id, decision_window)
   do update
   set
     baseline_metric = excluded.baseline_metric,

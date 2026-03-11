@@ -24,7 +24,7 @@ language sql
 immutable
 as $$
   select encode(
-    digest(
+    extensions.digest(
       coalesce(lower(p_actor), '') || '|' ||
       coalesce(lower(p_action), '') || '|' ||
       coalesce(lower(p_target_table), '') || '|' ||
@@ -307,7 +307,7 @@ begin
   perform cron.schedule(
     'data-moat-retention-v1',
     '15 2 * * *',
-    $$select * from public.run_data_retention_v1('cron', true);$$
+    $cron$select * from public.run_data_retention_v1('cron', true);$cron$
   );
   return 'scheduled';
 exception

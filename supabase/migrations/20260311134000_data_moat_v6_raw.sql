@@ -162,16 +162,18 @@ begin
 end;
 $$;
 
-create or replace function raw.tg_set_generic_event_defaults(p_event_type text)
+create or replace function raw.tg_set_generic_event_defaults()
 returns trigger
 language plpgsql
 as $$
+declare
+  v_event_type text := coalesce(nullif(tg_argv[0], ''), tg_table_name);
 begin
   new.created_at := coalesce(new.created_at, now());
   new.payload := coalesce(new.payload, '{}'::jsonb);
   new.source := coalesce(nullif(btrim(new.source), ''), tg_table_name);
   if new.event_id is null or btrim(new.event_id) = '' then
-    new.event_id := raw.compute_event_id(new.tenant_id, new.source, new.source_event_id, p_event_type, new.created_at, new.payload);
+    new.event_id := raw.compute_event_id(new.tenant_id, new.source, new.source_event_id, v_event_type, new.created_at, new.payload);
   end if;
   return new;
 end;
