@@ -21,3 +21,36 @@ export async function dismissDashboardHandoffAction() {
     throw new Error(`dismiss_dashboard_handoff_failed: ${error.message}`);
   }
 }
+
+const ALLOWED_ACTIVATION_ACTIONS = new Set([
+  "scale_campaign",
+  "review_campaign",
+]);
+
+export async function recordActivationActionAction(formData: FormData) {
+  const supabase = await createClient();
+
+  const adId = String(formData.get("ad_id") ?? "").trim();
+  const campaignId = String(formData.get("campaign_id") ?? "").trim();
+  const actionType = String(formData.get("action_type") ?? "")
+    .trim()
+    .toLowerCase();
+  const goal = String(formData.get("goal_snapshot") ?? "").trim();
+  const confidence = String(formData.get("confidence_snapshot") ?? "").trim();
+
+  if (!ALLOWED_ACTIVATION_ACTIONS.has(actionType)) {
+    throw new Error("record_activation_action_failed: invalid_action_type");
+  }
+
+  const { error } = await supabase.rpc("record_activation_action", {
+    p_ad_id: adId || null,
+    p_campaign_id: campaignId || null,
+    p_action_type: actionType,
+    p_goal_snapshot: goal || null,
+    p_confidence_snapshot: confidence || null,
+  });
+
+  if (error) {
+    throw new Error(`record_activation_action_failed: ${error.message}`);
+  }
+}

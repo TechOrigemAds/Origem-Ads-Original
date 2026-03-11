@@ -120,6 +120,8 @@ export default function DashboardClient({
           roas={activation.bestAd.roas}
           profit={activation.bestAd.profit}
           recommendation={activation.recommendation}
+          goal={activation.goal}
+          confidence={handoff.confidenceLevel}
         />
       ) : null}
 
