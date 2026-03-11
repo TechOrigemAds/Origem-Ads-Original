@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { dismissDashboardHandoffAction } from "@/app/dashboard/actions";
+import { ActivationCard } from "@/components/dashboard/ActivationCard";
 import DecisionBanner from "@/components/dashboard/DecisionBanner";
 import DecisionRadar from "@/components/dashboard/DecisionRadar";
 import DecisionTable from "@/components/dashboard/DecisionTable";
 import InsightFeed from "@/components/dashboard/InsightFeed";
 import KpiStrip from "@/components/dashboard/KpiStrip";
 import { OnboardingHandoffBanner } from "@/components/dashboard/OnboardingHandoffBanner";
-import { dismissDashboardHandoffAction } from "@/app/dashboard/actions";
+import type { ActivationContext } from "@/lib/dashboard/activation-context";
 import type { DashboardHandoffContext } from "@/lib/dashboard/handoff-context";
 
 type ApiResponse = {
@@ -46,9 +48,13 @@ type ApiResponse = {
 
 type DashboardClientProps = {
   handoff: DashboardHandoffContext;
+  activation: ActivationContext;
 };
 
-export default function DashboardClient({ handoff }: DashboardClientProps) {
+export default function DashboardClient({
+  handoff,
+  activation,
+}: DashboardClientProps) {
   const [data, setData] = useState<ApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -104,6 +110,16 @@ export default function DashboardClient({ handoff }: DashboardClientProps) {
           nextAction={handoff.nextAction}
           confidenceLevel={handoff.confidenceLevel}
           onDismiss={handleDismissHandoff}
+        />
+      ) : null}
+
+      {activation.bestAd && activation.recommendation ? (
+        <ActivationCard
+          adId={activation.bestAd.ad_id}
+          campaignId={activation.bestAd.campaign_id}
+          roas={activation.bestAd.roas}
+          profit={activation.bestAd.profit}
+          recommendation={activation.recommendation}
         />
       ) : null}
 

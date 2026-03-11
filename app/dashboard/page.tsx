@@ -1,9 +1,13 @@
-﻿import DashboardClient from "@/components/dashboard/DashboardClient";
+import DashboardClient from "@/components/dashboard/DashboardClient";
 import { markDashboardHandoffSeenAction } from "@/app/dashboard/actions";
+import { getActivationContext } from "@/lib/dashboard/activation-context";
 import { getDashboardHandoffContext } from "@/lib/dashboard/handoff-context";
 
 export default async function DashboardPage() {
-  const handoff = await getDashboardHandoffContext();
+  const [handoff, activation] = await Promise.all([
+    getDashboardHandoffContext(),
+    getActivationContext(),
+  ]);
 
   if (handoff.shouldShowHandoff && !handoff.firstDashboardSeenAt) {
     try {
@@ -13,5 +17,5 @@ export default async function DashboardPage() {
     }
   }
 
-  return <DashboardClient handoff={handoff} />;
+  return <DashboardClient handoff={handoff} activation={activation} />;
 }
