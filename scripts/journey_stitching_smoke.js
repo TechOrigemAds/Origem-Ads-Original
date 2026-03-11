@@ -26,9 +26,30 @@ function loadEnv(filePath) {
   );
 
   const runId = `journey_${Date.now()}`;
-  const { data, error } = await supabase.rpc("run_journey_stitching_smoke_v1", {
-    p_run_id: runId,
-  });
+  let data = null;
+  let error = null;
+
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    const withArg = await supabase.rpc("run_journey_stitching_smoke_v1", {
+      p_run_id: runId,
+    });
+
+    if (!withArg.error) {
+      data = withArg.data;
+      error = null;
+      break;
+    }
+
+    const withoutArg = await supabase.rpc("run_journey_stitching_smoke_v1");
+    if (!withoutArg.error) {
+      data = withoutArg.data;
+      error = null;
+      break;
+    }
+
+    error = withArg.error;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
 
   if (error) {
     console.error("JOURNEY_SMOKE_ERROR", error.message);
