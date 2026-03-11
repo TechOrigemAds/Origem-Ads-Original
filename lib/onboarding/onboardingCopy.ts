@@ -80,6 +80,21 @@ type OnboardingSyncFormCopy = {
   };
 };
 
+type OnboardingInsightFormCopy = {
+  diagnosisLabel: string;
+  headlineLabel: string;
+  summaryLabel: string;
+  nextActionLabel: string;
+  confidenceLabel: string;
+  submitLabel: string;
+  submittingLabel: string;
+  confidenceLabels: {
+    low: string;
+    medium: string;
+    high: string;
+  };
+};
+
 type OnboardingCopy = {
   common: {
     eyebrow: string;
@@ -97,6 +112,7 @@ type OnboardingCopy = {
   integrationForm: OnboardingIntegrationFormCopy;
   setupForm: OnboardingSetupFormCopy;
   syncForm: OnboardingSyncFormCopy;
+  insightForm: OnboardingInsightFormCopy;
   steps: Record<OnboardingStepId, StepCopy>;
 };
 
@@ -190,6 +206,20 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         high: "Alto",
       },
     },
+    insightForm: {
+      diagnosisLabel: "Seu primeiro insight guiado",
+      headlineLabel: "Leitura inicial",
+      summaryLabel: "Resumo do que o sistema entendeu",
+      nextActionLabel: "Proximo passo recomendado",
+      confidenceLabel: "Nivel inicial de confianca",
+      submitLabel: "Abrir dashboard",
+      submittingLabel: "Abrindo...",
+      confidenceLabels: {
+        low: "Baixo",
+        medium: "Medio",
+        high: "Alto",
+      },
+    },
     steps: {
       legal: {
         title: "Antes de comecar",
@@ -232,10 +262,10 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         secondaryCtaLabel: "Voltar para setup",
       },
       insight: {
-        title: "Primeiro insight guiado",
-        subtitle: "Handoff final preparado para P14 sem impacto no dashboard legado.",
+        title: "Primeiro insight",
+        subtitle: "Seu onboarding terminou. Agora vamos entregar a primeira leitura util.",
         description:
-          "Este e o placeholder final. O prompt futuro substitui por rendering real de insight com contexto de decisao.",
+          "O Origem Ads consolidou objetivo, readiness, setup e sync para montar seu primeiro insight guiado.",
         primaryCtaLabel: "Abrir dashboard",
         secondaryCtaLabel: "Voltar para sync",
       },
@@ -330,6 +360,20 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         high: "High",
       },
     },
+    insightForm: {
+      diagnosisLabel: "Your first guided insight",
+      headlineLabel: "Initial read",
+      summaryLabel: "Summary of what the system understood",
+      nextActionLabel: "Recommended next step",
+      confidenceLabel: "Initial confidence level",
+      submitLabel: "Open dashboard",
+      submittingLabel: "Opening...",
+      confidenceLabels: {
+        low: "Low",
+        medium: "Medium",
+        high: "High",
+      },
+    },
     steps: {
       legal: {
         title: "Before you start",
@@ -370,9 +414,10 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         secondaryCtaLabel: "Back to setup",
       },
       insight: {
-        title: "First guided insight",
-        subtitle: "Final handoff stage ready for P14 without impacting legacy dashboard.",
-        description: "This is a final placeholder. Future prompt will replace with real insight rendering.",
+        title: "First insight",
+        subtitle: "Your onboarding is complete. Now we deliver the first useful read.",
+        description:
+          "Origem Ads consolidated goal, readiness, setup and sync to build your first guided insight.",
         primaryCtaLabel: "Open dashboard",
         secondaryCtaLabel: "Back to sync",
       },
@@ -467,6 +512,20 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         high: "Alto",
       },
     },
+    insightForm: {
+      diagnosisLabel: "Tu primer insight guiado",
+      headlineLabel: "Lectura inicial",
+      summaryLabel: "Resumen de lo que el sistema entendio",
+      nextActionLabel: "Proximo paso recomendado",
+      confidenceLabel: "Nivel inicial de confianza",
+      submitLabel: "Abrir dashboard",
+      submittingLabel: "Abriendo...",
+      confidenceLabels: {
+        low: "Bajo",
+        medium: "Medio",
+        high: "Alto",
+      },
+    },
     steps: {
       legal: {
         title: "Antes de empezar",
@@ -507,9 +566,10 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         secondaryCtaLabel: "Volver a setup",
       },
       insight: {
-        title: "Primer insight guiado",
-        subtitle: "Etapa final preparada para P14 sin impacto en el dashboard legado.",
-        description: "Placeholder final. Un prompt futuro lo reemplazara por rendering real de insight.",
+        title: "Primer insight",
+        subtitle: "Tu onboarding termino. Ahora entregamos la primera lectura util.",
+        description:
+          "Origem Ads consolido objetivo, readiness, setup y sync para crear tu primer insight guiado.",
         primaryCtaLabel: "Abrir dashboard",
         secondaryCtaLabel: "Volver a sync",
       },
