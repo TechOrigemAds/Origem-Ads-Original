@@ -169,7 +169,7 @@ export async function POST(req: NextRequest) {
 
   if (!supabase) {
     return NextResponse.json(
-      { error: "ConfiguraÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o de ambiente ausente no servidor." },
+      { error: "Missing server environment configuration." },
       { status: 500 }
     );
   }
@@ -214,7 +214,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({ error: "JSON invÃƒÆ’Ã‚Â¡lido." }, { status: 400 });
+    return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
   }
 
   if (isSupportedProvider(providerParam)) {
@@ -351,7 +351,7 @@ export async function POST(req: NextRequest) {
 
   if (sessionError || !session || sessionExpired) {
     return NextResponse.json(
-      { error: "tracking_id nÃƒÆ’Ã‚Â£o encontrado para atribuiÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o." },
+      { error: "tracking_id not found for attribution." },
       { status: 404 }
     );
   }

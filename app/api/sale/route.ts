@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
   try {
     payload = (await request.json()) as SalePayload;
   } catch {
-    return NextResponse.json({ error: "Body JSON invÃƒÆ’Ã‚Â¡lido." }, { status: 400 });
+    return NextResponse.json({ error: "Body JSON invalid." }, { status: 400 });
   }
 
   const trackingId = payload.tracking_id?.trim();
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
   if (!trackingId || !adId || !Number.isFinite(revenue) || revenue < 0) {
     return NextResponse.json(
       {
-        error: "Campos obrigatÃƒÆ’Ã‚Â³rios invÃƒÆ’Ã‚Â¡lidos: tracking_id, ad_id e revenue (>= 0).",
+        error: "Invalid required fields: tracking_id, ad_id and revenue (>= 0).",
       },
       { status: 400 }
     );
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (!ad) {
-    return NextResponse.json({ error: "AnÃƒÆ’Ã‚Âºncio nÃƒÆ’Ã‚Â£o encontrado para o tenant." }, { status: 403 });
+    return NextResponse.json({ error: "Ad not found for tenant." }, { status: 403 });
   }
 
   const { data: session, error: sessionError } = await supabase
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
 
   if (!session || sessionExpired || session.ad_id !== adId) {
     return NextResponse.json(
-      { error: "tracking_id invÃƒÆ’Ã‚Â¡lido para este anÃƒÆ’Ã‚Âºncio." },
+      { error: "Invalid tracking_id for this ad." },
       { status: 400 }
     );
   }
