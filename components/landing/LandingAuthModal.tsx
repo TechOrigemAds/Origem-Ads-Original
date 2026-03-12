@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { authCopy } from "@/lib/copy/authCopy";
+import { getSignupRedirect } from "@/lib/auth-redirect";
 import { persistTrialContext, trackFunnelEvent } from "@/lib/funnel";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -36,6 +38,7 @@ export default function LandingAuthModal() {
   const [selectedPlan, setSelectedPlan] = useState<PlanType | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const modeCopy = authCopy.modes[mode];
 
   function syncUrlState(nextMode: AuthMode | null, nextPlan: PlanType | null) {
     const url = new URL(window.location.href);
@@ -165,7 +168,7 @@ export default function LandingAuthModal() {
     const password = form.password;
 
     if (!email || !password) {
-      setErrorMessage("Preencha email e senha para continuar.");
+      setErrorMessage(authCopy.common.emptyCredentialsError);
       setSuccessMessage(null);
       return;
     }
@@ -210,8 +213,7 @@ export default function LandingAuthModal() {
         surface: "landing_modal",
         plan: selectedPlan ?? "none",
       });
-      const onboardingTarget = `/setup?onboarding=connect-ads${selectedPlan ? `&plan=${selectedPlan}` : ""}`;
-      router.push(onboardingTarget);
+      router.push(getSignupRedirect(selectedPlan));
       router.refresh();
       return;
     }
@@ -223,7 +225,7 @@ export default function LandingAuthModal() {
       email_confirmation_required: true,
     });
     setSuccessMessage(
-      "Conta criada. Verifique seu email para confirmar e depois entre para conectar sua conta Ads."
+      authCopy.common.confirmationMessage
     );
     setMode("login");
     syncUrlState("login", selectedPlan);
@@ -285,33 +287,26 @@ export default function LandingAuthModal() {
         </button>
 
         <h2 className="font-[var(--font-landing-display)] text-3xl font-bold text-white">
-          {mode === "signup" ? "Criar conta gratis" : "Entrar na sua conta"}
+          {modeCopy.modalHeading}
         </h2>
-        <p className="mt-2 text-sm text-slate-300">
-          {mode === "signup"
-            ? "Teste 14 dias sem cartao e veja seus anuncios com ROI real."
-            : "Bem-vindo de volta. Entre para abrir seu dashboard."}
-        </p>
+        <p className="mt-2 text-sm text-slate-300">{modeCopy.modalBody}</p>
 
-        {mode === "signup" ? (
-          <p className="mt-2 text-xs text-cyan-200">Fluxo rapido: email, senha e conexao Ads em menos de 30s.</p>
-        ) : null}
+        {modeCopy.helper ? <p className="mt-2 text-xs text-cyan-200">{modeCopy.helper}</p> : null}
 
         {mode === "signup" && selectedPlanLabel ? (
           <p className="mt-3 rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-200">
-            Plano selecionado: {selectedPlanLabel}. Voce cria sua conta agora e pode ativar o checkout
-            Stripe na proxima etapa.
+            {authCopy.planHint(selectedPlanLabel)}
           </p>
         ) : null}
 
         <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
-              Email
-            </label>
-            <input
-              type="email"
-              placeholder="seu@email.com"
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+                {authCopy.common.emailLabel}
+              </label>
+              <input
+                type="email"
+                placeholder={authCopy.common.emailPlaceholder}
               className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
               value={form.email}
               onChange={(event) => updateField("email", event.target.value)}
@@ -320,12 +315,12 @@ export default function LandingAuthModal() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
-              Senha
-            </label>
-            <input
-              type="password"
-              placeholder="Minimo 8 caracteres"
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+                {authCopy.common.passwordLabel}
+              </label>
+              <input
+                type="password"
+                placeholder={authCopy.common.passwordPlaceholder}
               className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
               value={form.password}
               onChange={(event) => updateField("password", event.target.value)}
@@ -349,23 +344,21 @@ export default function LandingAuthModal() {
             type="submit"
             disabled={submitting}
             className="mt-1 w-full rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 px-4 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_35px_rgba(59,130,246,0.45)] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {submitting
-              ? "Processando..."
-              : mode === "signup"
-                ? "Criar conta gratis"
-                : "Entrar"}
-          </button>
-        </form>
+            >
+              {submitting
+                ? authCopy.common.processingLabel
+                : modeCopy.submitLabel}
+            </button>
+          </form>
 
         <div className="mt-4 text-center text-xs text-slate-400">
-          {mode === "signup" ? "Ja tem conta?" : "Nao tem conta?"}
+          {modeCopy.footerPrompt}
           <button
             type="button"
             className="ml-1 text-blue-300 underline-offset-2 transition-colors hover:text-blue-200 hover:underline"
             onClick={toggleMode}
           >
-            {mode === "signup" ? "Entrar" : "Criar conta"}
+            {modeCopy.footerAction}
           </button>
         </div>
       </div>

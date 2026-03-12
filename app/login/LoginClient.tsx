@@ -4,9 +4,11 @@ import Link from "next/link";
 import { DM_Sans, Syne } from "next/font/google";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { authCopy } from "@/lib/copy/authCopy";
 import { persistTrialContext, trackFunnelEvent } from "@/lib/funnel";
 import {
   DEFAULT_POST_AUTH_REDIRECT,
+  getSignupRedirect,
   sanitizeRelativeRedirect,
 } from "@/lib/auth-redirect";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
@@ -53,6 +55,7 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
   const [form, setForm] = useState<AuthForm>(initialForm);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const modeCopy = authCopy.modes[mode];
 
   const postAuthTarget = useMemo(() => {
     const fromServer = sanitizeRelativeRedirect(initialNext);
@@ -118,7 +121,7 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
     const password = form.password;
 
     if (!email || !password) {
-      setErrorMessage("Preencha email e senha para continuar.");
+      setErrorMessage(authCopy.common.emptyCredentialsError);
       setSuccessMessage(null);
       return;
     }
@@ -168,8 +171,7 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
         surface: "login_page",
         plan: selectedPlan ?? "none",
       });
-      const connectAdsTarget = `/connect-ads${selectedPlan ? `?plan=${selectedPlan}` : ""}`;
-      router.push(connectAdsTarget);
+      router.push(getSignupRedirect(selectedPlan));
       router.refresh();
       return;
     }
@@ -180,7 +182,7 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
       plan: selectedPlan ?? "none",
       email_confirmation_required: true,
     });
-    setSuccessMessage("Conta criada. Verifique seu email e depois entre para conectar sua conta Ads.");
+    setSuccessMessage(authCopy.common.confirmationMessage);
     setMode("login");
   }
 
@@ -220,19 +222,13 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
       <div className="relative z-10 mx-auto grid w-full max-w-[1100px] gap-10 md:grid-cols-[1fr_460px] md:items-center">
         <section>
           <p className="inline-block rounded-full border border-blue-400/30 bg-blue-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-blue-200">
-            Area de autenticacao
+            {authCopy.page.eyebrow}
           </p>
           <h1 className="mt-4 font-[var(--font-landing-display)] text-5xl font-extrabold leading-[1.06] tracking-[-0.03em] text-slate-100 md:text-6xl">
-            Entre e veja quais
-            <br />
-            anuncios merecem
-            <span className="text-transparent [background-image:linear-gradient(135deg,#3b82f6,#06d6a0)] [background-clip:text]">
-              {" "}
-              escala.
-            </span>
+            {authCopy.page.title}
           </h1>
           <p className="mt-5 max-w-xl text-base text-slate-300 md:text-lg">
-            Login e cadastro usando Supabase SSR Auth, com acesso direto ao seu dashboard de decisoes.
+            {authCopy.page.subtitle}
           </p>
         </section>
 
@@ -245,7 +241,7 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
                 mode === "login" ? "bg-blue-500 text-white" : "text-slate-300 hover:bg-white/5"
               }`}
             >
-              Entrar
+              {authCopy.modes.login.tabLabel}
             </button>
             <button
               type="button"
@@ -254,27 +250,20 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
                 mode === "signup" ? "bg-blue-500 text-white" : "text-slate-300 hover:bg-white/5"
               }`}
             >
-              Criar conta
+              {authCopy.modes.signup.tabLabel}
             </button>
           </div>
 
           <h2 className="font-[var(--font-landing-display)] text-3xl font-bold text-white">
-            {mode === "login" ? "Bem-vindo de volta" : "Comece gratis"}
+            {modeCopy.pageHeading}
           </h2>
-          <p className="mt-2 text-sm text-slate-300">
-            {mode === "login"
-              ? "Entre para abrir o dashboard e acompanhar o ROI real."
-              : "Crie sua conta e veja seus primeiros dados em minutos."}
-          </p>
+          <p className="mt-2 text-sm text-slate-300">{modeCopy.pageBody}</p>
 
-          {mode === "signup" ? (
-            <p className="mt-2 text-xs text-cyan-200">Fluxo rapido: email, senha e conexao Ads em menos de 30s.</p>
-          ) : null}
+          {modeCopy.helper ? <p className="mt-2 text-xs text-cyan-200">{modeCopy.helper}</p> : null}
 
           {mode === "signup" && selectedPlanLabel ? (
             <p className="mt-3 rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-200">
-              Plano selecionado: {selectedPlanLabel}. Depois do cadastro, voce pode seguir para o checkout
-              Stripe.
+              {authCopy.planHint(selectedPlanLabel)}
             </p>
           ) : null}
 
@@ -286,23 +275,23 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
             disabled={submitting || oauthSubmitting}
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {oauthSubmitting ? "Conectando com Google..." : "Continuar com Google"}
+            {oauthSubmitting ? authCopy.common.googleButtonPendingLabel : authCopy.common.googleButtonLabel}
           </button>
 
           <div className="mt-4 flex items-center gap-3 text-xs text-slate-500">
             <span className="h-px flex-1 bg-white/10" />
-            ou use email e senha
+            {authCopy.common.dividerLabel}
             <span className="h-px flex-1 bg-white/10" />
           </div>
 
           <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
             <div>
               <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
-                Email
+                {authCopy.common.emailLabel}
               </label>
               <input
                 type="email"
-                placeholder="seu@email.com"
+                placeholder={authCopy.common.emailPlaceholder}
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
                 value={form.email}
                 onChange={(event) => updateField("email", event.target.value)}
@@ -312,11 +301,11 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
 
             <div>
               <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
-                Senha
+                {authCopy.common.passwordLabel}
               </label>
               <input
                 type="password"
-                placeholder="Minimo 8 caracteres"
+                placeholder={authCopy.common.passwordPlaceholder}
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
                 value={form.password}
                 onChange={(event) => updateField("password", event.target.value)}
@@ -342,10 +331,8 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
               className="w-full rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 px-4 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_35px_rgba(59,130,246,0.45)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting
-                ? "Processando..."
-                : mode === "login"
-                  ? "Entrar"
-                  : "Criar conta gratis"}
+                ? authCopy.common.processingLabel
+                : modeCopy.submitLabel}
             </button>
           </form>
         </section>

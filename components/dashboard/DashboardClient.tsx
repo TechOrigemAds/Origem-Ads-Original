@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { dismissDashboardHandoffAction } from "@/app/dashboard/actions";
 import { ActivationCard } from "@/components/dashboard/ActivationCard";
@@ -8,6 +9,8 @@ import DecisionRadar from "@/components/dashboard/DecisionRadar";
 import DecisionTable from "@/components/dashboard/DecisionTable";
 import InsightFeed from "@/components/dashboard/InsightFeed";
 import KpiStrip from "@/components/dashboard/KpiStrip";
+import ProductNav from "@/components/layout/ProductNav";
+import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 import { OnboardingHandoffBanner } from "@/components/dashboard/OnboardingHandoffBanner";
 import type { ActivationContext } from "@/lib/dashboard/activation-context";
 import type { DashboardHandoffContext } from "@/lib/dashboard/handoff-context";
@@ -112,21 +115,24 @@ export default function DashboardClient({
 
   if (loading) {
     return (
-      <main className="relative min-h-screen overflow-hidden px-4 py-10 sm:px-6 lg:px-8">
+      <main className="relative min-h-screen overflow-hidden bg-[#050b18] px-4 py-10 sm:px-6 lg:px-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(34,197,94,0.12),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(14,165,233,0.16),transparent_35%)]"
         />
-        <div className="relative mx-auto max-w-6xl rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 text-center shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
-          <p className="text-xs uppercase tracking-[0.2em] text-emerald-200">
-            Dashboard
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold text-white">
-            Carregando leitura operacional
-          </h1>
-          <p className="mt-3 text-sm text-slate-300">
-            Buscando sinais mais recentes para montar a proxima decisao.
-          </p>
+        <div className="relative mx-auto max-w-6xl">
+          <ProductNav />
+          <div className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 text-center shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
+            <p className="text-xs uppercase tracking-[0.2em] text-emerald-200">
+              {dashboardCopy.loading.eyebrow}
+            </p>
+            <h1 className="mt-3 text-3xl font-semibold text-white">
+              {dashboardCopy.loading.title}
+            </h1>
+            <p className="mt-3 text-sm text-slate-300">
+              {dashboardCopy.loading.subtitle}
+            </p>
+          </div>
         </div>
       </main>
     );
@@ -134,32 +140,47 @@ export default function DashboardClient({
 
   if (error || !overview) {
     return (
-      <main className="relative min-h-screen overflow-hidden px-4 py-10 sm:px-6 lg:px-8">
+      <main className="relative min-h-screen overflow-hidden bg-[#050b18] px-4 py-10 sm:px-6 lg:px-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(244,63,94,0.12),transparent_32%),radial-gradient(circle_at_bottom_right,rgba(14,165,233,0.16),transparent_40%)]"
         />
-        <div className="relative mx-auto max-w-3xl rounded-3xl border border-rose-400/30 bg-slate-950/80 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
-          <p className="text-xs uppercase tracking-[0.2em] text-rose-200">
-            Dashboard indisponivel
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold text-white">
-            A tela abriu, mas os dados nao chegaram
-          </h1>
-          <p className="mt-3 text-sm text-rose-200">
-            {error || "Erro ao carregar dados do painel."}
-          </p>
-          {serverWarning ? (
-            <p className="mt-3 text-sm text-amber-200">{serverWarning}</p>
-          ) : null}
-          <div className="mt-6">
-            <button
-              type="button"
-              onClick={() => void loadDashboard()}
-              className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-950"
-            >
-              Tentar novamente
-            </button>
+        <div className="relative mx-auto max-w-6xl">
+          <ProductNav />
+          <div className="mx-auto max-w-3xl rounded-3xl border border-rose-400/30 bg-slate-950/80 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
+            <p className="text-xs uppercase tracking-[0.2em] text-rose-200">
+              {dashboardCopy.error.eyebrow}
+            </p>
+            <h1 className="mt-3 text-3xl font-semibold text-white">
+              {dashboardCopy.error.title}
+            </h1>
+            <p className="mt-3 text-sm text-rose-200">
+              {error || dashboardCopy.error.fallbackMessage}
+            </p>
+            {serverWarning ? (
+              <p className="mt-3 text-sm text-amber-200">{serverWarning}</p>
+            ) : null}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => void loadDashboard()}
+                className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-950"
+              >
+                {dashboardCopy.error.retryLabel}
+              </button>
+              <Link
+                href="/setup"
+                className="rounded-xl border border-white/20 px-4 py-2 text-sm text-white"
+              >
+                {dashboardCopy.error.activationLabel}
+              </Link>
+              <Link
+                href="/help"
+                className="rounded-xl border border-white/20 px-4 py-2 text-sm text-white"
+              >
+                {dashboardCopy.error.helpLabel}
+              </Link>
+            </div>
           </div>
         </div>
       </main>
@@ -173,12 +194,14 @@ export default function DashboardClient({
   });
 
   return (
-    <main className="relative min-h-screen overflow-hidden px-4 py-8 sm:px-6 lg:px-8">
+    <main className="relative min-h-screen overflow-hidden bg-[#050b18] px-4 py-8 sm:px-6 lg:px-8">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(34,197,94,0.10),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(14,165,233,0.18),transparent_38%)]"
       />
       <div className="relative mx-auto max-w-7xl">
+        <ProductNav />
+
         <header className="mb-6 rounded-3xl border border-slate-800/80 bg-slate-950/70 p-6 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
@@ -195,7 +218,7 @@ export default function DashboardClient({
 
             <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
               <p className="text-xs uppercase tracking-[0.14em] text-slate-400">
-                Ads monitorados
+                {dashboardCopy.header.monitoredAdsLabel}
               </p>
               <p className="mt-1 text-2xl font-semibold text-white">
                 {viewModel.hero.totalAds}
@@ -241,7 +264,7 @@ export default function DashboardClient({
         {viewModel.emptyState.isEmpty ? (
           <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
             <p className="text-xs uppercase tracking-[0.2em] text-slate-400">
-              Empty state
+              {dashboardCopy.empty.eyebrow}
             </p>
             <h2 className="mt-3 text-3xl font-semibold text-white">
               {viewModel.emptyState.title}
@@ -249,6 +272,20 @@ export default function DashboardClient({
             <p className="mt-3 max-w-2xl text-sm text-slate-300">
               {viewModel.emptyState.description}
             </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/connect-ads"
+                className="rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950"
+              >
+                {dashboardCopy.empty.primaryCtaLabel}
+              </Link>
+              <Link
+                href="/setup"
+                className="rounded-xl border border-white/20 px-4 py-2 text-sm text-white"
+              >
+                {dashboardCopy.empty.secondaryCtaLabel}
+              </Link>
+            </div>
           </section>
         ) : (
           <>
@@ -260,14 +297,14 @@ export default function DashboardClient({
                   <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                       <p className="text-xs uppercase tracking-[0.14em] text-slate-400">
-                        Radar de zonas
+                        {dashboardCopy.sections.radar.eyebrow}
                       </p>
                       <h2 className="mt-1 text-xl font-semibold text-white">
-                        Onde agir primeiro
+                        {dashboardCopy.sections.radar.title}
                       </h2>
                     </div>
                     <p className="text-sm text-slate-400">
-                      Toque em uma zona para filtrar a tabela.
+                      {dashboardCopy.sections.radar.hint}
                     </p>
                   </div>
                   <DecisionRadar
@@ -279,10 +316,10 @@ export default function DashboardClient({
                 <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-5 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
                   <div className="mb-4">
                     <p className="text-xs uppercase tracking-[0.14em] text-slate-400">
-                      KPIs base
+                      {dashboardCopy.sections.kpis.eyebrow}
                     </p>
                     <h2 className="mt-1 text-xl font-semibold text-white">
-                      Pulso financeiro da janela atual
+                      {dashboardCopy.sections.kpis.title}
                     </h2>
                   </div>
                   <KpiStrip kpis={viewModel.kpis} />
@@ -292,15 +329,15 @@ export default function DashboardClient({
                   <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                       <p className="text-xs uppercase tracking-[0.14em] text-slate-400">
-                        Mapa operacional
+                        {dashboardCopy.sections.table.eyebrow}
                       </p>
                       <h2 className="mt-1 text-xl font-semibold text-white">
-                        Anuncios ordenados para a acao
+                        {dashboardCopy.sections.table.title}
                       </h2>
                     </div>
                     {viewModel.table.isFiltered ? (
                       <p className="text-sm text-slate-400">
-                        Filtro ativo: {viewModel.table.selectedZone}
+                        {dashboardCopy.sections.table.activeFilterPrefix} {viewModel.table.selectedZone}
                       </p>
                     ) : null}
                   </div>
@@ -312,10 +349,10 @@ export default function DashboardClient({
                 <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-5 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
                   <div className="mb-4">
                     <p className="text-xs uppercase tracking-[0.14em] text-slate-400">
-                      Fila de leitura
+                      {dashboardCopy.sections.insights.eyebrow}
                     </p>
                     <h2 className="mt-1 text-xl font-semibold text-white">
-                      Insights mais acionaveis
+                      {dashboardCopy.sections.insights.title}
                     </h2>
                   </div>
                   <InsightFeed insights={viewModel.insights} />
