@@ -1,5 +1,3 @@
-import React from "react";
-
 type Props = {
   totalSpend: number;
   totalRevenue: number;
@@ -12,28 +10,54 @@ function formatCurrency(value: number) {
   return `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 }
 
-export default function KpiStrip({ totalSpend, totalRevenue, totalProfit, avgRoas, totalAds }: Props) {
+export default function KpiStrip({
+  totalSpend,
+  totalRevenue,
+  totalProfit,
+  avgRoas,
+  totalAds,
+}: Props) {
   return (
-    <div className="flex gap-4 mb-4">
-      <div className="flex-1 bg-zinc-900 rounded-lg p-4 text-center">
-        <div className="text-zinc-400 text-xs mb-1">Investido</div>
-        <div className="text-lg font-bold">{formatCurrency(totalSpend)}</div>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 text-center">
+        <div className="mb-1 text-xs uppercase tracking-[0.14em] text-zinc-400">
+          Investido
+        </div>
+        <div className="text-lg font-semibold text-white">
+          {formatCurrency(totalSpend)}
+        </div>
       </div>
-      <div className="flex-1 bg-zinc-900 rounded-lg p-4 text-center">
-        <div className="text-zinc-400 text-xs mb-1">Vendas</div>
-        <div className="text-lg font-bold">{formatCurrency(totalRevenue)}</div>
+      <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 text-center">
+        <div className="mb-1 text-xs uppercase tracking-[0.14em] text-zinc-400">
+          Vendas
+        </div>
+        <div className="text-lg font-semibold text-white">
+          {formatCurrency(totalRevenue)}
+        </div>
       </div>
-      <div className="flex-1 bg-zinc-900 rounded-lg p-4 text-center">
-        <div className="text-zinc-400 text-xs mb-1">Lucro</div>
-        <div className="text-lg font-bold">{formatCurrency(totalProfit)}</div>
+      <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 text-center">
+        <div className="mb-1 text-xs uppercase tracking-[0.14em] text-zinc-400">
+          Lucro
+        </div>
+        <div
+          className={`text-lg font-semibold ${totalProfit >= 0 ? "text-emerald-300" : "text-rose-300"}`}
+        >
+          {formatCurrency(totalProfit)}
+        </div>
       </div>
-      <div className="flex-1 bg-zinc-900 rounded-lg p-4 text-center">
-        <div className="text-zinc-400 text-xs mb-1">Resultado</div>
-        <div className="text-lg font-bold">{avgRoas.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
+      <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 text-center">
+        <div className="mb-1 text-xs uppercase tracking-[0.14em] text-zinc-400">
+          ROAS medio
+        </div>
+        <div className="text-lg font-semibold text-white">
+          {avgRoas.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+        </div>
       </div>
-      <div className="flex-1 bg-zinc-900 rounded-lg p-4 text-center">
-        <div className="text-zinc-400 text-xs mb-1">Anúncios</div>
-        <div className="text-lg font-bold">{totalAds}</div>
+      <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 text-center">
+        <div className="mb-1 text-xs uppercase tracking-[0.14em] text-zinc-400">
+          Anuncios
+        </div>
+        <div className="text-lg font-semibold text-white">{totalAds}</div>
       </div>
     </div>
   );

@@ -1,21 +1,61 @@
 import DashboardClient from "@/components/dashboard/DashboardClient";
 import { markDashboardHandoffSeenAction } from "@/app/dashboard/actions";
-import { getActivationContext } from "@/lib/dashboard/activation-context";
-import { getDashboardHandoffContext } from "@/lib/dashboard/handoff-context";
+import {
+  getActivationContext,
+  type ActivationContext,
+} from "@/lib/dashboard/activation-context";
+import {
+  getDashboardHandoffContext,
+  type DashboardHandoffContext,
+} from "@/lib/dashboard/handoff-context";
+
+const EMPTY_HANDOFF: DashboardHandoffContext = {
+  headline: null,
+  summary: null,
+  nextAction: null,
+  confidenceLevel: null,
+  setupMode: null,
+  syncStatus: null,
+  integrationStatus: null,
+  firstDashboardSeenAt: null,
+  handoffDismissedAt: null,
+  shouldShowHandoff: false,
+};
+
+const EMPTY_ACTIVATION: ActivationContext = {
+  goal: null,
+  bestAd: null,
+  recommendation: null,
+};
 
 export default async function DashboardPage() {
-  const [handoff, activation] = await Promise.all([
-    getDashboardHandoffContext(),
-    getActivationContext(),
-  ]);
+  let handoff = EMPTY_HANDOFF;
+  let activation = EMPTY_ACTIVATION;
+  let serverWarning: string | null = null;
 
-  if (handoff.shouldShowHandoff && !handoff.firstDashboardSeenAt) {
-    try {
-      await markDashboardHandoffSeenAction();
-    } catch {
-      // Keep dashboard rendering even if handoff seen marker fails.
+  try {
+    [handoff, activation] = await Promise.all([
+      getDashboardHandoffContext(),
+      getActivationContext(),
+    ]);
+
+    if (handoff.shouldShowHandoff && !handoff.firstDashboardSeenAt) {
+      try {
+        await markDashboardHandoffSeenAction();
+      } catch {
+        // Keep dashboard rendering even if handoff seen marker fails.
+      }
     }
+  } catch {
+    serverWarning =
+      "Nao foi possivel carregar o contexto inicial do dashboard no servidor.";
   }
 
-  return <DashboardClient handoff={handoff} activation={activation} />;
+  return (
+    <DashboardClient
+      handoff={handoff}
+      activation={activation}
+      serverWarning={serverWarning}
+    />
+  );
 }
