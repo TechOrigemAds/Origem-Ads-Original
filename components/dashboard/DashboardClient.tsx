@@ -11,7 +11,8 @@ import KpiStrip from "@/components/dashboard/KpiStrip";
 import { OnboardingHandoffBanner } from "@/components/dashboard/OnboardingHandoffBanner";
 import type { ActivationContext } from "@/lib/dashboard/activation-context";
 import type { DashboardHandoffContext } from "@/lib/dashboard/handoff-context";
-import type { DashboardOverview } from "@/lib/dashboard/overview";
+import { normalizeDashboardOverview } from "@/lib/dashboard/overview";
+import { buildDashboardViewModel } from "@/lib/dashboard/view-model";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 type DashboardClientProps = {
@@ -33,116 +34,12 @@ function getApiErrorMessage(payload: unknown, fallback: string): string {
   return fallback;
 }
 
-function toNumber(value: unknown): number {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function normalizeOverview(payload: unknown): DashboardOverview | null {
-  if (!payload || typeof payload !== "object") {
-    return null;
-  }
-
-  const candidate = payload as Record<string, unknown>;
-  const summary = candidate.summary as Record<string, unknown> | undefined;
-  const zones = candidate.zones as Record<string, unknown> | undefined;
-  const headline = candidate.headline as Record<string, unknown> | undefined;
-
-  if (!summary || !zones || !headline) {
-    return null;
-  }
-
-  const ads = Array.isArray(candidate.ads)
-    ? candidate.ads
-        .map((item) => {
-          if (!item || typeof item !== "object") {
-            return null;
-          }
-
-          const row = item as Record<string, unknown>;
-          const adId = typeof row.ad_id === "string" ? row.ad_id : "";
-
-          if (!adId) {
-            return null;
-          }
-
-          return {
-            ad_id: adId,
-            campaign_id:
-              typeof row.campaign_id === "string" ? row.campaign_id : "",
-            spend: toNumber(row.spend),
-            revenue: toNumber(row.revenue),
-            profit: toNumber(row.profit),
-            roas: toNumber(row.roas),
-          };
-        })
-        .filter((item): item is DashboardOverview["ads"][number] => item !== null)
-    : [];
-
-  const insights = Array.isArray(candidate.insights)
-    ? candidate.insights
-        .map((item) => {
-          if (!item || typeof item !== "object") {
-            return null;
-          }
-
-          const row = item as Record<string, unknown>;
-          const adId = typeof row.ad_id === "string" ? row.ad_id : "";
-
-          if (!adId) {
-            return null;
-          }
-
-          return {
-            ad_id: adId,
-            radar_zone:
-              typeof row.radar_zone === "string" ? row.radar_zone : "",
-            decision: typeof row.decision === "string" ? row.decision : "",
-            reason: typeof row.reason === "string" ? row.reason : "",
-          };
-        })
-        .filter(
-          (item): item is DashboardOverview["insights"][number] => item !== null
-        )
-    : [];
-
-  return {
-    summary: {
-      total_spend: toNumber(summary.total_spend),
-      total_revenue: toNumber(summary.total_revenue),
-      total_profit: toNumber(summary.total_profit),
-      avg_roas: toNumber(summary.avg_roas),
-      total_ads: toNumber(summary.total_ads || ads.length),
-    },
-    zones: {
-      money_leak: toNumber(zones.money_leak),
-      losing_money: toNumber(zones.losing_money),
-      keep_watching: toNumber(zones.keep_watching),
-      scale_opportunity: toNumber(zones.scale_opportunity),
-    },
-    headline: {
-      primary:
-        typeof headline.primary === "string"
-          ? headline.primary
-          : "Painel sem resumo",
-      secondary: typeof headline.secondary === "string" ? headline.secondary : "",
-      estimated_impact:
-        headline.estimated_impact === null ||
-        headline.estimated_impact === undefined
-          ? null
-          : toNumber(headline.estimated_impact),
-    },
-    ads,
-    insights,
-  };
-}
-
 export default function DashboardClient({
   handoff,
   activation,
   serverWarning,
 }: DashboardClientProps) {
-  const [data, setData] = useState<DashboardOverview | null>(null);
+  const [overview, setOverview] = useState<ReturnType<typeof normalizeDashboardOverview>>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
@@ -160,7 +57,7 @@ export default function DashboardClient({
       } = await supabase.auth.getSession();
 
       if (sessionError || !session?.access_token) {
-        setData(null);
+        setOverview(null);
         setError("Faca login para abrir o dashboard.");
         return;
       }
@@ -176,24 +73,24 @@ export default function DashboardClient({
       const payload = (await response.json().catch(() => null)) as unknown;
 
       if (!response.ok) {
-        setData(null);
+        setOverview(null);
         setError(
           getApiErrorMessage(payload, "Erro ao carregar dados do painel.")
         );
         return;
       }
 
-      const overview = normalizeOverview(payload);
+      const normalizedOverview = normalizeDashboardOverview(payload);
 
-      if (!overview) {
-        setData(null);
+      if (!normalizedOverview) {
+        setOverview(null);
         setError("Resposta invalida do dashboard.");
         return;
       }
 
-      setData(overview);
+      setOverview(normalizedOverview);
     } catch {
-      setData(null);
+      setOverview(null);
       setError("Erro ao carregar dados do painel.");
     } finally {
       setLoading(false);
@@ -235,7 +132,7 @@ export default function DashboardClient({
     );
   }
 
-  if (error || !data) {
+  if (error || !overview) {
     return (
       <main className="relative min-h-screen overflow-hidden px-4 py-10 sm:px-6 lg:px-8">
         <div
@@ -269,7 +166,11 @@ export default function DashboardClient({
     );
   }
 
-  const isEmpty = data.ads.length === 0;
+  const viewModel = buildDashboardViewModel({
+    overview,
+    selectedZone,
+    serverWarning,
+  });
 
   return (
     <main className="relative min-h-screen overflow-hidden px-4 py-8 sm:px-6 lg:px-8">
@@ -282,14 +183,13 @@ export default function DashboardClient({
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-emerald-200">
-                Operacao de decisao
+                {viewModel.hero.eyebrow}
               </p>
               <h1 className="mt-2 text-3xl font-semibold text-white sm:text-4xl">
-                Dashboard de estabilizacao
+                {viewModel.hero.title}
               </h1>
               <p className="mt-3 max-w-3xl text-sm text-slate-300">
-                Leia o que proteger agora, o que escalar com seguranca e onde o
-                caixa esta vazando.
+                {viewModel.hero.subtitle}
               </p>
             </div>
 
@@ -298,15 +198,15 @@ export default function DashboardClient({
                 Ads monitorados
               </p>
               <p className="mt-1 text-2xl font-semibold text-white">
-                {data.summary.total_ads}
+                {viewModel.hero.totalAds}
               </p>
             </div>
           </div>
         </header>
 
-        {serverWarning ? (
+        {viewModel.hero.serverWarning ? (
           <div className="mb-6 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
-            {serverWarning}
+            {viewModel.hero.serverWarning}
           </div>
         ) : null}
 
@@ -338,26 +238,21 @@ export default function DashboardClient({
         />
       ) : null}
 
-        {isEmpty ? (
+        {viewModel.emptyState.isEmpty ? (
           <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
             <p className="text-xs uppercase tracking-[0.2em] text-slate-400">
               Empty state
             </p>
             <h2 className="mt-3 text-3xl font-semibold text-white">
-              Ainda nao ha anuncios suficientes para decidir
+              {viewModel.emptyState.title}
             </h2>
             <p className="mt-3 max-w-2xl text-sm text-slate-300">
-              O dashboard ficou estavel, mas ainda nao recebeu massa critica de
-              dados em ads ou vendas para montar a fila operacional.
+              {viewModel.emptyState.description}
             </p>
           </section>
         ) : (
           <>
-            <DecisionBanner
-              primary={data.headline.primary}
-              secondary={data.headline.secondary}
-              estimatedImpact={data.headline.estimated_impact}
-            />
+            <DecisionBanner decisionBanner={viewModel.decisionBanner} />
 
             <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.95fr)]">
               <div className="space-y-6">
@@ -376,8 +271,7 @@ export default function DashboardClient({
                     </p>
                   </div>
                   <DecisionRadar
-                    zones={data.zones}
-                    selected={selectedZone}
+                    radar={viewModel.radar}
                     onSelect={setSelectedZone}
                   />
                 </section>
@@ -391,13 +285,7 @@ export default function DashboardClient({
                       Pulso financeiro da janela atual
                     </h2>
                   </div>
-                  <KpiStrip
-                    totalSpend={data.summary.total_spend}
-                    totalRevenue={data.summary.total_revenue}
-                    totalProfit={data.summary.total_profit}
-                    avgRoas={data.summary.avg_roas}
-                    totalAds={data.summary.total_ads}
-                  />
+                  <KpiStrip kpis={viewModel.kpis} />
                 </section>
 
                 <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-5 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
@@ -410,17 +298,13 @@ export default function DashboardClient({
                         Anuncios ordenados para a acao
                       </h2>
                     </div>
-                    {selectedZone ? (
+                    {viewModel.table.isFiltered ? (
                       <p className="text-sm text-slate-400">
-                        Filtro ativo: {selectedZone}
+                        Filtro ativo: {viewModel.table.selectedZone}
                       </p>
                     ) : null}
                   </div>
-                  <DecisionTable
-                    ads={data.ads}
-                    insights={data.insights}
-                    filterZone={selectedZone}
-                  />
+                  <DecisionTable table={viewModel.table} />
                 </section>
               </div>
 
@@ -434,7 +318,7 @@ export default function DashboardClient({
                       Insights mais acionaveis
                     </h2>
                   </div>
-                  <InsightFeed insights={data.insights} />
+                  <InsightFeed insights={viewModel.insights} />
                 </section>
               </aside>
             </div>

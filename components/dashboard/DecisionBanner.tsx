@@ -1,14 +1,14 @@
+import type { DashboardViewModel } from "@/lib/dashboard/view-model";
+
 type Props = {
-  primary: string;
-  secondary: string;
-  estimatedImpact: number | null;
+  decisionBanner: DashboardViewModel["decisionBanner"];
 };
 
 export default function DecisionBanner({
-  primary,
-  secondary,
-  estimatedImpact,
+  decisionBanner,
 }: Props) {
+  const { primary, secondary, estimatedImpact } = decisionBanner;
+
   return (
     <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-6 text-white shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">

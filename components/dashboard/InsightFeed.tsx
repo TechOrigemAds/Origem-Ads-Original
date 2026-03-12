@@ -1,9 +1,4 @@
-type Insight = {
-  ad_id: string;
-  radar_zone: string;
-  decision: string;
-  reason: string;
-};
+import type { DashboardViewModel } from "@/lib/dashboard/view-model";
 
 const ZONE_LABELS: Record<string, string> = {
   money_leak: "Gastando sem retorno",
@@ -19,8 +14,12 @@ const DECISION_LABELS: Record<string, string> = {
   OBSERVE: "Observar",
 };
 
-export default function InsightFeed({ insights }: { insights: Insight[] }) {
-  if (!insights.length) {
+type Props = {
+  insights: DashboardViewModel["insights"];
+};
+
+export default function InsightFeed({ insights }: Props) {
+  if (!insights.items.length) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/50 px-4 py-8 text-center text-sm text-slate-400">
         Nenhuma recomendacao disponivel.
@@ -30,7 +29,7 @@ export default function InsightFeed({ insights }: { insights: Insight[] }) {
 
   return (
     <ul className="space-y-3">
-      {insights.map((insight, idx) => (
+      {insights.items.map((insight, idx) => (
         <li
           key={insight.ad_id + idx}
           className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4"

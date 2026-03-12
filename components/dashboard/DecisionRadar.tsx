@@ -1,3 +1,5 @@
+import type { DashboardViewModel } from "@/lib/dashboard/view-model";
+
 const ZONE_LABELS: Record<string, string> = {
   money_leak: "Gastando sem retorno",
   losing_money: "Abaixo do esperado",
@@ -13,26 +15,22 @@ const ZONE_COLORS: Record<string, string> = {
 };
 
 type Props = {
-  zones: {
-    money_leak: number;
-    losing_money: number;
-    keep_watching: number;
-    scale_opportunity: number;
-  };
-  selected?: string | null;
+  radar: DashboardViewModel["radar"];
   onSelect?: (zone: string | null) => void;
 };
 
-export default function DecisionRadar({ zones, selected, onSelect }: Props) {
+export default function DecisionRadar({ radar, onSelect }: Props) {
+  const { zones, selectedZone } = radar;
+
   return (
     <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
       {Object.entries(zones).map(([zone, count]) => (
         <button
           key={zone}
           type="button"
-          className={`flex min-h-[120px] flex-col justify-between rounded-2xl border p-4 text-left transition focus:outline-none ${ZONE_COLORS[zone]} ${selected === zone ? "ring-2 ring-white/70" : "hover:border-white/20"}`}
+          className={`flex min-h-[120px] flex-col justify-between rounded-2xl border p-4 text-left transition focus:outline-none ${ZONE_COLORS[zone]} ${selectedZone === zone ? "ring-2 ring-white/70" : "hover:border-white/20"}`}
           onClick={() =>
-            onSelect ? onSelect(zone === selected ? null : zone) : undefined
+            onSelect ? onSelect(zone === selectedZone ? null : zone) : undefined
           }
         >
           <span className="text-xs uppercase tracking-[0.14em] text-white/70">

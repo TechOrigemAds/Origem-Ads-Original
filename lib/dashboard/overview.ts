@@ -37,6 +37,8 @@ export type DashboardOverview = {
   insights: DashboardOverviewInsight[];
 };
 
+type DashboardOverviewPayload = Record<string, unknown>;
+
 type DashboardOverviewAdRow = {
   external_ad_id: string | null;
   campaign_id: string | null;
@@ -56,6 +58,106 @@ type DashboardOverviewInsightRow = {
 function toNumber(value: unknown): number {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function normalizeDashboardOverview(
+  payload: unknown
+): DashboardOverview | null {
+  if (!payload || typeof payload !== "object") {
+    return null;
+  }
+
+  const candidate = payload as DashboardOverviewPayload;
+  const summary = candidate.summary as DashboardOverviewPayload | undefined;
+  const zones = candidate.zones as DashboardOverviewPayload | undefined;
+  const headline = candidate.headline as DashboardOverviewPayload | undefined;
+
+  if (!summary || !zones || !headline) {
+    return null;
+  }
+
+  const ads = Array.isArray(candidate.ads)
+    ? candidate.ads
+        .map((item) => {
+          if (!item || typeof item !== "object") {
+            return null;
+          }
+
+          const row = item as DashboardOverviewPayload;
+          const adId = typeof row.ad_id === "string" ? row.ad_id : "";
+
+          if (!adId) {
+            return null;
+          }
+
+          return {
+            ad_id: adId,
+            campaign_id:
+              typeof row.campaign_id === "string" ? row.campaign_id : "",
+            spend: toNumber(row.spend),
+            revenue: toNumber(row.revenue),
+            profit: toNumber(row.profit),
+            roas: toNumber(row.roas),
+          };
+        })
+        .filter((item): item is DashboardOverviewAd => item !== null)
+    : [];
+
+  const insights = Array.isArray(candidate.insights)
+    ? candidate.insights
+        .map((item) => {
+          if (!item || typeof item !== "object") {
+            return null;
+          }
+
+          const row = item as DashboardOverviewPayload;
+          const adId = typeof row.ad_id === "string" ? row.ad_id : "";
+
+          if (!adId) {
+            return null;
+          }
+
+          return {
+            ad_id: adId,
+            radar_zone:
+              typeof row.radar_zone === "string" ? row.radar_zone : "",
+            decision: typeof row.decision === "string" ? row.decision : "",
+            reason: typeof row.reason === "string" ? row.reason : "",
+          };
+        })
+        .filter((item): item is DashboardOverviewInsight => item !== null)
+    : [];
+
+  return {
+    summary: {
+      total_spend: toNumber(summary.total_spend),
+      total_revenue: toNumber(summary.total_revenue),
+      total_profit: toNumber(summary.total_profit),
+      avg_roas: toNumber(summary.avg_roas),
+      total_ads: toNumber(summary.total_ads ?? ads.length),
+    },
+    zones: {
+      money_leak: toNumber(zones.money_leak),
+      losing_money: toNumber(zones.losing_money),
+      keep_watching: toNumber(zones.keep_watching),
+      scale_opportunity: toNumber(zones.scale_opportunity),
+    },
+    headline: {
+      primary:
+        typeof headline.primary === "string"
+          ? headline.primary
+          : "Painel sem resumo",
+      secondary:
+        typeof headline.secondary === "string" ? headline.secondary : "",
+      estimated_impact:
+        headline.estimated_impact === null ||
+        headline.estimated_impact === undefined
+          ? null
+          : toNumber(headline.estimated_impact),
+    },
+    ads,
+    insights,
+  };
 }
 
 export function emptyDashboardOverview(): DashboardOverview {

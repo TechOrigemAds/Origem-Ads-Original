@@ -1,22 +1,16 @@
+import type { DashboardViewModel } from "@/lib/dashboard/view-model";
+
 type Props = {
-  totalSpend: number;
-  totalRevenue: number;
-  totalProfit: number;
-  avgRoas: number;
-  totalAds: number;
+  kpis: DashboardViewModel["kpis"];
 };
 
 function formatCurrency(value: number) {
   return `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 }
 
-export default function KpiStrip({
-  totalSpend,
-  totalRevenue,
-  totalProfit,
-  avgRoas,
-  totalAds,
-}: Props) {
+export default function KpiStrip({ kpis }: Props) {
+  const { totalSpend, totalRevenue, totalProfit, avgRoas, totalAds } = kpis;
+
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
       <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 text-center">

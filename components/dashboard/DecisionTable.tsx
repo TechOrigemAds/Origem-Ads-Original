@@ -1,23 +1,7 @@
-type Ad = {
-  ad_id: string;
-  campaign_id: string;
-  spend: number;
-  revenue: number;
-  profit: number;
-  roas: number;
-};
-
-type Insight = {
-  ad_id: string;
-  radar_zone: string;
-  decision: string;
-  reason: string;
-};
+import type { DashboardViewModel } from "@/lib/dashboard/view-model";
 
 type Props = {
-  ads: Ad[];
-  insights: Insight[];
-  filterZone?: string | null;
+  table: DashboardViewModel["table"];
 };
 
 const DECISION_LABELS: Record<string, string> = {
@@ -31,19 +15,8 @@ function formatCurrency(value: number) {
   return `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 }
 
-export default function DecisionTable({ ads, insights, filterZone }: Props) {
-  const rows = ads
-    .map((ad) => {
-      const insight = insights.find((item) => item.ad_id === ad.ad_id);
-
-      return {
-        ...ad,
-        radar_zone: insight?.radar_zone || "",
-        decision: insight?.decision || "",
-        reason: insight?.reason || "",
-      };
-    })
-    .filter((row) => !filterZone || row.radar_zone === filterZone);
+export default function DecisionTable({ table }: Props) {
+  const { rows } = table;
 
   if (rows.length === 0) {
     return (
