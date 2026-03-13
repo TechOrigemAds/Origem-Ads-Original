@@ -54,7 +54,14 @@ export function verifyControlRoomSession(sessionValue: string | null | undefined
     return false;
   }
 
-  const [rawEmail, rawSignature] = sessionValue.split(".");
+  const separatorIndex = sessionValue.lastIndexOf(".");
+
+  if (separatorIndex <= 0 || separatorIndex === sessionValue.length - 1) {
+    return false;
+  }
+
+  const rawEmail = sessionValue.slice(0, separatorIndex);
+  const rawSignature = sessionValue.slice(separatorIndex + 1);
 
   if (!rawEmail || !rawSignature) {
     return false;
