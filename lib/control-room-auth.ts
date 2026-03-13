@@ -7,6 +7,14 @@ function normalizeEmail(value: string | null | undefined): string {
   return value?.trim().toLowerCase() ?? "";
 }
 
+function decodeCookieValue(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 function getControlRoomSecret(): string {
   return process.env.CONTROL_ROOM_SECRET?.trim() ?? "";
 }
@@ -52,7 +60,7 @@ export function verifyControlRoomSession(sessionValue: string | null | undefined
     return false;
   }
 
-  const normalizedEmail = normalizeEmail(rawEmail);
+  const normalizedEmail = normalizeEmail(decodeCookieValue(rawEmail));
 
   if (normalizedEmail !== adminEmail) {
     return false;
