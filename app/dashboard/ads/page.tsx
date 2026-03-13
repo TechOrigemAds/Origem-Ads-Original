@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import ProductNav from "@/components/layout/ProductNav";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 type MetaAccount = {
@@ -139,22 +140,34 @@ export default function DashboardAdsPage() {
   }, []);
 
   if (loading) {
-    return <div className="p-10 text-white">Carregando conexao Meta Ads...</div>;
+    return (
+      <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
+        <div className="mx-auto max-w-6xl">
+          <ProductNav />
+          <div className="rounded-xl border border-slate-700 bg-slate-900/70 p-6">
+            Carregando conexao Meta Ads...
+          </div>
+        </div>
+      </main>
+    );
   }
 
   if (!isLoggedIn) {
     return (
       <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
-        <div className="mx-auto max-w-4xl rounded-xl border border-slate-700 bg-slate-900/70 p-6">
-          <h1 className="text-2xl font-bold">Meta Ads no Dashboard</h1>
-          <p className="mt-3 text-slate-300">Faca login para conectar a conta do lojista via OAuth.</p>
-          <div className="mt-6 flex gap-3">
-            <Link href="/login?next=/dashboard/ads" className="rounded-lg bg-white px-4 py-2 font-medium text-slate-900">
-              Ir para login
-            </Link>
-            <Link href="/dashboard" className="rounded-lg border border-slate-600 px-4 py-2 text-slate-200">
-              Voltar ao dashboard
-            </Link>
+        <div className="mx-auto max-w-6xl">
+          <ProductNav />
+          <div className="mx-auto max-w-4xl rounded-xl border border-slate-700 bg-slate-900/70 p-6">
+            <h1 className="text-2xl font-bold">Meta Ads no Dashboard</h1>
+            <p className="mt-3 text-slate-300">Faca login para conectar a conta do lojista via OAuth.</p>
+            <div className="mt-6 flex gap-3">
+              <Link href="/login?next=/dashboard/ads" className="rounded-lg bg-white px-4 py-2 font-medium text-slate-900">
+                Ir para login
+              </Link>
+              <Link href="/dashboard" className="rounded-lg border border-slate-600 px-4 py-2 text-slate-200">
+                Voltar ao dashboard
+              </Link>
+            </div>
           </div>
         </div>
       </main>
@@ -166,6 +179,8 @@ export default function DashboardAdsPage() {
   return (
     <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
       <div className="mx-auto max-w-6xl">
+        <ProductNav />
+
         <div className="mb-8 flex items-center justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-[0.1em] text-slate-400">Integracoes</p>
@@ -215,6 +230,9 @@ export default function DashboardAdsPage() {
               >
                 Conectar Meta Ads
               </a>
+              <Link href="/help" className="rounded-lg border border-slate-600 px-4 py-2 text-slate-200">
+                Abrir ajuda
+              </Link>
             </div>
           </section>
         ) : (

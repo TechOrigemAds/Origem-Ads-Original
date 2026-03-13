@@ -17,9 +17,9 @@ export default function LandingFooter() {
           >
             Entrar
           </Link>
-          <a href="#" className="transition-colors hover:text-white">
+          <Link href="/help" className="transition-colors hover:text-white">
             Suporte
-          </a>
+          </Link>
         </div>
       </div>
     </footer>
