@@ -6,6 +6,7 @@ import { Redis } from "@upstash/redis";
 const RATE_LIMIT_PREFIX = "origem-ads-";
 const RATE_LIMIT_MAX_REQUESTS = 1000;
 const RATE_LIMIT_WINDOW = "15 m";
+const CONTROL_ROOM_PATH = "/grid/alpha-7e91c2-monitor";
 
 const ratelimit =
   process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
@@ -20,6 +21,10 @@ const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/pricing"]);
 
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATHS.has(pathname)) {
+    return true;
+  }
+
+  if (pathname === CONTROL_ROOM_PATH || pathname.startsWith(`${CONTROL_ROOM_PATH}/`)) {
     return true;
   }
 

@@ -1,0 +1,96 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export const CONTROL_ROOM_COOKIE_NAME = "origem_control_room";
+const DEFAULT_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 8;
+
+function normalizeEmail(value: string | null | undefined): string {
+  return value?.trim().toLowerCase() ?? "";
+}
+
+function getControlRoomSecret(): string {
+  return process.env.CONTROL_ROOM_SECRET?.trim() ?? "";
+}
+
+export function getControlRoomConfig() {
+  const adminEmail = normalizeEmail(process.env.CONTROL_ROOM_ADMIN_EMAIL);
+  const adminPassword = process.env.CONTROL_ROOM_ADMIN_PASSWORD?.trim() ?? "";
+  const secret = getControlRoomSecret();
+
+  return {
+    adminEmail,
+    adminPassword,
+    secret,
+  };
+}
+
+function signPayload(payload: string, secret: string): string {
+  return createHmac("sha256", secret).update(payload).digest("hex");
+}
+
+export function createControlRoomSession(email: string): string | null {
+  const { adminEmail, secret } = getControlRoomConfig();
+  const normalizedEmail = normalizeEmail(email);
+
+  if (!secret || !adminEmail || normalizedEmail !== adminEmail) {
+    return null;
+  }
+
+  const signature = signPayload(normalizedEmail, secret);
+  return `${normalizedEmail}.${signature}`;
+}
+
+export function verifyControlRoomSession(sessionValue: string | null | undefined): boolean {
+  const { adminEmail, secret } = getControlRoomConfig();
+
+  if (!sessionValue || !secret || !adminEmail) {
+    return false;
+  }
+
+  const [rawEmail, rawSignature] = sessionValue.split(".");
+
+  if (!rawEmail || !rawSignature) {
+    return false;
+  }
+
+  const normalizedEmail = normalizeEmail(rawEmail);
+
+  if (normalizedEmail !== adminEmail) {
+    return false;
+  }
+
+  const expectedSignature = signPayload(normalizedEmail, secret);
+  const providedBuffer = Buffer.from(rawSignature, "utf8");
+  const expectedBuffer = Buffer.from(expectedSignature, "utf8");
+
+  if (providedBuffer.length !== expectedBuffer.length) {
+    return false;
+  }
+
+  return timingSafeEqual(providedBuffer, expectedBuffer);
+}
+
+export function matchesControlRoomCredentials(params: {
+  email: string | null | undefined;
+  password: string | null | undefined;
+}): boolean {
+  const { adminEmail, adminPassword } = getControlRoomConfig();
+  const normalizedEmail = normalizeEmail(params.email);
+  const password = params.password?.trim() ?? "";
+
+  if (!adminEmail || !adminPassword) {
+    return false;
+  }
+
+  return normalizedEmail === adminEmail && password === adminPassword;
+}
+
+export function getControlRoomCookieOptions() {
+  return {
+    name: CONTROL_ROOM_COOKIE_NAME,
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/grid/alpha-7e91c2-monitor",
+    maxAge: DEFAULT_COOKIE_MAX_AGE_SECONDS,
+  };
+}
