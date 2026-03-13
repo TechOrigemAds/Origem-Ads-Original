@@ -1,91 +1,69 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import Reveal from "@/components/landing/Reveal";
+import { getPricingPresentation } from "@/lib/copy/pricingCopy";
 
-type Plan = {
-  id: string;
-  name: string;
-  price: string;
-  desc: string;
-  featured?: boolean;
-  features: string[];
-};
+export default async function PricingSection() {
+  const requestHeaders = await headers();
+  const pricing = getPricingPresentation({
+    countryCode:
+      requestHeaders.get("x-vercel-ip-country") ??
+      requestHeaders.get("cf-ipcountry") ??
+      requestHeaders.get("x-country-code"),
+    acceptLanguage: requestHeaders.get("accept-language"),
+  });
 
-const plans: Plan[] = [
-  {
-    id: "starter",
-    name: "Starter",
-    price: "200",
-    desc: "Para quem esta comecando a escalar com consciencia.",
-    features: [
-      "Ate 50 anuncios rastreados",
-      "Insights automaticos de ROI",
-      "Dashboard de performance",
-      "Integracao Meta + Google",
-      "Suporte por email",
-    ],
-  },
-  {
-    id: "pro",
-    name: "Pro",
-    price: "400",
-    desc: "Para quem investe forte em ads e nao quer adivinhar.",
-    featured: true,
-    features: [
-      "Ate 300 anuncios rastreados",
-      "Insights avancados com IA",
-      "Historico completo 12 meses",
-      "Alertas em tempo real",
-      "API + Webhooks",
-      "Suporte prioritario",
-    ],
-  },
-];
-
-export default function PricingSection() {
   return (
     <section id="precos" className="relative z-10 scroll-mt-24 px-6 py-24">
       <div className="mx-auto max-w-[1140px] text-center">
         <Reveal>
           <span className="inline-block rounded-full border border-blue-400/25 bg-blue-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-blue-300">
-            Planos
+            {pricing.hero.eyebrow}
           </span>
           <h2 className="mt-4 font-[var(--font-landing-display)] text-4xl font-extrabold leading-[1.1] tracking-[-0.03em] text-slate-100 md:text-6xl">
             Preco simples,
             <br />
-            resultado real.
+            corte o prejuizo cedo.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-lg text-slate-300">
-            Sem taxa por performance e sem surpresa na fatura.
+            {pricing.hero.subtitle}
+          </p>
+          <p className="mx-auto mt-4 max-w-2xl text-sm text-cyan-100">
+            {pricing.hero.valueStatement}
+          </p>
+          <p className="mt-3 text-xs uppercase tracking-[0.12em] text-slate-400">
+            {pricing.hero.regionNote}
           </p>
         </Reveal>
 
-        <div className="mx-auto mt-12 grid max-w-4xl gap-6 md:grid-cols-2">
-          {plans.map((plan, index) => (
+        <div className="mx-auto mt-12 grid max-w-6xl gap-6 lg:grid-cols-3">
+          {pricing.plans.map((plan, index) => (
             <Reveal key={plan.id} delayMs={index * 100}>
               <article
-                className={`relative h-full rounded-3xl border p-8 text-left transition-all hover:-translate-y-1 hover:shadow-[0_30px_60px_rgba(0,0,0,0.35)] ${
-                  plan.featured
-                    ? "border-blue-400/35 bg-gradient-to-br from-blue-500/15 to-emerald-500/10"
-                    : "border-white/10 bg-white/[0.04]"
-                }`}
+                className={`relative h-full rounded-3xl border p-8 text-left transition-all hover:-translate-y-1 hover:shadow-[0_30px_60px_rgba(0,0,0,0.35)] ${plan.className}`}
               >
-                {plan.featured ? (
+                {plan.badge ? (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-br from-blue-500 to-emerald-500 px-4 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-white">
-                    Mais popular
+                    {plan.badge}
                   </div>
                 ) : null}
 
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-cyan-200">
+                  {plan.role}
+                </p>
                 <p className="font-[var(--font-landing-display)] text-2xl font-bold text-slate-100">{plan.name}</p>
 
                 <div className="mt-3 flex items-end gap-1">
-                  <span className="text-xl font-semibold text-slate-400">R$</span>
-                  <span className="font-[var(--font-landing-display)] text-6xl font-extrabold leading-none text-transparent [background-image:linear-gradient(135deg,#3b82f6,#06d6a0)] [background-clip:text]">
+                  <span className="font-[var(--font-landing-display)] text-5xl font-extrabold leading-none text-transparent [background-image:linear-gradient(135deg,#3b82f6,#06d6a0)] [background-clip:text]">
                     {plan.price}
                   </span>
-                  <span className="mb-1 text-base text-slate-400">/mes</span>
+                  {plan.period ? <span className="mb-1 text-base text-slate-400">{plan.period}</span> : null}
                 </div>
 
-                <p className="mt-3 text-sm text-slate-300">{plan.desc}</p>
+                <p className="mt-3 text-sm text-slate-300">{plan.description}</p>
+                <p className="mt-4 rounded-2xl border border-white/10 bg-slate-950/45 px-4 py-3 text-sm text-slate-100">
+                  {plan.gain}
+                </p>
 
                 <ul className="mt-6 space-y-2.5">
                   {plan.features.map((feature) => (
@@ -97,9 +75,8 @@ export default function PricingSection() {
                 </ul>
 
                 <Link
-                  href={`/?auth=signup&plan=${plan.id}`}
+                  href={`/?auth=signup`}
                   data-auth-open="signup"
-                  data-auth-plan={plan.id}
                   data-auth-source={`pricing-${plan.id}`}
                   className={`mt-7 block rounded-xl px-4 py-3 text-center text-sm font-semibold transition-all ${
                     plan.featured
@@ -107,7 +84,7 @@ export default function PricingSection() {
                       : "border border-white/15 bg-transparent text-slate-100 hover:border-blue-300/35 hover:bg-white/[0.05]"
                   }`}
                 >
-                  Comecar gratis 14 dias
+                  {plan.ctaLabel}
                 </Link>
               </article>
             </Reveal>
@@ -116,7 +93,7 @@ export default function PricingSection() {
 
         <Reveal delayMs={140}>
           <p className="mt-6 text-sm text-slate-400">
-            14 dias gratis - Cancele quando quiser - Sem cartao para iniciar
+            O plano Protecao concentra o melhor custo-beneficio para quem quer parar prejuizo cedo.
           </p>
         </Reveal>
       </div>
