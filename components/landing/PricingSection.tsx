@@ -21,9 +21,9 @@ export default async function PricingSection() {
             {pricing.hero.eyebrow}
           </span>
           <h2 className="mt-4 font-[var(--font-landing-display)] text-4xl font-extrabold leading-[1.1] tracking-[-0.03em] text-slate-100 md:text-6xl">
-            Preco simples,
+            Preço simples,
             <br />
-            corte o prejuizo cedo.
+            corte o prejuízo cedo.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-lg text-slate-300">
             {pricing.hero.subtitle}
@@ -93,7 +93,7 @@ export default async function PricingSection() {
 
         <Reveal delayMs={140}>
           <p className="mt-6 text-sm text-slate-400">
-            O plano Protecao concentra o melhor custo-beneficio para quem quer parar prejuizo cedo.
+            O plano Proteção concentra o melhor custo-benefício para quem quer parar prejuízo cedo.
           </p>
         </Reveal>
       </div>
