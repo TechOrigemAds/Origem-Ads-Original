@@ -27,12 +27,14 @@ export default async function SignupPage({
   const params = await searchParams;
   const planValue = toSingle(params.plan);
   const nextValue = toSingle(params.next);
+  const errorValue = toSingle(params.error);
 
   return (
     <LoginClient
       initialMode="signup"
       initialPlan={normalizePlan(planValue)}
       initialNext={sanitizeRelativeRedirect(nextValue)}
+      initialError={errorValue}
     />
   );
 }

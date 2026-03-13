@@ -4,9 +4,12 @@ import Link from "next/link";
 import { DM_Sans, Syne } from "next/font/google";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { authCopy } from "@/lib/copy/authCopy";
+import AuthLegalConsent from "@/components/auth/AuthLegalConsent";
+import { authCopy, getAuthErrorMessage } from "@/lib/copy/authCopy";
 import { persistTrialContext, trackFunnelEvent } from "@/lib/funnel";
 import {
+  buildLegalAcceptanceMetadata,
+  buildOAuthCallbackUrl,
   DEFAULT_POST_AUTH_REDIRECT,
   getSignupRedirect,
   sanitizeRelativeRedirect,
@@ -25,6 +28,7 @@ type LoginClientProps = {
   initialMode: AuthMode;
   initialPlan: PlanType | null;
   initialNext?: string | null;
+  initialError?: string | null;
 };
 
 const dmSans = DM_Sans({
@@ -45,7 +49,12 @@ const initialForm: AuthForm = {
   password: "",
 };
 
-export default function LoginClient({ initialMode, initialPlan, initialNext }: LoginClientProps) {
+export default function LoginClient({
+  initialMode,
+  initialPlan,
+  initialNext,
+  initialError,
+}: LoginClientProps) {
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const router = useRouter();
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -53,7 +62,8 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
   const [submitting, setSubmitting] = useState(false);
   const [oauthSubmitting, setOauthSubmitting] = useState(false);
   const [form, setForm] = useState<AuthForm>(initialForm);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [legalAccepted, setLegalAccepted] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(() => getAuthErrorMessage(initialError));
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const modeCopy = authCopy.modes[mode];
 
@@ -89,11 +99,27 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
   }
 
   async function handleGoogleSignIn() {
+    if (mode === "signup" && !legalAccepted) {
+      setErrorMessage(authCopy.common.legalRequiredError);
+      setSuccessMessage(null);
+      return;
+    }
+
     setOauthSubmitting(true);
     setErrorMessage(null);
     setSuccessMessage(null);
 
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(postAuthTarget)}`;
+    if (mode === "signup") {
+      persistTrialContext(selectedPlan);
+    }
+
+    const redirectTo = buildOAuthCallbackUrl({
+      origin: window.location.origin,
+      intent: mode,
+      next: postAuthTarget,
+      plan: selectedPlan,
+      legalAccepted,
+    });
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -111,6 +137,7 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
     trackFunnelEvent("auth_google_started", {
       surface: "login_page",
       mode,
+      plan: selectedPlan ?? "none",
     });
   }
 
@@ -122,6 +149,12 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
 
     if (!email || !password) {
       setErrorMessage(authCopy.common.emptyCredentialsError);
+      setSuccessMessage(null);
+      return;
+    }
+
+    if (mode === "signup" && !legalAccepted) {
+      setErrorMessage(authCopy.common.legalRequiredError);
       setSuccessMessage(null);
       return;
     }
@@ -156,6 +189,9 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
+      options: {
+        data: buildLegalAcceptanceMetadata("email"),
+      },
     });
 
     if (error) {
@@ -312,6 +348,19 @@ export default function LoginClient({ initialMode, initialPlan, initialNext }: L
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
               />
             </div>
+
+            {mode === "signup" ? (
+              <AuthLegalConsent
+                checked={legalAccepted}
+                onChange={(checked) => {
+                  setLegalAccepted(checked);
+
+                  if (checked && errorMessage === authCopy.common.legalRequiredError) {
+                    setErrorMessage(null);
+                  }
+                }}
+              />
+            ) : null}
 
             {errorMessage ? (
               <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">

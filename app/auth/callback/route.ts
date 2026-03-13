@@ -1,27 +1,60 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getPostAuthRedirect } from "@/lib/auth-redirect";
+import {
+  buildLegalAcceptanceMetadata,
+  getPostAuthRedirect,
+  hasAcceptedLegal,
+  normalizePlan,
+  resolveOAuthRedirect,
+} from "@/lib/auth-redirect";
+
+function buildErrorRedirect(origin: string, pathname: "/login" | "/signup", error: string, plan?: string | null) {
+  const target = new URL(pathname, origin);
+  target.searchParams.set("error", error);
+
+  if (plan) {
+    target.searchParams.set("plan", plan);
+  }
+
+  return NextResponse.redirect(target);
+}
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const origin = requestUrl.origin;
   const code = requestUrl.searchParams.get("code");
   const nextTarget = getPostAuthRedirect(requestUrl.searchParams.get("next"));
+  const plan = normalizePlan(requestUrl.searchParams.get("plan"));
+  const legalAccepted = hasAcceptedLegal(requestUrl.searchParams.get("legal"));
 
   if (!code) {
-    const loginUrl = new URL("/login", origin);
-    loginUrl.searchParams.set("error", "missing_oauth_code");
-    return NextResponse.redirect(loginUrl);
+    return buildErrorRedirect(origin, "/login", "missing_oauth_code");
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
-    const loginUrl = new URL("/login", origin);
-    loginUrl.searchParams.set("error", "oauth_exchange_failed");
-    return NextResponse.redirect(loginUrl);
+    return buildErrorRedirect(origin, "/login", "oauth_exchange_failed");
   }
 
-  return NextResponse.redirect(`${origin}${nextTarget}`);
+  const oauthUser = data.user ?? null;
+  const redirectTarget = resolveOAuthRedirect({
+    user: oauthUser,
+    next: nextTarget,
+    plan,
+  });
+
+  if (redirectTarget.startsWith("/onboarding")) {
+    if (!legalAccepted) {
+      await supabase.auth.signOut();
+      return buildErrorRedirect(origin, "/signup", "legal_acceptance_required", plan);
+    }
+
+    await supabase.auth.updateUser({
+      data: buildLegalAcceptanceMetadata("google"),
+    });
+  }
+
+  return NextResponse.redirect(`${origin}${redirectTarget}`);
 }

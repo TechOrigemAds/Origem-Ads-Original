@@ -2,8 +2,13 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import AuthLegalConsent from "@/components/auth/AuthLegalConsent";
 import { authCopy } from "@/lib/copy/authCopy";
-import { getSignupRedirect } from "@/lib/auth-redirect";
+import {
+  buildLegalAcceptanceMetadata,
+  DEFAULT_POST_AUTH_REDIRECT,
+  getSignupRedirect,
+} from "@/lib/auth-redirect";
 import { persistTrialContext, trackFunnelEvent } from "@/lib/funnel";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -36,6 +41,7 @@ export default function LandingAuthModal() {
   const [form, setForm] = useState<AuthForm>(initialForm);
   const [submitting, setSubmitting] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<PlanType | null>(null);
+  const [legalAccepted, setLegalAccepted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const modeCopy = authCopy.modes[mode];
@@ -81,6 +87,7 @@ export default function LandingAuthModal() {
       event.preventDefault();
       setMode(requestedMode);
       setSelectedPlan(requestedPlan);
+      setLegalAccepted(false);
       setErrorMessage(null);
       setSuccessMessage(null);
       setIsOpen(true);
@@ -118,6 +125,7 @@ export default function LandingAuthModal() {
 
       setMode(urlMode);
       setSelectedPlan(urlPlan);
+      setLegalAccepted(false);
       setErrorMessage(null);
       setSuccessMessage(null);
       setIsOpen(true);
@@ -173,6 +181,12 @@ export default function LandingAuthModal() {
       return;
     }
 
+    if (mode === "signup" && !legalAccepted) {
+      setErrorMessage(authCopy.common.legalRequiredError);
+      setSuccessMessage(null);
+      return;
+    }
+
     setSubmitting(true);
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -189,7 +203,7 @@ export default function LandingAuthModal() {
       setIsOpen(false);
       setSubmitting(false);
       trackFunnelEvent("auth_login_success", { surface: "landing_modal" });
-      router.push("/dashboard");
+      router.push(DEFAULT_POST_AUTH_REDIRECT);
       router.refresh();
       return;
     }
@@ -197,6 +211,9 @@ export default function LandingAuthModal() {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
+      options: {
+        data: buildLegalAcceptanceMetadata("email"),
+      },
     });
 
     if (error) {
@@ -241,6 +258,7 @@ export default function LandingAuthModal() {
   function toggleMode() {
     const nextMode = mode === "signup" ? "login" : "signup";
     setMode(nextMode);
+    setLegalAccepted(false);
     setErrorMessage(null);
     setSuccessMessage(null);
     syncUrlState(nextMode, selectedPlan);
@@ -249,6 +267,7 @@ export default function LandingAuthModal() {
   function closeModal() {
     setIsOpen(false);
     setSubmitting(false);
+    setLegalAccepted(false);
     setErrorMessage(null);
     setSuccessMessage(null);
     syncUrlState(null, null);
@@ -301,12 +320,12 @@ export default function LandingAuthModal() {
 
         <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
           <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
-                {authCopy.common.emailLabel}
-              </label>
-              <input
-                type="email"
-                placeholder={authCopy.common.emailPlaceholder}
+            <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+              {authCopy.common.emailLabel}
+            </label>
+            <input
+              type="email"
+              placeholder={authCopy.common.emailPlaceholder}
               className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
               value={form.email}
               onChange={(event) => updateField("email", event.target.value)}
@@ -315,18 +334,31 @@ export default function LandingAuthModal() {
           </div>
 
           <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
-                {authCopy.common.passwordLabel}
-              </label>
-              <input
-                type="password"
-                placeholder={authCopy.common.passwordPlaceholder}
+            <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+              {authCopy.common.passwordLabel}
+            </label>
+            <input
+              type="password"
+              placeholder={authCopy.common.passwordPlaceholder}
               className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
               value={form.password}
               onChange={(event) => updateField("password", event.target.value)}
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
             />
           </div>
+
+          {mode === "signup" ? (
+            <AuthLegalConsent
+              checked={legalAccepted}
+              onChange={(checked) => {
+                setLegalAccepted(checked);
+
+                if (checked && errorMessage === authCopy.common.legalRequiredError) {
+                  setErrorMessage(null);
+                }
+              }}
+            />
+          ) : null}
 
           {errorMessage ? (
             <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">

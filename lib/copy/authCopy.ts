@@ -28,7 +28,17 @@ export const authCopy = {
     googleButtonPendingLabel: "Conectando com Google...",
     processingLabel: "Processando...",
     emptyCredentialsError: "Preencha email e senha para continuar.",
+    legalNoticePrefix: "Ao criar sua conta, você aceita os",
+    termsLabel: "Termos de Uso",
+    legalNoticeConnector: "e a",
+    privacyLabel: "Política de Privacidade",
+    legalRequiredError: "Aceite os Termos de Uso e a Política de Privacidade para continuar.",
     confirmationMessage: "Conta criada. Verifique seu email e depois entre para continuar sua ativacao.",
+    authErrors: {
+      missing_oauth_code: "Nao foi possivel concluir a entrada com Google. Tente novamente.",
+      oauth_exchange_failed: "Nao foi possivel concluir a entrada com Google. Tente novamente.",
+      legal_acceptance_required: "Aceite os Termos de Uso e a Política de Privacidade para continuar.",
+    },
   },
   modes: {
     login: {
@@ -58,3 +68,11 @@ export const authCopy = {
     return `Plano selecionado: ${planLabel}. Voce pode continuar a ativacao agora e revisar o plano depois.`;
   },
 } as const;
+
+export function getAuthErrorMessage(error: string | null | undefined): string | null {
+  if (!error) {
+    return null;
+  }
+
+  return authCopy.common.authErrors[error as keyof typeof authCopy.common.authErrors] ?? error;
+}

@@ -32,12 +32,14 @@ export default async function LoginPage({
   const modeValue = toSingle(params.mode) ?? toSingle(params.auth);
   const planValue = toSingle(params.plan);
   const nextValue = toSingle(params.next);
+  const errorValue = toSingle(params.error);
 
   return (
     <LoginClient
       initialMode={normalizeMode(modeValue)}
       initialPlan={normalizePlan(planValue)}
       initialNext={sanitizeRelativeRedirect(nextValue)}
+      initialError={errorValue}
     />
   );
 }
