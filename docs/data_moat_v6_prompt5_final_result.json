@@ -1,0 +1,98 @@
+{
+  "executed_at": "2026-03-11T11:57:22.688Z",
+  "run_id": "prompt5_1773230238896",
+  "checks": {
+    "normalization_deterministic": true,
+    "hash_deterministic": true,
+    "batch_probe_executed": true,
+    "prompt2_smoke_ok": true,
+    "prompt3_smoke_ok": true,
+    "review_queue_enqueue_ok": true,
+    "review_queue_resolve_ok": true
+  },
+  "normalized": "quero comprar agora",
+  "hash": "4ce18d17bdec26a4a9c2da9e9bc369dbea7177fdcf0aa456c6e618fab9d3615c",
+  "batch_probe": {
+    "limit": 50,
+    "errors": 0,
+    "processed": 0,
+    "duplicates": 0
+  },
+  "prompt2": {
+    "ok": true,
+    "checks": {
+      "state_created": true,
+      "stage_monotonic": true,
+      "features_created": true,
+      "processed_registered": true,
+      "replay_count_incremented": true,
+      "replay_no_side_effect_dup": true,
+      "cache_usage_stable_on_replay": true
+    },
+    "run_id": "prompt5_1773230238896_p2",
+    "event_1": "ef1c1af6-ffe9-458d-b058-9367e39f0b73",
+    "event_2": "9396625d-fd30-48ed-a6b7-e0e04d6b4a83",
+    "tenant_id": "dfd51f86-1480-4ab0-94fa-e2f41a8e3aa2",
+    "conversation_id": "ph_prompt2_smoke_prompt5_1773230238896_p2"
+  },
+  "prompt3": {
+    "ok": true,
+    "audit": {
+      "replay_events": 1,
+      "applied_events": 2
+    },
+    "replay": {
+      "replay_count": 1,
+      "apply_replay_status": "duplicate"
+    },
+    "run_id": "prompt5_1773230238896_p3",
+    "tenant_id": "dfd51f86-1480-4ab0-94fa-e2f41a8e3aa2",
+    "sale_with_value": {
+      "sale_id": "70e4980d-5ddd-4c06-b17c-3d3c8630ae3f",
+      "state_stage": "won",
+      "conversation_id": "ph_prompt3_a_prompt5_1773230238896_p3",
+      "state_converted": true,
+      "state_sale_value": 150.5,
+      "feature_converted": true,
+      "feature_sale_value": 150.5
+    },
+    "sale_without_value": {
+      "sale_id": "7e92558e-5a67-4353-8d4d-71d40b0c30fd",
+      "state_stage": "won",
+      "conversation_id": "ph_prompt3_b_prompt5_1773230238896_p3",
+      "state_converted": true,
+      "state_sale_value": 0,
+      "feature_converted": true,
+      "feature_sale_value": 0
+    }
+  },
+  "review_queue": {
+    "enqueued": {
+      "id": "127b1a79-a872-467d-8eaa-e1560b788c0b",
+      "tenant_id": "454b54bd-4a1f-4cc6-b13b-f8a82c138afa",
+      "conversation_id": "prompt5_conv_prompt5_1773230238896",
+      "source_type": "prompt5_final_check",
+      "source_id": "prompt5_1773230238896",
+      "reason_code": "fallback_not_configured",
+      "priority": 30,
+      "status": "open",
+      "payload": {
+        "run_id": "prompt5_1773230238896",
+        "source": "prompt5_final_check"
+      },
+      "dedupe_key": "3aed04dede76f00cccb4fdbaa6c7e2227945cc4f53b1cfc8c913c7b1e7440650",
+      "hit_count": 1,
+      "created_at": "2026-03-11T12:01:08.32372+00:00",
+      "last_seen_at": "2026-03-11T12:01:08.32372+00:00",
+      "updated_at": "2026-03-11T12:01:08.32372+00:00",
+      "resolved_at": null,
+      "resolved_by": null,
+      "resolution_note": null
+    },
+    "resolved": {
+      "status": "resolved",
+      "review_id": "127b1a79-a872-467d-8eaa-e1560b788c0b",
+      "audit_event_id": "672cd4ed7accf8ca6176a391f8ba03a87083e5a499d6df17d96a8e01e11b999b"
+    }
+  }
+}

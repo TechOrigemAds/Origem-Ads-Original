@@ -1,0 +1,21 @@
+{
+  "executed_at": "2026-03-11T11:08:44.808Z",
+  "run_id": "prompt2_1_1773227324297",
+  "result": {
+    "ok": true,
+    "checks": {
+      "state_created": true,
+      "stage_monotonic": true,
+      "features_created": true,
+      "processed_registered": true,
+      "replay_count_incremented": true,
+      "replay_no_side_effect_dup": true,
+      "cache_usage_stable_on_replay": true
+    },
+    "run_id": "prompt2_1_1773227324297",
+    "event_1": "22a9585b-336c-4b0b-a3a6-d07c1ab3de51",
+    "event_2": "59e4dd67-63ca-4c30-92c1-50daa149b2a8",
+    "tenant_id": "dfd51f86-1480-4ab0-94fa-e2f41a8e3aa2",
+    "conversation_id": "ph_prompt2_smoke_prompt2_1_1773227324297"
+  }
+}

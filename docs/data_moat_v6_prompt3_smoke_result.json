@@ -1,0 +1,35 @@
+{
+  "executed_at": "2026-03-11T11:30:04.949Z",
+  "run_id": "prompt3_1773228603881",
+  "result": {
+    "ok": true,
+    "audit": {
+      "replay_events": 1,
+      "applied_events": 2
+    },
+    "replay": {
+      "replay_count": 1,
+      "apply_replay_status": "duplicate"
+    },
+    "run_id": "prompt3_1773228603881",
+    "tenant_id": "dfd51f86-1480-4ab0-94fa-e2f41a8e3aa2",
+    "sale_with_value": {
+      "sale_id": "fd7b6e9d-63ec-42f1-8e7e-33dbf445accb",
+      "state_stage": "won",
+      "conversation_id": "ph_prompt3_a_prompt3_1773228603881",
+      "state_converted": true,
+      "state_sale_value": 150.5,
+      "feature_converted": true,
+      "feature_sale_value": 150.5
+    },
+    "sale_without_value": {
+      "sale_id": "cc1cc194-64c8-4a57-97b0-6e956e55b9f7",
+      "state_stage": "won",
+      "conversation_id": "ph_prompt3_b_prompt3_1773228603881",
+      "state_converted": true,
+      "state_sale_value": 0,
+      "feature_converted": true,
+      "feature_sale_value": 0
+    }
+  }
+}

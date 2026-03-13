@@ -35,6 +35,31 @@ function getErrorMessage(error: unknown): string {
   return "unknown error";
 }
 
+function extractOutcomeContext(body: JsonObject): Record<string, unknown> {
+  const context: Record<string, unknown> = {};
+  const conversationId = toText(body.conversation_id);
+  const leadId = toText(body.lead_id);
+  const currency = toText(body.currency);
+  const productName = toText(body.product_name);
+  const serviceName = toText(body.service_name);
+  const outcomeSource = toText(body.outcome_source);
+  const closedAt = toText(body.closed_at);
+  const convertedRaw = body.converted;
+  const saleValue = toNumber(body.sale_value);
+
+  if (conversationId) context.conversation_id = conversationId;
+  if (leadId) context.lead_id = leadId;
+  if (currency) context.currency = currency;
+  if (productName) context.product_name = productName;
+  if (serviceName) context.service_name = serviceName;
+  if (outcomeSource) context.outcome_source = outcomeSource;
+  if (closedAt) context.closed_at = closedAt;
+  if (typeof convertedRaw === "boolean") context.converted = convertedRaw;
+  if (Number.isFinite(saleValue) && saleValue >= 0) context.sale_value = saleValue;
+
+  return context;
+}
+
 async function logIntegration(
   supabase: NonNullable<ReturnType<typeof getSupabaseAdminClient>>,
   params: {
@@ -144,7 +169,7 @@ export async function POST(req: NextRequest) {
 
   if (!supabase) {
     return NextResponse.json(
-      { error: "Configuração de ambiente ausente no servidor." },
+      { error: "Missing server environment configuration." },
       { status: 500 }
     );
   }
@@ -189,7 +214,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({ error: "JSON inválido." }, { status: 400 });
+    return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
   }
 
   if (isSupportedProvider(providerParam)) {
@@ -226,8 +251,10 @@ export async function POST(req: NextRequest) {
 
     try {
       const normalized = integration.parse(body);
+      const outcomeContext = extractOutcomeContext(body);
       const metadata = {
         ...asObject(normalized.metadata),
+        ...outcomeContext,
         received_provider: provider,
       };
 
@@ -304,9 +331,9 @@ export async function POST(req: NextRequest) {
   const revenue = toNumber(body.revenue);
   const uniqueExternalId = toText(body.unique_external_id) ?? toText(body.external_id);
 
-  if (!trackingId || !Number.isFinite(revenue) || revenue <= 0) {
+  if (!trackingId || !Number.isFinite(revenue) || revenue < 0) {
     return NextResponse.json(
-      { error: "tracking_id e revenue numérico (> 0) são obrigatórios." },
+      { error: "tracking_id and revenue (>= 0) are required." },
       { status: 400 }
     );
   }
@@ -324,10 +351,12 @@ export async function POST(req: NextRequest) {
 
   if (sessionError || !session || sessionExpired) {
     return NextResponse.json(
-      { error: "tracking_id não encontrado para atribuição." },
+      { error: "tracking_id not found for attribution." },
       { status: 404 }
     );
   }
+
+  const legacyOutcomeContext = extractOutcomeContext(body);
 
   const { error: insertError } = await supabase.from("tracking_events").insert({
     tenant_id: session.tenant_id,
@@ -335,7 +364,10 @@ export async function POST(req: NextRequest) {
     tracking_id: trackingId,
     event_type: "sale",
     revenue,
-    metadata: asObject(body.metadata),
+    metadata: {
+      ...asObject(body.metadata),
+      ...legacyOutcomeContext,
+    },
     external_id: toText(body.external_id),
     unique_external_id: uniqueExternalId,
     provider: "legacy",
