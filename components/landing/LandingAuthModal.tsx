@@ -6,6 +6,7 @@ import AuthLegalConsent from "@/components/auth/AuthLegalConsent";
 import { authCopy } from "@/lib/copy/authCopy";
 import {
   buildLegalAcceptanceMetadata,
+  buildOAuthCallbackUrl,
   DEFAULT_POST_AUTH_REDIRECT,
   getSignupRedirect,
 } from "@/lib/auth-redirect";
@@ -40,11 +41,13 @@ export default function LandingAuthModal() {
   const [mode, setMode] = useState<AuthMode>("signup");
   const [form, setForm] = useState<AuthForm>(initialForm);
   const [submitting, setSubmitting] = useState(false);
+  const [oauthSubmitting, setOauthSubmitting] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<PlanType | null>(null);
   const [legalAccepted, setLegalAccepted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const modeCopy = authCopy.modes[mode];
+  const googleButtonCopy = authCopy.common.googleButtons[mode];
 
   function syncUrlState(nextMode: AuthMode | null, nextPlan: PlanType | null) {
     const url = new URL(window.location.href);
@@ -161,6 +164,7 @@ export default function LandingAuthModal() {
       if (event.key === "Escape") {
         setIsOpen(false);
         setSubmitting(false);
+        setOauthSubmitting(false);
       }
     }
 
@@ -248,6 +252,49 @@ export default function LandingAuthModal() {
     syncUrlState("login", selectedPlan);
   }
 
+  async function handleGoogleSignIn() {
+    if (mode === "signup" && !legalAccepted) {
+      setErrorMessage(authCopy.common.legalRequiredError);
+      setSuccessMessage(null);
+      return;
+    }
+
+    setOauthSubmitting(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    if (mode === "signup") {
+      persistTrialContext(selectedPlan);
+    }
+
+    const redirectTo = buildOAuthCallbackUrl({
+      origin: window.location.origin,
+      intent: mode,
+      next: DEFAULT_POST_AUTH_REDIRECT,
+      plan: selectedPlan,
+      legalAccepted,
+    });
+
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo,
+      },
+    });
+
+    if (error) {
+      setErrorMessage(error.message);
+      setOauthSubmitting(false);
+      return;
+    }
+
+    trackFunnelEvent("auth_google_started", {
+      surface: "landing_modal",
+      mode,
+      plan: selectedPlan ?? "none",
+    });
+  }
+
   function updateField(field: keyof AuthForm, value: string) {
     setForm((previous) => ({
       ...previous,
@@ -261,12 +308,14 @@ export default function LandingAuthModal() {
     setLegalAccepted(false);
     setErrorMessage(null);
     setSuccessMessage(null);
+    setOauthSubmitting(false);
     syncUrlState(nextMode, selectedPlan);
   }
 
   function closeModal() {
     setIsOpen(false);
     setSubmitting(false);
+    setOauthSubmitting(false);
     setLegalAccepted(false);
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -317,6 +366,29 @@ export default function LandingAuthModal() {
             {authCopy.planHint(selectedPlanLabel)}
           </p>
         ) : null}
+
+        {mode === "signup" ? (
+          <p className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-slate-300">
+            {authCopy.common.googleSignupHint}
+          </p>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={() => {
+            void handleGoogleSignIn();
+          }}
+          disabled={submitting || oauthSubmitting}
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {oauthSubmitting ? googleButtonCopy.pendingLabel : googleButtonCopy.label}
+        </button>
+
+        <div className="mt-4 flex items-center gap-3 text-xs text-slate-500">
+          <span className="h-px flex-1 bg-white/10" />
+          {authCopy.common.dividerLabel}
+          <span className="h-px flex-1 bg-white/10" />
+        </div>
 
         <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
           <div>
@@ -374,7 +446,7 @@ export default function LandingAuthModal() {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || oauthSubmitting}
             className="mt-1 w-full rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 px-4 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_35px_rgba(59,130,246,0.45)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting
