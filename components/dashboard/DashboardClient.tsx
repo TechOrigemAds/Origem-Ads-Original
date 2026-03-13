@@ -233,6 +233,33 @@ export default function DashboardClient({
           </div>
         ) : null}
 
+        <section className="mb-6 rounded-3xl border border-slate-800/80 bg-slate-950/70 p-5 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
+          <p className="text-xs uppercase tracking-[0.14em] text-cyan-200">
+            {dashboardCopy.header.returnEyebrow}
+          </p>
+          <div className="mt-3 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
+            <div>
+              <h2 className="text-xl font-semibold text-white">
+                {dashboardCopy.header.returnTitle}
+              </h2>
+              <p className="mt-2 text-sm text-slate-300">
+                {dashboardCopy.header.returnSubtitle}
+              </p>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              {dashboardCopy.header.returnItems.map((item) => (
+                <div
+                  key={item}
+                  className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-200"
+                >
+                  {item}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
       {!dismissed &&
       handoff.shouldShowHandoff &&
       handoff.headline &&
@@ -271,6 +298,9 @@ export default function DashboardClient({
             </h2>
             <p className="mt-3 max-w-2xl text-sm text-slate-300">
               {viewModel.emptyState.description}
+            </p>
+            <p className="mt-3 max-w-2xl text-sm text-slate-400">
+              {dashboardCopy.empty.followUpNote}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link

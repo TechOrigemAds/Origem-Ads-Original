@@ -57,15 +57,29 @@ export default function HelpPage() {
               ))}
             </ol>
 
+            <div className="mt-6 rounded-2xl border border-white/10 bg-slate-950/30 p-4">
+              <p className="text-xs uppercase tracking-[0.2em] text-slate-300">
+                {helpCopy.sections.returnLoopEyebrow}
+              </p>
+              <h2 className="mt-2 text-lg font-semibold text-white">
+                {helpCopy.sections.returnLoopTitle}
+              </h2>
+              <ul className="mt-4 space-y-3 text-sm text-slate-200">
+                {helpCopy.returnLoop.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ul>
+            </div>
+
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
-                href="/onboarding"
+                href="/dashboard"
                 className="rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950"
               >
                 {helpCopy.recommendedFlow.primaryCtaLabel}
               </Link>
               <Link
-                href="/setup"
+                href="/onboarding"
                 className="rounded-xl border border-white/20 px-4 py-2 text-sm text-white"
               >
                 {helpCopy.recommendedFlow.secondaryCtaLabel}

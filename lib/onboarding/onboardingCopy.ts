@@ -88,6 +88,8 @@ type OnboardingInsightFormCopy = {
   nextActionLabel: string;
   confidenceLabel: string;
   trustLabel: string;
+  followUpLabel?: string;
+  followUpItems?: string[];
   submitLabel: string;
   submittingLabel: string;
   confidenceLabels: {
@@ -217,6 +219,12 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       nextActionLabel: "O que fazer agora",
       confidenceLabel: "Nivel de clareza",
       trustLabel: "Por que confiar minimamente nisso",
+      followUpLabel: "Depois desta leitura",
+      followUpItems: [
+        "Use esta leitura como ponto de partida para o que voce viu hoje.",
+        "Abra o dashboard para revisar o que merece aumentar, ajustar, parar ou observar.",
+        "Volte depois de novas vendas ou mudancas nas campanhas para comparar o que mudou.",
+      ],
       submitLabel: "Abrir dashboard",
       submittingLabel: "Abrindo...",
       confidenceLabels: {
@@ -268,9 +276,9 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       },
       insight: {
         title: "Primeira leitura",
-        subtitle: "Voce chegou cedo ao primeiro resumo util antes de entrar no dashboard completo.",
+        subtitle: "Sua primeira leitura ja esta pronta. Agora use o dashboard para acompanhar o que muda.",
         description:
-          "Aqui voce recebe o primeiro resumo plausivel do que vale olhar agora e segue para o dashboard com mais contexto.",
+          "Aqui voce recebe um primeiro ponto de partida plausivel. O dashboard continua separando o que merece aumentar, ajustar, parar ou observar conforme seus sinais mudam.",
         primaryCtaLabel: "Abrir dashboard",
         secondaryCtaLabel: "Voltar",
       },

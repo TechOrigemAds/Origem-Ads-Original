@@ -3,24 +3,33 @@ import { sharedCopy } from "@/lib/copy/sharedCopy";
 export const helpCopy = {
   hero: {
     eyebrow: sharedCopy.navigation.help,
-    title: "Encontre o proximo passo sem sair do fluxo",
+    title: "Use a primeira leitura como ponto de partida",
     subtitle:
-      "Abra a tela certa, entenda o que cada area faz e retome a jornada principal com um clique.",
+      "Abra a tela certa, retome a jornada principal e volte ao dashboard para acompanhar o que mudou nos seus anuncios.",
   },
   sections: {
     quickLinksEyebrow: "Atalhos",
-    quickLinksTitle: "Vá direto para o que precisa",
+    quickLinksTitle: "Va direto para o que precisa",
     productMapEyebrow: "O que cada tela faz",
     recommendedFlowEyebrow: "Fluxo principal",
+    returnLoopEyebrow: "Acompanhamento",
+    returnLoopTitle: "Como transformar a primeira leitura em rotina",
   },
   recommendedFlow: {
     steps: [
-      "Comece pelo onboarding para entrar no fluxo guiado.",
-      "Abra integracoes quando chegar a hora de conectar seus dados.",
-      "Continue pela ativacao para preparar a primeira leitura.",
+      "Comece pelo onboarding para chegar mais cedo a uma primeira leitura util.",
+      "Use integracoes e ativacao como apoio quando precisar destravar mais contexto.",
       "Abra o dashboard para decidir o que fazer agora.",
+      "Volte ao dashboard depois de novas vendas, ajustes ou mudancas nos anuncios.",
     ],
-    primaryCtaLabel: sharedCopy.actions.openOnboarding,
-    secondaryCtaLabel: sharedCopy.actions.continueActivation,
+    primaryCtaLabel: sharedCopy.actions.openDashboard,
+    secondaryCtaLabel: sharedCopy.actions.openOnboarding,
+  },
+  returnLoop: {
+    steps: [
+      "Use a primeira leitura como referencia do que voce viu hoje.",
+      "Depois de mexer nas campanhas, volte para comparar o que mudou.",
+      "Consulte o dashboard de novo para revisar sinais de aumentar, ajustar, parar ou observar.",
+    ],
   },
 } as const;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 
 type OnboardingHandoffBannerProps = {
   headline: string;
@@ -34,7 +35,7 @@ export function OnboardingHandoffBanner({
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-[0.12em] text-cyan-200">
-            Primeira leitura
+            {dashboardCopy.handoff.eyebrow}
           </p>
           <h2 className="mt-2 text-2xl font-semibold text-white">{headline}</h2>
         </div>
@@ -48,12 +49,14 @@ export function OnboardingHandoffBanner({
           }
           disabled={pending}
         >
-          Entendi
+          {dashboardCopy.handoff.dismissLabel}
         </button>
       </div>
 
       <div className="mt-3">
-        <p className="text-xs uppercase tracking-wide text-slate-400">O que isso significa</p>
+        <p className="text-xs uppercase tracking-wide text-slate-400">
+          {dashboardCopy.handoff.meaningLabel}
+        </p>
         <p className="mt-2 text-sm text-slate-200">{summary}</p>
       </div>
 
@@ -65,9 +68,18 @@ export function OnboardingHandoffBanner({
 
       <div className="mt-5 rounded-xl border border-white/10 bg-slate-950/30 p-4">
         <p className="text-xs uppercase tracking-wide text-slate-400">
-          O que fazer agora
+          {dashboardCopy.handoff.actionLabel}
         </p>
         <p className="mt-2 text-sm text-slate-100">{nextAction}</p>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+        <p className="text-xs uppercase tracking-wide text-slate-400">
+          {dashboardCopy.handoff.continuationLabel}
+        </p>
+        <p className="mt-2 text-sm text-slate-200">
+          {dashboardCopy.handoff.continuationBody}
+        </p>
       </div>
     </section>
   );

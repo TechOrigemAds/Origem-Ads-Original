@@ -105,6 +105,19 @@ export default async function OnboardingInsightPage() {
               </p>
             </div>
           </div>
+
+          {formCopy.followUpLabel && formCopy.followUpItems?.length ? (
+            <div className="rounded-xl border border-cyan-400/20 bg-cyan-500/10 p-4">
+              <p className="text-xs uppercase tracking-wide text-cyan-200">
+                {formCopy.followUpLabel}
+              </p>
+              <ul className="mt-3 space-y-2 text-sm text-slate-100">
+                {formCopy.followUpItems.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
 
         <input type="hidden" name="headline" value={context.headline} />
