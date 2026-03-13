@@ -1,17 +1,12 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import Reveal from "@/components/landing/Reveal";
+import { getCommercialRequestContext } from "@/lib/billingConfig";
 import { getPricingPresentation } from "@/lib/copy/pricingCopy";
 
 export default async function PricingSection() {
   const requestHeaders = await headers();
-  const pricing = getPricingPresentation({
-    countryCode:
-      requestHeaders.get("x-vercel-ip-country") ??
-      requestHeaders.get("cf-ipcountry") ??
-      requestHeaders.get("x-country-code"),
-    acceptLanguage: requestHeaders.get("accept-language"),
-  });
+  const pricing = getPricingPresentation(getCommercialRequestContext(requestHeaders));
 
   return (
     <section id="precos" className="relative z-10 scroll-mt-24 px-6 py-24">

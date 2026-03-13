@@ -1,7 +1,13 @@
+import {
+  BILLING_BUCKET_CONFIG,
+  detectCommercialBucket,
+  type CommercialBucket,
+  type CommercialPlan,
+} from "@/lib/billingConfig";
 import { sharedCopy } from "@/lib/copy/sharedCopy";
 
-export type PricingRegion = "br" | "emerging" | "us" | "eu";
-export type PricingPlanId = "diagnostico" | "protecao" | "lucro";
+export type PricingRegion = CommercialBucket;
+export type PricingPlanId = CommercialPlan;
 
 export type PricingPlanView = {
   id: PricingPlanId;
@@ -46,75 +52,37 @@ type RegionPricing = {
 
 const PRICING_PERIOD = "/ mes";
 
-const REGION_COUNTRY_GROUPS: Record<Exclude<PricingRegion, "emerging">, Set<string>> = {
-  br: new Set(["BR"]),
-  us: new Set(["US", "CA", "AU", "NZ", "SG"]),
-  eu: new Set([
-    "AT",
-    "BE",
-    "BG",
-    "CH",
-    "CY",
-    "CZ",
-    "DE",
-    "DK",
-    "EE",
-    "ES",
-    "FI",
-    "FR",
-    "GB",
-    "GR",
-    "HR",
-    "HU",
-    "IE",
-    "IS",
-    "IT",
-    "LT",
-    "LU",
-    "LV",
-    "MT",
-    "NL",
-    "NO",
-    "PL",
-    "PT",
-    "RO",
-    "SE",
-    "SI",
-    "SK",
-  ]),
-};
-
 export const pricingRegionMap: Record<PricingRegion, RegionPricing> = {
   br: {
-    label: "Brasil",
+    label: BILLING_BUCKET_CONFIG.br.label,
     prices: {
-      diagnostico: "Grátis",
-      protecao: "R$197",
-      lucro: "R$397",
+      diagnostico: BILLING_BUCKET_CONFIG.br.plans.diagnostico.displayPrice,
+      protecao: BILLING_BUCKET_CONFIG.br.plans.protecao.displayPrice,
+      lucro: BILLING_BUCKET_CONFIG.br.plans.lucro.displayPrice,
     },
   },
   emerging: {
-    label: "Países emergentes",
+    label: BILLING_BUCKET_CONFIG.emerging.label,
     prices: {
-      diagnostico: "Grátis",
-      protecao: "$39",
-      lucro: "$69",
+      diagnostico: BILLING_BUCKET_CONFIG.emerging.plans.diagnostico.displayPrice,
+      protecao: BILLING_BUCKET_CONFIG.emerging.plans.protecao.displayPrice,
+      lucro: BILLING_BUCKET_CONFIG.emerging.plans.lucro.displayPrice,
     },
   },
   us: {
-    label: "Estados Unidos",
+    label: BILLING_BUCKET_CONFIG.us.label,
     prices: {
-      diagnostico: "Grátis",
-      protecao: "$59",
-      lucro: "$119",
+      diagnostico: BILLING_BUCKET_CONFIG.us.plans.diagnostico.displayPrice,
+      protecao: BILLING_BUCKET_CONFIG.us.plans.protecao.displayPrice,
+      lucro: BILLING_BUCKET_CONFIG.us.plans.lucro.displayPrice,
     },
   },
   eu: {
-    label: "Europa",
+    label: BILLING_BUCKET_CONFIG.eu.label,
     prices: {
-      diagnostico: "Grátis",
-      protecao: "€55",
-      lucro: "€109",
+      diagnostico: BILLING_BUCKET_CONFIG.eu.plans.diagnostico.displayPrice,
+      protecao: BILLING_BUCKET_CONFIG.eu.plans.protecao.displayPrice,
+      lucro: BILLING_BUCKET_CONFIG.eu.plans.lucro.displayPrice,
     },
   },
 };
@@ -188,66 +156,11 @@ const planDefinitions: Array<{
   },
 ];
 
-function detectPricingRegion(params: {
-  countryCode?: string | null;
-  acceptLanguage?: string | null;
-}): PricingRegion {
-  const normalizedCountryCode = params.countryCode?.trim().toUpperCase();
-
-  if (normalizedCountryCode) {
-    if (REGION_COUNTRY_GROUPS.br.has(normalizedCountryCode)) {
-      return "br";
-    }
-
-    if (REGION_COUNTRY_GROUPS.us.has(normalizedCountryCode)) {
-      return "us";
-    }
-
-    if (REGION_COUNTRY_GROUPS.eu.has(normalizedCountryCode)) {
-      return "eu";
-    }
-
-    return "emerging";
-  }
-
-  const normalizedLanguage = params.acceptLanguage?.toLowerCase() ?? "";
-
-  if (normalizedLanguage.includes("pt-br")) {
-    return "br";
-  }
-
-  if (normalizedLanguage.includes("en-us")) {
-    return "us";
-  }
-
-  if (
-    normalizedLanguage.includes("pt-pt") ||
-    normalizedLanguage.includes("en-gb") ||
-    normalizedLanguage.includes("de") ||
-    normalizedLanguage.includes("fr") ||
-    normalizedLanguage.includes("it") ||
-    normalizedLanguage.includes("nl") ||
-    normalizedLanguage.includes("es-es")
-  ) {
-    return "eu";
-  }
-
-  if (normalizedLanguage.startsWith("en")) {
-    return "us";
-  }
-
-  if (normalizedLanguage.startsWith("es")) {
-    return "emerging";
-  }
-
-  return "br";
-}
-
 export function getPricingPresentation(params?: {
   countryCode?: string | null;
   acceptLanguage?: string | null;
 }): PricingPresentation {
-  const region = detectPricingRegion({
+  const region = detectCommercialBucket({
     countryCode: params?.countryCode,
     acceptLanguage: params?.acceptLanguage,
   });

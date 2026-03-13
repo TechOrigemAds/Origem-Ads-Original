@@ -1,17 +1,12 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import ProductNav from "@/components/layout/ProductNav";
+import { getCommercialRequestContext } from "@/lib/billingConfig";
 import { getPricingPresentation } from "@/lib/copy/pricingCopy";
 
 export default async function PricingPage() {
   const requestHeaders = await headers();
-  const pricing = getPricingPresentation({
-    countryCode:
-      requestHeaders.get("x-vercel-ip-country") ??
-      requestHeaders.get("cf-ipcountry") ??
-      requestHeaders.get("x-country-code"),
-    acceptLanguage: requestHeaders.get("accept-language"),
-  });
+  const pricing = getPricingPresentation(getCommercialRequestContext(requestHeaders));
 
   return (
     <main className="min-h-screen bg-[#050b18] px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
