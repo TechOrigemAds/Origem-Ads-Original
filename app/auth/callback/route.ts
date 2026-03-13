@@ -19,6 +19,17 @@ function buildErrorRedirect(origin: string, pathname: "/login" | "/signup", erro
   return NextResponse.redirect(target);
 }
 
+function buildNoticeRedirect(origin: string, pathname: "/login" | "/signup", notice: string, plan?: string | null) {
+  const target = new URL(pathname, origin);
+  target.searchParams.set("notice", notice);
+
+  if (plan) {
+    target.searchParams.set("plan", plan);
+  }
+
+  return NextResponse.redirect(target);
+}
+
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const origin = requestUrl.origin;
@@ -48,7 +59,7 @@ export async function GET(request: NextRequest) {
   if (redirectTarget.startsWith("/onboarding")) {
     if (!legalAccepted) {
       await supabase.auth.signOut();
-      return buildErrorRedirect(origin, "/signup", "legal_acceptance_required", plan);
+      return buildNoticeRedirect(origin, "/signup", "continue_google_signup", plan);
     }
 
     await supabase.auth.updateUser({

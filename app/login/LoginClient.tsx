@@ -5,7 +5,7 @@ import { DM_Sans, Syne } from "next/font/google";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import AuthLegalConsent from "@/components/auth/AuthLegalConsent";
-import { authCopy, getAuthErrorMessage } from "@/lib/copy/authCopy";
+import { authCopy, getAuthErrorMessage, getAuthNoticeMessage } from "@/lib/copy/authCopy";
 import { persistTrialContext, trackFunnelEvent } from "@/lib/funnel";
 import {
   buildLegalAcceptanceMetadata,
@@ -29,6 +29,7 @@ type LoginClientProps = {
   initialPlan: PlanType | null;
   initialNext?: string | null;
   initialError?: string | null;
+  initialNotice?: string | null;
 };
 
 const dmSans = DM_Sans({
@@ -54,6 +55,7 @@ export default function LoginClient({
   initialPlan,
   initialNext,
   initialError,
+  initialNotice,
 }: LoginClientProps) {
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const router = useRouter();
@@ -64,8 +66,10 @@ export default function LoginClient({
   const [form, setForm] = useState<AuthForm>(initialForm);
   const [legalAccepted, setLegalAccepted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(() => getAuthErrorMessage(initialError));
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(() => getAuthNoticeMessage(initialNotice));
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const modeCopy = authCopy.modes[mode];
+  const googleButtonCopy = authCopy.common.googleButtons[mode];
 
   const postAuthTarget = useMemo(() => {
     const fromServer = sanitizeRelativeRedirect(initialNext);
@@ -95,18 +99,21 @@ export default function LoginClient({
   function switchMode(nextMode: AuthMode) {
     setMode(nextMode);
     setErrorMessage(null);
+    setNoticeMessage(null);
     setSuccessMessage(null);
   }
 
   async function handleGoogleSignIn() {
     if (mode === "signup" && !legalAccepted) {
       setErrorMessage(authCopy.common.legalRequiredError);
+      setNoticeMessage(null);
       setSuccessMessage(null);
       return;
     }
 
     setOauthSubmitting(true);
     setErrorMessage(null);
+    setNoticeMessage(null);
     setSuccessMessage(null);
 
     if (mode === "signup") {
@@ -149,18 +156,21 @@ export default function LoginClient({
 
     if (!email || !password) {
       setErrorMessage(authCopy.common.emptyCredentialsError);
+      setNoticeMessage(null);
       setSuccessMessage(null);
       return;
     }
 
     if (mode === "signup" && !legalAccepted) {
       setErrorMessage(authCopy.common.legalRequiredError);
+      setNoticeMessage(null);
       setSuccessMessage(null);
       return;
     }
 
     setSubmitting(true);
     setErrorMessage(null);
+    setNoticeMessage(null);
     setSuccessMessage(null);
 
     if (mode === "login") {
@@ -303,6 +313,12 @@ export default function LoginClient({
             </p>
           ) : null}
 
+          {mode === "signup" ? (
+            <p className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-slate-300">
+              {authCopy.common.googleSignupHint}
+            </p>
+          ) : null}
+
           <button
             type="button"
             onClick={() => {
@@ -311,7 +327,7 @@ export default function LoginClient({
             disabled={submitting || oauthSubmitting}
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {oauthSubmitting ? authCopy.common.googleButtonPendingLabel : authCopy.common.googleButtonLabel}
+            {oauthSubmitting ? googleButtonCopy.pendingLabel : googleButtonCopy.label}
           </button>
 
           <div className="mt-4 flex items-center gap-3 text-xs text-slate-500">
@@ -358,8 +374,18 @@ export default function LoginClient({
                   if (checked && errorMessage === authCopy.common.legalRequiredError) {
                     setErrorMessage(null);
                   }
+
+                  if (checked && noticeMessage === authCopy.common.authNotices.legal_acceptance_required) {
+                    setNoticeMessage(null);
+                  }
                 }}
               />
+            ) : null}
+
+            {noticeMessage ? (
+              <p className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-100">
+                {noticeMessage}
+              </p>
             ) : null}
 
             {errorMessage ? (

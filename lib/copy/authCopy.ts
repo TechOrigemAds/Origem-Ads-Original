@@ -24,20 +24,34 @@ export const authCopy = {
     passwordLabel: "Senha",
     passwordPlaceholder: "Minimo 8 caracteres",
     dividerLabel: "ou use email e senha",
-    googleButtonLabel: "Continuar com Google",
-    googleButtonPendingLabel: "Conectando com Google...",
+    googleButtons: {
+      login: {
+        label: "Entrar com Google",
+        pendingLabel: "Entrando com Google...",
+      },
+      signup: {
+        label: "Criar conta com Google",
+        pendingLabel: "Criando conta com Google...",
+      },
+    },
+    googleSignupHint: "Para criar sua conta, aceite os Termos de Uso e a Politica de Privacidade.",
     processingLabel: "Processando...",
     emptyCredentialsError: "Preencha email e senha para continuar.",
-    legalNoticePrefix: "Ao criar sua conta, você aceita os",
+    legalNoticePrefix: "Ao criar sua conta, voce aceita os",
     termsLabel: "Termos de Uso",
     legalNoticeConnector: "e a",
-    privacyLabel: "Política de Privacidade",
-    legalRequiredError: "Aceite os Termos de Uso e a Política de Privacidade para continuar.",
+    privacyLabel: "Politica de Privacidade",
+    legalRequiredError: "Aceite os Termos de Uso e a Politica de Privacidade para continuar.",
     confirmationMessage: "Conta criada. Verifique seu email e depois entre para continuar sua ativacao.",
     authErrors: {
       missing_oauth_code: "Nao foi possivel concluir a entrada com Google. Tente novamente.",
       oauth_exchange_failed: "Nao foi possivel concluir a entrada com Google. Tente novamente.",
-      legal_acceptance_required: "Aceite os Termos de Uso e a Política de Privacidade para continuar.",
+    },
+    authNotices: {
+      continue_google_signup:
+        "Sua conta ainda nao estava criada. Revise o aceite e continue o cadastro.",
+      legal_acceptance_required:
+        "Revise o aceite dos Termos de Uso e da Politica de Privacidade para continuar o cadastro.",
     },
   },
   modes: {
@@ -75,4 +89,12 @@ export function getAuthErrorMessage(error: string | null | undefined): string | 
   }
 
   return authCopy.common.authErrors[error as keyof typeof authCopy.common.authErrors] ?? error;
+}
+
+export function getAuthNoticeMessage(notice: string | null | undefined): string | null {
+  if (!notice) {
+    return null;
+  }
+
+  return authCopy.common.authNotices[notice as keyof typeof authCopy.common.authNotices] ?? notice;
 }

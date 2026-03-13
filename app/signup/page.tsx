@@ -28,6 +28,7 @@ export default async function SignupPage({
   const planValue = toSingle(params.plan);
   const nextValue = toSingle(params.next);
   const errorValue = toSingle(params.error);
+  const noticeValue = toSingle(params.notice);
 
   return (
     <LoginClient
@@ -35,6 +36,7 @@ export default async function SignupPage({
       initialPlan={normalizePlan(planValue)}
       initialNext={sanitizeRelativeRedirect(nextValue)}
       initialError={errorValue}
+      initialNotice={noticeValue}
     />
   );
 }
