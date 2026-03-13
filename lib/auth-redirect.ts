@@ -7,18 +7,70 @@ const OAUTH_NEW_USER_WINDOW_MS = 90 * 1000;
 export type AuthIntent = "login" | "signup";
 export type AuthMethod = "email" | "google" | "phone";
 export type SupportedPlan = "starter" | "pro";
+export type SurfacePlan = "diagnostico" | "protecao" | "lucro";
+
+const LEGACY_TO_SURFACE_PLAN: Record<SupportedPlan, SurfacePlan> = {
+  starter: "protecao",
+  pro: "lucro",
+};
+
+const SURFACE_TO_LEGACY_PLAN: Record<SurfacePlan, SupportedPlan | null> = {
+  diagnostico: null,
+  protecao: "starter",
+  lucro: "pro",
+};
+
+const SURFACE_PLAN_LABELS: Record<SurfacePlan, string> = {
+  diagnostico: "Diagnóstico",
+  protecao: "Proteção",
+  lucro: "Lucro",
+};
 
 export function normalizeAuthIntent(value: string | null | undefined): AuthIntent {
   return value === "signup" ? "signup" : "login";
 }
 
-export function normalizePlan(value: string | null | undefined): SupportedPlan | null {
-  return value === "starter" || value === "pro" ? value : null;
+export function normalizePlan(value: string | null | undefined): SurfacePlan | null {
+  if (!value) {
+    return null;
+  }
+
+  if (value === "diagnostico" || value === "protecao" || value === "lucro") {
+    return value;
+  }
+
+  if (value === "starter" || value === "pro") {
+    return LEGACY_TO_SURFACE_PLAN[value];
+  }
+
+  return null;
+}
+
+export function getLegacyPlan(value: string | null | undefined): SupportedPlan | null {
+  const surfacePlan = normalizePlan(value);
+
+  if (!surfacePlan) {
+    return null;
+  }
+
+  return SURFACE_TO_LEGACY_PLAN[surfacePlan];
+}
+
+export function getPlanLabel(value: string | null | undefined): string | null {
+  const surfacePlan = normalizePlan(value);
+
+  if (!surfacePlan) {
+    return null;
+  }
+
+  return SURFACE_PLAN_LABELS[surfacePlan];
 }
 
 export function getSignupRedirect(plan: string | null | undefined): string {
-  if (plan === "starter" || plan === "pro") {
-    return `${DEFAULT_POST_SIGNUP_REDIRECT}?plan=${plan}`;
+  const normalizedPlan = normalizePlan(plan);
+
+  if (normalizedPlan) {
+    return `${DEFAULT_POST_SIGNUP_REDIRECT}?plan=${normalizedPlan}`;
   }
 
   return DEFAULT_POST_SIGNUP_REDIRECT;

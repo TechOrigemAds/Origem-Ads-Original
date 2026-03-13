@@ -1,3 +1,5 @@
+import type { SurfacePlan } from "@/lib/auth-redirect";
+
 export type AuthModeKey = "login" | "signup";
 
 type AuthModeCopy = {
@@ -78,8 +80,17 @@ export const authCopy = {
       submitLabel: "Criar conta gratis",
     },
   } satisfies Record<AuthModeKey, AuthModeCopy>,
-  planHint(planLabel: string) {
-    return `Plano selecionado: ${planLabel}. Voce pode continuar a ativacao agora e revisar o plano depois.`;
+  planHint(plan: SurfacePlan) {
+    switch (plan) {
+      case "diagnostico":
+        return "Plano selecionado: Diagnóstico. Continue para abrir sua leitura inicial grátis.";
+      case "protecao":
+        return "Plano selecionado: Proteção. Continue para parar prejuízo cedo com alertas claros.";
+      case "lucro":
+        return "Plano selecionado: Lucro. Continue para investir melhor com mais contexto.";
+      default:
+        return null;
+    }
   },
 } as const;
 

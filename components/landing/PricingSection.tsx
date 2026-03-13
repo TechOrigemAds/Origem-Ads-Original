@@ -75,8 +75,9 @@ export default async function PricingSection() {
                 </ul>
 
                 <Link
-                  href={`/?auth=signup`}
+                  href={`/?auth=signup&plan=${plan.id}`}
                   data-auth-open="signup"
+                  data-auth-plan={plan.id}
                   data-auth-source={`pricing-${plan.id}`}
                   className={`mt-7 block rounded-xl px-4 py-3 text-center text-sm font-semibold transition-all ${
                     plan.featured

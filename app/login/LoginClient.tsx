@@ -13,11 +13,12 @@ import {
   DEFAULT_POST_AUTH_REDIRECT,
   getSignupRedirect,
   sanitizeRelativeRedirect,
+  type SurfacePlan,
 } from "@/lib/auth-redirect";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 export type AuthMode = "login" | "signup";
-export type PlanType = "starter" | "pro";
+export type PlanType = SurfacePlan;
 
 type AuthForm = {
   email: string;
@@ -232,9 +233,6 @@ export default function LoginClient({
     setMode("login");
   }
 
-  const selectedPlanLabel =
-    selectedPlan === "pro" ? "Pro" : selectedPlan === "starter" ? "Starter" : null;
-
   return (
     <main
       className={`${dmSans.variable} ${syne.variable} relative min-h-screen overflow-hidden bg-[#050b18] px-6 py-10 font-[var(--font-landing-body)] text-slate-100`}
@@ -307,9 +305,9 @@ export default function LoginClient({
 
           {modeCopy.helper ? <p className="mt-2 text-xs text-cyan-200">{modeCopy.helper}</p> : null}
 
-          {mode === "signup" && selectedPlanLabel ? (
+          {mode === "signup" && selectedPlan ? (
             <p className="mt-3 rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-200">
-              {authCopy.planHint(selectedPlanLabel)}
+              {authCopy.planHint(selectedPlan)}
             </p>
           ) : null}
 

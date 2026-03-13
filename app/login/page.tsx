@@ -1,5 +1,5 @@
-import LoginClient, { type AuthMode, type PlanType } from "./LoginClient";
-import { sanitizeRelativeRedirect } from "@/lib/auth-redirect";
+import LoginClient, { type AuthMode } from "./LoginClient";
+import { normalizePlan, sanitizeRelativeRedirect } from "@/lib/auth-redirect";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -17,10 +17,6 @@ function toSingle(value: string | string[] | undefined): string | null {
 
 function normalizeMode(value: string | null): AuthMode {
   return value === "signup" || value === "login" ? value : "login";
-}
-
-function normalizePlan(value: string | null): PlanType | null {
-  return value === "starter" || value === "pro" ? value : null;
 }
 
 export default async function LoginPage({

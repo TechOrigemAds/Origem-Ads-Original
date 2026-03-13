@@ -36,7 +36,7 @@ export const navigationCopy = {
     },
     plans: {
       label: "Ver planos",
-      description: "Compare Starter e Pro sem sair do fluxo principal.",
+      description: "Veja qual plano faz mais sentido para seu momento sem sair do fluxo principal.",
     },
   },
   helpTopics: [

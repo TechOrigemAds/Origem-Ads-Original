@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import ProductNav from "@/components/layout/ProductNav";
+import { getPlanLabel, normalizePlan, type SurfacePlan } from "@/lib/auth-redirect";
 import { trackFunnelEvent } from "@/lib/funnel";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -51,7 +53,7 @@ export default function SetupPage() {
   });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const selectedPlan = useMemo<"starter" | "pro" | null>(() => {
+  const selectedPlan = useMemo<SurfacePlan | null>(() => {
     if (typeof window === "undefined") {
       return null;
     }
@@ -59,8 +61,10 @@ export default function SetupPage() {
     const params = new URLSearchParams(window.location.search);
     const plan = params.get("plan");
 
-    return plan === "starter" || plan === "pro" ? plan : null;
+    return normalizePlan(plan);
   }, []);
+
+  const selectedPlanLabel = getPlanLabel(selectedPlan);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -216,7 +220,7 @@ export default function SetupPage() {
     return () => {
       isActive = false;
     };
-  }, []);
+  }, [supabase]);
 
   function handleCopy(key: string, value: string) {
     void navigator.clipboard.writeText(value).then(() => {
@@ -244,20 +248,30 @@ export default function SetupPage() {
     .slice(0, 3);
 
   if (state.loading) {
-    return <div className="min-h-screen bg-[#050b18] px-6 py-10 text-slate-200">Carregando onboarding...</div>;
+    return (
+      <main className="min-h-screen bg-[#050b18] px-6 py-10 text-slate-200">
+        <div className="mx-auto max-w-5xl">
+          <ProductNav />
+          <div>Carregando onboarding...</div>
+        </div>
+      </main>
+    );
   }
 
   if (!state.isAuthenticated) {
     return (
-      <div className="min-h-screen bg-[#050b18] px-6 py-10 text-slate-100">
-        <div className="mx-auto max-w-2xl rounded-xl border border-amber-400/30 bg-amber-500/10 p-6">
-          <h1 className="text-2xl font-semibold text-amber-200">Login necessario</h1>
-          <p className="mt-2 text-amber-100">Faca login para continuar o onboarding de ativacao.</p>
-          <Link href="/login" className="mt-4 inline-block rounded-lg bg-white px-4 py-2 text-slate-900">
-            Ir para login
-          </Link>
+      <main className="min-h-screen bg-[#050b18] px-6 py-10 text-slate-100">
+        <div className="mx-auto max-w-5xl">
+          <ProductNav />
+          <div className="mx-auto max-w-2xl rounded-xl border border-amber-400/30 bg-amber-500/10 p-6">
+            <h1 className="text-2xl font-semibold text-amber-200">Login necessario</h1>
+            <p className="mt-2 text-amber-100">Faca login para continuar o onboarding de ativacao.</p>
+            <Link href="/login?next=/setup" className="mt-4 inline-block rounded-lg bg-white px-4 py-2 text-slate-900">
+              Ir para login
+            </Link>
+          </div>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -269,6 +283,8 @@ export default function SetupPage() {
       />
 
       <div className="relative z-10 mx-auto max-w-5xl">
+        <ProductNav />
+
         <header className="mb-8 rounded-2xl border border-blue-400/25 bg-blue-500/10 p-6">
           <p className="text-xs uppercase tracking-[0.1em] text-blue-200">Onboarding de ativacao</p>
           <h1 className="mt-2 text-3xl font-bold">Conecte Ads e desbloqueie sua primeira decisao</h1>
@@ -285,10 +301,10 @@ export default function SetupPage() {
           </div>
         </header>
 
-        {selectedPlan === "pro" ? (
+        {selectedPlan && selectedPlanLabel ? (
           <div className="mb-6 rounded-xl border border-cyan-400/30 bg-cyan-500/10 p-4 text-cyan-100">
-            Plano selecionado: <strong>Pro</strong>. Termine a ativacao para seguir para o checkout Stripe na
-            proxima etapa.
+            Plano selecionado: <strong>{selectedPlanLabel}</strong>. Termine a ativação para abrir sua
+            primeira leitura e revisar o plano com calma depois.
           </div>
         ) : null}
 
@@ -400,7 +416,7 @@ export default function SetupPage() {
                 Abrir dashboard de decisao
               </Link>
               <Link href="/pricing" className="rounded-lg border border-white/20 px-4 py-2 text-sm text-white">
-                Ver plano Pro
+                Ver planos
               </Link>
             </div>
           </section>

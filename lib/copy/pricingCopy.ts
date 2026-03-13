@@ -145,7 +145,7 @@ const planDefinitions: Array<{
       "Visão simples do dashboard",
     ],
     ctaLabel: "Começar grátis",
-    href: "/signup",
+    href: "/signup?plan=diagnostico",
     className: "border-white/10 bg-white/[0.03]",
   },
   {
@@ -165,7 +165,7 @@ const planDefinitions: Array<{
       "Alertas básicos",
     ],
     ctaLabel: "Começar agora",
-    href: "/signup",
+    href: "/signup?plan=protecao",
     className: "border-cyan-400/40 bg-gradient-to-br from-cyan-500/12 to-blue-500/10",
   },
   {
@@ -183,7 +183,7 @@ const planDefinitions: Array<{
       "Visão mais completa da conta",
     ],
     ctaLabel: "Assinar plano",
-    href: "/signup",
+    href: "/signup?plan=lucro",
     className: "border-white/10 bg-white/[0.03]",
   },
 ];

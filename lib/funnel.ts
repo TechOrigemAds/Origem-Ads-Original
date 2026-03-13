@@ -1,4 +1,6 @@
-export type TrialPlan = "starter" | "pro";
+import { normalizePlan, type SurfacePlan } from "@/lib/auth-redirect";
+
+export type TrialPlan = SurfacePlan;
 
 type FunnelEventName =
   | "landing_cta_clicked"
@@ -50,8 +52,10 @@ export function persistTrialContext(plan: TrialPlan | null) {
     window.localStorage.setItem(TRIAL_STARTED_AT_KEY, String(Date.now()));
   }
 
-  if (plan) {
-    window.localStorage.setItem(SELECTED_PLAN_KEY, plan);
+  const normalizedPlan = normalizePlan(plan);
+
+  if (normalizedPlan) {
+    window.localStorage.setItem(SELECTED_PLAN_KEY, normalizedPlan);
   }
 }
 
@@ -68,7 +72,7 @@ export function readTrialContext(): { daysOnTrial: number; selectedPlan: TrialPl
   const dayMs = 24 * 60 * 60 * 1000;
 
   const daysOnTrial = Number.isFinite(timestamp) ? Math.max(0, Math.floor((now - timestamp) / dayMs)) : 0;
-  const selectedPlan = rawPlan === "starter" || rawPlan === "pro" ? rawPlan : null;
+  const selectedPlan = normalizePlan(rawPlan);
 
   return {
     daysOnTrial,

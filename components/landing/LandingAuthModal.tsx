@@ -9,12 +9,14 @@ import {
   buildOAuthCallbackUrl,
   DEFAULT_POST_AUTH_REDIRECT,
   getSignupRedirect,
+  normalizePlan,
+  type SurfacePlan,
 } from "@/lib/auth-redirect";
 import { persistTrialContext, trackFunnelEvent } from "@/lib/funnel";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 type AuthMode = "signup" | "login";
-type PlanType = "starter" | "pro";
+type PlanType = SurfacePlan;
 
 type AuthForm = {
   email: string;
@@ -28,10 +30,6 @@ const initialForm: AuthForm = {
 
 function normalizeMode(value: string | null): AuthMode | null {
   return value === "signup" || value === "login" ? value : null;
-}
-
-function normalizePlan(value: string | null): PlanType | null {
-  return value === "starter" || value === "pro" ? value : null;
 }
 
 export default function LandingAuthModal() {
@@ -322,9 +320,6 @@ export default function LandingAuthModal() {
     syncUrlState(null, null);
   }
 
-  const selectedPlanLabel =
-    selectedPlan === "pro" ? "Pro" : selectedPlan === "starter" ? "Starter" : null;
-
   return (
     <div
       className={`fixed inset-0 z-[80] flex items-center justify-center bg-black/70 px-5 backdrop-blur-sm transition-all duration-300 ${
@@ -361,9 +356,9 @@ export default function LandingAuthModal() {
 
         {modeCopy.helper ? <p className="mt-2 text-xs text-cyan-200">{modeCopy.helper}</p> : null}
 
-        {mode === "signup" && selectedPlanLabel ? (
+        {mode === "signup" && selectedPlan ? (
           <p className="mt-3 rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-200">
-            {authCopy.planHint(selectedPlanLabel)}
+            {authCopy.planHint(selectedPlan)}
           </p>
         ) : null}
 
