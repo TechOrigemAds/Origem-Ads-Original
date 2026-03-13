@@ -84,8 +84,10 @@ type OnboardingInsightFormCopy = {
   diagnosisLabel: string;
   headlineLabel: string;
   summaryLabel: string;
+  decisionsLabel: string;
   nextActionLabel: string;
   confidenceLabel: string;
+  trustLabel: string;
   submitLabel: string;
   submittingLabel: string;
   confidenceLabels: {
@@ -210,9 +212,11 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
     insightForm: {
       diagnosisLabel: "Sua primeira leitura guiada",
       headlineLabel: "O que o sistema encontrou",
-      summaryLabel: "Resumo do que o sistema entendeu",
-      nextActionLabel: "Proximo passo recomendado",
+      summaryLabel: "O que isso significa",
+      decisionsLabel: "Suas primeiras decisoes",
+      nextActionLabel: "O que fazer agora",
       confidenceLabel: "Nivel de clareza",
+      trustLabel: "Por que confiar minimamente nisso",
       submitLabel: "Abrir dashboard",
       submittingLabel: "Abrindo...",
       confidenceLabels: {
@@ -364,9 +368,11 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
     insightForm: {
       diagnosisLabel: "Your first guided insight",
       headlineLabel: "Initial read",
-      summaryLabel: "Summary of what the system understood",
-      nextActionLabel: "Recommended next step",
+      summaryLabel: "What this means",
+      decisionsLabel: "Your first decisions",
+      nextActionLabel: "What to do now",
       confidenceLabel: "Initial confidence level",
+      trustLabel: "Why trust this",
       submitLabel: "Open dashboard",
       submittingLabel: "Opening...",
       confidenceLabels: {
@@ -516,9 +522,11 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
     insightForm: {
       diagnosisLabel: "Tu primer insight guiado",
       headlineLabel: "Lectura inicial",
-      summaryLabel: "Resumen de lo que el sistema entendio",
-      nextActionLabel: "Proximo paso recomendado",
+      summaryLabel: "Que significa esto",
+      decisionsLabel: "Tus primeras decisiones",
+      nextActionLabel: "Que hacer ahora",
       confidenceLabel: "Nivel inicial de confianza",
+      trustLabel: "Por que confiar en esto",
       submitLabel: "Abrir dashboard",
       submittingLabel: "Abriendo...",
       confidenceLabels: {

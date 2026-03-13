@@ -52,7 +52,10 @@ export function OnboardingHandoffBanner({
         </button>
       </div>
 
-      <p className="mt-3 text-sm text-slate-200">{summary}</p>
+      <div className="mt-3">
+        <p className="text-xs uppercase tracking-wide text-slate-400">O que isso significa</p>
+        <p className="mt-2 text-sm text-slate-200">{summary}</p>
+      </div>
 
       <div className="mt-4 flex flex-wrap gap-3">
         <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-100">
@@ -62,7 +65,7 @@ export function OnboardingHandoffBanner({
 
       <div className="mt-5 rounded-xl border border-white/10 bg-slate-950/30 p-4">
         <p className="text-xs uppercase tracking-wide text-slate-400">
-          Proximo passo recomendado
+          O que fazer agora
         </p>
         <p className="mt-2 text-sm text-slate-100">{nextAction}</p>
       </div>
