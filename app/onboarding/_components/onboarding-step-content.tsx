@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useRouter } from "next/navigation";
-import { resolveNextOnboardingPath, type OnboardingStepId } from "@/lib/onboarding/flow";
+import { resolveNextOnboardingPath, stepToPath, type OnboardingStepId } from "@/lib/onboarding/flow";
 import { onboardingCopy } from "@/lib/onboarding/onboardingCopy";
 import { useOnboardingProgress } from "@/lib/onboarding/state";
 
@@ -18,7 +18,7 @@ export function OnboardingStepContent({ step, body, legalAction = false }: Onboa
   function handleContinue() {
     if (legalAction) {
       acceptLegal();
-      router.push(resolveNextOnboardingPath({ ...state, legalAccepted: true }, step));
+      router.push(stepToPath("goal"));
       return;
     }
 

@@ -11,9 +11,12 @@ import {
 } from "react";
 import {
   createInitialOnboardingProgress,
+  isPrimaryOnboardingStep,
   resolveNextOnboardingStep,
   type OnboardingProgressState,
   type OnboardingStepId,
+  type PrimaryOnboardingStepId,
+  toPrimaryOnboardingStep,
 } from "@/lib/onboarding/flow";
 
 const STORAGE_KEY = "origem_onboarding_progress_v1";
@@ -37,16 +40,16 @@ function normalizeState(value: unknown): OnboardingProgressState {
 
   const candidate = value as Partial<OnboardingProgressState>;
   const completedSteps = Array.isArray(candidate.completedSteps)
-    ? candidate.completedSteps.filter((step): step is OnboardingStepId =>
-        ["legal", "goal", "integration", "setup", "sync", "insight"].includes(step)
+    ? candidate.completedSteps.filter((step): step is PrimaryOnboardingStepId =>
+        isPrimaryOnboardingStep(step)
       )
     : [];
 
-  const currentStep = ["legal", "goal", "integration", "setup", "sync", "insight"].includes(
-    candidate.currentStep as string
-  )
-    ? (candidate.currentStep as OnboardingStepId)
-    : initial.currentStep;
+  const currentStep = isPrimaryOnboardingStep(candidate.currentStep)
+    ? candidate.currentStep
+    : typeof candidate.currentStep === "string"
+      ? toPrimaryOnboardingStep(candidate.currentStep as OnboardingStepId)
+      : initial.currentStep;
 
   return {
     currentStep,
@@ -80,16 +83,17 @@ export function OnboardingProgressProvider({ children }: { children: ReactNode }
   const setCurrentStep = useCallback((step: OnboardingStepId) => {
     setState((previous) => ({
       ...previous,
-      currentStep: previous.legalAccepted || step === "legal" ? step : "legal",
+      currentStep: toPrimaryOnboardingStep(step),
     }));
   }, []);
 
   const markStepComplete = useCallback((step: OnboardingStepId) => {
     setState((previous) => {
-      const alreadyDone = previous.completedSteps.includes(step);
+      const primaryStep = toPrimaryOnboardingStep(step);
+      const alreadyDone = previous.completedSteps.includes(primaryStep);
       const completedSteps = alreadyDone
         ? previous.completedSteps
-        : [...previous.completedSteps, step];
+        : [...previous.completedSteps, primaryStep];
 
       const legalAccepted = step === "legal" ? true : previous.legalAccepted;
       const nextStep = resolveNextOnboardingStep(
@@ -108,19 +112,10 @@ export function OnboardingProgressProvider({ children }: { children: ReactNode }
 
   const acceptLegal = useCallback(() => {
     setState((previous) => {
-      const legalAlreadyDone = previous.completedSteps.includes("legal");
-      const completedSteps = legalAlreadyDone
-        ? previous.completedSteps
-        : [...previous.completedSteps, "legal"];
-
       return {
         ...previous,
         legalAccepted: true,
-        completedSteps,
-        currentStep: resolveNextOnboardingStep(
-          { ...previous, legalAccepted: true, completedSteps },
-          "legal"
-        ),
+        currentStep: "goal",
       };
     });
   }, []);

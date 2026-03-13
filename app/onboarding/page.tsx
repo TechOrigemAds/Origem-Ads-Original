@@ -12,7 +12,7 @@ export default function OnboardingEntryPage() {
         <p className="mt-3 text-sm text-slate-300">{copy.entrySubtitle}</p>
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/onboarding/legal" className="rounded-lg bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950">
+          <Link href="/onboarding/goal" className="rounded-lg bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950">
             {copy.entryPrimaryCtaLabel}
           </Link>
           <Link href="/connect-ads" className="rounded-lg border border-white/20 px-4 py-2 text-sm text-white">

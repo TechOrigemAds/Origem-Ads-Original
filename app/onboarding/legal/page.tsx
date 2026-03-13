@@ -11,7 +11,8 @@ export default function OnboardingLegalPage() {
       title={copy.title}
       subtitle={copy.subtitle}
       primaryCtaLabel={copy.primaryCtaLabel}
-      primaryCtaHref="/onboarding/legal"
+      primaryCtaHref="/onboarding/goal"
+      hidePrimaryCta
       secondaryCtaLabel={copy.secondaryCtaLabel}
       secondaryCtaHref="/onboarding"
     >

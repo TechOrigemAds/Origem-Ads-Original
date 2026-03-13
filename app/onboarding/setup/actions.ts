@@ -41,5 +41,5 @@ export async function saveSetupAction(formData: FormData) {
     throw new Error(`save_setup_failed: ${error.message}`);
   }
 
-  redirect("/onboarding/sync");
+  redirect("/onboarding/insight");
 }

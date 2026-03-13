@@ -1,4 +1,4 @@
-﻿import { OnboardingStepShell } from "@/app/onboarding/_components/onboarding-step-shell";
+import { OnboardingStepShell } from "@/app/onboarding/_components/onboarding-step-shell";
 import { saveIntegrationReadinessAction } from "@/app/onboarding/integration/actions";
 import { IntegrationSubmitButton } from "@/app/onboarding/integration/integration-submit-button";
 import { onboardingCopy } from "@/lib/onboarding/onboardingCopy";
@@ -7,8 +7,6 @@ const items = [
   { name: "has_ad_account", key: "hasAdAccountLabel" },
   { name: "has_pixel", key: "hasPixelLabel" },
   { name: "has_whatsapp_sales", key: "hasWhatsappSalesLabel" },
-  { name: "has_order_tracking", key: "hasOrderTrackingLabel" },
-  { name: "has_admin_access", key: "hasAdminAccessLabel" },
 ] as const;
 
 export default function OnboardingIntegrationPage() {
@@ -21,7 +19,7 @@ export default function OnboardingIntegrationPage() {
       title={stepCopy.title}
       subtitle={stepCopy.subtitle}
       primaryCtaLabel={stepCopy.primaryCtaLabel}
-      primaryCtaHref="/onboarding/setup"
+      primaryCtaHref="/onboarding/insight"
       hidePrimaryCta
       secondaryCtaLabel={stepCopy.secondaryCtaLabel}
       secondaryCtaHref="/onboarding/goal"

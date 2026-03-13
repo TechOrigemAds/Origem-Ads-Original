@@ -18,7 +18,7 @@ export default async function OnboardingInsightPage() {
       primaryCtaHref="/dashboard"
       hidePrimaryCta
       secondaryCtaLabel={stepCopy.secondaryCtaLabel}
-      secondaryCtaHref="/onboarding/sync"
+      secondaryCtaHref="/onboarding/integration"
     >
       <form action={saveInsightAction} className="space-y-6">
         <div>

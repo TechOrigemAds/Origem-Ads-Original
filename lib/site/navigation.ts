@@ -23,14 +23,14 @@ export const productPrimaryNav: SiteNavItem[] = [
     label: navigationCopy.primaryNav.dashboard,
   },
   {
-    href: "/connect-ads",
+    href: "/onboarding/integration",
     label: navigationCopy.primaryNav.integrations,
-    aliases: ["/dashboard/ads"],
+    aliases: ["/connect-ads", "/dashboard/ads"],
   },
   {
-    href: "/setup",
+    href: "/onboarding",
     label: navigationCopy.primaryNav.activation,
-    aliases: ["/onboarding", "/analyzing"],
+    aliases: ["/setup", "/analyzing", "/onboarding"],
   },
   {
     href: "/dashboard/radar",
@@ -56,7 +56,7 @@ export const helpQuickLinks: SiteQuickLink[] = [
     description: navigationCopy.helpQuickLinks.dashboard.description,
   },
   {
-    href: "/connect-ads",
+    href: "/onboarding/integration",
     label: navigationCopy.helpQuickLinks.integrations.label,
     description: navigationCopy.helpQuickLinks.integrations.description,
   },
@@ -66,7 +66,7 @@ export const helpQuickLinks: SiteQuickLink[] = [
     description: navigationCopy.helpQuickLinks.metaFallback.description,
   },
   {
-    href: "/setup",
+    href: "/onboarding",
     label: navigationCopy.helpQuickLinks.activation.label,
     description: navigationCopy.helpQuickLinks.activation.description,
   },

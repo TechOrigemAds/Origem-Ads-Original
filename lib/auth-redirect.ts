@@ -1,4 +1,13 @@
-export const DEFAULT_POST_AUTH_REDIRECT = "/connect-ads";
+export const DEFAULT_POST_AUTH_REDIRECT = "/dashboard";
+export const DEFAULT_POST_SIGNUP_REDIRECT = "/onboarding";
+
+export function getSignupRedirect(plan: string | null | undefined): string {
+  if (plan === "starter" || plan === "pro") {
+    return `${DEFAULT_POST_SIGNUP_REDIRECT}?plan=${plan}`;
+  }
+
+  return DEFAULT_POST_SIGNUP_REDIRECT;
+}
 
 export function sanitizeRelativeRedirect(value: string | null | undefined): string | null {
   if (!value) {

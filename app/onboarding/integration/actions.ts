@@ -29,5 +29,5 @@ export async function saveIntegrationReadinessAction(formData: FormData) {
   }
 
   const integrationStatus = typeof data === "string" ? data : "not_ready";
-  redirect(`/onboarding/setup?integration_status=${integrationStatus}`);
+  redirect(`/onboarding/insight?integration_status=${integrationStatus}`);
 }

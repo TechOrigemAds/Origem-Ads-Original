@@ -15,6 +15,30 @@ export type InsightContext = {
   nextAction: string;
 };
 
+function inferSetupMode(integrationStatus: IntegrationStatus): SetupMode {
+  if (integrationStatus === "ready") {
+    return "accelerated";
+  }
+
+  if (integrationStatus === "partial") {
+    return "guided";
+  }
+
+  return "assisted";
+}
+
+function inferConfidenceLevel(setupMode: SetupMode): ConfidenceLevel {
+  if (setupMode === "accelerated") {
+    return "high";
+  }
+
+  if (setupMode === "guided") {
+    return "medium";
+  }
+
+  return "low";
+}
+
 function buildHeadline(confidence: ConfidenceLevel): string {
   if (confidence === "high") {
     return "Sua operacao ja esta pronta para leitura inicial.";
@@ -85,8 +109,10 @@ export async function getInsightContext(): Promise<InsightContext> {
   const integrationStatus = (
     readinessData?.integration_status ?? "not_ready"
   ) as IntegrationStatus;
-  const setupMode = (setupData?.setup_mode ?? "assisted") as SetupMode;
-  const confidenceLevel = (syncData?.confidence_level ?? "low") as ConfidenceLevel;
+  const setupMode = (setupData?.setup_mode ??
+    inferSetupMode(integrationStatus)) as SetupMode;
+  const confidenceLevel = (syncData?.confidence_level ??
+    inferConfidenceLevel(setupMode)) as ConfidenceLevel;
 
   const headline = buildHeadline(confidenceLevel);
   const summary = buildSummary(goal, setupMode, integrationStatus, confidenceLevel);

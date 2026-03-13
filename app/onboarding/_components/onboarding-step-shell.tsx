@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import {
-  ONBOARDING_STEPS,
+  PRIMARY_ONBOARDING_STEPS,
   getStepIndex,
   resolveLegacyActivationPath,
   stepToPath,
   type OnboardingStepId,
+  toPrimaryOnboardingStep,
 } from "@/lib/onboarding/flow";
 import { onboardingCopy } from "@/lib/onboarding/onboardingCopy";
 import { useOnboardingProgress } from "@/lib/onboarding/state";
@@ -42,7 +43,7 @@ export function OnboardingStepShell({
   }, [setCurrentStep, step]);
 
   const currentIndex = getStepIndex(step);
-  const progress = ((currentIndex + 1) / ONBOARDING_STEPS.length) * 100;
+  const progress = ((currentIndex + 1) / PRIMARY_ONBOARDING_STEPS.length) * 100;
 
   return (
     <main className="min-h-screen bg-[#050b18] px-6 py-10 text-slate-100">
@@ -56,15 +57,15 @@ export function OnboardingStepShell({
             <div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: `${progress}%` }} />
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-6">
-            {ONBOARDING_STEPS.map((stepId, index) => {
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {PRIMARY_ONBOARDING_STEPS.map((stepId, index) => {
               const completed = state.completedSteps.includes(stepId);
-              const active = stepId === step;
+              const active = stepId === toPrimaryOnboardingStep(step);
 
               return (
                 <Link
                   key={stepId}
-                  href={state.legalAccepted || stepId === "legal" ? stepToPath(stepId) : "/onboarding/legal"}
+                  href={stepToPath(stepId)}
                   className={`rounded-lg border px-2 py-2 text-center text-xs font-semibold uppercase tracking-[0.08em] ${
                     active
                       ? "border-cyan-300 bg-cyan-500/20 text-cyan-100"
