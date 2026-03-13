@@ -4,6 +4,11 @@ import { buildDashboardOverview } from "@/lib/dashboard/overview";
 
 export const runtime = "nodejs";
 
+type QueryError = {
+  code?: string | null;
+  message?: string | null;
+};
+
 type DashboardOverviewAdRow = {
   external_ad_id: string | null;
   campaign_id: string | null;
@@ -19,6 +24,22 @@ type DashboardOverviewInsightRow = {
   decision: string | null;
   reason: string | null;
 };
+
+function isMissingDashboardSource(error: QueryError | null | undefined): boolean {
+  if (!error) {
+    return false;
+  }
+
+  if (error.code === "PGRST205") {
+    return true;
+  }
+
+  const message = error.message ?? "";
+  return (
+    message.includes("ad_profit_radar_v2") ||
+    message.includes("money_leak_detector_v2")
+  );
+}
 
 export async function GET(request: NextRequest) {
   const auth = await requireTenantContext(request);
@@ -44,15 +65,18 @@ export async function GET(request: NextRequest) {
       .eq("tenant_id", tenantId),
   ]);
 
-  if (adsResult.error) {
+  const adsSourceMissing = isMissingDashboardSource(adsResult.error);
+  const insightsSourceMissing = isMissingDashboardSource(insightsResult.error);
+
+  if (adsResult.error && !adsSourceMissing) {
     return NextResponse.json({ error: adsResult.error.message }, { status: 500 });
   }
 
-  if (insightsResult.error) {
+  if (insightsResult.error && !insightsSourceMissing) {
     return NextResponse.json({ error: insightsResult.error.message }, { status: 500 });
   }
 
-  const ads = ((adsResult.data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+  const ads = (((adsSourceMissing ? [] : adsResult.data) ?? []) as Array<Record<string, unknown>>).map((row) => ({
     external_ad_id:
       typeof row.external_ad_id === "string" ? row.external_ad_id : null,
     campaign_id: typeof row.campaign_id === "string" ? row.campaign_id : null,
@@ -62,7 +86,7 @@ export async function GET(request: NextRequest) {
     roas: row.roas ?? null,
   })) as DashboardOverviewAdRow[];
 
-  const insights = ((insightsResult.data ?? []) as Array<Record<string, unknown>>).map(
+  const insights = ((((insightsSourceMissing ? [] : insightsResult.data) ?? []) as Array<Record<string, unknown>>).map(
     (row) => ({
       external_ad_id:
         typeof row.external_ad_id === "string" ? row.external_ad_id : null,
@@ -70,7 +94,7 @@ export async function GET(request: NextRequest) {
       decision: typeof row.decision === "string" ? row.decision : null,
       reason: typeof row.reason === "string" ? row.reason : null,
     })
-  ) as DashboardOverviewInsightRow[];
+  )) as DashboardOverviewInsightRow[];
 
   return NextResponse.json(buildDashboardOverview({ ads, insights }));
 }
