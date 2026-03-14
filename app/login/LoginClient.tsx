@@ -6,6 +6,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import AuthLegalConsent from "@/components/auth/AuthLegalConsent";
 import { authCopy, getAuthErrorMessage, getAuthNoticeMessage } from "@/lib/copy/authCopy";
+import { sharedCopy } from "@/lib/copy/sharedCopy";
 import { persistTrialContext, trackFunnelEvent } from "@/lib/funnel";
 import {
   buildLegalAcceptanceMetadata,
@@ -21,6 +22,7 @@ export type AuthMode = "login" | "signup";
 export type PlanType = SurfacePlan;
 
 type AuthForm = {
+  name: string;
   email: string;
   password: string;
 };
@@ -47,6 +49,7 @@ const syne = Syne({
 });
 
 const initialForm: AuthForm = {
+  name: "",
   email: "",
   password: "",
 };
@@ -102,6 +105,7 @@ export default function LoginClient({
     setErrorMessage(null);
     setNoticeMessage(null);
     setSuccessMessage(null);
+    setLegalAccepted(false);
   }
 
   async function handleGoogleSignIn() {
@@ -152,8 +156,16 @@ export default function LoginClient({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    const name = form.name.trim();
     const email = form.email.trim();
     const password = form.password;
+
+    if (mode === "signup" && !name) {
+      setErrorMessage(authCopy.common.missingNameError);
+      setNoticeMessage(null);
+      setSuccessMessage(null);
+      return;
+    }
 
     if (!email || !password) {
       setErrorMessage(authCopy.common.emptyCredentialsError);
@@ -201,7 +213,7 @@ export default function LoginClient({
       email,
       password,
       options: {
-        data: buildLegalAcceptanceMetadata("email"),
+        data: buildLegalAcceptanceMetadata("email", name),
       },
     });
 
@@ -252,13 +264,11 @@ export default function LoginClient({
 
       <div className="relative z-10 mx-auto flex w-full max-w-[1100px] items-start justify-between gap-6 pb-8">
         <Link href="/" className="inline-flex items-center gap-3 text-white">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-emerald-400">
-            <svg viewBox="0 0 24 24" className="h-4 w-4 fill-white" aria-hidden="true">
-              <path d="M12 2L2 7l10 5 10-5-10-5zm0 7L2 14l10 5 10-5-10-5z" />
-            </svg>
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-emerald-400 text-sm font-bold text-slate-950">
+            OA
           </span>
           <span className="font-[var(--font-landing-display)] text-lg font-bold tracking-tight">
-            <span className="text-blue-400">Origem</span> Ads
+            {sharedCopy.brand.name}
           </span>
         </Link>
       </div>
@@ -335,6 +345,22 @@ export default function LoginClient({
           </div>
 
           <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+            {mode === "signup" ? (
+              <div>
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+                  {authCopy.common.nameLabel}
+                </label>
+                <input
+                  type="text"
+                  placeholder={authCopy.common.namePlaceholder}
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
+                  value={form.name}
+                  onChange={(event) => updateField("name", event.target.value)}
+                  autoComplete="name"
+                />
+              </div>
+            ) : null}
+
             <div>
               <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
                 {authCopy.common.emailLabel}
@@ -403,9 +429,7 @@ export default function LoginClient({
               disabled={submitting || oauthSubmitting}
               className="w-full rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 px-4 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_35px_rgba(59,130,246,0.45)] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting
-                ? authCopy.common.processingLabel
-                : modeCopy.submitLabel}
+              {submitting ? authCopy.common.processingLabel : modeCopy.submitLabel}
             </button>
           </form>
         </section>

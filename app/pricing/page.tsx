@@ -38,7 +38,7 @@ export default function PricingPage() {
       <LandingNavbar />
 
       <div className="relative z-10 pt-24">
-        <PricingSection />
+        <PricingSection variant="full" />
         <LandingFooter />
       </div>
 

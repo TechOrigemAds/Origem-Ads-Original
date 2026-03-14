@@ -1,7 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 
 export const DEFAULT_POST_AUTH_REDIRECT = "/dashboard";
-export const DEFAULT_POST_SIGNUP_REDIRECT = "/onboarding";
+export const DEFAULT_POST_SIGNUP_REDIRECT = "/setup";
 const OAUTH_NEW_USER_WINDOW_MS = 90 * 1000;
 
 export type AuthIntent = "login" | "signup";
@@ -164,9 +164,10 @@ export function resolveOAuthRedirect(params: {
   return getPostAuthRedirect(params.next);
 }
 
-export function buildLegalAcceptanceMetadata(method: AuthMethod) {
+export function buildLegalAcceptanceMetadata(method: AuthMethod, name?: string | null) {
   return {
     legal_acceptance_method: method,
     legal_acceptance_at: new Date().toISOString(),
+    ...(name ? { full_name: name } : {}),
   };
 }

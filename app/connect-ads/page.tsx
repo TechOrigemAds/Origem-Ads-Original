@@ -1,5 +1,6 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import ProductNav from "@/components/layout/ProductNav";
+import { journeyCopy } from "@/lib/copy/journeyCopy";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -20,17 +21,20 @@ export default async function ConnectAdsPage({
 }: {
   searchParams: SearchParams;
 }) {
+  const copy = journeyCopy.connectAds;
   const params = await searchParams;
   const errorCode = toSingle(params.error);
 
   const errorMessage =
     errorCode === "tenant_not_found"
-      ? "Nao foi possivel identificar seu tenant. Refaca o login e tente novamente."
+      ? copy.errors.tenant_not_found
       : errorCode === "ad_accounts_missing"
-        ? "Tabela ad_accounts nao encontrada no banco. Execute as migrations pendentes."
+        ? copy.errors.ad_accounts_missing
         : errorCode === "save_failed"
-          ? "Falha ao salvar a conexao da conta de anuncios. Tente novamente."
-          : null;
+          ? copy.errors.save_failed
+          : errorCode
+            ? copy.errors.fallback
+            : null;
 
   return (
     <main className="min-h-screen bg-[#050b18] px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
@@ -39,14 +43,13 @@ export default async function ConnectAdsPage({
 
         <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
           <div className="max-w-3xl">
-            <p className="text-xs uppercase tracking-[0.2em] text-cyan-200">Integracoes</p>
-            <h1 className="mt-3 text-3xl font-semibold text-white sm:text-4xl">
-              Conecte suas contas Ads sem quebrar o fluxo
-            </h1>
-            <p className="mt-3 text-sm text-slate-300">
-              Esta etapa liga as fontes que alimentam o dashboard. Depois de conectar, siga para a
-              ativacao para validar pixel, webhook e o primeiro insight.
-            </p>
+            <p className="text-xs uppercase tracking-[0.2em] text-cyan-200">{copy.eyebrow}</p>
+            <h1 className="mt-3 text-3xl font-semibold text-white sm:text-4xl">{copy.title}</h1>
+            <p className="mt-3 text-sm text-slate-300">{copy.subtitle}</p>
+          </div>
+
+          <div className="mt-8 overflow-hidden rounded-full bg-white/10">
+            <div className="h-2 w-2/3 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500" />
           </div>
 
           <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(260px,0.9fr)]">
@@ -56,10 +59,8 @@ export default async function ConnectAdsPage({
                   type="submit"
                   className="block w-full rounded-2xl border border-blue-400/40 bg-blue-500/15 px-4 py-4 text-left text-sm font-semibold text-blue-100 transition-colors hover:bg-blue-500/25"
                 >
-                  <span className="block text-base text-white">Conectar Meta Ads</span>
-                  <span className="mt-1 block text-xs text-blue-100/80">
-                    Ideal para destravar contas, campanhas e leitura operacional no dashboard.
-                  </span>
+                  <span className="block text-base text-white">{copy.providers.meta.title}</span>
+                  <span className="mt-1 block text-xs text-blue-100/80">{copy.providers.meta.description}</span>
                 </button>
               </form>
 
@@ -68,10 +69,8 @@ export default async function ConnectAdsPage({
                   type="submit"
                   className="block w-full rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-4 text-left text-sm font-semibold text-emerald-100 transition-colors hover:bg-emerald-500/25"
                 >
-                  <span className="block text-base text-white">Conectar Google Ads</span>
-                  <span className="mt-1 block text-xs text-emerald-100/80">
-                    Use se sua operacao tambem depende de campanhas e conversoes do Google.
-                  </span>
+                  <span className="block text-base text-white">{copy.providers.google.title}</span>
+                  <span className="mt-1 block text-xs text-emerald-100/80">{copy.providers.google.description}</span>
                 </button>
               </form>
 
@@ -83,31 +82,22 @@ export default async function ConnectAdsPage({
             </div>
 
             <aside className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-400">Proxima acao</p>
-              <h2 className="mt-2 text-xl font-semibold text-white">Nao pare nesta tela</h2>
-              <p className="mt-2 text-sm text-slate-300">
-                Assim que a conexao terminar, siga para a ativacao. Se precisar revisar contas
-                conectadas, abra a area de Meta Ads.
-              </p>
+              <p className="text-xs uppercase tracking-[0.16em] text-slate-400">{copy.progressEyebrow}</p>
+              <h2 className="mt-2 text-xl font-semibold text-white">{copy.progressTitle}</h2>
+              <p className="mt-2 text-sm text-slate-300">{copy.progressBody}</p>
 
               <div className="mt-5 flex flex-col gap-3">
                 <Link
-                  href="/setup"
+                  href="/analyzing"
                   className="rounded-xl bg-cyan-400 px-4 py-2 text-center text-sm font-semibold text-slate-950"
                 >
-                  Continuar ativacao
-                </Link>
-                <Link
-                  href="/dashboard/ads"
-                  className="rounded-xl border border-white/20 px-4 py-2 text-center text-sm text-white"
-                >
-                  Revisar Meta Ads
+                  {copy.primaryCtaLabel}
                 </Link>
                 <Link
                   href="/help"
                   className="rounded-xl border border-white/20 px-4 py-2 text-center text-sm text-white"
                 >
-                  Abrir ajuda
+                  {copy.secondaryCtaLabel}
                 </Link>
               </div>
             </aside>

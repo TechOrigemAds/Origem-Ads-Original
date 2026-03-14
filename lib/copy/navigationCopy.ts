@@ -1,4 +1,4 @@
-import { sharedCopy } from "@/lib/copy/sharedCopy";
+﻿import { sharedCopy } from "@/lib/copy/sharedCopy";
 
 export const navigationCopy = {
   brandLabel: sharedCopy.brand.name,
@@ -15,41 +15,50 @@ export const navigationCopy = {
   helpQuickLinks: {
     dashboard: {
       label: "Abrir dashboard",
-      description: "Volte para ver o que está funcionando, o que perdeu força e o que pede revisão.",
+      description:
+        "Volte para ver o que merece atenção, o que perdeu força e o que vale ajustar.",
     },
     integrations: {
-      label: "Abrir conexões",
-      description: "Conecte Meta ou Google Ads quando precisar alimentar a leitura principal.",
+      label: "Abrir integrações",
+      description:
+        "Conecte Meta ou Google quando precisar alimentar sua leitura.",
     },
     metaFallback: {
-      label: "Revisar contas Meta",
-      description: "Use esta tela de apoio quando precisar conferir contas conectadas ou reconectar a Meta.",
+      label: "Revisar conexões Meta",
+      description:
+        "Use esta tela de apoio quando precisar conferir contas conectadas ou refazer a conexão.",
     },
     activation: {
-      label: "Continuar primeira leitura",
-      description: "Retome o caminho principal para abrir o diagnóstico sem cair em um setup longo.",
+      label: "Continuar ativação",
+      description:
+        "Retome o caminho principal para abrir sua primeira leitura sem cair em um labirinto.",
     },
     onboarding: {
-      label: "Voltar ao início",
-      description: "Reabra a jornada principal quando quiser revisar o que o sistema precisa agora.",
+      label: "Abrir primeira leitura",
+      description:
+        "Se quiser recomeçar a jornada principal, este é o atalho mais curto.",
     },
     plans: {
       label: "Ver planos",
-      description: "Escolha com calma até onde quer acompanhar depois da leitura inicial.",
+      description:
+        "Veja os planos quando quiser continuar depois da primeira leitura.",
     },
   },
   helpTopics: [
     {
       title: "Por onde começar",
-      description: "Conta nova começa na primeira leitura. Depois disso, use conexões e telas de apoio só quando precisar destravar mais contexto.",
+      description:
+        "Conta nova começa em Ativação. Depois disso, use integrações e telas de apoio só quando precisar.",
     },
     {
       title: "Como voltar ao fluxo",
-      description: "A navegação principal leva para dashboard, primeira leitura, conexões, ajuda e planos sem te jogar em um labirinto.",
+      description:
+        "A navegação principal leva para dashboard, ativação, integrações, ajuda e planos sem te prender em um fluxo longo.",
     },
     {
       title: "Quando usar cada tela",
-      description: "Dashboard mostra o que merece atenção. Conexões alimentam a leitura. Ajuda encurta o caminho quando surgir dúvida.",
+      description:
+        "Dashboard mostra o que merece atenção. Integrações alimentam a leitura. Ajuda encurta o caminho quando surgir dúvida.",
     },
   ],
 } as const;

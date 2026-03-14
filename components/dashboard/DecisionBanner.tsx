@@ -1,12 +1,11 @@
+﻿import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 import type { DashboardViewModel } from "@/lib/dashboard/view-model";
 
 type Props = {
   decisionBanner: DashboardViewModel["decisionBanner"];
 };
 
-export default function DecisionBanner({
-  decisionBanner,
-}: Props) {
+export default function DecisionBanner({ decisionBanner }: Props) {
   const { primary, secondary, estimatedImpact } = decisionBanner;
 
   return (
@@ -14,10 +13,10 @@ export default function DecisionBanner({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
-            Sintese da rodada
+            {dashboardCopy.banner.eyebrow}
           </p>
           <h2 className="mt-2 text-3xl font-semibold">
-            {primary || "Base carregada sem alertas criticos"}
+            {primary || dashboardCopy.banner.fallbackPrimary}
           </h2>
           {secondary ? (
             <p className="mt-2 max-w-3xl text-sm text-slate-300">{secondary}</p>
@@ -26,7 +25,7 @@ export default function DecisionBanner({
 
         {estimatedImpact !== null ? (
           <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm font-semibold text-rose-200">
-            Impacto em risco
+            {dashboardCopy.banner.impactLabel}
             <div className="mt-1 text-2xl text-white">
               R${" "}
               {Math.abs(estimatedImpact).toLocaleString("pt-BR", {
@@ -39,7 +38,7 @@ export default function DecisionBanner({
 
       {estimatedImpact !== null && estimatedImpact < 0 ? (
         <div className="mt-4 text-sm text-rose-300">
-          Este valor mostra o prejuizo acumulado dentro da zona critica.
+          {dashboardCopy.banner.impactDescription}
         </div>
       ) : null}
     </section>

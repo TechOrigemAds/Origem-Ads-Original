@@ -1,11 +1,5 @@
+﻿import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 import type { DashboardViewModel } from "@/lib/dashboard/view-model";
-
-const ZONE_LABELS: Record<string, string> = {
-  money_leak: "Gastando sem retorno",
-  losing_money: "Abaixo do esperado",
-  keep_watching: "Em observacao",
-  scale_opportunity: "Pronto para crescer",
-};
 
 const ZONE_COLORS: Record<string, string> = {
   money_leak: "border-rose-500/40 bg-rose-500/12 text-rose-100",
@@ -34,12 +28,14 @@ export default function DecisionRadar({ radar, onSelect }: Props) {
           }
         >
           <span className="text-xs uppercase tracking-[0.14em] text-white/70">
-            {zone.replace(/_/g, " ")}
+            {dashboardCopy.sections.radar.eyebrow}
           </span>
           <div>
             <span className="text-3xl font-semibold text-white">{count}</span>
             <span className="mt-2 block text-sm text-white/80">
-              {ZONE_LABELS[zone]}
+              {dashboardCopy.radarZoneLabels[
+                zone as keyof typeof dashboardCopy.radarZoneLabels
+              ]}
             </span>
           </div>
         </button>
@@ -50,7 +46,7 @@ export default function DecisionRadar({ radar, onSelect }: Props) {
           className="rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm text-slate-300 hover:bg-slate-800"
           onClick={() => onSelect(null)}
         >
-          Limpar filtro
+          {dashboardCopy.sections.radar.clearFilterLabel}
         </button>
       ) : null}
     </div>

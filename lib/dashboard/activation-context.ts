@@ -77,12 +77,12 @@ export async function getActivationContext(): Promise<ActivationContext> {
     };
   }
 
-  let recommendation = "Revise esta campanha com maior retorno.";
+  let recommendation = "Revise esta campanha com mais atenção.";
 
   if (goal === "increase_sales") {
-    recommendation = "Aumente orcamento desta campanha para gerar mais vendas.";
+    recommendation = "Esta campanha mostra bom sinal para crescer.";
   } else if (goal === "reduce_waste") {
-    recommendation = "Revise campanhas com menor ROAS antes de escalar.";
+    recommendation = "Revise primeiro as campanhas que podem estar desperdiçando verba.";
   }
 
   return {

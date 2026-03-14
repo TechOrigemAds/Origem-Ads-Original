@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
     plan,
   });
 
-  if (redirectTarget.startsWith("/onboarding")) {
+  if (redirectTarget.startsWith("/setup")) {
     if (!legalAccepted) {
       await supabase.auth.signOut();
       return buildNoticeRedirect(origin, "/signup", "continue_google_signup", plan);

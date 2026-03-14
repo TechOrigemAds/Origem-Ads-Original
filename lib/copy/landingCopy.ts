@@ -2,188 +2,87 @@ export const landingCopy = {
   navbar: {
     links: [
       { href: "#como-funciona", label: "Como funciona" },
-      { href: "#exemplo", label: "Exemplo" },
-      { href: "#precos", label: "Planos" },
+      { href: "#precos", label: "Preços" },
     ],
     loginLabel: "Entrar",
     signupLabel: "Ver meu diagnóstico",
   },
   hero: {
     eyebrow: "Para quem anuncia e vende pelo WhatsApp",
-    titleLines: ["Veja qual anúncio", "traz clientes", "no WhatsApp."],
+    titleLines: ["Veja o que merece", "seu dinheiro.", ""],
     subtitle:
-      "O Origem Ads mostra o que está puxando conversa, o que pode estar só gastando verba e o que vale ajustar agora.",
+      "Entenda onde investir mais, onde parar e o que ajustar para ter mais lucro com suas campanhas.",
     primaryCtaLabel: "Ver meu diagnóstico",
     secondaryCtaLabel: "Como funciona",
   },
   product: {
-    eyebrow: "Uma nova forma de ver",
-    titleLines: ["Menos número solto.", "Mais decisão simples."],
+    eyebrow: "Você não precisa olhar tudo",
+    titleLines: ["Precisa saber o que", "merece atenção agora."],
     subtitle:
-      "Você não precisa olhar relatório inteiro para entender o que fazer. O Origem Ads ajuda você a ver o que está funcionando, o que perdeu força e o que merece revisão.",
+      "O Origem Ads transforma sinais da conta em decisão simples, sem jogar você em um relatório técnico.",
     cards: [
       {
         id: "clientes",
-        title: "Veja o que está trazendo clientes",
-        description:
-          "Entenda qual anúncio está puxando conversa de verdade e qual está só chamando atenção sem avançar.",
+        title: "O que parece funcionar",
+        description: "Veja o que está puxando resultado real.",
       },
       {
         id: "desperdicio",
-        title: "Descubra onde pode haver desperdício",
-        description:
-          "Veja onde a verba continua saindo, mas a resposta não aparece do jeito que deveria.",
+        title: "Onde pode haver desperdício",
+        description: "Descubra o que merece revisão antes de investir mais.",
       },
       {
         id: "revisao",
-        title: "Saiba o que revisar primeiro",
-        description:
-          "Receba uma leitura simples do que ajustar antes de mudar criativo, público ou oferta no escuro.",
+        title: "O que fazer agora",
+        description: "Receba direção clara sem depender de linguagem técnica.",
       },
     ],
   },
   howItWorks: {
     eyebrow: "Como funciona",
-    titleLines: ["Poucos passos até a leitura.", "Sem complicar o caminho."],
+    titleLines: ["Conecte. Veja.", "Decida."],
     steps: [
       {
         id: "step1",
         num: "01",
-        title: "Entre e responda o essencial",
-        desc: "Você diz o mínimo que o sistema precisa para montar sua primeira leitura.",
+        title: "Conecte suas campanhas",
+        desc: "Comece com o básico.",
       },
       {
         id: "step2",
         num: "02",
-        title: "Veja o que merece atenção",
-        desc: "O Origem Ads mostra o que está trazendo conversa, o que perdeu força e o que pede revisão.",
+        title: "Receba sua primeira leitura",
+        desc: "Veja um primeiro sinal do que merece seu dinheiro.",
       },
       {
         id: "step3",
         num: "03",
-        title: "Decida o próximo passo",
-        desc: "Ajuste campanha, criativo, oferta ou verba com uma leitura mais clara do que está acontecendo.",
-      },
-    ],
-  },
-  proof: {
-    eyebrow: "Exemplo de leitura",
-    titleLines: ["Dado sozinho não ajuda.", "Leitura com próximo passo ajuda."],
-    subtitle:
-      "O valor do Origem Ads está em transformar sinal solto em leitura simples e ação possível.",
-    beforeTitle: "Antes",
-    beforeItems: [
-      "Clique, alcance e custo sem direção clara",
-      "Dúvida sobre o que manter e o que mudar",
-      "Decisão no feeling",
-    ],
-    afterTitle: "Depois",
-    afterItems: [
-      "Uma leitura simples do que está puxando cliente",
-      "Sinal do que perdeu força",
-      "Próximo passo mais claro",
-    ],
-    exampleTitle: "Como a leitura aparece",
-    exampleCards: [
-      {
-        id: "observed",
-        label: "Situação observada",
-        body: "Este anúncio está recebendo cliques, mas poucas conversas.",
-      },
-      {
-        id: "meaning",
-        label: "O que isso pode significar",
-        body: "Pode ser que a mensagem chame atenção, mas ainda não convença a chamar no WhatsApp.",
-      },
-      {
-        id: "action",
-        label: "O que fazer agora",
-        body: "Vale revisar o criativo ou a oferta antes de investir mais.",
-      },
-    ],
-  },
-  testimonials: {
-    eyebrow: "Resultados",
-    titleLines: ["Quando fica claro,", "fica mais fácil decidir."],
-    items: [
-      {
-        id: "marina",
-        quote:
-          "Eu parei de olhar um monte de número solto. Ficou claro qual campanha estava trazendo conversa de verdade.",
-        name: "Marina Souza",
-        role: "Loja de moda",
-        avatar: "M",
-      },
-      {
-        id: "carlos",
-        quote:
-          "O melhor foi ver o que precisava de revisão sem depender de leitura técnica. Dá para agir mais rápido.",
-        name: "Carlos Mendes",
-        role: "Clínica estética",
-        avatar: "C",
-      },
-      {
-        id: "renata",
-        quote:
-          "Antes eu mudava campanha no chute. Agora eu sei o que manter, o que ajustar e o que observar.",
-        name: "Renata Lima",
-        role: "Móveis sob medida",
-        avatar: "R",
+        title: "Desbloqueie a visão completa",
+        desc: "Acompanhe origens, desperdício e próximos passos.",
       },
     ],
   },
   finalCta: {
-    titleLines: ["Veja o que revisar primeiro.", "Depois decida com calma."],
+    titleLines: ["Pare de investir no escuro.", ""],
     subtitle:
-      "Abra sua conta e receba uma leitura simples do que está trazendo clientes e do que merece atenção agora.",
+      "Veja o que merece atenção nas suas campanhas e decida com mais clareza.",
     primaryCtaLabel: "Ver meu diagnóstico",
-    note: "Sem cartão • Primeiro diagnóstico em poucos minutos • Continue só se fizer sentido",
+    note: "Primeira leitura antes da visão completa",
   },
   mockup: {
-    title: "Diagnóstico rápido dos seus anúncios",
-    subtitle: "Últimos 7 dias • Atualizado agora",
-    highlightValue: "12 conversas",
-    highlightPill: "1 anúncio pede revisão",
-    columns: {
-      origin: "Anúncio",
-      signal: "Leitura",
-      conversations: "Conversas",
-      action: "Próximo passo",
-    },
-    rows: [
-      {
-        id: "campanha-whatsapp",
-        icon: "WP",
-        iconClass: "bg-emerald-400/15 text-emerald-300",
-        name: "Campanha WhatsApp 3",
-        signal: "Traz cliente",
-        signalClass: "text-emerald-300",
-        conversations: "12 conversas",
-        action: "Aumentar",
-        actionClass: "bg-emerald-400/15 text-emerald-300",
-      },
-      {
-        id: "stories",
-        icon: "ST",
-        iconClass: "bg-amber-400/15 text-amber-300",
-        name: "Criativo Stories",
-        signal: "Pede atenção",
-        signalClass: "text-amber-300",
-        conversations: "7 conversas",
-        action: "Ajustar",
-        actionClass: "bg-amber-400/15 text-amber-300",
-      },
-      {
-        id: "catalogo",
-        icon: "CT",
-        iconClass: "bg-rose-400/15 text-rose-300",
-        name: "Campanha catálogo",
-        signal: "Pode revisar",
-        signalClass: "text-rose-300",
-        conversations: "4 conversas",
-        action: "Parar",
-        actionClass: "bg-rose-400/15 text-rose-300",
-      },
+    eyebrow: "Sua primeira leitura está pronta",
+    title: "Encontramos um padrão nas suas campanhas.",
+    insight:
+      "O anúncio “Promo Maio - Criativo 1” chama muita atenção, mas quase não gera conversa.",
+    highLabel: "Cliques",
+    lowLabel: "Conversas",
+    interpretation: "Isso pode indicar curiosidade sem intenção de compra.",
+    question: "Então qual anúncio realmente traz clientes?",
+    lockedItems: [
+      "qual anúncio realmente gera conversa",
+      "onde pode haver desperdício",
+      "o que merece mais investimento",
     ],
+    ctaLabel: "Ver diagnóstico completo",
   },
 } as const;

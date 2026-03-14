@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   DashboardOverview,
   DashboardOverviewInsight,
 } from "@/lib/dashboard/overview";
@@ -9,7 +9,7 @@ export type DashboardTableRow = {
   spend: number;
   revenue: number;
   profit: number;
-  roas: number;
+  returnSignal: number;
   radar_zone: string;
   decision: string;
   reason: string;
@@ -17,9 +17,6 @@ export type DashboardTableRow = {
 
 export type DashboardViewModel = {
   hero: {
-    eyebrow: string;
-    title: string;
-    subtitle: string;
     totalAds: number;
     serverWarning: string | null;
   };
@@ -36,7 +33,7 @@ export type DashboardViewModel = {
     totalSpend: number;
     totalRevenue: number;
     totalProfit: number;
-    avgRoas: number;
+    avgReturn: number;
     totalAds: number;
   };
   table: {
@@ -49,8 +46,6 @@ export type DashboardViewModel = {
   };
   emptyState: {
     isEmpty: boolean;
-    title: string;
-    description: string;
   };
 };
 
@@ -65,7 +60,12 @@ export function buildDashboardViewModel(params: {
     const insight = overview.insights.find((item) => item.ad_id === ad.ad_id);
 
     return {
-      ...ad,
+      ad_id: ad.ad_id,
+      campaign_id: ad.campaign_id,
+      spend: ad.spend,
+      revenue: ad.revenue,
+      profit: ad.profit,
+      returnSignal: ad.roas,
       radar_zone: insight?.radar_zone || "",
       decision: insight?.decision || "",
       reason: insight?.reason || "",
@@ -78,10 +78,6 @@ export function buildDashboardViewModel(params: {
 
   return {
     hero: {
-      eyebrow: "Operacao de decisao",
-      title: "Dashboard de estabilizacao",
-      subtitle:
-        "Leia o que proteger agora, o que escalar com seguranca e onde o caixa esta vazando.",
       totalAds: overview.summary.total_ads,
       serverWarning,
     },
@@ -98,7 +94,7 @@ export function buildDashboardViewModel(params: {
       totalSpend: overview.summary.total_spend,
       totalRevenue: overview.summary.total_revenue,
       totalProfit: overview.summary.total_profit,
-      avgRoas: overview.summary.avg_roas,
+      avgReturn: overview.summary.avg_roas,
       totalAds: overview.summary.total_ads,
     },
     table: {
@@ -111,9 +107,6 @@ export function buildDashboardViewModel(params: {
     },
     emptyState: {
       isEmpty: overview.ads.length === 0,
-      title: "Ainda nao ha anuncios suficientes para decidir",
-      description:
-        "O dashboard ficou estavel, mas ainda nao recebeu massa critica de dados em ads ou vendas para montar a fila operacional.",
     },
   };
 }

@@ -19,11 +19,13 @@ type AuthMode = "signup" | "login";
 type PlanType = SurfacePlan;
 
 type AuthForm = {
+  name: string;
   email: string;
   password: string;
 };
 
 const initialForm: AuthForm = {
+  name: "",
   email: "",
   password: "",
 };
@@ -91,6 +93,7 @@ export default function LandingAuthModal() {
       setLegalAccepted(false);
       setErrorMessage(null);
       setSuccessMessage(null);
+      setForm(initialForm);
       setIsOpen(true);
       syncUrlState(requestedMode, requestedPlan);
       trackFunnelEvent("landing_cta_clicked", {
@@ -129,6 +132,7 @@ export default function LandingAuthModal() {
       setLegalAccepted(false);
       setErrorMessage(null);
       setSuccessMessage(null);
+      setForm(initialForm);
       setIsOpen(true);
     }
 
@@ -174,8 +178,15 @@ export default function LandingAuthModal() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    const name = form.name.trim();
     const email = form.email.trim();
     const password = form.password;
+
+    if (mode === "signup" && !name) {
+      setErrorMessage(authCopy.common.missingNameError);
+      setSuccessMessage(null);
+      return;
+    }
 
     if (!email || !password) {
       setErrorMessage(authCopy.common.emptyCredentialsError);
@@ -214,7 +225,7 @@ export default function LandingAuthModal() {
       email,
       password,
       options: {
-        data: buildLegalAcceptanceMetadata("email"),
+        data: buildLegalAcceptanceMetadata("email", name),
       },
     });
 
@@ -243,9 +254,7 @@ export default function LandingAuthModal() {
       plan: selectedPlan ?? "none",
       email_confirmation_required: true,
     });
-    setSuccessMessage(
-      authCopy.common.confirmationMessage
-    );
+    setSuccessMessage(authCopy.common.confirmationMessage);
     setMode("login");
     syncUrlState("login", selectedPlan);
   }
@@ -303,6 +312,7 @@ export default function LandingAuthModal() {
   function toggleMode() {
     const nextMode = mode === "signup" ? "login" : "signup";
     setMode(nextMode);
+    setForm(initialForm);
     setLegalAccepted(false);
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -312,6 +322,7 @@ export default function LandingAuthModal() {
 
   function closeModal() {
     setIsOpen(false);
+    setForm(initialForm);
     setSubmitting(false);
     setOauthSubmitting(false);
     setLegalAccepted(false);
@@ -386,6 +397,22 @@ export default function LandingAuthModal() {
         </div>
 
         <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+          {mode === "signup" ? (
+            <div>
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+                {authCopy.common.nameLabel}
+              </label>
+              <input
+                type="text"
+                placeholder={authCopy.common.namePlaceholder}
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
+                value={form.name}
+                onChange={(event) => updateField("name", event.target.value)}
+                autoComplete="name"
+              />
+            </div>
+          ) : null}
+
           <div>
             <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
               {authCopy.common.emailLabel}
@@ -443,12 +470,10 @@ export default function LandingAuthModal() {
             type="submit"
             disabled={submitting || oauthSubmitting}
             className="mt-1 w-full rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 px-4 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_35px_rgba(59,130,246,0.45)] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {submitting
-                ? authCopy.common.processingLabel
-                : modeCopy.submitLabel}
-            </button>
-          </form>
+          >
+            {submitting ? authCopy.common.processingLabel : modeCopy.submitLabel}
+          </button>
+        </form>
 
         <div className="mt-4 text-center text-xs text-slate-400">
           {modeCopy.footerPrompt}

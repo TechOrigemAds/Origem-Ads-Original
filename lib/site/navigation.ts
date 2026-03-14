@@ -1,4 +1,4 @@
-import { navigationCopy } from "@/lib/copy/navigationCopy";
+﻿import { navigationCopy } from "@/lib/copy/navigationCopy";
 
 export type SiteNavItem = {
   href: string;
@@ -24,14 +24,14 @@ export const productPrimaryNav: SiteNavItem[] = [
     aliases: ["/dashboard/radar"],
   },
   {
-    href: "/onboarding",
+    href: "/setup",
     label: navigationCopy.primaryNav.activation,
-    aliases: ["/setup", "/analyzing", "/onboarding"],
+    aliases: ["/setup", "/analyzing", "/preview", "/paywall", "/onboarding"],
   },
   {
-    href: "/onboarding/integration",
+    href: "/connect-ads",
     label: navigationCopy.primaryNav.integrations,
-    aliases: ["/connect-ads", "/dashboard/ads"],
+    aliases: ["/connect-ads", "/dashboard/ads", "/onboarding/integration"],
   },
   {
     href: "/help",
@@ -53,7 +53,7 @@ export const helpQuickLinks: SiteQuickLink[] = [
     description: navigationCopy.helpQuickLinks.dashboard.description,
   },
   {
-    href: "/onboarding/integration",
+    href: "/connect-ads",
     label: navigationCopy.helpQuickLinks.integrations.label,
     description: navigationCopy.helpQuickLinks.integrations.description,
   },
@@ -63,12 +63,12 @@ export const helpQuickLinks: SiteQuickLink[] = [
     description: navigationCopy.helpQuickLinks.metaFallback.description,
   },
   {
-    href: "/onboarding",
+    href: "/setup",
     label: navigationCopy.helpQuickLinks.activation.label,
     description: navigationCopy.helpQuickLinks.activation.description,
   },
   {
-    href: "/onboarding",
+    href: "/preview",
     label: navigationCopy.helpQuickLinks.onboarding.label,
     description: navigationCopy.helpQuickLinks.onboarding.description,
   },

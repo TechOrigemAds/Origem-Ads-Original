@@ -1,4 +1,4 @@
-import DashboardClient from "@/components/dashboard/DashboardClient";
+﻿import DashboardClient from "@/components/dashboard/DashboardClient";
 import { markDashboardHandoffSeenAction } from "@/app/dashboard/actions";
 import {
   getActivationContext,
@@ -8,6 +8,7 @@ import {
   getDashboardHandoffContext,
   type DashboardHandoffContext,
 } from "@/lib/dashboard/handoff-context";
+import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 
 const EMPTY_HANDOFF: DashboardHandoffContext = {
   headline: null,
@@ -47,8 +48,7 @@ export default async function DashboardPage() {
       }
     }
   } catch {
-    serverWarning =
-      "Nao foi possivel carregar o contexto inicial do dashboard no servidor.";
+    serverWarning = dashboardCopy.error.serverContextMessage;
   }
 
   return (

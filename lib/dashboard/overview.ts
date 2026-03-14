@@ -1,4 +1,4 @@
-export type DashboardOverviewAd = {
+﻿export type DashboardOverviewAd = {
   ad_id: string;
   campaign_id: string;
   spend: number;
@@ -146,7 +146,7 @@ export function normalizeDashboardOverview(
       primary:
         typeof headline.primary === "string"
           ? headline.primary
-          : "Painel sem resumo",
+          : "Leitura pronta para revisar",
       secondary:
         typeof headline.secondary === "string" ? headline.secondary : "",
       estimated_impact:
@@ -176,8 +176,8 @@ export function emptyDashboardOverview(): DashboardOverview {
       scale_opportunity: 0,
     },
     headline: {
-      primary: "Painel pronto para receber dados",
-      secondary: "Conecte campanhas e vendas para liberar a primeira leitura.",
+      primary: "Sua leitura está pronta para receber sinais",
+      secondary: "Conecte campanhas e vendas para abrir o diagnóstico completo.",
       estimated_impact: null,
     },
     ads: [],
@@ -264,33 +264,33 @@ export function buildDashboardOverview(params: {
     return overview;
   }
 
-  overview.headline.primary = "Base carregada para a proxima decisao";
-  overview.headline.secondary = `${normalizedAds.length} anuncio(s) monitorados neste momento.`;
+  overview.headline.primary = "Sua conta já mostra um caminho";
+  overview.headline.secondary = `${normalizedAds.length} anúncio(s) acompanhados neste momento.`;
 
   if (overview.zones.money_leak > 0) {
-    overview.headline.primary = `${overview.zones.money_leak} anuncio(s) pedem acao imediata`;
+    overview.headline.primary = `${overview.zones.money_leak} anúncio(s) pedem revisão agora`;
     overview.headline.secondary =
       overview.zones.scale_opportunity > 0
-        ? `${overview.zones.scale_opportunity} anuncio(s) ainda tem potencial de escala.`
-        : "Proteja caixa antes de aumentar verba.";
+        ? `${overview.zones.scale_opportunity} também mostram bom sinal.`
+        : "Vale proteger seu dinheiro antes de investir mais.";
 
     return overview;
   }
 
   if (overview.zones.scale_opportunity > 0) {
-    overview.headline.primary = `${overview.zones.scale_opportunity} anuncio(s) prontos para acelerar`;
+    overview.headline.primary = `${overview.zones.scale_opportunity} anúncio(s) mostram bom sinal`;
     overview.headline.secondary =
       overview.zones.keep_watching > 0
-        ? `${overview.zones.keep_watching} anuncio(s) seguem em observacao.`
-        : "Escala liberada sem alertas criticos no topo da fila.";
+        ? `${overview.zones.keep_watching} ainda merecem acompanhamento.`
+        : "Aqui pode estar a melhor oportunidade da conta agora.";
 
     return overview;
   }
 
   if (overview.zones.losing_money > 0) {
-    overview.headline.primary = `${overview.zones.losing_money} anuncio(s) abaixo da meta`;
+    overview.headline.primary = `${overview.zones.losing_money} anúncio(s) pedem ajuste`;
     overview.headline.secondary =
-      "Revise criativo, publico ou oferta antes de abrir nova escala.";
+      "Vale revisar mensagem, público ou oferta antes de investir mais.";
   }
 
   return overview;

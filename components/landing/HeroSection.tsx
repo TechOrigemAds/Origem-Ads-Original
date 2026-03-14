@@ -19,11 +19,15 @@ export default function HeroSection() {
         <h1 className="mx-auto max-w-4xl font-[var(--font-landing-display)] text-5xl font-extrabold leading-[1.06] tracking-[-0.04em] text-slate-100 md:text-7xl">
           {hero.titleLines[0]}
           <br />
-          {hero.titleLines[1]}
-          <br />
           <span className="text-transparent [background-image:linear-gradient(135deg,#3b82f6,#06d6a0)] [background-clip:text]">
-            {hero.titleLines[2]}
+            {hero.titleLines[1]}
           </span>
+          {hero.titleLines[2] ? (
+            <>
+              <br />
+              {hero.titleLines[2]}
+            </>
+          ) : null}
         </h1>
       </Reveal>
 

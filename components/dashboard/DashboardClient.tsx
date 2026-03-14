@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -10,8 +10,8 @@ import DecisionTable from "@/components/dashboard/DecisionTable";
 import InsightFeed from "@/components/dashboard/InsightFeed";
 import KpiStrip from "@/components/dashboard/KpiStrip";
 import ProductNav from "@/components/layout/ProductNav";
-import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 import { OnboardingHandoffBanner } from "@/components/dashboard/OnboardingHandoffBanner";
+import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 import type { ActivationContext } from "@/lib/dashboard/activation-context";
 import type { DashboardHandoffContext } from "@/lib/dashboard/handoff-context";
 import { normalizeDashboardOverview } from "@/lib/dashboard/overview";
@@ -61,7 +61,7 @@ export default function DashboardClient({
 
       if (sessionError || !session?.access_token) {
         setOverview(null);
-        setError("Faca login para abrir o dashboard.");
+        setError(dashboardCopy.error.sessionRequired);
         return;
       }
 
@@ -77,9 +77,7 @@ export default function DashboardClient({
 
       if (!response.ok) {
         setOverview(null);
-        setError(
-          getApiErrorMessage(payload, "Erro ao carregar dados do painel.")
-        );
+        setError(getApiErrorMessage(payload, dashboardCopy.error.loadFailed));
         return;
       }
 
@@ -87,14 +85,14 @@ export default function DashboardClient({
 
       if (!normalizedOverview) {
         setOverview(null);
-        setError("Resposta invalida do dashboard.");
+        setError(dashboardCopy.error.invalidResponse);
         return;
       }
 
       setOverview(normalizedOverview);
     } catch {
       setOverview(null);
-      setError("Erro ao carregar dados do painel.");
+      setError(dashboardCopy.error.loadFailed);
     } finally {
       setLoading(false);
     }
@@ -206,13 +204,13 @@ export default function DashboardClient({
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-emerald-200">
-                {viewModel.hero.eyebrow}
+                {dashboardCopy.header.eyebrow}
               </p>
               <h1 className="mt-2 text-3xl font-semibold text-white sm:text-4xl">
-                {viewModel.hero.title}
+                {dashboardCopy.header.title}
               </h1>
               <p className="mt-3 max-w-3xl text-sm text-slate-300">
-                {viewModel.hero.subtitle}
+                {dashboardCopy.header.subtitle}
               </p>
             </div>
 
@@ -235,58 +233,31 @@ export default function DashboardClient({
 
         <section className="mb-6 rounded-3xl border border-slate-800/80 bg-slate-950/70 p-5 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
           <p className="text-xs uppercase tracking-[0.14em] text-cyan-200">
-            {dashboardCopy.header.returnEyebrow}
+            {dashboardCopy.header.summaryEyebrow}
           </p>
           <div className="mt-3 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
             <div>
               <h2 className="text-xl font-semibold text-white">
-                {dashboardCopy.header.returnTitle}
+                {dashboardCopy.header.summaryTitle}
               </h2>
               <p className="mt-2 text-sm text-slate-300">
-                {dashboardCopy.header.returnSubtitle}
+                {dashboardCopy.header.subtitle}
               </p>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
-              {dashboardCopy.header.returnItems.map((item) => (
+              {dashboardCopy.header.summaryCards.map((item) => (
                 <div
-                  key={item}
-                  className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-200"
+                  key={item.title}
+                  className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3"
                 >
-                  {item}
+                  <p className="text-sm font-semibold text-white">{item.title}</p>
+                  <p className="mt-2 text-sm text-slate-300">{item.body}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
-
-      {!dismissed &&
-      handoff.shouldShowHandoff &&
-      handoff.headline &&
-      handoff.summary &&
-      handoff.nextAction ? (
-        <OnboardingHandoffBanner
-          headline={handoff.headline}
-          summary={handoff.summary}
-          nextAction={handoff.nextAction}
-          confidenceLevel={handoff.confidenceLevel}
-          onDismiss={handleDismissHandoff}
-        />
-      ) : null}
-
-      {activation.bestAd && activation.recommendation ? (
-        <ActivationCard
-          adId={activation.bestAd.ad_id}
-          campaignId={activation.bestAd.campaign_id}
-          roas={activation.bestAd.roas}
-          profit={activation.bestAd.profit}
-          revenueSnapshot={activation.bestAd.revenue}
-          spendSnapshot={activation.bestAd.spend}
-          recommendation={activation.recommendation}
-          goal={activation.goal}
-          confidence={handoff.confidenceLevel}
-        />
-      ) : null}
 
         {viewModel.emptyState.isEmpty ? (
           <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
@@ -294,10 +265,10 @@ export default function DashboardClient({
               {dashboardCopy.empty.eyebrow}
             </p>
             <h2 className="mt-3 text-3xl font-semibold text-white">
-              {viewModel.emptyState.title}
+              {dashboardCopy.empty.title}
             </h2>
             <p className="mt-3 max-w-2xl text-sm text-slate-300">
-              {viewModel.emptyState.description}
+              {dashboardCopy.empty.description}
             </p>
             <p className="mt-3 max-w-2xl text-sm text-slate-400">
               {dashboardCopy.empty.followUpNote}
@@ -320,6 +291,34 @@ export default function DashboardClient({
         ) : (
           <>
             <DecisionBanner decisionBanner={viewModel.decisionBanner} />
+
+            {!dismissed &&
+            handoff.shouldShowHandoff &&
+            handoff.headline &&
+            handoff.summary &&
+            handoff.nextAction ? (
+              <OnboardingHandoffBanner
+                headline={handoff.headline}
+                summary={handoff.summary}
+                nextAction={handoff.nextAction}
+                confidenceLevel={handoff.confidenceLevel}
+                onDismiss={handleDismissHandoff}
+              />
+            ) : null}
+
+            {activation.bestAd && activation.recommendation ? (
+              <ActivationCard
+                adId={activation.bestAd.ad_id}
+                campaignId={activation.bestAd.campaign_id}
+                roas={activation.bestAd.roas}
+                profit={activation.bestAd.profit}
+                revenueSnapshot={activation.bestAd.revenue}
+                spendSnapshot={activation.bestAd.spend}
+                recommendation={activation.recommendation}
+                goal={activation.goal}
+                confidence={handoff.confidenceLevel}
+              />
+            ) : null}
 
             <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.95fr)]">
               <div className="space-y-6">
@@ -367,7 +366,10 @@ export default function DashboardClient({
                     </div>
                     {viewModel.table.isFiltered ? (
                       <p className="text-sm text-slate-400">
-                        {dashboardCopy.sections.table.activeFilterPrefix} {viewModel.table.selectedZone}
+                        {dashboardCopy.sections.table.activeFilterPrefix}{" "}
+                        {dashboardCopy.radarZoneLabels[
+                          viewModel.table.selectedZone as keyof typeof dashboardCopy.radarZoneLabels
+                        ] || viewModel.table.selectedZone}
                       </p>
                     ) : null}
                   </div>

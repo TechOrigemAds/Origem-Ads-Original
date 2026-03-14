@@ -194,7 +194,10 @@ async function fetchRadarPayload(params: {
     };
   });
 
-  const insights = [...conversationInsights, ...enrichedInsights];
+  const insights: Array<Record<string, unknown>> = [
+    ...conversationInsights,
+    ...enrichedInsights,
+  ];
 
   const wastedTotal = insights.reduce((sum, row) => {
     const snakeType =

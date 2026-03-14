@@ -1,4 +1,5 @@
-import { recordActivationActionAction } from "@/app/dashboard/actions";
+﻿import { recordActivationActionAction } from "@/app/dashboard/actions";
+import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 
 type ActivationCardProps = {
   adId: string;
@@ -16,27 +17,27 @@ type ActivationActionValue = "scale_campaign" | "review_campaign";
 
 function getGoalLabel(goal: string | null): string {
   if (goal === "increase_sales") {
-    return "Meta atual: aumentar vendas";
+    return dashboardCopy.activation.goalLabels.increaseSales;
   }
 
   if (goal === "reduce_waste") {
-    return "Meta atual: reduzir desperdicio";
+    return dashboardCopy.activation.goalLabels.reduceWaste;
   }
 
-  return "Meta atual: otimizar operacao";
+  return dashboardCopy.activation.goalLabels.fallback;
 }
 
 function getConfidenceLabel(confidence: string | null): string | null {
   if (confidence === "high") {
-    return "Confianca alta";
+    return dashboardCopy.activation.confidenceLabels.high;
   }
 
   if (confidence === "medium") {
-    return "Confianca moderada";
+    return dashboardCopy.activation.confidenceLabels.medium;
   }
 
   if (confidence === "low") {
-    return "Confianca inicial";
+    return dashboardCopy.activation.confidenceLabels.low;
   }
 
   return null;
@@ -47,15 +48,37 @@ function getActionOrder(
 ): Array<{ label: string; value: ActivationActionValue; primary: boolean }> {
   if (goal === "increase_sales") {
     return [
-      { label: "Registrar escala", value: "scale_campaign", primary: true },
-      { label: "Registrar revisao", value: "review_campaign", primary: false },
+      {
+        label: dashboardCopy.activation.actions.primaryScale,
+        value: "scale_campaign",
+        primary: true,
+      },
+      {
+        label: dashboardCopy.activation.actions.secondaryReview,
+        value: "review_campaign",
+        primary: false,
+      },
     ];
   }
 
   return [
-    { label: "Registrar revisao", value: "review_campaign", primary: true },
-    { label: "Registrar escala", value: "scale_campaign", primary: false },
+    {
+      label: dashboardCopy.activation.actions.primaryReview,
+      value: "review_campaign",
+      primary: true,
+    },
+    {
+      label: dashboardCopy.activation.actions.secondaryScale,
+      value: "scale_campaign",
+      primary: false,
+    },
   ];
+}
+
+function formatCurrency(value: number | null | undefined): string {
+  return `R$ ${(value ?? 0).toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+  })}`;
 }
 
 export function ActivationCard({
@@ -75,7 +98,7 @@ export function ActivationCard({
   return (
     <section className="mb-6 rounded-3xl border border-emerald-400/20 bg-emerald-500/10 p-6 shadow-[0_24px_80px_rgba(2,6,23,0.35)]">
       <p className="text-xs uppercase tracking-[0.16em] text-emerald-200">
-        Acao sugerida agora
+        {dashboardCopy.activation.eyebrow}
       </p>
 
       <h3 className="mt-2 text-2xl font-semibold text-white">{recommendation}</h3>
@@ -93,23 +116,23 @@ export function ActivationCard({
 
       <div className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
         <div>
-          <p className="text-slate-400">Ad</p>
-          <p className="text-white">{adId}</p>
+          <p className="text-slate-400">{dashboardCopy.activation.fields.ad}</p>
+          <p className="text-white">#{adId.slice(0, 8)}</p>
         </div>
 
         <div>
-          <p className="text-slate-400">Campanha</p>
-          <p className="text-white">{campaignId}</p>
+          <p className="text-slate-400">{dashboardCopy.activation.fields.campaign}</p>
+          <p className="text-white">{campaignId || "-"}</p>
         </div>
 
         <div>
-          <p className="text-slate-400">ROAS</p>
-          <p className="text-white">{roas.toFixed(2)}</p>
+          <p className="text-slate-400">{dashboardCopy.activation.fields.revenue}</p>
+          <p className="text-white">{formatCurrency(revenueSnapshot)}</p>
         </div>
 
         <div>
-          <p className="text-slate-400">Lucro</p>
-          <p className="text-white">{profit.toFixed(2)}</p>
+          <p className="text-slate-400">{dashboardCopy.activation.fields.profit}</p>
+          <p className="text-white">{formatCurrency(profit)}</p>
         </div>
       </div>
 

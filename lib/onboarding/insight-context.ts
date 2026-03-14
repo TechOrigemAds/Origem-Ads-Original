@@ -101,19 +101,19 @@ function toDecisionLabel(value: InsightDecisionCode): string {
 
 function toZoneLabel(value: string): string {
   if (value === "money_leak") {
-    return "Gastando sem retorno";
+    return "Pode haver desperdício";
   }
 
   if (value === "losing_money") {
-    return "Abaixo do esperado";
+    return "Pede ajuste";
   }
 
   if (value === "scale_opportunity") {
-    return "Pronto para crescer";
+    return "Mostra bom sinal";
   }
 
   if (value === "keep_watching") {
-    return "Em observacao";
+    return "Vale acompanhar";
   }
 
   return "Leitura inicial";
@@ -154,7 +154,7 @@ function buildEvidence(params: {
   profit: number;
   roas: number;
 }): string {
-  return `${formatCurrency(params.spend)} investidos, ${formatCurrency(params.revenue)} em vendas, ${formatCurrency(params.profit)} de lucro estimado e ROAS ${params.roas.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}.`;
+  return `${formatCurrency(params.spend)} investidos, ${formatCurrency(params.revenue)} em vendas, ${formatCurrency(params.profit)} de lucro estimado e retorno ${params.roas.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}.`;
 }
 
 function buildNextActionFromDecision(decision: InsightDecision | null): string {
@@ -448,7 +448,7 @@ function deriveSummary(params: {
   }
 
   if (source === "ad_signals" && overview) {
-    return `Mesmo antes do classificador completo, o sistema ja separou ${decisions.length} sinal(is) com base em gasto, vendas, lucro estimado e ROAS.`;
+    return `Mesmo antes da leitura completa, o sistema já separou ${decisions.length} sinal(is) com base em gasto, vendas, lucro estimado e retorno.`;
   }
 
   const goalText =
@@ -473,7 +473,7 @@ function deriveTrustNote(params: {
   }
 
   if (source === "ad_signals" && overview) {
-    return `Baseado em ${overview.summary.total_ads} anuncio(s) com gasto, vendas, lucro estimado e ROAS ja disponiveis.`;
+    return `Baseado em ${overview.summary.total_ads} anúncio(s) com gasto, vendas, lucro estimado e retorno já disponíveis.`;
   }
 
   const signals = [

@@ -7,8 +7,6 @@ import LandingFooter from "@/components/landing/LandingFooter";
 import LandingNavbar from "@/components/landing/LandingNavbar";
 import PainSection from "@/components/landing/PainSection";
 import PricingSection from "@/components/landing/PricingSection";
-import SocialProofSection from "@/components/landing/SocialProofSection";
-import TestimonialsSection from "@/components/landing/TestimonialsSection";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -51,9 +49,7 @@ export default function Home() {
         <HeroSection />
         <PainSection />
         <HowItWorksSection />
-        <SocialProofSection />
-        <TestimonialsSection />
-        <PricingSection />
+        <PricingSection variant="landing" />
         <FinalCtaSection />
         <LandingFooter />
       </div>

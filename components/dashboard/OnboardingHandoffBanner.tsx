@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useTransition } from "react";
 import { dashboardCopy } from "@/lib/copy/dashboardCopy";
@@ -13,12 +13,15 @@ type OnboardingHandoffBannerProps = {
 
 function confidenceLabel(value: "low" | "medium" | "high" | null) {
   if (value === "high") {
-    return "Confianca alta";
+    return dashboardCopy.handoff.confidenceLabels.high;
   }
   if (value === "medium") {
-    return "Confianca moderada";
+    return dashboardCopy.handoff.confidenceLabels.medium;
   }
-  return "Confianca inicial";
+  if (value === "low") {
+    return dashboardCopy.handoff.confidenceLabels.low;
+  }
+  return dashboardCopy.handoff.confidenceLabels.fallback;
 }
 
 export function OnboardingHandoffBanner({
