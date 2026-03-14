@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ProductNav from "@/components/layout/ProductNav";
+import { integrationsCopy } from "@/lib/copy/integrationsCopy";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 type MetaAccount = {
@@ -145,7 +146,7 @@ export default function DashboardAdsPage() {
         <div className="mx-auto max-w-6xl">
           <ProductNav />
           <div className="rounded-xl border border-slate-700 bg-slate-900/70 p-6">
-            Carregando conexao Meta Ads...
+            {integrationsCopy.ads.loading}
           </div>
         </div>
       </main>
@@ -158,14 +159,14 @@ export default function DashboardAdsPage() {
         <div className="mx-auto max-w-6xl">
           <ProductNav />
           <div className="mx-auto max-w-4xl rounded-xl border border-slate-700 bg-slate-900/70 p-6">
-            <h1 className="text-2xl font-bold">Meta Ads no Dashboard</h1>
-            <p className="mt-3 text-slate-300">Faca login para conectar a conta do lojista via OAuth.</p>
+            <h1 className="text-2xl font-bold">{integrationsCopy.ads.unauth.title}</h1>
+            <p className="mt-3 text-slate-300">{integrationsCopy.ads.unauth.subtitle}</p>
             <div className="mt-6 flex gap-3">
               <Link href="/login?next=/dashboard/ads" className="rounded-lg bg-white px-4 py-2 font-medium text-slate-900">
-                Ir para login
+                {integrationsCopy.ads.unauth.loginLabel}
               </Link>
               <Link href="/dashboard" className="rounded-lg border border-slate-600 px-4 py-2 text-slate-200">
-                Voltar ao dashboard
+                {integrationsCopy.ads.unauth.backLabel}
               </Link>
             </div>
           </div>
@@ -183,18 +184,18 @@ export default function DashboardAdsPage() {
 
         <div className="mb-8 flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.1em] text-slate-400">Integracoes</p>
-            <h1 className="mt-1 text-3xl font-bold">Meta Ads self-service</h1>
+            <p className="text-xs uppercase tracking-[0.1em] text-slate-400">{integrationsCopy.ads.header.eyebrow}</p>
+            <h1 className="mt-1 text-3xl font-bold">{integrationsCopy.ads.header.title}</h1>
           </div>
           <div className="flex gap-2">
             <Link href="/dashboard" className="rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200">
-              Voltar
+              {integrationsCopy.ads.header.backLabel}
             </Link>
             <button
               onClick={loadAccounts}
               className="rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200"
             >
-              Atualizar
+              {integrationsCopy.ads.header.refreshLabel}
             </button>
           </div>
         </div>
@@ -219,31 +220,29 @@ export default function DashboardAdsPage() {
 
         {!hasAccounts ? (
           <section className="rounded-xl border border-slate-700 bg-slate-900/70 p-6">
-            <h2 className="text-xl font-semibold">Nenhuma conta Meta conectada</h2>
-            <p className="mt-3 text-slate-300">
-              Conecte sua conta para listar contas de anuncio e liberar sincronizacao de campanhas.
-            </p>
+            <h2 className="text-xl font-semibold">{integrationsCopy.ads.empty.title}</h2>
+            <p className="mt-3 text-slate-300">{integrationsCopy.ads.empty.subtitle}</p>
             <div className="mt-6 flex gap-3">
               <a
                 href="/api/connect/meta/auth"
                 className="rounded-lg bg-blue-500 px-4 py-2 font-medium text-white hover:bg-blue-400"
               >
-                Conectar Meta Ads
+                {integrationsCopy.ads.empty.primaryCtaLabel}
               </a>
               <Link href="/help" className="rounded-lg border border-slate-600 px-4 py-2 text-slate-200">
-                Abrir ajuda
+                {integrationsCopy.ads.empty.secondaryCtaLabel}
               </Link>
             </div>
           </section>
         ) : (
           <section className="rounded-xl border border-slate-700 bg-slate-900/70 p-6">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-xl font-semibold">Contas conectadas</h2>
+              <h2 className="text-xl font-semibold">{integrationsCopy.ads.connected.title}</h2>
               <button
                 onClick={loadAccounts}
                 className="rounded-lg bg-emerald-500 px-4 py-2 font-medium text-white hover:bg-emerald-400"
               >
-                Sincronizar campanhas
+                {integrationsCopy.ads.connected.syncLabel}
               </button>
             </div>
 
@@ -275,7 +274,7 @@ export default function DashboardAdsPage() {
                 href="/api/connect/meta/auth"
                 className="rounded-lg border border-slate-500 px-4 py-2 text-sm text-slate-200"
               >
-                Reconectar Meta Ads
+                {integrationsCopy.ads.connected.reconnectLabel}
               </a>
             </div>
           </section>

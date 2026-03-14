@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ProductNav from "@/components/layout/ProductNav";
 import type { RadarApiResponse } from "@/components/radar/types";
+import { integrationsCopy } from "@/lib/copy/integrationsCopy";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 function getApiErrorMessage(payload: unknown, fallback: string): string {
@@ -217,7 +218,7 @@ export default function DashboardRadarPage() {
         <div className="mx-auto max-w-7xl">
           <ProductNav />
           <div className="rounded-xl border border-slate-700 bg-slate-900/70 p-6 text-center">
-            Carregando Money Leak Detector...
+            {integrationsCopy.radar.loading}
           </div>
         </div>
       </main>
@@ -230,11 +231,11 @@ export default function DashboardRadarPage() {
         <div className="mx-auto max-w-7xl">
           <ProductNav />
           <div className="mx-auto max-w-2xl rounded-xl border border-slate-700 bg-slate-900/70 p-6">
-            <h1 className="text-2xl font-bold">Login necessario</h1>
-            <p className="mt-3 text-slate-300">Entre na conta para abrir o /dashboard/radar.</p>
+            <h1 className="text-2xl font-bold">{integrationsCopy.radar.unauth.title}</h1>
+            <p className="mt-3 text-slate-300">{integrationsCopy.radar.unauth.subtitle}</p>
             <div className="mt-5">
               <Link href="/login?next=/dashboard/radar" className="rounded-lg bg-white px-4 py-2 font-medium text-slate-900">
-                Ir para login
+                {integrationsCopy.radar.unauth.loginLabel}
               </Link>
             </div>
           </div>
@@ -249,17 +250,17 @@ export default function DashboardRadarPage() {
         <div className="mx-auto max-w-7xl">
           <ProductNav />
           <div className="mx-auto max-w-2xl rounded-xl border border-red-500/40 bg-red-500/10 p-6">
-            <h1 className="text-2xl font-bold">Radar indisponivel</h1>
+            <h1 className="text-2xl font-bold">{integrationsCopy.radar.error.title}</h1>
             <p className="mt-3 text-red-200">{errorMessage}</p>
             <div className="mt-5 flex gap-3">
               <Link href="/login?next=/dashboard/radar" className="rounded-lg bg-white px-4 py-2 font-medium text-slate-900">
-                Ir para login
+                {integrationsCopy.radar.unauth.loginLabel}
               </Link>
               <button
                 onClick={loadRadar}
                 className="rounded-lg border border-slate-500 px-4 py-2 text-slate-200"
               >
-                Tentar novamente
+                {integrationsCopy.radar.error.retryLabel}
               </button>
             </div>
           </div>
@@ -304,19 +305,23 @@ export default function DashboardRadarPage() {
 
         <div className="mb-8 flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.1em] text-slate-400">Radar oficial</p>
-            <h1 className="mt-1 text-3xl font-bold">Dashboard Radar</h1>
-            {tenantId ? <p className="mt-1 text-xs text-slate-400">tenant_id: {tenantId}</p> : null}
+            <p className="text-xs uppercase tracking-[0.1em] text-slate-400">{integrationsCopy.radar.header.eyebrow}</p>
+            <h1 className="mt-1 text-3xl font-bold">{integrationsCopy.radar.header.title}</h1>
+            {tenantId ? (
+              <p className="mt-1 text-xs text-slate-400">
+                {integrationsCopy.radar.header.tenantLabel}: {tenantId}
+              </p>
+            ) : null}
           </div>
           <div className="flex items-center gap-2">
             <Link href="/dashboard" className="rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200">
-              Voltar ao dashboard
+              {integrationsCopy.radar.header.backLabel}
             </Link>
             <button
               onClick={loadRadar}
               className="rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200"
             >
-              Atualizar
+              {integrationsCopy.radar.header.refreshLabel}
             </button>
           </div>
         </div>
@@ -325,21 +330,21 @@ export default function DashboardRadarPage() {
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <div className="rounded-2xl bg-gradient-to-r from-red-500 to-red-600 p-8 text-white shadow-xl">
               <h2 className="text-4xl font-black">R$ {formatMoney(metrics.wasted_total)}</h2>
-              <p className="text-lg opacity-90">Perdido em 7d</p>
+              <p className="text-lg opacity-90">{integrationsCopy.radar.metrics.wastedLabel}</p>
             </div>
             <div className="rounded-2xl bg-gradient-to-r from-blue-500 to-blue-600 p-8 text-white shadow-xl">
               <h2 className="text-4xl font-black">{(metrics.avg_confidence * 100).toFixed(0)}%</h2>
-              <p className="text-lg opacity-90">Confianca Insights</p>
+              <p className="text-lg opacity-90">{integrationsCopy.radar.metrics.confidenceLabel}</p>
             </div>
             <div className="rounded-2xl bg-gradient-to-r from-green-500 to-green-600 p-8 text-white shadow-xl">
               <h2 className="text-4xl font-black">R$ {formatMoney(metrics.predicted_revenue)}</h2>
-              <p className="text-lg opacity-90">Projecao Receita</p>
+              <p className="text-lg opacity-90">{integrationsCopy.radar.metrics.projectedRevenueLabel}</p>
             </div>
           </div>
 
           <section>
             <h3 className="mb-6 flex items-center text-3xl font-bold">
-              Insights Automaticos
+              {integrationsCopy.radar.insights.title}
               <span className="ml-4 rounded-full bg-gray-200 px-3 py-1 text-sm text-slate-900">
                 {insights.length}
               </span>
@@ -359,9 +364,9 @@ export default function DashboardRadarPage() {
                 >
                   <div className="mb-2 text-xl font-bold">{insight.message}</div>
                   <div className="grid grid-cols-2 gap-4 text-sm opacity-80 md:grid-cols-4">
-                    <span>Gap: R$ {formatMoney(insight.gap_value)}</span>
-                    <span>Conf: {(insight.confidence_score * 100).toFixed(0)}%</span>
-                    <span>Proj: R$ {formatMoney(insight.predicted_revenue_7d)}</span>
+                    <span>{integrationsCopy.radar.insights.gapPrefix}: R$ {formatMoney(insight.gap_value)}</span>
+                    <span>{integrationsCopy.radar.insights.confidencePrefix}: {(insight.confidence_score * 100).toFixed(0)}%</span>
+                    <span>{integrationsCopy.radar.insights.projectionPrefix}: R$ {formatMoney(insight.predicted_revenue_7d)}</span>
                     <span>{formatInsightType(insight.insighttype)}</span>
                   </div>
                 </div>
@@ -369,8 +374,8 @@ export default function DashboardRadarPage() {
 
               {insights.length === 0 ? (
                 <div className="rounded-2xl border-2 border-dashed border-gray-300 p-12 text-center text-slate-300">
-                  <p className="text-xl">Nenhum leak detectado.</p>
-                  <p className="mt-2 text-sm opacity-70">Todos anuncios performando bem.</p>
+                  <p className="text-xl">{integrationsCopy.radar.insights.emptyTitle}</p>
+                  <p className="mt-2 text-sm opacity-70">{integrationsCopy.radar.insights.emptySubtitle}</p>
                 </div>
               ) : null}
             </div>
