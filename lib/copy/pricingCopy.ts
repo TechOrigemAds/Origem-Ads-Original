@@ -32,6 +32,15 @@ export type PricingPresentation = {
     subtitle: string;
     valueStatement: string;
   };
+  landing: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    cardTitle: string;
+    cardSubtitle: string;
+    bullets: string[];
+    ctaLabel: string;
+  };
   plans: PricingPlanView[];
   shortcuts: {
     eyebrow: string;
@@ -168,6 +177,21 @@ export function getPricingPresentation(params?: {
         "Primeiro você vê o diagnóstico. Depois decide se quer acompanhar com mais contexto e mais clareza.",
       valueStatement:
         "Se você anuncia toda semana, descobrir um anúncio ruim cedo já ajuda a proteger sua verba.",
+    },
+    landing: {
+      eyebrow: "Desbloqueie a visão completa",
+      title: "Origem Ads",
+      subtitle:
+        "Comece vendo sua primeira leitura. Continue se quiser acompanhar suas campanhas com mais clareza.",
+      cardTitle: "Origem Ads",
+      cardSubtitle: "Leitura inicial + acompanhamento + decisões claras",
+      bullets: [
+        "Primeira leitura da conta",
+        "Acompanhamento principal",
+        "Decisões claras: parar, ajustar ou aumentar",
+        "Leitura do que merece seu dinheiro",
+      ],
+      ctaLabel: "Ver meu diagnóstico",
     },
     plans: planDefinitions.map((plan) => ({
       ...plan,

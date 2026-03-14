@@ -124,15 +124,15 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
   pt: {
     common: {
       eyebrow: "Primeira leitura",
-      legacyCtaLabel: "Abrir telas de apoio",
-      scaffoldHint: "Se precisar, você pode revisar as telas de apoio depois do diagnóstico inicial.",
+      legacyCtaLabel: "Abrir etapas extras",
+      scaffoldHint: "Se precisar, você pode revisar etapas extras depois da primeira leitura.",
       continueButtonLabel: "Continuar",
       entryEyebrow: "Primeira leitura",
       entryTitle: "Vamos abrir seu primeiro diagnóstico",
       entrySubtitle:
         "Responda o essencial agora para ver o que merece atenção nos seus anúncios sem cair em um setup longo.",
       entryPrimaryCtaLabel: "Ver meu diagnóstico",
-      entrySecondaryCtaLabel: "Abrir telas de apoio",
+      entrySecondaryCtaLabel: "Revisar etapas extras",
       stepLabels: {
         legal: "Termos",
         goal: "Foco",
@@ -149,8 +149,8 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         increase_sales: "Quais anúncios trazem clientes",
         reduce_waste: "Onde posso estar perdendo dinheiro",
       },
-      baselineRoasLabel: "ROAS atual (estimado)",
-      targetRoasLabel: "ROAS desejado",
+      baselineRoasLabel: "Resultado de hoje (estimado)",
+      targetRoasLabel: "Resultado que você quer alcançar",
       avgOrderValueLabel: "Ticket médio",
       monthlyAdSpendLabel: "Investimento mensal em anúncios",
       submitLabel: "Continuar",
@@ -287,14 +287,15 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
   en: {
     common: {
       eyebrow: "Guided onboarding",
-      legacyCtaLabel: "Use legacy flow (/connect-ads)",
-      scaffoldHint: "Scaffold only. Real integrations, sync and legal form are coming in next prompts.",
+      legacyCtaLabel: "Open support steps",
+      scaffoldHint: "If needed, you can review support steps after the first read.",
       continueButtonLabel: "Save and continue",
-      entryEyebrow: "Phase 2 scaffold",
+      entryEyebrow: "First read",
       entryTitle: "Guided onboarding foundation is ready",
-      entrySubtitle: "New route family /onboarding/* now coexists with legacy activation flow.",
+      entrySubtitle:
+        "Answer only the essentials now and open your first read without getting stuck in a long setup.",
       entryPrimaryCtaLabel: "Start guided flow",
-      entrySecondaryCtaLabel: "Keep legacy flow",
+      entrySecondaryCtaLabel: "Review support steps",
       stepLabels: {
         legal: "Legal",
         goal: "Goal",
@@ -311,8 +312,8 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         increase_sales: "Increase sales",
         reduce_waste: "Reduce waste",
       },
-      baselineRoasLabel: "Current ROAS (estimated)",
-      targetRoasLabel: "Target ROAS",
+      baselineRoasLabel: "Current result (estimated)",
+      targetRoasLabel: "Target result",
       avgOrderValueLabel: "Average order value",
       monthlyAdSpendLabel: "Monthly ad spend",
       submitLabel: "Save goal and continue",
@@ -441,14 +442,15 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
   es: {
     common: {
       eyebrow: "Onboarding guiado",
-      legacyCtaLabel: "Usar flujo legado (/connect-ads)",
-      scaffoldHint: "Solo scaffold. Integraciones, sync y legal completo llegan en los siguientes prompts.",
+      legacyCtaLabel: "Abrir pasos de apoyo",
+      scaffoldHint: "Si hace falta, puedes revisar pasos de apoyo después de la primera lectura.",
       continueButtonLabel: "Guardar y continuar",
-      entryEyebrow: "Fase 2 scaffold",
+      entryEyebrow: "Primera lectura",
       entryTitle: "Base del onboarding guiado lista",
-      entrySubtitle: "La familia de rutas /onboarding/* ahora convive con el flujo legado de activacion.",
+      entrySubtitle:
+        "Responde solo lo esencial ahora y abre tu primera lectura sin caer en una configuración larga.",
       entryPrimaryCtaLabel: "Iniciar flujo guiado",
-      entrySecondaryCtaLabel: "Mantener flujo legado",
+      entrySecondaryCtaLabel: "Revisar pasos de apoyo",
       stepLabels: {
         legal: "Legal",
         goal: "Meta",
@@ -465,8 +467,8 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         increase_sales: "Aumentar ventas",
         reduce_waste: "Reducir desperdicio",
       },
-      baselineRoasLabel: "ROAS actual (estimado)",
-      targetRoasLabel: "ROAS objetivo",
+      baselineRoasLabel: "Resultado actual (estimado)",
+      targetRoasLabel: "Resultado objetivo",
       avgOrderValueLabel: "Ticket medio",
       monthlyAdSpendLabel: "Inversion mensual en anuncios",
       submitLabel: "Guardar objetivo y continuar",

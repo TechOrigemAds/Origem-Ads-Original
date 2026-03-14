@@ -47,5 +47,5 @@ export async function startSyncAction(formData: FormData) {
     throw new Error(`start_sync_failed: ${error.message}`);
   }
 
-  redirect("/onboarding/insight");
+  redirect("/preview");
 }

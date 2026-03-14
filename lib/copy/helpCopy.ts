@@ -23,7 +23,7 @@ export const helpCopy = {
       "Depois de novas vendas ou mudanças nas campanhas, abra o dashboard de novo para comparar o que mudou.",
     ],
     primaryCtaLabel: sharedCopy.actions.openDashboard,
-    secondaryCtaLabel: sharedCopy.actions.openOnboarding,
+    secondaryCtaLabel: sharedCopy.actions.continueActivation,
   },
   returnLoop: {
     steps: [

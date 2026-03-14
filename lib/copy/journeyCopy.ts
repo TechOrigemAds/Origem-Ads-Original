@@ -29,11 +29,21 @@
           "Use quando parte da sua verba também passa por campanhas do Google.",
       },
     },
-    progressEyebrow: "Depois da conexão",
-    progressTitle: "Sua primeira leitura vem na sequência",
-    progressBody:
-      "Assim que terminar, seguimos para organizar os sinais da sua conta e abrir sua primeira leitura.",
-    primaryCtaLabel: "Continuar",
+    readyEyebrow: "Conexão confirmada",
+    readyTitle: "Agora sua primeira leitura já pode seguir",
+    readyBody:
+      "Pelo menos uma fonte já está conectada de verdade. Agora sim faz sentido abrir a próxima etapa.",
+    pendingEyebrow: "Antes de seguir",
+    pendingTitle: "Confirme pelo menos uma conexão",
+    pendingBody:
+      "Sem uma conta conectada de verdade, a próxima etapa parece chute. Conecte Meta ou Google primeiro e só depois siga.",
+    pendingSteps: [
+      "Use um dos botões acima para conectar uma fonte real.",
+      "Se você voltar para a tela de anúncios, confirme se a conta apareceu conectada.",
+      "Assim que a conexão existir de verdade, esta etapa libera a próxima leitura.",
+    ],
+    connectedProvidersLabel: "Fontes já confirmadas",
+    primaryCtaLabel: "Continuar para a leitura",
     secondaryCtaLabel: "Abrir ajuda",
     errors: {
       tenant_not_found:
@@ -48,13 +58,21 @@
   },
   analyzing: {
     eyebrow: "Passo 3 de 3",
-    title: "Estamos organizando os sinais das suas campanhas.",
-    subtitle: "Sua primeira leitura já está quase pronta.",
+    title: "Vamos abrir sua primeira leitura com honestidade.",
+    subtitle:
+      "Aqui você só segue quando quiser. Sem loading encenado e sem te prender em espera falsa.",
     steps: [
       "Campanhas recebidas",
-      "Sinais organizados",
-      "Leitura quase pronta",
+      "Primeiros sinais avaliados",
+      "Leitura pronta para abrir",
     ],
-    redirectLabel: "Abrindo sua primeira leitura...",
+    readyTitle: "Sua primeira leitura já pode ser aberta",
+    readyBody:
+      "Já existe sinal suficiente para mostrar o que merece atenção agora.",
+    waitingTitle: "Ainda estamos recebendo os primeiros sinais",
+    waitingBody:
+      "Sua leitura inicial pode levar um pouco mais para ficar clara. Mesmo assim, você já pode abrir a primeira leitura e ver o que merece atenção.",
+    primaryCtaLabel: "Abrir primeira leitura",
+    secondaryCtaLabel: "Voltar para conexões",
   },
 } as const;

@@ -79,7 +79,7 @@ export default function HelpPage() {
                 {helpCopy.recommendedFlow.primaryCtaLabel}
               </Link>
               <Link
-                href="/onboarding"
+                href="/setup"
                 className="rounded-xl border border-white/20 px-4 py-2 text-sm text-white"
               >
                 {helpCopy.recommendedFlow.secondaryCtaLabel}
