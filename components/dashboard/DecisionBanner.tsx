@@ -1,28 +1,46 @@
-import { getDashboardCopy, type DashboardLocale } from "@/lib/dashboard/dashboardCopy";
-import { formatCurrency } from "@/lib/dashboard/dashboardFormatters";
+﻿import { dashboardCopy } from "@/lib/copy/dashboardCopy";
+import type { DashboardViewModel } from "@/lib/dashboard/view-model";
 
 type Props = {
-  primary: string;
-  secondary: string;
-  estimatedImpact: number | null;
-  locale?: DashboardLocale;
+  decisionBanner: DashboardViewModel["decisionBanner"];
 };
 
-export default function DecisionBanner({ primary, secondary, estimatedImpact, locale = "pt" }: Props) {
-  const copy = getDashboardCopy(locale);
+export default function DecisionBanner({ decisionBanner }: Props) {
+  const { primary, secondary, estimatedImpact } = decisionBanner;
 
   return (
-    <section className="mb-4 rounded-xl bg-gradient-to-r from-zinc-900 to-zinc-800 p-6 text-white shadow-lg">
-      <h1 className="mb-1 text-2xl font-bold">{primary || copy.banner.allGood}</h1>
-      {secondary ? <h2 className="mb-2 text-lg text-zinc-300">{secondary}</h2> : null}
+    <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-6 text-white shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+            {dashboardCopy.banner.eyebrow}
+          </p>
+          <h2 className="mt-2 text-3xl font-semibold">
+            {primary || dashboardCopy.banner.fallbackPrimary}
+          </h2>
+          {secondary ? (
+            <p className="mt-2 max-w-3xl text-sm text-slate-300">{secondary}</p>
+          ) : null}
+        </div>
+
+        {estimatedImpact !== null ? (
+          <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm font-semibold text-rose-200">
+            {dashboardCopy.banner.impactLabel}
+            <div className="mt-1 text-2xl text-white">
+              R${" "}
+              {Math.abs(estimatedImpact).toLocaleString("pt-BR", {
+                minimumFractionDigits: 2,
+              })}
+            </div>
+          </div>
+        ) : null}
+      </div>
 
       {estimatedImpact !== null && estimatedImpact < 0 ? (
-        <div className="text-sm font-semibold text-rose-400">
-          {copy.banner.estimatedLoss}: {formatCurrency(Math.abs(estimatedImpact), locale)}
+        <div className="mt-4 text-sm text-rose-300">
+          {dashboardCopy.banner.impactDescription}
         </div>
       ) : null}
-
-      <p className="mt-2 text-xs text-zinc-400">{copy.banner.authority}</p>
     </section>
   );
 }

@@ -2,28 +2,36 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import AuthLegalConsent from "@/components/auth/AuthLegalConsent";
+import { authCopy } from "@/lib/copy/authCopy";
+import {
+  buildLegalAcceptanceMetadata,
+  buildOAuthCallbackUrl,
+  DEFAULT_POST_AUTH_REDIRECT,
+  getSignupRedirect,
+  normalizePlan,
+  type SurfacePlan,
+} from "@/lib/auth-redirect";
 import { persistTrialContext, trackFunnelEvent } from "@/lib/funnel";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 type AuthMode = "signup" | "login";
-type PlanType = "starter" | "pro";
+type PlanType = SurfacePlan;
 
 type AuthForm = {
+  name: string;
   email: string;
   password: string;
 };
 
 const initialForm: AuthForm = {
+  name: "",
   email: "",
   password: "",
 };
 
 function normalizeMode(value: string | null): AuthMode | null {
   return value === "signup" || value === "login" ? value : null;
-}
-
-function normalizePlan(value: string | null): PlanType | null {
-  return value === "starter" || value === "pro" ? value : null;
 }
 
 export default function LandingAuthModal() {
@@ -33,9 +41,13 @@ export default function LandingAuthModal() {
   const [mode, setMode] = useState<AuthMode>("signup");
   const [form, setForm] = useState<AuthForm>(initialForm);
   const [submitting, setSubmitting] = useState(false);
+  const [oauthSubmitting, setOauthSubmitting] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<PlanType | null>(null);
+  const [legalAccepted, setLegalAccepted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const modeCopy = authCopy.modes[mode];
+  const googleButtonCopy = authCopy.common.googleButtons[mode];
 
   function syncUrlState(nextMode: AuthMode | null, nextPlan: PlanType | null) {
     const url = new URL(window.location.href);
@@ -78,8 +90,10 @@ export default function LandingAuthModal() {
       event.preventDefault();
       setMode(requestedMode);
       setSelectedPlan(requestedPlan);
+      setLegalAccepted(false);
       setErrorMessage(null);
       setSuccessMessage(null);
+      setForm(initialForm);
       setIsOpen(true);
       syncUrlState(requestedMode, requestedPlan);
       trackFunnelEvent("landing_cta_clicked", {
@@ -115,8 +129,10 @@ export default function LandingAuthModal() {
 
       setMode(urlMode);
       setSelectedPlan(urlPlan);
+      setLegalAccepted(false);
       setErrorMessage(null);
       setSuccessMessage(null);
+      setForm(initialForm);
       setIsOpen(true);
     }
 
@@ -150,6 +166,7 @@ export default function LandingAuthModal() {
       if (event.key === "Escape") {
         setIsOpen(false);
         setSubmitting(false);
+        setOauthSubmitting(false);
       }
     }
 
@@ -161,11 +178,24 @@ export default function LandingAuthModal() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    const name = form.name.trim();
     const email = form.email.trim();
     const password = form.password;
 
+    if (mode === "signup" && !name) {
+      setErrorMessage(authCopy.common.missingNameError);
+      setSuccessMessage(null);
+      return;
+    }
+
     if (!email || !password) {
-      setErrorMessage("Preencha email e senha para continuar.");
+      setErrorMessage(authCopy.common.emptyCredentialsError);
+      setSuccessMessage(null);
+      return;
+    }
+
+    if (mode === "signup" && !legalAccepted) {
+      setErrorMessage(authCopy.common.legalRequiredError);
       setSuccessMessage(null);
       return;
     }
@@ -186,7 +216,7 @@ export default function LandingAuthModal() {
       setIsOpen(false);
       setSubmitting(false);
       trackFunnelEvent("auth_login_success", { surface: "landing_modal" });
-      router.push("/dashboard");
+      router.push(DEFAULT_POST_AUTH_REDIRECT);
       router.refresh();
       return;
     }
@@ -194,6 +224,9 @@ export default function LandingAuthModal() {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
+      options: {
+        data: buildLegalAcceptanceMetadata("email", name),
+      },
     });
 
     if (error) {
@@ -210,8 +243,7 @@ export default function LandingAuthModal() {
         surface: "landing_modal",
         plan: selectedPlan ?? "none",
       });
-      const onboardingTarget = `/setup?onboarding=connect-ads${selectedPlan ? `&plan=${selectedPlan}` : ""}`;
-      router.push(onboardingTarget);
+      router.push(getSignupRedirect(selectedPlan));
       router.refresh();
       return;
     }
@@ -222,11 +254,52 @@ export default function LandingAuthModal() {
       plan: selectedPlan ?? "none",
       email_confirmation_required: true,
     });
-    setSuccessMessage(
-      "Conta criada. Verifique seu email para confirmar e depois entre para conectar sua conta Ads."
-    );
+    setSuccessMessage(authCopy.common.confirmationMessage);
     setMode("login");
     syncUrlState("login", selectedPlan);
+  }
+
+  async function handleGoogleSignIn() {
+    if (mode === "signup" && !legalAccepted) {
+      setErrorMessage(authCopy.common.legalRequiredError);
+      setSuccessMessage(null);
+      return;
+    }
+
+    setOauthSubmitting(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    if (mode === "signup") {
+      persistTrialContext(selectedPlan);
+    }
+
+    const redirectTo = buildOAuthCallbackUrl({
+      origin: window.location.origin,
+      intent: mode,
+      next: DEFAULT_POST_AUTH_REDIRECT,
+      plan: selectedPlan,
+      legalAccepted,
+    });
+
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo,
+      },
+    });
+
+    if (error) {
+      setErrorMessage(error.message);
+      setOauthSubmitting(false);
+      return;
+    }
+
+    trackFunnelEvent("auth_google_started", {
+      surface: "landing_modal",
+      mode,
+      plan: selectedPlan ?? "none",
+    });
   }
 
   function updateField(field: keyof AuthForm, value: string) {
@@ -239,21 +312,24 @@ export default function LandingAuthModal() {
   function toggleMode() {
     const nextMode = mode === "signup" ? "login" : "signup";
     setMode(nextMode);
+    setForm(initialForm);
+    setLegalAccepted(false);
     setErrorMessage(null);
     setSuccessMessage(null);
+    setOauthSubmitting(false);
     syncUrlState(nextMode, selectedPlan);
   }
 
   function closeModal() {
     setIsOpen(false);
+    setForm(initialForm);
     setSubmitting(false);
+    setOauthSubmitting(false);
+    setLegalAccepted(false);
     setErrorMessage(null);
     setSuccessMessage(null);
     syncUrlState(null, null);
   }
-
-  const selectedPlanLabel =
-    selectedPlan === "pro" ? "Pro" : selectedPlan === "starter" ? "Starter" : null;
 
   return (
     <div
@@ -285,33 +361,65 @@ export default function LandingAuthModal() {
         </button>
 
         <h2 className="font-[var(--font-landing-display)] text-3xl font-bold text-white">
-          {mode === "signup" ? "Criar conta gratis" : "Entrar na sua conta"}
+          {modeCopy.modalHeading}
         </h2>
-        <p className="mt-2 text-sm text-slate-300">
-          {mode === "signup"
-            ? "Teste 14 dias sem cartao e veja seus anuncios com ROI real."
-            : "Bem-vindo de volta. Entre para abrir seu dashboard."}
-        </p>
+        <p className="mt-2 text-sm text-slate-300">{modeCopy.modalBody}</p>
 
-        {mode === "signup" ? (
-          <p className="mt-2 text-xs text-cyan-200">Fluxo rapido: email, senha e conexao Ads em menos de 30s.</p>
-        ) : null}
+        {modeCopy.helper ? <p className="mt-2 text-xs text-cyan-200">{modeCopy.helper}</p> : null}
 
-        {mode === "signup" && selectedPlanLabel ? (
+        {mode === "signup" && selectedPlan ? (
           <p className="mt-3 rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-200">
-            Plano selecionado: {selectedPlanLabel}. Voce cria sua conta agora e pode ativar o checkout
-            Stripe na proxima etapa.
+            {authCopy.planHint(selectedPlan)}
           </p>
         ) : null}
 
+        {mode === "signup" ? (
+          <p className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-slate-300">
+            {authCopy.common.googleSignupHint}
+          </p>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={() => {
+            void handleGoogleSignIn();
+          }}
+          disabled={submitting || oauthSubmitting}
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {oauthSubmitting ? googleButtonCopy.pendingLabel : googleButtonCopy.label}
+        </button>
+
+        <div className="mt-4 flex items-center gap-3 text-xs text-slate-500">
+          <span className="h-px flex-1 bg-white/10" />
+          {authCopy.common.dividerLabel}
+          <span className="h-px flex-1 bg-white/10" />
+        </div>
+
         <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+          {mode === "signup" ? (
+            <div>
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+                {authCopy.common.nameLabel}
+              </label>
+              <input
+                type="text"
+                placeholder={authCopy.common.namePlaceholder}
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
+                value={form.name}
+                onChange={(event) => updateField("name", event.target.value)}
+                autoComplete="name"
+              />
+            </div>
+          ) : null}
+
           <div>
             <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
-              Email
+              {authCopy.common.emailLabel}
             </label>
             <input
               type="email"
-              placeholder="seu@email.com"
+              placeholder={authCopy.common.emailPlaceholder}
               className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
               value={form.email}
               onChange={(event) => updateField("email", event.target.value)}
@@ -321,17 +429,30 @@ export default function LandingAuthModal() {
 
           <div>
             <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
-              Senha
+              {authCopy.common.passwordLabel}
             </label>
             <input
               type="password"
-              placeholder="Minimo 8 caracteres"
+              placeholder={authCopy.common.passwordPlaceholder}
               className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
               value={form.password}
               onChange={(event) => updateField("password", event.target.value)}
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
             />
           </div>
+
+          {mode === "signup" ? (
+            <AuthLegalConsent
+              checked={legalAccepted}
+              onChange={(checked) => {
+                setLegalAccepted(checked);
+
+                if (checked && errorMessage === authCopy.common.legalRequiredError) {
+                  setErrorMessage(null);
+                }
+              }}
+            />
+          ) : null}
 
           {errorMessage ? (
             <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
@@ -347,25 +468,21 @@ export default function LandingAuthModal() {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || oauthSubmitting}
             className="mt-1 w-full rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 px-4 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_35px_rgba(59,130,246,0.45)] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {submitting
-              ? "Processando..."
-              : mode === "signup"
-                ? "Criar conta gratis"
-                : "Entrar"}
+            {submitting ? authCopy.common.processingLabel : modeCopy.submitLabel}
           </button>
         </form>
 
         <div className="mt-4 text-center text-xs text-slate-400">
-          {mode === "signup" ? "Ja tem conta?" : "Nao tem conta?"}
+          {modeCopy.footerPrompt}
           <button
             type="button"
             className="ml-1 text-blue-300 underline-offset-2 transition-colors hover:text-blue-200 hover:underline"
             onClick={toggleMode}
           >
-            {mode === "signup" ? "Entrar" : "Criar conta"}
+            {modeCopy.footerAction}
           </button>
         </div>
       </div>

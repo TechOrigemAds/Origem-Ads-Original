@@ -1,34 +1,43 @@
-import { getDashboardCopy, type DashboardLocale } from "@/lib/dashboard/dashboardCopy";
-import { decisionLabel, zoneLabel } from "@/lib/dashboard/dashboardMaps";
+﻿import { dashboardCopy } from "@/lib/copy/dashboardCopy";
+import type { DashboardViewModel } from "@/lib/dashboard/view-model";
 
-type Insight = {
-  ad_id: string;
-  radar_zone: string;
-  decision: string;
-  reason: string;
+type Props = {
+  insights: DashboardViewModel["insights"];
 };
 
-export default function InsightFeed({ insights, locale = "pt" }: { insights: Insight[]; locale?: DashboardLocale }) {
-  const copy = getDashboardCopy(locale);
-
-  if (!insights.length) {
-    return <div className="py-8 text-center text-zinc-400">{copy.insights.empty}</div>;
+export default function InsightFeed({ insights }: Props) {
+  if (!insights.items.length) {
+    return (
+      <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/50 px-4 py-8 text-center text-sm text-slate-400">
+        {dashboardCopy.sections.insights.emptyLabel}
+      </div>
+    );
   }
 
   return (
-    <section className="mt-6">
-      <h3 className="mb-3 text-lg font-semibold text-zinc-100">{copy.insights.title}</h3>
-      <ul className="space-y-3">
-        {insights.map((insight, idx) => (
-          <li key={insight.ad_id + idx} className="flex flex-col gap-1 rounded-lg bg-zinc-900 p-4">
-            <div className="flex items-center gap-2">
-              <span className="rounded bg-zinc-800 px-2 py-1 text-xs text-zinc-300">{zoneLabel(insight.radar_zone, locale)}</span>
-              <span className="rounded bg-zinc-800 px-2 py-1 text-xs text-zinc-300">{decisionLabel(insight.decision, locale)}</span>
-            </div>
-            <div className="mt-1 text-sm font-medium text-zinc-100">{insight.reason}</div>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul className="space-y-3">
+      {insights.items.map((insight, idx) => (
+        <li
+          key={insight.ad_id + idx}
+          className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4"
+        >
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-slate-900 px-2 py-1 text-xs text-zinc-300">
+              {dashboardCopy.radarZoneLabels[
+                insight.radar_zone as keyof typeof dashboardCopy.radarZoneLabels
+              ] || "-"}
+            </span>
+            <span className="rounded-full bg-slate-900 px-2 py-1 text-xs text-zinc-300">
+              {dashboardCopy.decisionLabels[
+                insight.decision as keyof typeof dashboardCopy.decisionLabels
+              ] || "-"}
+            </span>
+          </div>
+          <div className="mt-3 text-sm font-medium text-zinc-100">
+            {insight.reason}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

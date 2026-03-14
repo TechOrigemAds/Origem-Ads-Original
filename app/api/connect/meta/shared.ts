@@ -91,8 +91,8 @@ export function getMetaConfig(): { ok: true; config: MetaConfig } | { ok: false;
   };
 }
 
-export function buildDashboardAdsUrl(requestUrl: URL, params?: Record<string, string>): URL {
-  const url = new URL("/dashboard/ads", requestUrl.origin);
+export function buildConnectAdsUrl(requestUrl: URL, params?: Record<string, string>): URL {
+  const url = new URL("/connect-ads", requestUrl.origin);
 
   if (params) {
     for (const [key, value] of Object.entries(params)) {
@@ -107,7 +107,7 @@ export function buildDashboardAdsUrl(requestUrl: URL, params?: Record<string, st
 
 export function buildLoginUrl(requestUrl: URL): URL {
   const loginUrl = new URL("/login", requestUrl.origin);
-  loginUrl.searchParams.set("next", "/dashboard/ads");
+  loginUrl.searchParams.set("next", "/connect-ads");
   return loginUrl;
 }
 

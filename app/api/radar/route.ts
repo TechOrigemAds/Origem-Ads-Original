@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
 
   const { data: ads, error: adsError } = await supabase
     .from("ad_profit_radar_v2")
-    .select("external_ad_id,campaign_id,spend,revenue_attributed as revenue,profit_7d as profit,roas")
+    .select("external_ad_id,campaign_id,spend,revenue:revenue_attributed,profit:profit_7d,roas")
     .eq("tenant_id", tenantId)
     .order("spend", { ascending: false })
     .limit(LIMIT);

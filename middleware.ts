@@ -2,10 +2,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
+import { DEFAULT_POST_AUTH_REDIRECT } from "@/lib/auth-redirect";
 
 const RATE_LIMIT_PREFIX = "origem-ads-";
 const RATE_LIMIT_MAX_REQUESTS = 1000;
 const RATE_LIMIT_WINDOW = "15 m";
+const CONTROL_ROOM_PATH = "/grid/alpha-7e91c2-monitor";
+const AUTH_ENTRY_PATHS = new Set(["/login", "/signup"]);
+const PUBLIC_SITE_PATHS = new Set(["/", "/help", "/pricing", ...AUTH_ENTRY_PATHS]);
 
 const ratelimit =
   process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
@@ -16,10 +20,17 @@ const ratelimit =
       })
     : null;
 
-const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/pricing"]);
+function isControlRoomPath(pathname: string): boolean {
+  return pathname === CONTROL_ROOM_PATH || pathname.startsWith(`${CONTROL_ROOM_PATH}/`);
+}
 
 function isPublicPath(pathname: string): boolean {
-  if (PUBLIC_PATHS.has(pathname)) {
+  if (PUBLIC_SITE_PATHS.has(pathname)) {
+    return true;
+  }
+
+  // The control room owns its own credential gate and cannot be intercepted by the global auth middleware.
+  if (isControlRoomPath(pathname)) {
     return true;
   }
 
@@ -36,7 +47,7 @@ function isPublicPath(pathname: string): boolean {
 
 function getSafeNextValue(request: NextRequest): string {
   const next = `${request.nextUrl.pathname}${request.nextUrl.search}`;
-  return next.startsWith("/") ? next : "/connect-ads";
+  return next.startsWith("/") ? next : DEFAULT_POST_AUTH_REDIRECT;
 }
 
 function getRateLimitKey(request: NextRequest): string {
@@ -128,9 +139,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && (pathname === "/login" || pathname === "/signup")) {
+  if (user && AUTH_ENTRY_PATHS.has(pathname)) {
     const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/connect-ads";
+    redirectUrl.pathname = DEFAULT_POST_AUTH_REDIRECT;
     redirectUrl.search = "";
     return NextResponse.redirect(redirectUrl);
   }

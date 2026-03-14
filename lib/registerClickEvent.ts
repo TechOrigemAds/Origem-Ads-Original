@@ -10,7 +10,7 @@ export async function registerClickEvent({
   user_agent,
   ip,
 }: {
-  supabase: SupabaseClient<any, any, any>;
+  supabase: SupabaseClient;
   tenant_id: string;
   tracking_id: string;
   campaign_id?: string | null;

@@ -1,46 +1,52 @@
-import { getDashboardCopy, type DashboardLocale } from "@/lib/dashboard/dashboardCopy";
-import { zoneLabel } from "@/lib/dashboard/dashboardMaps";
-
-type Props = {
-  zones: {
-    money_leak: number;
-    losing_money: number;
-    keep_watching: number;
-    scale_opportunity: number;
-  };
-  selected?: string | null;
-  onSelect?: (zone: string | null) => void;
-  locale?: DashboardLocale;
-};
+﻿import { dashboardCopy } from "@/lib/copy/dashboardCopy";
+import type { DashboardViewModel } from "@/lib/dashboard/view-model";
 
 const ZONE_COLORS: Record<string, string> = {
-  money_leak: "bg-rose-700",
-  losing_money: "bg-yellow-700",
-  keep_watching: "bg-zinc-700",
-  scale_opportunity: "bg-green-700",
+  money_leak: "border-rose-500/40 bg-rose-500/12 text-rose-100",
+  losing_money: "border-amber-500/40 bg-amber-500/12 text-amber-100",
+  keep_watching: "border-slate-500/40 bg-slate-500/12 text-slate-100",
+  scale_opportunity: "border-emerald-500/40 bg-emerald-500/12 text-emerald-100",
 };
 
-export default function DecisionRadar({ zones, selected, onSelect, locale = "pt" }: Props) {
-  const copy = getDashboardCopy(locale);
+type Props = {
+  radar: DashboardViewModel["radar"];
+  onSelect?: (zone: string | null) => void;
+};
+
+export default function DecisionRadar({ radar, onSelect }: Props) {
+  const { zones, selectedZone } = radar;
 
   return (
-    <div className="mb-4 flex gap-4">
+    <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
       {Object.entries(zones).map(([zone, count]) => (
         <button
           key={zone}
-          className={`flex flex-1 flex-col items-center rounded-lg border-2 p-4 transition focus:outline-none ${ZONE_COLORS[zone]} ${selected === zone ? "border-white" : "border-transparent"}`}
-          onClick={() => (onSelect ? onSelect(zone === selected ? null : zone) : undefined)}
+          type="button"
+          className={`flex min-h-[120px] flex-col justify-between rounded-2xl border p-4 text-left transition focus:outline-none ${ZONE_COLORS[zone]} ${selectedZone === zone ? "ring-2 ring-white/70" : "hover:border-white/20"}`}
+          onClick={() =>
+            onSelect ? onSelect(zone === selectedZone ? null : zone) : undefined
+          }
         >
-          <span className="text-2xl font-bold">{count}</span>
-          <span className="mt-1 text-sm">{zoneLabel(zone, locale)}</span>
+          <span className="text-xs uppercase tracking-[0.14em] text-white/70">
+            {dashboardCopy.sections.radar.eyebrow}
+          </span>
+          <div>
+            <span className="text-3xl font-semibold text-white">{count}</span>
+            <span className="mt-2 block text-sm text-white/80">
+              {dashboardCopy.radarZoneLabels[
+                zone as keyof typeof dashboardCopy.radarZoneLabels
+              ]}
+            </span>
+          </div>
         </button>
       ))}
       {onSelect ? (
         <button
-          className="ml-2 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-zinc-300 hover:bg-zinc-700"
+          type="button"
+          className="rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm text-slate-300 hover:bg-slate-800"
           onClick={() => onSelect(null)}
         >
-          {copy.radar.clearFilter}
+          {dashboardCopy.sections.radar.clearFilterLabel}
         </button>
       ) : null}
     </div>

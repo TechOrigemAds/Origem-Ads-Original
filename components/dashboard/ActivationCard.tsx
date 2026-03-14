@@ -1,122 +1,182 @@
-type PolicyStatusTone = "positive" | "warning" | "neutral";
+﻿import { recordActivationActionAction } from "@/app/dashboard/actions";
+import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 
-type Props = {
-  actionType?: "scale_campaign" | "review_campaign" | null;
-  recommendation: string;
-  hasRecommendation?: boolean | null;
-  emptyStateReason?: string | null;
-  policyStatusLabel?: string | null;
-  policyStatusTone?: PolicyStatusTone | null;
-  policyCriteriaLabel?: string | null;
-  explanation?: string | null;
-  confidence?: "high" | "medium" | "low" | null;
-  reasons?: string[] | null;
-  ctaLabel?: string | null;
-  ctaEnabled?: boolean | null;
-  freshnessLabel?: string | null;
+type ActivationCardProps = {
   adId: string;
   campaignId: string;
   roas: number;
   profit: number;
+  revenueSnapshot?: number | null;
+  spendSnapshot?: number | null;
+  recommendation: string;
+  goal: string | null;
+  confidence: string | null;
 };
 
-const CONFIDENCE_LABELS: Record<string, string> = {
-  high: "Alta confiança",
-  medium: "Confiança média",
-  low: "Baixa confiança",
-};
+type ActivationActionValue = "scale_campaign" | "review_campaign";
 
-export default function ActivationCard({
-  actionType,
-  recommendation,
-  hasRecommendation,
-  emptyStateReason,
-  policyStatusLabel,
-  policyStatusTone,
-  policyCriteriaLabel,
-  explanation,
-  confidence,
-  reasons,
-  ctaLabel,
-  ctaEnabled,
-  freshnessLabel,
+function getGoalLabel(goal: string | null): string {
+  if (goal === "increase_sales") {
+    return dashboardCopy.activation.goalLabels.increaseSales;
+  }
+
+  if (goal === "reduce_waste") {
+    return dashboardCopy.activation.goalLabels.reduceWaste;
+  }
+
+  return dashboardCopy.activation.goalLabels.fallback;
+}
+
+function getConfidenceLabel(confidence: string | null): string | null {
+  if (confidence === "high") {
+    return dashboardCopy.activation.confidenceLabels.high;
+  }
+
+  if (confidence === "medium") {
+    return dashboardCopy.activation.confidenceLabels.medium;
+  }
+
+  if (confidence === "low") {
+    return dashboardCopy.activation.confidenceLabels.low;
+  }
+
+  return null;
+}
+
+function getActionOrder(
+  goal: string | null
+): Array<{ label: string; value: ActivationActionValue; primary: boolean }> {
+  if (goal === "increase_sales") {
+    return [
+      {
+        label: dashboardCopy.activation.actions.primaryScale,
+        value: "scale_campaign",
+        primary: true,
+      },
+      {
+        label: dashboardCopy.activation.actions.secondaryReview,
+        value: "review_campaign",
+        primary: false,
+      },
+    ];
+  }
+
+  return [
+    {
+      label: dashboardCopy.activation.actions.primaryReview,
+      value: "review_campaign",
+      primary: true,
+    },
+    {
+      label: dashboardCopy.activation.actions.secondaryScale,
+      value: "scale_campaign",
+      primary: false,
+    },
+  ];
+}
+
+function formatCurrency(value: number | null | undefined): string {
+  return `R$ ${(value ?? 0).toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+  })}`;
+}
+
+export function ActivationCard({
   adId,
   campaignId,
   roas,
   profit,
-}: Props) {
-  const isEmptyState = hasRecommendation === false;
-  const resolvedCtaLabel = isEmptyState ? "Aguardando sinal" : (ctaLabel ?? "Aplicar recomendação");
-  const resolvedCtaEnabled = isEmptyState ? false : (ctaEnabled ?? true);
-  const policyStatusToneClass = policyStatusTone === "positive"
-    ? "text-emerald-200/90"
-    : policyStatusTone === "warning"
-      ? "text-amber-200/90"
-      : "text-zinc-300";
+  revenueSnapshot,
+  spendSnapshot,
+  recommendation,
+  goal,
+  confidence,
+}: ActivationCardProps) {
+  const actions = getActionOrder(goal);
+  const confidenceLabel = getConfidenceLabel(confidence);
 
   return (
-    <section className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-100">
-      <div className="flex items-center justify-between gap-2">
-        {isEmptyState ? (
-          <p className="text-xs uppercase tracking-wide text-emerald-200">Ação recomendada</p>
-        ) : (
-          <p className="text-xs uppercase tracking-wide text-emerald-200">Ação recomendada ({actionType})</p>
-        )}
-        {!isEmptyState && confidence && CONFIDENCE_LABELS[confidence] ? (
-          <span className="rounded-full border border-emerald-300/40 bg-emerald-400/10 px-2 py-0.5 text-[11px] text-emerald-100">
-            {CONFIDENCE_LABELS[confidence]}
+    <section className="mb-6 rounded-3xl border border-emerald-400/20 bg-emerald-500/10 p-6 shadow-[0_24px_80px_rgba(2,6,23,0.35)]">
+      <p className="text-xs uppercase tracking-[0.16em] text-emerald-200">
+        {dashboardCopy.activation.eyebrow}
+      </p>
+
+      <h3 className="mt-2 text-2xl font-semibold text-white">{recommendation}</h3>
+
+      <div className="mt-4 flex flex-wrap gap-3 text-xs text-slate-100">
+        <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">
+          {getGoalLabel(goal)}
+        </span>
+        {confidenceLabel ? (
+          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">
+            {confidenceLabel}
           </span>
         ) : null}
       </div>
 
-      {!isEmptyState && freshnessLabel ? (
-        <p className="mt-1 text-[11px] text-emerald-200/80">{freshnessLabel}</p>
-      ) : null}
+      <div className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+        <div>
+          <p className="text-slate-400">{dashboardCopy.activation.fields.ad}</p>
+          <p className="text-white">#{adId.slice(0, 8)}</p>
+        </div>
 
-      {policyStatusLabel ? (
-        <p className={`mt-1 text-[11px] ${policyStatusToneClass}`}>{policyStatusLabel}</p>
-      ) : null}
+        <div>
+          <p className="text-slate-400">{dashboardCopy.activation.fields.campaign}</p>
+          <p className="text-white">{campaignId || "-"}</p>
+        </div>
 
-      {policyCriteriaLabel ? (
-        <p className="mt-1 text-[11px] text-zinc-300">{policyCriteriaLabel}</p>
-      ) : null}
+        <div>
+          <p className="text-slate-400">{dashboardCopy.activation.fields.revenue}</p>
+          <p className="text-white">{formatCurrency(revenueSnapshot)}</p>
+        </div>
 
-      {isEmptyState ? (
-        <>
-          <h2 className="mt-1 text-lg font-semibold">Nenhuma recomendação pronta agora</h2>
-          <p className="mt-1 text-xs text-emerald-200/90">
-            {emptyStateReason ?? "Assim que houver sinal suficiente, o sistema mostra a próxima melhor ação."}
-          </p>
-        </>
-      ) : (
-        <>
-          <h2 className="mt-1 text-lg font-semibold">{recommendation}</h2>
-          {explanation ? <p className="mt-1 text-xs text-emerald-200/90">{explanation}</p> : null}
-          {reasons && reasons.length > 0 ? (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {reasons.slice(0, 3).map((reason) => (
-                <span
-                  key={reason}
-                  className="rounded-full border border-emerald-300/30 bg-emerald-500/5 px-2 py-0.5 text-[11px] text-emerald-100/90"
-                >
-                  {reason}
-                </span>
-              ))}
-            </div>
-          ) : null}
-          <p className="mt-1 text-sm text-emerald-200">Ad {adId} · Campanha {campaignId}</p>
-          <p className="mt-2 text-sm text-emerald-50">ROAS {roas.toFixed(2)} · Lucro {profit.toFixed(2)}</p>
-        </>
-      )}
+        <div>
+          <p className="text-slate-400">{dashboardCopy.activation.fields.profit}</p>
+          <p className="text-white">{formatCurrency(profit)}</p>
+        </div>
+      </div>
 
-      <button
-        type="button"
-        disabled={!resolvedCtaEnabled}
-        aria-disabled={!resolvedCtaEnabled}
-        className="mt-3 rounded-md border border-emerald-300/40 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {resolvedCtaLabel}
-      </button>
+      <form action={recordActivationActionAction} className="mt-5">
+        <input type="hidden" name="ad_id" value={adId} />
+        <input type="hidden" name="campaign_id" value={campaignId} />
+        <input type="hidden" name="recommendation" value={recommendation} />
+        <input type="hidden" name="goal_snapshot" value={goal ?? ""} />
+        <input
+          type="hidden"
+          name="revenue_snapshot"
+          value={revenueSnapshot ?? ""}
+        />
+        <input
+          type="hidden"
+          name="spend_snapshot"
+          value={spendSnapshot ?? ""}
+        />
+        <input type="hidden" name="roas_snapshot" value={roas} />
+        <input type="hidden" name="profit_snapshot" value={profit} />
+        <input
+          type="hidden"
+          name="confidence_snapshot"
+          value={confidence ?? ""}
+        />
+
+        <div className="flex flex-wrap gap-3">
+          {actions.map((action) => (
+            <button
+              key={action.value}
+              type="submit"
+              name="action_type"
+              value={action.value}
+              className={
+                action.primary
+                  ? "rounded-xl bg-emerald-300 px-4 py-2 text-sm font-semibold text-slate-950"
+                  : "rounded-xl border border-white/20 px-4 py-2 text-sm text-white"
+              }
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
+      </form>
     </section>
   );
 }

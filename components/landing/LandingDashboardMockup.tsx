@@ -1,120 +1,71 @@
-const rows = [
-  {
-    id: "criativo-3",
-    icon: "UP",
-    iconClass: "bg-emerald-400/15 text-emerald-300",
-    name: "Criativo 3",
-    roi: "3.2x",
-    roiClass: "text-emerald-300",
-    sales: "12 vendas",
-    decision: "Escalar",
-    decisionClass: "bg-emerald-400/15 text-emerald-300",
-  },
-  {
-    id: "anuncio-a",
-    icon: "AT",
-    iconClass: "bg-amber-400/15 text-amber-300",
-    name: "Anuncio A",
-    roi: "1.6x",
-    roiClass: "text-amber-300",
-    sales: "7 vendas",
-    decision: "Ajustar",
-    decisionClass: "bg-amber-400/15 text-amber-300",
-  },
-  {
-    id: "banner-2",
-    icon: "DN",
-    iconClass: "bg-red-400/15 text-red-300",
-    name: "Banner 2",
-    roi: "0.7x",
-    roiClass: "text-red-300",
-    sales: "4 vendas",
-    decision: "Pausar",
-    decisionClass: "bg-red-400/15 text-red-300",
-  },
-];
+import Link from "next/link";
+import { landingCopy } from "@/lib/copy/landingCopy";
 
 export default function LandingDashboardMockup() {
+  const mockup = landingCopy.mockup;
+
   return (
-    <div className="w-full max-w-[900px] overflow-hidden rounded-[20px] border border-white/10 bg-[#0a1228]/90 shadow-[0_0_0_1px_rgba(59,130,246,0.12),0_40px_80px_rgba(0,0,0,0.6),0_0_120px_rgba(59,130,246,0.1)]">
-      <div className="flex items-center gap-3 border-b border-white/10 bg-white/5 px-5 py-3.5">
-        <div className="flex gap-2">
-          <span className="h-3 w-3 rounded-full bg-red-400" />
-          <span className="h-3 w-3 rounded-full bg-amber-400" />
-          <span className="h-3 w-3 rounded-full bg-emerald-400" />
-        </div>
-        <div className="flex-1 rounded-md border border-white/10 bg-white/5 px-3 py-1 text-center text-xs text-slate-400">
-          app.origemads.com/dashboard
-        </div>
+    <div className="w-full max-w-[920px] overflow-hidden rounded-[28px] border border-white/10 bg-[#0a1228]/92 shadow-[0_0_0_1px_rgba(59,130,246,0.12),0_40px_80px_rgba(0,0,0,0.6),0_0_120px_rgba(59,130,246,0.1)]">
+      <div className="border-b border-white/10 bg-white/5 px-6 py-4">
+        <p className="text-xs uppercase tracking-[0.18em] text-cyan-200">{mockup.eyebrow}</p>
+        <h2 className="mt-2 font-[var(--font-landing-display)] text-2xl font-bold text-white md:text-3xl">
+          {mockup.title}
+        </h2>
       </div>
 
-      <div className="p-6">
-        <div className="mb-5">
-          <p className="font-[var(--font-landing-display)] text-2xl font-bold text-white">Dashboard de ROI</p>
-          <p className="text-xs text-slate-400">Ultimos 7 dias - Atualizado agora</p>
-        </div>
-
-        <div className="mb-5 flex flex-wrap items-baseline gap-3">
-          <p className="font-[var(--font-landing-display)] text-4xl font-extrabold tracking-tight text-transparent [background-image:linear-gradient(135deg,#3b82f6,#06d6a0)] [background-clip:text]">
-            R$ 18.420
-          </p>
-          <span className="rounded-full border border-emerald-400/25 bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">
-            +85% ROI
-          </span>
-        </div>
-
-        <div className="mb-5 h-20 overflow-hidden rounded-xl border border-blue-500/10 bg-gradient-to-r from-blue-500/10 to-emerald-500/10">
-          <svg viewBox="0 0 900 80" preserveAspectRatio="none" className="h-full w-full">
-            <defs>
-              <linearGradient id="landingChartGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.42" />
-                <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M0,65 C50,60 100,55 150,50 C200,45 250,48 300,42 C350,36 400,30 450,28 C500,26 550,20 600,15 C650,10 700,8 750,5 C800,2 850,4 900,3"
-              stroke="#3b82f6"
-              strokeWidth="2.5"
-              fill="none"
-            />
-            <path
-              d="M0,65 C50,60 100,55 150,50 C200,45 250,48 300,42 C350,36 400,30 450,28 C500,26 550,20 600,15 C650,10 700,8 750,5 C800,2 850,4 900,3 L900,80 L0,80 Z"
-              fill="url(#landingChartGrad)"
-            />
-          </svg>
-        </div>
-
-        <div className="overflow-hidden rounded-xl border border-white/10 bg-white/5">
-          <div className="hidden grid-cols-[2fr_1fr_1fr_1fr] border-b border-white/10 px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 md:grid">
-            <span>Anuncio</span>
-            <span>ROI</span>
-            <span>Vendas</span>
-            <span>Decisao</span>
+      <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)]">
+        <div className="space-y-5 rounded-3xl border border-white/10 bg-white/[0.04] p-5">
+          <div>
+            <p className="text-sm leading-relaxed text-slate-100">{mockup.insight}</p>
           </div>
 
-          {rows.map((row) => (
-            <div
-              key={row.id}
-              className="grid grid-cols-2 gap-x-3 gap-y-2 border-b border-white/10 px-4 py-3 text-sm last:border-b-0 hover:bg-white/[0.03] md:grid-cols-[2fr_1fr_1fr_1fr] md:items-center md:px-5"
-            >
-              <div className="col-span-2 flex items-center gap-2 font-medium text-slate-100 md:col-span-1">
-                <span className={`inline-flex h-7 w-7 items-center justify-center rounded-md text-[11px] font-bold ${row.iconClass}`}>
-                  {row.icon}
-                </span>
-                {row.name}
+          <div className="space-y-3 rounded-2xl border border-white/10 bg-slate-950/50 p-4">
+            <div>
+              <div className="mb-2 flex items-center justify-between text-xs uppercase tracking-[0.14em] text-slate-400">
+                <span>{mockup.highLabel}</span>
+                <span>alto</span>
               </div>
-              <div className={`font-semibold ${row.roiClass}`}>{row.roi}</div>
-              <div className="text-slate-300">{row.sales}</div>
-              <div>
-                <span
-                  className={`inline-flex rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.05em] ${row.decisionClass}`}
-                >
-                  {row.decision}
-                </span>
+              <div className="h-3 rounded-full bg-white/10">
+                <div className="h-3 w-[84%] rounded-full bg-gradient-to-r from-blue-500 to-cyan-300" />
               </div>
             </div>
-          ))}
+
+            <div>
+              <div className="mb-2 flex items-center justify-between text-xs uppercase tracking-[0.14em] text-slate-400">
+                <span>{mockup.lowLabel}</span>
+                <span>baixo</span>
+              </div>
+              <div className="h-3 rounded-full bg-white/10">
+                <div className="h-3 w-[28%] rounded-full bg-gradient-to-r from-amber-400 to-rose-400" />
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-amber-400/20 bg-amber-500/10 p-4 text-sm text-amber-50">
+            {mockup.interpretation}
+          </div>
         </div>
+
+        <aside className="rounded-3xl border border-white/10 bg-slate-950/55 p-5">
+          <p className="text-sm font-semibold text-white">{mockup.question}</p>
+          <ul className="mt-4 space-y-2 text-sm text-slate-300">
+            {mockup.lockedItems.map((item) => (
+              <li key={item} className="flex items-start gap-2">
+                <span className="mt-0.5 text-cyan-300">•</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+
+          <Link
+            href="/?auth=signup"
+            data-auth-open="signup"
+            data-auth-source="hero-preview-card"
+            className="mt-6 inline-flex w-full items-center justify-center rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-slate-200"
+          >
+            {mockup.ctaLabel}
+          </Link>
+        </aside>
       </div>
     </div>
   );

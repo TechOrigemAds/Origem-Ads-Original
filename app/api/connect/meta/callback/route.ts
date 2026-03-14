@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   META_SCOPES,
-  buildDashboardAdsUrl,
+  buildConnectAdsUrl,
   buildLoginUrl,
   clearMetaStateCookie,
   exchangeCodeForLongLivedToken,
@@ -15,7 +15,7 @@ import {
 
 function redirectWithError(requestUrl: URL, code: string, details?: string, clearState = false) {
   const response = NextResponse.redirect(
-    buildDashboardAdsUrl(requestUrl, {
+    buildConnectAdsUrl(requestUrl, {
       error: code,
       details: details || "",
     })
@@ -124,7 +124,7 @@ export async function GET(request: NextRequest) {
   }
 
   const response = NextResponse.redirect(
-    buildDashboardAdsUrl(requestUrl, {
+    buildConnectAdsUrl(requestUrl, {
       connected: "meta",
       status: "success",
     })
