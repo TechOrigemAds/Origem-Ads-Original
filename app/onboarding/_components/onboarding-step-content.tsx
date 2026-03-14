@@ -29,9 +29,6 @@ export function OnboardingStepContent({ step, body, legalAction = false }: Onboa
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-300">{body}</p>
-      <p className="text-xs text-slate-400">
-        {onboardingCopy.common.scaffoldHint}
-      </p>
       <button
         type="button"
         onClick={handleContinue}

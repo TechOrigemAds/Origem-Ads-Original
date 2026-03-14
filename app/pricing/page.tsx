@@ -24,9 +24,6 @@ export default async function PricingPage() {
           <p className="mt-4 max-w-3xl rounded-2xl border border-cyan-400/20 bg-cyan-500/10 px-4 py-3 text-sm text-cyan-100">
             {pricing.hero.valueStatement}
           </p>
-          <p className="mt-3 text-xs uppercase tracking-[0.18em] text-slate-400">
-            {pricing.hero.regionNote}
-          </p>
 
           <div className="mt-8 grid gap-6 lg:grid-cols-3">
             {pricing.plans.map((plan) => (
@@ -39,10 +36,7 @@ export default async function PricingPage() {
                     {plan.badge}
                   </p>
                 ) : null}
-                <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.15em] text-cyan-200">
-                  {plan.role}
-                </p>
-                <h2 className="text-2xl font-semibold text-white">{plan.name}</h2>
+                <h2 className="mt-4 text-2xl font-semibold text-white">{plan.name}</h2>
                 <p className="mt-2 text-sm text-slate-300">{plan.description}</p>
                 <p className="mt-4 rounded-2xl border border-white/10 bg-slate-950/45 px-4 py-3 text-sm text-slate-100">
                   {plan.gain}
@@ -60,47 +54,16 @@ export default async function PricingPage() {
                   ))}
                 </ul>
 
-                <div className="mt-6 flex flex-wrap gap-3">
+                <div className="mt-6">
                   <Link
                     href={plan.href}
-                    className="rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950"
+                    className="inline-flex rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950"
                   >
                     {plan.ctaLabel}
-                  </Link>
-                  <Link
-                    href="/help"
-                    className="rounded-xl border border-white/20 px-4 py-2 text-sm text-white"
-                  >
-                    {pricing.shortcuts.helpCtaLabel}
                   </Link>
                 </div>
               </article>
             ))}
-          </div>
-        </section>
-
-        <section className="mt-6 rounded-3xl border border-slate-800/80 bg-slate-950/70 p-6 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-slate-400">{pricing.shortcuts.eyebrow}</p>
-              <h2 className="mt-2 text-xl font-semibold text-white">{pricing.shortcuts.title}</h2>
-              <p className="mt-2 text-sm text-slate-300">{pricing.shortcuts.subtitle}</p>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/signup"
-                className="rounded-xl border border-white/20 px-4 py-2 text-sm text-white"
-              >
-                {pricing.shortcuts.signupCtaLabel}
-              </Link>
-              <Link
-                href="/dashboard"
-                className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-950"
-              >
-                {pricing.shortcuts.dashboardCtaLabel}
-              </Link>
-            </div>
           </div>
         </section>
       </div>

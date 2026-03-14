@@ -38,13 +38,6 @@ function formatMoney(value: number): string {
   });
 }
 
-function formatInsightType(value: string): string {
-  return value
-    .replace(/_/g, " ")
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .toUpperCase();
-}
-
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   const parts = token.split(".");
 
@@ -112,6 +105,40 @@ function getTenantFromUrl(): string | null {
 
   const tenantId = new URLSearchParams(window.location.search).get("tenant_id")?.trim() ?? "";
   return tenantId && isValidUuid(tenantId) ? tenantId : null;
+}
+
+function toDecisionLabel(value: string): string {
+  const normalized = value.trim().toUpperCase();
+
+  if (normalized.includes("PAUSE") || normalized.includes("STOP")) {
+    return "Parar";
+  }
+
+  if (normalized.includes("SCALE") || normalized.includes("BOOST")) {
+    return "Aumentar";
+  }
+
+  if (normalized.includes("ADJUST") || normalized.includes("FIX")) {
+    return "Ajustar";
+  }
+
+  return "Observar";
+}
+
+function decisionTone(label: string): string {
+  if (label === "Parar") {
+    return "border-rose-400/30 bg-rose-500/10 text-rose-100";
+  }
+
+  if (label === "Aumentar") {
+    return "border-emerald-400/30 bg-emerald-500/10 text-emerald-100";
+  }
+
+  if (label === "Ajustar") {
+    return "border-amber-400/30 bg-amber-500/10 text-amber-100";
+  }
+
+  return "border-slate-500/30 bg-slate-900/70 text-slate-100";
 }
 
 export default function DashboardRadarPage() {
@@ -215,7 +242,7 @@ export default function DashboardRadarPage() {
   if (loading) {
     return (
       <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
-        <div className="mx-auto max-w-7xl">
+        <div className="mx-auto max-w-6xl">
           <ProductNav />
           <div className="rounded-xl border border-slate-700 bg-slate-900/70 p-6 text-center">
             {integrationsCopy.radar.loading}
@@ -228,7 +255,7 @@ export default function DashboardRadarPage() {
   if (!isAuthenticated) {
     return (
       <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
-        <div className="mx-auto max-w-7xl">
+        <div className="mx-auto max-w-6xl">
           <ProductNav />
           <div className="mx-auto max-w-2xl rounded-xl border border-slate-700 bg-slate-900/70 p-6">
             <h1 className="text-2xl font-bold">{integrationsCopy.radar.unauth.title}</h1>
@@ -247,7 +274,7 @@ export default function DashboardRadarPage() {
   if (errorMessage) {
     return (
       <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
-        <div className="mx-auto max-w-7xl">
+        <div className="mx-auto max-w-6xl">
           <ProductNav />
           <div className="mx-auto max-w-2xl rounded-xl border border-red-500/40 bg-red-500/10 p-6">
             <h1 className="text-2xl font-bold">{integrationsCopy.radar.error.title}</h1>
@@ -275,7 +302,7 @@ export default function DashboardRadarPage() {
     predicted_revenue: toNumber(radarData?.metrics?.predicted_revenue),
   };
 
-  const insights = (radarData?.insights ?? []).map((insight) => {
+  const insights = (radarData?.insights ?? []).map((insight, index) => {
     const insightTypeRaw =
       typeof insight.insight_type === "string" && insight.insight_type.length > 0
         ? insight.insight_type
@@ -283,35 +310,34 @@ export default function DashboardRadarPage() {
           ? insight.insighttype
           : "observe";
 
+    const label = toDecisionLabel(insightTypeRaw);
+
     return {
-      insighttype: insightTypeRaw,
+      id: `${insightTypeRaw}-${index}`,
+      label,
       severity: typeof insight.severity === "string" ? insight.severity : "low",
       message:
         typeof insight.message === "string" && insight.message.length > 0
           ? insight.message
           : typeof insight.recommendation === "string" && insight.recommendation.length > 0
             ? insight.recommendation
-            : "Insight gerado automaticamente.",
-      gap_value: toNumber(insight.gap_value),
-      confidence_score: toNumber(insight.confidence_score),
-      predicted_revenue_7d: toNumber(insight.predicted_revenue_7d),
+            : "Leitura gerada automaticamente.",
+      gapValue: toNumber(insight.gap_value),
+      confidenceScore: toNumber(insight.confidence_score),
+      predictedRevenue7d: toNumber(insight.predicted_revenue_7d),
     };
   });
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-6xl">
         <ProductNav />
 
-        <div className="mb-8 flex items-center justify-between gap-3">
+        <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-slate-700/80 bg-slate-900/70 p-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-xs uppercase tracking-[0.1em] text-slate-400">{integrationsCopy.radar.header.eyebrow}</p>
             <h1 className="mt-1 text-3xl font-bold">{integrationsCopy.radar.header.title}</h1>
-            {tenantId ? (
-              <p className="mt-1 text-xs text-slate-400">
-                {integrationsCopy.radar.header.tenantLabel}: {tenantId}
-              </p>
-            ) : null}
+            <p className="mt-3 max-w-2xl text-sm text-slate-300">{integrationsCopy.radar.header.subtitle}</p>
           </div>
           <div className="flex items-center gap-2">
             <Link href="/dashboard" className="rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200">
@@ -326,61 +352,75 @@ export default function DashboardRadarPage() {
           </div>
         </div>
 
-        <div className="space-y-8">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            <div className="rounded-2xl bg-gradient-to-r from-red-500 to-red-600 p-8 text-white shadow-xl">
-              <h2 className="text-4xl font-black">R$ {formatMoney(metrics.wasted_total)}</h2>
-              <p className="text-lg opacity-90">{integrationsCopy.radar.metrics.wastedLabel}</p>
-            </div>
-            <div className="rounded-2xl bg-gradient-to-r from-blue-500 to-blue-600 p-8 text-white shadow-xl">
-              <h2 className="text-4xl font-black">{(metrics.avg_confidence * 100).toFixed(0)}%</h2>
-              <p className="text-lg opacity-90">{integrationsCopy.radar.metrics.confidenceLabel}</p>
-            </div>
-            <div className="rounded-2xl bg-gradient-to-r from-green-500 to-green-600 p-8 text-white shadow-xl">
-              <h2 className="text-4xl font-black">R$ {formatMoney(metrics.predicted_revenue)}</h2>
-              <p className="text-lg opacity-90">{integrationsCopy.radar.metrics.projectedRevenueLabel}</p>
-            </div>
-          </div>
-
-          <section>
-            <h3 className="mb-6 flex items-center text-3xl font-bold">
-              {integrationsCopy.radar.insights.title}
-              <span className="ml-4 rounded-full bg-gray-200 px-3 py-1 text-sm text-slate-900">
-                {insights.length}
-              </span>
-            </h3>
-
-            <div className="grid gap-4">
-              {insights.map((insight, index) => (
-                <div
-                  key={`${insight.insighttype}-${index}`}
-                  className={`rounded-2xl border-l-8 p-6 shadow-md transition-all hover:shadow-lg ${
-                    insight.severity === "high"
-                      ? "border-red-500 bg-red-50 text-slate-900"
-                      : insight.severity === "medium"
-                        ? "border-yellow-500 bg-yellow-50 text-slate-900"
-                        : "border-green-500 bg-green-50 text-slate-900"
-                  }`}
-                >
-                  <div className="mb-2 text-xl font-bold">{insight.message}</div>
-                  <div className="grid grid-cols-2 gap-4 text-sm opacity-80 md:grid-cols-4">
-                    <span>{integrationsCopy.radar.insights.gapPrefix}: R$ {formatMoney(insight.gap_value)}</span>
-                    <span>{integrationsCopy.radar.insights.confidencePrefix}: {(insight.confidence_score * 100).toFixed(0)}%</span>
-                    <span>{integrationsCopy.radar.insights.projectionPrefix}: R$ {formatMoney(insight.predicted_revenue_7d)}</span>
-                    <span>{formatInsightType(insight.insighttype)}</span>
-                  </div>
-                </div>
-              ))}
-
-              {insights.length === 0 ? (
-                <div className="rounded-2xl border-2 border-dashed border-gray-300 p-12 text-center text-slate-300">
-                  <p className="text-xl">{integrationsCopy.radar.insights.emptyTitle}</p>
-                  <p className="mt-2 text-sm opacity-70">{integrationsCopy.radar.insights.emptySubtitle}</p>
-                </div>
-              ) : null}
-            </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <p className="text-xs uppercase tracking-[0.12em] text-slate-400">
+              {integrationsCopy.radar.metrics.wastedLabel}
+            </p>
+            <p className="mt-2 text-3xl font-semibold text-white">R$ {formatMoney(metrics.wasted_total)}</p>
+          </section>
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <p className="text-xs uppercase tracking-[0.12em] text-slate-400">
+              {integrationsCopy.radar.metrics.confidenceLabel}
+            </p>
+            <p className="mt-2 text-3xl font-semibold text-white">{(metrics.avg_confidence * 100).toFixed(0)}%</p>
+          </section>
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <p className="text-xs uppercase tracking-[0.12em] text-slate-400">
+              {integrationsCopy.radar.metrics.projectedRevenueLabel}
+            </p>
+            <p className="mt-2 text-3xl font-semibold text-white">R$ {formatMoney(metrics.predicted_revenue)}</p>
           </section>
         </div>
+
+        <section className="mt-6 rounded-2xl border border-slate-700/80 bg-slate-900/70 p-6">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs uppercase tracking-[0.12em] text-slate-400">
+                {integrationsCopy.radar.insights.title}
+              </p>
+              <h2 className="mt-1 text-2xl font-semibold text-white">{insights.length} leitura(s) para revisar</h2>
+            </div>
+            {tenantId ? <p className="text-xs text-slate-500">Conta conectada pronta para revisao.</p> : null}
+          </div>
+
+          {insights.length === 0 ? (
+            <div className="mt-6 rounded-2xl border border-dashed border-white/15 bg-slate-950/40 p-8 text-center">
+              <p className="text-lg text-slate-100">{integrationsCopy.radar.insights.emptyTitle}</p>
+              <p className="mt-2 text-sm text-slate-400">{integrationsCopy.radar.insights.emptySubtitle}</p>
+            </div>
+          ) : (
+            <div className="mt-6 grid gap-4 lg:grid-cols-2">
+              {insights.map((insight) => (
+                <article key={insight.id} className="rounded-2xl border border-white/10 bg-slate-950/40 p-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${decisionTone(insight.label)}`}>
+                      {insight.label}
+                    </span>
+                    {insight.confidenceScore > 0 ? (
+                      <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-200">
+                        {integrationsCopy.radar.insights.confidencePrefix}: {(insight.confidenceScore * 100).toFixed(0)}%
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-4 text-base text-slate-100">{insight.message}</p>
+                  <div className="mt-4 flex flex-wrap gap-3 text-xs text-slate-400">
+                    {insight.gapValue > 0 ? (
+                      <span>
+                        {integrationsCopy.radar.insights.impactPrefix}: R$ {formatMoney(insight.gapValue)}
+                      </span>
+                    ) : null}
+                    {insight.predictedRevenue7d > 0 ? (
+                      <span>Potencial em 7 dias: R$ {formatMoney(insight.predictedRevenue7d)}</span>
+                    ) : null}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+          <p className="mt-6 text-sm text-slate-400">{integrationsCopy.radar.insights.footerHint}</p>
+        </section>
       </div>
     </main>
   );

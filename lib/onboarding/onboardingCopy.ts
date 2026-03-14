@@ -123,23 +123,23 @@ type OnboardingCopy = {
 export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> = {
   pt: {
     common: {
-      eyebrow: "Onboarding guiado",
+      eyebrow: "Ativacao",
       legacyCtaLabel: "Abrir integracoes diretas",
       scaffoldHint: "Se precisar de mais contexto tecnico, voce pode abrir as rotas de apoio depois da primeira leitura.",
       continueButtonLabel: "Continuar",
-      entryEyebrow: "Onboarding",
-      entryTitle: "Veja o que mexer primeiro nos seus anuncios",
+      entryEyebrow: "Ativacao",
+      entryTitle: "Veja o que fazer primeiro nos seus anuncios",
       entrySubtitle:
-        "Responda o essencial agora e receba sua primeira leitura antes de entrar nos ajustes de apoio.",
+        "Responda o essencial agora e receba sua primeira leitura sem cair em configuracao pesada.",
       entryPrimaryCtaLabel: "Comecar",
       entrySecondaryCtaLabel: "Abrir integracoes diretas",
       stepLabels: {
         legal: "Termos",
-        goal: "Intencao",
-        integration: "Contexto",
+        goal: "Objetivo",
+        integration: "Conta",
         setup: "Ativacao",
         sync: "Preparacao",
-        insight: "Primeira leitura",
+        insight: "Leitura",
       },
     },
     goalForm: {
@@ -244,17 +244,17 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       },
       goal: {
         title: "O que voce quer resolver primeiro?",
-        subtitle: "Escolha uma direcao para o Origem Ads montar sua primeira leitura.",
+        subtitle: "Escolha uma direcao simples para a sua primeira leitura.",
         description:
-          "Essa resposta ajuda o sistema a decidir onde olhar primeiro sem te prender em configuracao pesada.",
+          "Essa resposta ajuda o sistema a olhar primeiro para o que mais importa agora.",
         primaryCtaLabel: "Continuar para integracoes",
         secondaryCtaLabel: "Voltar",
       },
       integration: {
         title: "Fonte principal e contexto minimo",
-        subtitle: "Responda so o que ajuda a liberar uma leitura util mais cedo.",
+        subtitle: "Conte so o minimo para liberar uma leitura util.",
         description:
-          "Em vez de abrir setup completo agora, diga o que ja existe na sua operacao e siga para a primeira leitura.",
+          "Nao vamos te prender em setup completo agora. Marque o que ja existe e siga.",
         primaryCtaLabel: "Continuar para a leitura",
         secondaryCtaLabel: "Voltar",
       },
@@ -276,9 +276,9 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       },
       insight: {
         title: "Primeira leitura",
-        subtitle: "Sua primeira leitura ja esta pronta. Agora use o dashboard para acompanhar o que muda.",
+        subtitle: "Sua primeira leitura esta pronta. Agora o dashboard vira a continuidade disso.",
         description:
-          "Aqui voce recebe um primeiro ponto de partida plausivel. O dashboard continua separando o que merece aumentar, ajustar, parar ou observar conforme seus sinais mudam.",
+          "Aqui voce ve um primeiro ponto de partida. Depois disso, use o dashboard para revisar o que merece aumentar, ajustar, parar ou observar.",
         primaryCtaLabel: "Abrir dashboard",
         secondaryCtaLabel: "Voltar",
       },
