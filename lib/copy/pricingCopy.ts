@@ -31,7 +31,6 @@ export type PricingPresentation = {
     title: string;
     subtitle: string;
     valueStatement: string;
-    regionNote: string;
   };
   plans: PricingPlanView[];
   shortcuts: {
@@ -167,7 +166,6 @@ export function getPricingPresentation(params?: {
         "O Origem Ads existe para mostrar onde você está perdendo dinheiro e o que merece ajuste primeiro.",
       valueStatement:
         "Se você gasta com anúncios, descobrir um anúncio ruim já pode pagar o Origem Ads.",
-      regionNote: "Valores exibidos para sua região.",
     },
     plans: planDefinitions.map((plan) => ({
       ...plan,
