@@ -49,11 +49,11 @@ export default function Home() {
 
       <div className="relative z-10">
         <HeroSection />
-        <SocialProofSection />
         <PainSection />
         <HowItWorksSection />
-        <PricingSection />
+        <SocialProofSection />
         <TestimonialsSection />
+        <PricingSection />
         <FinalCtaSection />
         <LandingFooter />
       </div>

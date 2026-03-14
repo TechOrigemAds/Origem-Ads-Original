@@ -2,10 +2,10 @@ import { sharedCopy } from "@/lib/copy/sharedCopy";
 
 export const integrationsCopy = {
   ads: {
-    loading: "Carregando integracoes Meta Ads...",
+    loading: "Carregando conexões Meta Ads...",
     unauth: {
-      title: "Integracoes Meta Ads",
-      subtitle: "Faca login para conectar as contas do lojista e seguir com a ativacao.",
+      title: "Conexões Meta Ads",
+      subtitle: "Faça login para conectar as contas e seguir com a primeira leitura.",
       loginLabel: "Ir para login",
       backLabel: "Voltar ao dashboard",
     },
@@ -13,18 +13,18 @@ export const integrationsCopy = {
       eyebrow: sharedCopy.navigation.integrations,
       title: "Conecte e revise suas contas Meta Ads",
       backLabel: sharedCopy.actions.back,
-      refreshLabel: "Atualizar integracoes",
+      refreshLabel: "Atualizar conexões",
     },
     empty: {
       title: "Nenhuma conta Meta conectada",
       subtitle:
-        "Conecte sua conta para listar contas de anuncio e liberar a sincronizacao das campanhas.",
+        "Conecte sua conta para listar contas de anúncio e alimentar a leitura principal.",
       primaryCtaLabel: "Conectar Meta Ads",
       secondaryCtaLabel: sharedCopy.actions.openHelp,
     },
     connected: {
       title: "Contas conectadas",
-      syncLabel: "Sincronizar campanhas",
+      syncLabel: "Atualizar campanhas",
       reconnectLabel: "Reconectar Meta Ads",
     },
   },
@@ -52,9 +52,10 @@ export const integrationsCopy = {
       projectedRevenueLabel: "Potencial de retorno",
     },
     insights: {
-      title: "Decisões de hoje",
+      title: "Leituras de hoje",
       emptyTitle: "Nada urgente por agora.",
-      emptySubtitle: "Volte depois de novas vendas ou mudanças nas campanhas para comparar o que mudou.",
+      emptySubtitle:
+        "Volte depois de novas vendas ou mudanças nas campanhas para comparar o que mudou.",
       impactPrefix: "Em risco",
       confidencePrefix: "Clareza",
       footerHint: "Use o dashboard para comparar esta leitura com o restante da conta.",

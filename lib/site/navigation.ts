@@ -21,11 +21,7 @@ export const productPrimaryNav: SiteNavItem[] = [
   {
     href: "/dashboard",
     label: navigationCopy.primaryNav.dashboard,
-  },
-  {
-    href: "/onboarding/integration",
-    label: navigationCopy.primaryNav.integrations,
-    aliases: ["/connect-ads", "/dashboard/ads"],
+    aliases: ["/dashboard/radar"],
   },
   {
     href: "/onboarding",
@@ -33,8 +29,9 @@ export const productPrimaryNav: SiteNavItem[] = [
     aliases: ["/setup", "/analyzing", "/onboarding"],
   },
   {
-    href: "/dashboard/radar",
-    label: navigationCopy.primaryNav.radar,
+    href: "/onboarding/integration",
+    label: navigationCopy.primaryNav.integrations,
+    aliases: ["/connect-ads", "/dashboard/ads"],
   },
   {
     href: "/help",

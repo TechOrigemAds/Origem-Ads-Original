@@ -123,31 +123,31 @@ type OnboardingCopy = {
 export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> = {
   pt: {
     common: {
-      eyebrow: "Ativação",
-      legacyCtaLabel: "Abrir integrações diretas",
-      scaffoldHint: "Se precisar de mais contexto técnico, você pode abrir as rotas de apoio depois da primeira leitura.",
+      eyebrow: "Primeira leitura",
+      legacyCtaLabel: "Abrir telas de apoio",
+      scaffoldHint: "Se precisar, você pode revisar as telas de apoio depois do diagnóstico inicial.",
       continueButtonLabel: "Continuar",
-      entryEyebrow: "Ativação",
-      entryTitle: "Veja o que fazer primeiro nos seus anúncios",
+      entryEyebrow: "Primeira leitura",
+      entryTitle: "Vamos abrir seu primeiro diagnóstico",
       entrySubtitle:
-        "Responda o essencial agora e receba sua primeira leitura sem cair em configuração pesada.",
-      entryPrimaryCtaLabel: "Começar",
-      entrySecondaryCtaLabel: "Abrir integrações diretas",
+        "Responda o essencial agora para ver o que merece atenção nos seus anúncios sem cair em um setup longo.",
+      entryPrimaryCtaLabel: "Ver meu diagnóstico",
+      entrySecondaryCtaLabel: "Abrir telas de apoio",
       stepLabels: {
         legal: "Termos",
-        goal: "Objetivo",
+        goal: "Foco",
         integration: "Conta",
-        setup: "Ativação",
+        setup: "Apoio",
         sync: "Preparação",
-        insight: "Leitura",
+        insight: "Diagnóstico",
       },
     },
     goalForm: {
-      primaryGoalLabel: "O que você quer resolver primeiro?",
+      primaryGoalLabel: "O que você quer entender primeiro?",
       primaryGoalOptions: {
-        scale_profit: "Encontrar onde aumentar",
-        increase_sales: "Entender se seus anúncios trazem venda",
-        reduce_waste: "Parar desperdício",
+        scale_profit: "Onde posso crescer",
+        increase_sales: "Quais anúncios trazem clientes",
+        reduce_waste: "Onde posso estar perdendo dinheiro",
       },
       baselineRoasLabel: "ROAS atual (estimado)",
       targetRoasLabel: "ROAS desejado",
@@ -159,14 +159,14 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
     integrationForm: {
       title: "Fonte principal e contexto mínimo",
       description:
-        "Marque só o que ajuda o Origem Ads a liberar uma primeira leitura plausível sem te prender em setup pesado.",
-      checklistLabel: "Conte o mínimo necessário agora",
+        "Marque só o que ajuda o Origem Ads a montar um diagnóstico simples sem te prender em configuração pesada.",
+      checklistLabel: "Conte o mínimo necessário",
       hasAdAccountLabel: "Já tenho conta de anúncios pronta",
       hasPixelLabel: "Já uso pixel ou CAPI",
       hasWhatsappSalesLabel: "Vendo por WhatsApp",
       hasOrderTrackingLabel: "Tenho algum tracking de pedidos ou vendas",
       hasAdminAccessLabel: "Tenho acesso administrativo para conectar integrações",
-      submitLabel: "Continuar para a leitura",
+      submitLabel: "Continuar para o diagnóstico",
       submittingLabel: "Salvando...",
       statusLabels: {
         not_ready: "Não pronto",
@@ -175,7 +175,7 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       },
     },
     setupForm: {
-      diagnosisLabel: "Apoio para preparar melhor a leitura",
+      diagnosisLabel: "Apoio para melhorar a leitura",
       recommendedModeLabel: "Modo recomendado",
       modes: {
         assisted: "Assistido",
@@ -185,7 +185,7 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       goalLabel: "Seu objetivo",
       integrationStatusLabel: "Status das suas integrações",
       recommendedActionsLabel: "Ajustes extras sugeridos",
-      submitLabel: "Abrir primeira leitura",
+      submitLabel: "Abrir diagnóstico",
       submittingLabel: "Salvando...",
       statusLabels: {
         not_ready: "Não pronto",
@@ -194,11 +194,11 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       },
     },
     syncForm: {
-      diagnosisLabel: "Preparação extra da leitura",
+      diagnosisLabel: "Preparação extra do diagnóstico",
       syncModeLabel: "Ritmo da preparação",
       confidenceLabel: "Nível inicial de clareza",
       blocksLabel: "O que ganha contexto extra aqui",
-      submitLabel: "Abrir primeira leitura",
+      submitLabel: "Abrir diagnóstico",
       submittingLabel: "Iniciando...",
       modeLabels: {
         assisted: "Assistido",
@@ -212,16 +212,16 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       },
     },
     insightForm: {
-      diagnosisLabel: "Sua primeira leitura guiada",
-      headlineLabel: "O que o sistema encontrou",
-      summaryLabel: "O que isso significa",
-      decisionsLabel: "Suas primeiras decisões",
-      nextActionLabel: "O que fazer agora",
+      diagnosisLabel: "Seu primeiro diagnóstico",
+      headlineLabel: "O que encontramos",
+      summaryLabel: "O que isso pode significar",
+      decisionsLabel: "O que merece atenção",
+      nextActionLabel: "O que revisar agora",
       confidenceLabel: "Nível de clareza",
-      trustLabel: "Por que confiar minimamente nisso",
-      followUpLabel: "Depois desta leitura",
+      trustLabel: "Por que esta leitura faz sentido",
+      followUpLabel: "O que fazer depois",
       followUpItems: [
-        "Use esta leitura como ponto de partida para o que você viu hoje.",
+        "Use este diagnóstico como ponto de partida para o que você viu hoje.",
         "Abra o dashboard para revisar o que merece aumentar, ajustar, parar ou observar.",
         "Volte depois de novas vendas ou mudanças nas campanhas para comparar o que mudou.",
       ],
@@ -243,8 +243,8 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
         secondaryCtaLabel: "Voltar",
       },
       goal: {
-        title: "O que você quer resolver primeiro?",
-        subtitle: "Escolha uma direção simples para a sua primeira leitura.",
+        title: "O que você quer entender primeiro?",
+        subtitle: "Escolha uma direção simples para o seu diagnóstico.",
         description:
           "Essa resposta ajuda o sistema a olhar primeiro para o que mais importa agora.",
         primaryCtaLabel: "Continuar para integrações",
@@ -252,31 +252,31 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       },
       integration: {
         title: "Fonte principal e contexto mínimo",
-        subtitle: "Conte só o mínimo para liberar uma leitura útil.",
+        subtitle: "Conte só o mínimo para liberar um diagnóstico útil.",
         description:
           "Não vamos te prender em setup completo agora. Marque o que já existe e siga.",
-        primaryCtaLabel: "Continuar para a leitura",
+        primaryCtaLabel: "Continuar para o diagnóstico",
         secondaryCtaLabel: "Voltar",
       },
       setup: {
-        title: "Apoio de ativação",
-        subtitle: "Esta etapa virou apoio para quem quer preparar mais contexto antes da leitura.",
+        title: "Apoio de preparação",
+        subtitle: "Esta etapa virou apoio para quem quer preparar mais contexto antes do diagnóstico.",
         description:
-          "Se você quiser, revise estes ajustes extras. Se não, siga para a primeira leitura sem ficar preso aqui.",
-        primaryCtaLabel: "Abrir primeira leitura",
+          "Se você quiser, revise estes ajustes extras. Se não, siga para o diagnóstico sem ficar preso aqui.",
+        primaryCtaLabel: "Abrir diagnóstico",
         secondaryCtaLabel: "Voltar",
       },
       sync: {
         title: "Preparação extra",
         subtitle: "Use esta rota apenas quando quiser ganhar mais contexto antes de abrir o dashboard.",
         description:
-          "O fluxo principal já não depende desta etapa. Ela fica como apoio para quem precisa revisar sinais antes da leitura.",
-        primaryCtaLabel: "Abrir primeira leitura",
+          "O fluxo principal já não depende desta etapa. Ela fica como apoio para quem precisa revisar sinais antes do diagnóstico.",
+        primaryCtaLabel: "Abrir diagnóstico",
         secondaryCtaLabel: "Voltar",
       },
       insight: {
-        title: "Primeira leitura",
-        subtitle: "Sua primeira leitura está pronta. Agora o dashboard vira a continuidade disso.",
+        title: "Primeiro diagnóstico",
+        subtitle: "Seu primeiro diagnóstico está pronto. Agora o dashboard vira a continuidade disso.",
         description:
           "Aqui você vê um primeiro ponto de partida. Depois disso, use o dashboard para revisar o que merece aumentar, ajustar, parar ou observar.",
         primaryCtaLabel: "Abrir dashboard",

@@ -17,8 +17,8 @@ type AuthModeCopy = {
 export const authCopy = {
   page: {
     eyebrow: "Entrar ou criar conta",
-    title: "Entre e veja o que está trazendo clientes no WhatsApp.",
-    subtitle: "Entre para acompanhar sua visão ou crie sua conta para abrir a primeira leitura.",
+    title: "Veja o que merece atenção nos seus anúncios.",
+    subtitle: "Entre para acompanhar sua leitura ou crie sua conta para abrir o primeiro diagnóstico.",
   },
   common: {
     emailLabel: "Email",
@@ -61,9 +61,9 @@ export const authCopy = {
     login: {
       tabLabel: "Entrar",
       pageHeading: "Bem-vindo de volta",
-      pageBody: "Entre para acompanhar o que está funcionando e o que pede atenção.",
+      pageBody: "Entre para ver o que está funcionando, o que pede revisão e o que mudou.",
       modalHeading: "Entrar na sua conta",
-      modalBody: "Entre para abrir o dashboard e continuar de onde parou.",
+      modalBody: "Entre para voltar ao dashboard e revisar seus anúncios com clareza.",
       helper: null,
       footerPrompt: "Não tem conta?",
       footerAction: "Criar conta",
@@ -71,14 +71,14 @@ export const authCopy = {
     },
     signup: {
       tabLabel: "Criar conta",
-      pageHeading: "Comece sem complicar",
-      pageBody: "Crie sua conta, responda o essencial e abra sua primeira leitura.",
+      pageHeading: "Abra seu primeiro diagnóstico",
+      pageBody: "Crie sua conta, responda o essencial e veja o que merece atenção nos seus anúncios.",
       modalHeading: "Criar conta",
-      modalBody: "Crie sua conta e siga para a primeira leitura sem complicar o caminho.",
-      helper: "Fluxo simples: crie sua conta, responda o essencial e veja o primeiro sinal.",
+      modalBody: "Crie sua conta e siga para a primeira leitura sem cair em um caminho longo.",
+      helper: "Fluxo simples: crie sua conta, responda o essencial e veja o que revisar primeiro.",
       footerPrompt: "Já tem conta?",
       footerAction: "Entrar",
-      submitLabel: "Criar conta grátis",
+      submitLabel: "Ver meu diagnóstico",
     },
   } satisfies Record<AuthModeKey, AuthModeCopy>,
   planHint(plan: SurfacePlan) {
@@ -86,9 +86,9 @@ export const authCopy = {
       case "diagnostico":
         return "Plano selecionado: Diagnóstico. Continue para ver sua primeira leitura grátis.";
       case "protecao":
-        return "Plano selecionado: Proteção. Continue para ver cedo onde você pode estar perdendo dinheiro.";
+        return "Plano selecionado: Proteção. Continue para ver cedo onde sua verba pode estar sendo mal usada.";
       case "lucro":
-        return "Plano selecionado: Lucro. Continue para acompanhar com mais contexto e segurança.";
+        return "Plano selecionado: Lucro. Continue para acompanhar sua conta com mais contexto.";
       default:
         return null;
     }

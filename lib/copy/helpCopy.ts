@@ -3,33 +3,33 @@ import { sharedCopy } from "@/lib/copy/sharedCopy";
 export const helpCopy = {
   hero: {
     eyebrow: sharedCopy.navigation.help,
-    title: "Use a primeira leitura como ponto de partida",
+    title: "Abra a tela certa e siga sem complicar",
     subtitle:
-      "Abra a tela certa, retome a jornada principal e volte ao dashboard para acompanhar o que mudou nos seus anuncios.",
+      "Use a ajuda para voltar ao caminho principal, encontrar a página certa e entender o próximo passo com mais calma.",
   },
   sections: {
     quickLinksEyebrow: "Atalhos",
-    quickLinksTitle: "Va direto para o que precisa",
+    quickLinksTitle: "Vá direto para o que precisa",
     productMapEyebrow: "O que cada tela faz",
-    recommendedFlowEyebrow: "Fluxo principal",
-    returnLoopEyebrow: "Acompanhamento",
-    returnLoopTitle: "Como transformar a primeira leitura em rotina",
+    recommendedFlowEyebrow: "Caminho principal",
+    returnLoopEyebrow: "Depois da primeira leitura",
+    returnLoopTitle: "Como transformar a leitura em rotina",
   },
   recommendedFlow: {
     steps: [
-      "Comece pelo onboarding para chegar mais cedo a uma primeira leitura util.",
-      "Use integracoes e ativacao como apoio quando precisar destravar mais contexto.",
-      "Abra o dashboard para decidir o que fazer agora.",
-      "Volte ao dashboard depois de novas vendas, ajustes ou mudancas nos anuncios.",
+      "Abra a primeira leitura para ver o que merece atenção sem cair em um setup longo.",
+      "Use conexões e telas de apoio só quando precisar destravar mais contexto.",
+      "Volte ao dashboard para revisar o que manter, ajustar, parar ou observar.",
+      "Depois de novas vendas ou mudanças nas campanhas, abra o dashboard de novo para comparar o que mudou.",
     ],
     primaryCtaLabel: sharedCopy.actions.openDashboard,
     secondaryCtaLabel: sharedCopy.actions.openOnboarding,
   },
   returnLoop: {
     steps: [
-      "Use a primeira leitura como referencia do que voce viu hoje.",
-      "Depois de mexer nas campanhas, volte para comparar o que mudou.",
-      "Consulte o dashboard de novo para revisar sinais de aumentar, ajustar, parar ou observar.",
+      "Use a primeira leitura como ponto de partida, não como tela final.",
+      "Quando mexer nas campanhas, volte para ver se a leitura mudou.",
+      "Revise no dashboard o que merece crescer, o que pede ajuste e o que perdeu força.",
     ],
   },
 } as const;

@@ -1,72 +1,48 @@
-import { headers } from "next/headers";
-import Link from "next/link";
-import ProductNav from "@/components/layout/ProductNav";
-import { getCommercialRequestContext } from "@/lib/billingConfig";
-import { getPricingPresentation } from "@/lib/copy/pricingCopy";
+import { DM_Sans, Syne } from "next/font/google";
+import LandingAuthModal from "@/components/landing/LandingAuthModal";
+import LandingFooter from "@/components/landing/LandingFooter";
+import LandingNavbar from "@/components/landing/LandingNavbar";
+import PricingSection from "@/components/landing/PricingSection";
 
-export default async function PricingPage() {
-  const requestHeaders = await headers();
-  const pricing = getPricingPresentation(getCommercialRequestContext(requestHeaders));
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-landing-body",
+});
 
+const syne = Syne({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-landing-display",
+  weight: ["500", "600", "700", "800"],
+});
+
+export default function PricingPage() {
   return (
-    <main className="min-h-screen bg-[#050b18] px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
-        <ProductNav />
+    <main
+      className={`${dmSans.variable} ${syne.variable} relative min-h-screen overflow-x-clip bg-[#050b18] font-[var(--font-landing-body)] text-slate-100`}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 [background-image:linear-gradient(rgba(59,130,246,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(59,130,246,0.05)_1px,transparent_1px)] [background-size:60px_60px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -right-20 -top-40 z-0 h-[600px] w-[600px] rounded-full bg-blue-500/15 blur-[120px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -left-32 bottom-[18%] z-0 h-[520px] w-[520px] rounded-full bg-emerald-400/10 blur-[120px]"
+      />
 
-        <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
-          <p className="text-xs uppercase tracking-[0.2em] text-cyan-200">{pricing.hero.eyebrow}</p>
-          <h1 className="mt-3 text-3xl font-semibold text-white sm:text-4xl">
-            {pricing.hero.title}
-          </h1>
-          <p className="mt-3 max-w-3xl text-sm text-slate-300">
-            {pricing.hero.subtitle}
-          </p>
-          <p className="mt-4 max-w-3xl rounded-2xl border border-cyan-400/20 bg-cyan-500/10 px-4 py-3 text-sm text-cyan-100">
-            {pricing.hero.valueStatement}
-          </p>
+      <LandingNavbar />
 
-          <div className="mt-8 grid gap-6 lg:grid-cols-3">
-            {pricing.plans.map((plan) => (
-              <article
-                key={plan.name}
-                className={`rounded-3xl border p-6 shadow-[0_20px_60px_rgba(2,6,23,0.25)] ${plan.className}`}
-              >
-                {plan.badge ? (
-                  <p className="inline-flex rounded-full bg-cyan-400/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-cyan-100">
-                    {plan.badge}
-                  </p>
-                ) : null}
-                <h2 className="mt-4 text-2xl font-semibold text-white">{plan.name}</h2>
-                <p className="mt-2 text-sm text-slate-300">{plan.description}</p>
-                <p className="mt-4 rounded-2xl border border-white/10 bg-slate-950/45 px-4 py-3 text-sm text-slate-100">
-                  {plan.gain}
-                </p>
-                <div className="mt-6 flex items-end gap-2">
-                  <span className="text-5xl font-semibold text-white">{plan.price}</span>
-                  {plan.period ? <span className="pb-1 text-sm text-slate-400">{plan.period}</span> : null}
-                </div>
-
-                <ul className="mt-6 space-y-3 text-sm text-slate-200">
-                  {plan.features.map((feature) => (
-                    <li key={feature} className="rounded-xl border border-white/10 bg-slate-950/40 px-4 py-3">
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="mt-6">
-                  <Link
-                    href={plan.href}
-                    className="inline-flex rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950"
-                  >
-                    {plan.ctaLabel}
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
+      <div className="relative z-10 pt-24">
+        <PricingSection />
+        <LandingFooter />
       </div>
+
+      <LandingAuthModal />
     </main>
   );
 }
