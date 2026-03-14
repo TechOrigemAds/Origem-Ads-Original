@@ -9,6 +9,7 @@ import {
   type DashboardHandoffContext,
 } from "@/lib/dashboard/handoff-context";
 import { dashboardCopy } from "@/lib/copy/dashboardCopy";
+import { getInsightContext } from "@/lib/onboarding/insight-context";
 
 const EMPTY_HANDOFF: DashboardHandoffContext = {
   headline: null,
@@ -29,16 +30,52 @@ const EMPTY_ACTIVATION: ActivationContext = {
   recommendation: null,
 };
 
-export default async function DashboardPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+function toSingle(value: string | string[] | undefined): string | null {
+  if (typeof value === "string") {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    return value[0] ?? null;
+  }
+
+  return null;
+}
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   let handoff = EMPTY_HANDOFF;
   let activation = EMPTY_ACTIVATION;
   let serverWarning: string | null = null;
+  const params = await searchParams;
+  const entry = toSingle(params.entry);
 
   try {
     [handoff, activation] = await Promise.all([
       getDashboardHandoffContext(),
       getActivationContext(),
     ]);
+
+    if (!handoff.shouldShowHandoff && entry === "preview") {
+      const insight = await getInsightContext();
+      handoff = {
+        headline: insight.headline,
+        summary: insight.summary,
+        nextAction: insight.nextAction,
+        confidenceLevel: insight.confidenceLevel,
+        setupMode: insight.setupMode,
+        syncStatus: insight.syncStatus,
+        integrationStatus: insight.integrationStatus,
+        firstDashboardSeenAt: "preview-entry",
+        handoffDismissedAt: null,
+        shouldShowHandoff: true,
+      };
+    }
 
     if (handoff.shouldShowHandoff && !handoff.firstDashboardSeenAt) {
       try {

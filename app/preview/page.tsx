@@ -49,7 +49,7 @@ export default async function PreviewPage() {
 
               <div className="mt-6 flex flex-col gap-3">
                 <Link
-                  href="/paywall"
+                  href="/paywall?entry=preview"
                   className="rounded-xl bg-white px-4 py-3 text-center text-sm font-semibold text-slate-950"
                 >
                   {copy.primaryCtaLabel}

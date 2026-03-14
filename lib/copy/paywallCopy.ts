@@ -1,15 +1,20 @@
 export const paywallCopy = {
   hero: {
-    eyebrow: "Visão completa",
+    eyebrow: "Próximo passo",
     title: "Você já viu um primeiro sinal real.",
     subtitle:
-      "Desbloqueie a visão completa para acompanhar suas origens, identificar desperdício e tomar decisões com mais segurança.",
+      "Agora abra a visão completa para acompanhar o que merece atenção com mais contexto e mais constância.",
+  },
+  note: {
+    title: "O que muda a partir daqui",
+    body:
+      "A primeira leitura prova que já existe algo útil na sua conta. O dashboard é a continuação dessa leitura, não uma promessa solta.",
   },
   bullets: [
-    "acompanhar origens com mais clareza",
-    "identificar dinheiro perdido",
-    "decidir o que fazer agora",
+    "acompanhar o que parece funcionar",
+    "ver onde pode haver desperdício",
+    "decidir o que revisar primeiro",
   ],
-  primaryCtaLabel: "Desbloquear visão completa",
-  secondaryCtaLabel: "Voltar",
+  primaryCtaLabel: "Abrir visão completa",
+  secondaryCtaLabel: "Voltar para a primeira leitura",
 } as const;

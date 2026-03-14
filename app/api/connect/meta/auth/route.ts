@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  buildDashboardAdsUrl,
+  buildConnectAdsUrl,
   buildLoginUrl,
   buildMetaAuthUrl,
   getMetaConfig,
@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
 
   if (!metaConfigResult.ok) {
     return NextResponse.redirect(
-      buildDashboardAdsUrl(requestUrl, {
+      buildConnectAdsUrl(requestUrl, {
         error: "meta_env_missing",
         missing: metaConfigResult.missing.join(","),
       })
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.redirect(
-      buildDashboardAdsUrl(requestUrl, {
+      buildConnectAdsUrl(requestUrl, {
         error: sessionResult.reason,
       })
     );

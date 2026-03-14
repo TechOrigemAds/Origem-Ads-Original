@@ -43,6 +43,7 @@
       "Assim que a conexão existir de verdade, esta etapa libera a próxima leitura.",
     ],
     connectedProvidersLabel: "Fontes já confirmadas",
+    successMessage: "Conexão confirmada. Agora sua jornada pode seguir sem sair do fluxo principal.",
     primaryCtaLabel: "Continuar para a leitura",
     secondaryCtaLabel: "Abrir ajuda",
     errors: {
@@ -52,6 +53,16 @@
         "A conexão ainda não está pronta deste lado. Tente novamente em instantes.",
       save_failed:
         "Não conseguimos guardar a conexão agora. Tente novamente em instantes.",
+      invalid_state:
+        "A conexão voltou sem confirmação suficiente. Tente iniciar de novo.",
+      oauth_denied:
+        "A conexão foi cancelada antes de terminar.",
+      token_exchange_failed:
+        "Não foi possível concluir a conexão agora. Tente novamente em instantes.",
+      token_validation_failed:
+        "A conexão foi recebida, mas ainda não ficou pronta para seguir.",
+      meta_env_missing:
+        "A conexão Meta ainda não está pronta neste ambiente.",
       fallback:
         "Não foi possível concluir a conexão agora. Tente novamente.",
     },

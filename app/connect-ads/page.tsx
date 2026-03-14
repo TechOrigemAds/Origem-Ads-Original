@@ -83,6 +83,8 @@ export default async function ConnectAdsPage({
   const copy = journeyCopy.connectAds;
   const params = await searchParams;
   const errorCode = toSingle(params.error);
+  const connectedCode = toSingle(params.connected);
+  const statusCode = toSingle(params.status);
   const connectedProviders = await getConnectedProviders();
   const hasConnectedProvider = connectedProviders.length > 0;
 
@@ -93,9 +95,23 @@ export default async function ConnectAdsPage({
         ? copy.errors.ad_accounts_missing
         : errorCode === "save_failed"
           ? copy.errors.save_failed
+          : errorCode === "invalid_state"
+            ? copy.errors.invalid_state
+            : errorCode === "oauth_denied"
+              ? copy.errors.oauth_denied
+              : errorCode === "token_exchange_failed"
+                ? copy.errors.token_exchange_failed
+                : errorCode === "token_validation_failed"
+                  ? copy.errors.token_validation_failed
+                  : errorCode === "meta_env_missing"
+                    ? copy.errors.meta_env_missing
           : errorCode
             ? copy.errors.fallback
             : null;
+  const successMessage =
+    hasConnectedProvider && connectedCode === "meta" && statusCode === "success"
+      ? copy.successMessage
+      : null;
 
   return (
     <main className="min-h-screen bg-[#050b18] px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
@@ -150,6 +166,12 @@ export default async function ConnectAdsPage({
               {errorMessage ? (
                 <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
                   {errorMessage}
+                </p>
+              ) : null}
+
+              {successMessage ? (
+                <p className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
+                  {successMessage}
                 </p>
               ) : null}
             </div>

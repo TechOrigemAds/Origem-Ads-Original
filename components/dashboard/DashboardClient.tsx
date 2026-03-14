@@ -190,6 +190,19 @@ export default function DashboardClient({
     selectedZone,
     serverWarning,
   });
+  const handoffBannerProps =
+    !dismissed &&
+    handoff.shouldShowHandoff &&
+    handoff.headline &&
+    handoff.summary &&
+    handoff.nextAction
+      ? {
+          headline: handoff.headline,
+          summary: handoff.summary,
+          nextAction: handoff.nextAction,
+          confidenceLevel: handoff.confidenceLevel,
+        }
+      : null;
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#050b18] px-4 py-8 sm:px-6 lg:px-8">
@@ -260,48 +273,56 @@ export default function DashboardClient({
         </section>
 
         {viewModel.emptyState.isEmpty ? (
-          <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
-            <p className="text-xs uppercase tracking-[0.2em] text-slate-400">
-              {dashboardCopy.empty.eyebrow}
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold text-white">
-              {dashboardCopy.empty.title}
-            </h2>
-            <p className="mt-3 max-w-2xl text-sm text-slate-300">
-              {dashboardCopy.empty.description}
-            </p>
-            <p className="mt-3 max-w-2xl text-sm text-slate-400">
-              {dashboardCopy.empty.followUpNote}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link
-                href="/connect-ads"
-                className="rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950"
-              >
-                {dashboardCopy.empty.primaryCtaLabel}
-              </Link>
-              <Link
-                href="/setup"
-                className="rounded-xl border border-white/20 px-4 py-2 text-sm text-white"
-              >
-                {dashboardCopy.empty.secondaryCtaLabel}
-              </Link>
-            </div>
-          </section>
+          <>
+            {handoffBannerProps ? (
+              <OnboardingHandoffBanner
+                headline={handoffBannerProps.headline}
+                summary={handoffBannerProps.summary}
+                nextAction={handoffBannerProps.nextAction}
+                confidenceLevel={handoffBannerProps.confidenceLevel}
+                onDismiss={handleDismissHandoff}
+              />
+            ) : null}
+
+            <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
+              <p className="text-xs uppercase tracking-[0.2em] text-slate-400">
+                {dashboardCopy.empty.eyebrow}
+              </p>
+              <h2 className="mt-3 text-3xl font-semibold text-white">
+                {dashboardCopy.empty.title}
+              </h2>
+              <p className="mt-3 max-w-2xl text-sm text-slate-300">
+                {dashboardCopy.empty.description}
+              </p>
+              <p className="mt-3 max-w-2xl text-sm text-slate-400">
+                {dashboardCopy.empty.followUpNote}
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  href="/connect-ads"
+                  className="rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950"
+                >
+                  {dashboardCopy.empty.primaryCtaLabel}
+                </Link>
+                <Link
+                  href="/setup"
+                  className="rounded-xl border border-white/20 px-4 py-2 text-sm text-white"
+                >
+                  {dashboardCopy.empty.secondaryCtaLabel}
+                </Link>
+              </div>
+            </section>
+          </>
         ) : (
           <>
             <DecisionBanner decisionBanner={viewModel.decisionBanner} />
 
-            {!dismissed &&
-            handoff.shouldShowHandoff &&
-            handoff.headline &&
-            handoff.summary &&
-            handoff.nextAction ? (
+            {handoffBannerProps ? (
               <OnboardingHandoffBanner
-                headline={handoff.headline}
-                summary={handoff.summary}
-                nextAction={handoff.nextAction}
-                confidenceLevel={handoff.confidenceLevel}
+                headline={handoffBannerProps.headline}
+                summary={handoffBannerProps.summary}
+                nextAction={handoffBannerProps.nextAction}
+                confidenceLevel={handoffBannerProps.confidenceLevel}
                 onDismiss={handleDismissHandoff}
               />
             ) : null}
