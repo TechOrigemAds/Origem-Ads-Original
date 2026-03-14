@@ -31,18 +31,18 @@ export const integrationsCopy = {
   radar: {
     loading: "Carregando suas leituras...",
     unauth: {
-      title: "Login necessario",
+      title: "Login necessário",
       subtitle: "Entre na conta para abrir suas leituras de agora.",
       loginLabel: "Ir para login",
     },
     error: {
-      title: "Nao foi possivel abrir suas leituras",
+      title: "Não foi possível abrir suas leituras",
       retryLabel: "Tentar novamente",
     },
     header: {
       eyebrow: sharedCopy.navigation.radar,
-      title: "O que merece sua atencao agora",
-      subtitle: "Use esta pagina para revisar sinais que pedem ajuste sem entrar em detalhe demais.",
+      title: "O que merece sua atenção agora",
+      subtitle: "Use esta página para revisar sinais que pedem ajuste sem entrar em detalhe demais.",
       backLabel: "Voltar ao dashboard",
       refreshLabel: "Atualizar",
     },
@@ -52,9 +52,9 @@ export const integrationsCopy = {
       projectedRevenueLabel: "Potencial de retorno",
     },
     insights: {
-      title: "Decisoes de hoje",
+      title: "Decisões de hoje",
       emptyTitle: "Nada urgente por agora.",
-      emptySubtitle: "Volte depois de novas vendas ou mudancas nas campanhas para comparar o que mudou.",
+      emptySubtitle: "Volte depois de novas vendas ou mudanças nas campanhas para comparar o que mudou.",
       impactPrefix: "Em risco",
       confidencePrefix: "Clareza",
       footerHint: "Use o dashboard para comparar esta leitura com o restante da conta.",

@@ -162,7 +162,7 @@ export default function DashboardRadarPage() {
       setIsAuthenticated(false);
       setTenantId(null);
       setRadarData(null);
-      setErrorMessage("Faca login para acessar o radar.");
+      setErrorMessage("Faça login para acessar o radar.");
       setLoading(false);
       return;
     }
@@ -196,7 +196,7 @@ export default function DashboardRadarPage() {
       if (!resolvedTenantId) {
         setTenantId(null);
         setRadarData(null);
-        setErrorMessage("Nao foi possivel resolver tenant_id da sessao.");
+        setErrorMessage("Não foi possível resolver o tenant da sessão.");
         return;
       }
 
@@ -229,7 +229,7 @@ export default function DashboardRadarPage() {
     } catch {
       setTenantId(null);
       setRadarData(null);
-      setErrorMessage("Erro de conexao ao carregar o radar.");
+      setErrorMessage("Erro de conexão ao carregar o radar.");
     } finally {
       setLoading(false);
     }
@@ -381,7 +381,7 @@ export default function DashboardRadarPage() {
               </p>
               <h2 className="mt-1 text-2xl font-semibold text-white">{insights.length} leitura(s) para revisar</h2>
             </div>
-            {tenantId ? <p className="text-xs text-slate-500">Conta conectada pronta para revisao.</p> : null}
+            {tenantId ? <p className="text-xs text-slate-500">Conta conectada pronta para revisão.</p> : null}
           </div>
 
           {insights.length === 0 ? (

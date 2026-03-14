@@ -50,7 +50,7 @@ type RegionPricing = {
   prices: Record<PricingPlanId, string>;
 };
 
-const PRICING_PERIOD = "/ mes";
+const PRICING_PERIOD = "/ mês";
 
 export const pricingRegionMap: Record<PricingRegion, RegionPricing> = {
   br: {
@@ -102,33 +102,33 @@ const planDefinitions: Array<{
 }> = [
   {
     id: "diagnostico",
-    name: "Diagnostico",
-    role: "Gratis",
-    description: "Descubra se seus anuncios estao dando lucro ou prejuizo.",
-    gain: "Veja rapido se existe prejuizo antes de investir mais.",
+    name: "Diagnóstico",
+    role: "Grátis",
+    description: "Descubra se seus anúncios estão dando lucro ou prejuízo.",
+    gain: "Veja rápido se existe prejuízo antes de investir mais.",
     features: [
-      "Ate 10 anuncios",
+      "Até 10 anúncios",
       "Leitura inicial da conta",
-      "Detector de anuncios gastando sem retorno",
+      "Detector de anúncios gastando sem retorno",
     ],
-    ctaLabel: "Comecar gratis",
+    ctaLabel: "Começar grátis",
     href: "/signup?plan=diagnostico",
     className: "border-white/10 bg-white/[0.03]",
   },
   {
     id: "protecao",
-    name: "Protecao",
+    name: "Proteção",
     role: "Principal",
-    description: "Pare de perder dinheiro com anuncios ruins.",
-    gain: "Receba alertas claros para parar anuncios que gastam sem trazer vendas.",
+    description: "Pare de perder dinheiro com anúncios ruins.",
+    gain: "Receba alertas claros para parar anúncios que gastam sem trazer vendas.",
     badge: "Mais escolhido",
     featured: true,
     features: [
-      "Ate 25 anuncios",
-      "Decisoes simples: parar, ajustar ou aumentar",
+      "Até 25 anúncios",
+      "Decisões simples: parar, ajustar ou aumentar",
       "Dashboard de lucro e vendas encontradas",
     ],
-    ctaLabel: "Comecar agora",
+    ctaLabel: "Começar agora",
     href: "/signup?plan=protecao",
     className: "border-cyan-400/40 bg-gradient-to-br from-cyan-500/12 to-blue-500/10",
   },
@@ -136,11 +136,11 @@ const planDefinitions: Array<{
     id: "lucro",
     name: "Lucro",
     role: "Mais contexto",
-    description: "Veja tambem onde vale investir mais.",
+    description: "Veja também onde vale investir mais.",
     gain: "Acompanhe o que proteger e o que pode crescer com mais contexto.",
     features: [
-      "Ate 100 anuncios",
-      "Tudo do plano Protecao",
+      "Até 100 anúncios",
+      "Tudo do plano Proteção",
       "Oportunidades de aumento",
     ],
     ctaLabel: "Assinar plano",
@@ -162,12 +162,12 @@ export function getPricingPresentation(params?: {
   return {
     hero: {
       eyebrow: sharedCopy.navigation.plans,
-      title: "Planos simples para decidir rapido",
+      title: "Planos simples para decidir rápido",
       subtitle:
-        "O Origem Ads existe para mostrar onde voce esta perdendo dinheiro e o que merece ajuste primeiro.",
+        "O Origem Ads existe para mostrar onde você está perdendo dinheiro e o que merece ajuste primeiro.",
       valueStatement:
-        "Se voce gasta com anuncios, descobrir um anuncio ruim ja pode pagar o Origem Ads.",
-      regionNote: "Valores exibidos para sua regiao.",
+        "Se você gasta com anúncios, descobrir um anúncio ruim já pode pagar o Origem Ads.",
+      regionNote: "Valores exibidos para sua região.",
     },
     plans: planDefinitions.map((plan) => ({
       ...plan,
