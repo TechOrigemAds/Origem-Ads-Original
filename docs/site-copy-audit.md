@@ -1,32 +1,68 @@
 # Site Copy Audit
 
-Inventário da copy visível do Origem Ads para auditoria linha a linha.
+Inventário atual da copy visível do Origem Ads para auditoria linha a linha.
 
 Objetivo deste arquivo:
-- concentrar o texto já centralizado
-- listar a copy ainda hardcoded
-- facilitar revisão de coerência, tom, acentuação e promessa do MVP
+- concentrar a copy centralizada que já define a superfície principal
+- mapear a estrutura pública atual do site
+- listar a copy ainda hardcoded e fora dos contratos
+- facilitar revisão de coerência, tom, promessa, acentuação e fricção de jornada
 
-Observação:
-- este audit considera a superfície principal em `pt-BR`
-- o onboarding tem variantes `en` e `es`, mas a versão ativa hoje é `pt`
-- onde a copy ainda não está centralizada, o arquivo aponta o caminho exato para migração
+Observações:
+- este snapshot reflete o branch `journey-stitching-v1` após o refactor de copy orientado a diagnóstico e decisão
+- o foco principal continua em `pt-BR`
+- o onboarding mantém variantes `en` e `es`, mas a variante ativa continua sendo `pt`
+- ainda existem telas legadas com copy fora do contrato principal
+
+---
+
+## 0. Estrutura pública atual
+
+### Landing atual em `app/page.tsx`
+Ordem das seções:
+1. Hero
+2. Product / nova forma de ver
+3. Como funciona
+4. Prova de valor / exemplo de leitura
+5. Depoimentos
+6. Planos
+7. CTA final
+8. Footer
+
+### Pricing atual em `app/pricing/page.tsx`
+Estrutura:
+1. Navbar pública
+2. Seção de pricing
+3. Footer
+4. Modal de auth
+
+### Navegação principal do produto em `lib/site/navigation.ts`
+Itens principais visíveis:
+- `/dashboard` → Dashboard
+- `/onboarding` → Primeira leitura
+- `/onboarding/integration` → Conexões
+- `/help` → Ajuda
+- `/pricing` → Planos
+
+Leitura operacional:
+- `dashboard/radar` hoje entra como alias de `/dashboard`
+- `setup`, `analyzing` e `connect-ads` continuam existindo como rotas de apoio/legado
 
 ---
 
 ## 1. Copy centralizada
 
-### 1.1 [lib/copy/sharedCopy.ts](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/lib/copy/sharedCopy.ts)
+### 1.1 `lib/copy/sharedCopy.ts`
 
 #### brand
 - `name`: "Origem Ads"
-- `subtitle`: "Assistente do lojista"
+- `subtitle`: "Leitura simples para decidir"
 
 #### navigation
 - `dashboard`: "Dashboard"
-- `activation`: "Ativação"
-- `integrations`: "Integrações"
-- `radar`: "Radar"
+- `activation`: "Primeira leitura"
+- `integrations`: "Conexões"
+- `radar`: "Leituras"
 - `help`: "Ajuda"
 - `plans`: "Planos"
 
@@ -38,8 +74,8 @@ Observação:
 - `whatNow`: "O que fazer agora"
 - `openDashboard`: "Abrir dashboard"
 - `openHelp`: "Abrir ajuda"
-- `continueActivation`: "Continuar ativação"
-- `openOnboarding`: "Abrir onboarding"
+- `continueActivation`: "Continuar preparação"
+- `openOnboarding`: "Abrir primeira leitura"
 
 #### decisions
 - `scale`: "Aumentar"
@@ -53,153 +89,170 @@ Observação:
 
 ---
 
-### 1.2 [lib/copy/landingCopy.ts](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/lib/copy/landingCopy.ts)
+### 1.2 `lib/copy/landingCopy.ts`
 
 #### navbar
-- "Como funciona"
-- "Planos"
-- "Resultados"
-- "Entrar"
-- "Ver minha análise"
+- links:
+  - "Como funciona"
+  - "Exemplo"
+  - "Planos"
+- login: "Entrar"
+- signup: "Ver meu diagnóstico"
 
 #### hero
-- eyebrow: "Feito para quem vende pelo WhatsApp"
+- eyebrow: "Para quem anuncia e vende pelo WhatsApp"
 - title:
-  - "Veja o que realmente"
-  - "está trazendo clientes"
+  - "Veja qual anúncio"
+  - "traz clientes"
   - "no WhatsApp."
 - subtitle:
-  - "O Origem Ads mostra, de forma simples, o que está funcionando, onde você pode estar perdendo dinheiro e o que fazer agora."
-- primary CTA: "Ver minha análise"
+  - "O Origem Ads mostra o que está puxando conversa, o que pode estar só gastando verba e o que vale ajustar agora."
+- primary CTA: "Ver meu diagnóstico"
 - secondary CTA: "Como funciona"
 
-#### social proof
-- "Conecte as ferramentas que já fazem parte da sua operação"
-- brands:
-  - "Meta"
-  - "Google Ads"
-  - "TikTok"
-  - "Shopify"
-  - "Hotmart"
-
-#### pain
-- eyebrow: "O que hoje fica escondido"
+#### product
+- eyebrow: "Uma nova forma de ver"
 - title:
-  - "Pare de anunciar no escuro."
-  - "Veja o que merece atenção."
+  - "Menos número solto."
+  - "Mais decisão simples."
 - subtitle:
-  - "Em vez de olhar um monte de número solto, você passa a ver de onde vêm as conversas, onde pode haver desperdício e qual é o próximo passo."
+  - "Você não precisa olhar relatório inteiro para entender o que fazer. O Origem Ads ajuda você a ver o que está funcionando, o que perdeu força e o que merece revisão."
 
 ##### card 1
-- kicker: "Conversas"
-- title: "Você enxerga o que realmente traz cliente"
-- bullets:
-  - "Qual origem está puxando conversa de verdade"
-  - "Qual campanha chama atenção, mas não avança"
-  - "O que já merece acompanhamento"
+- title: "Veja o que está trazendo clientes"
+- description:
+  - "Entenda qual anúncio está puxando conversa de verdade e qual está só chamando atenção sem avançar."
 
 ##### card 2
-- kicker: "Desperdício"
-- title: "Você para de insistir no que só gasta"
-- bullets:
-  - "Sinal de anúncio ruim antes do prejuízo crescer"
-  - "Leitura simples do que parar ou ajustar"
-  - "Menos decisão no achismo"
+- title: "Descubra onde pode haver desperdício"
+- description:
+  - "Veja onde a verba continua saindo, mas a resposta não aparece do jeito que deveria."
 
 ##### card 3
-- kicker: "Próximo passo"
-- title: "Você entende o que fazer agora"
-- bullets:
-  - "O que proteger primeiro"
-  - "O que pode crescer com mais segurança"
-  - "O que revisar no dashboard depois"
+- title: "Saiba o que revisar primeiro"
+- description:
+  - "Receba uma leitura simples do que ajustar antes de mudar criativo, público ou oferta no escuro."
 
 #### how it works
 - eyebrow: "Como funciona"
 - title:
-  - "Poucos passos até a primeira leitura."
+  - "Poucos passos até a leitura."
   - "Sem complicar o caminho."
 
 ##### step 1
-- title: "Conecte o básico"
-- desc: "Entre, responda o essencial e diga de forma simples o que você quer entender primeiro."
+- title: "Entre e responda o essencial"
+- desc: "Você diz o mínimo que o sistema precisa para montar sua primeira leitura."
 
 ##### step 2
-- title: "Veja o primeiro sinal"
-- desc: "O Origem Ads monta uma leitura inicial para mostrar o que parece estar funcionando e o que pede atenção."
+- title: "Veja o que merece atenção"
+- desc: "O Origem Ads mostra o que está trazendo conversa, o que perdeu força e o que pede revisão."
 
 ##### step 3
 - title: "Decida o próximo passo"
-- desc: "Siga para o dashboard para acompanhar novas leituras, revisar mudanças e agir com mais clareza."
+- desc: "Ajuste campanha, criativo, oferta ou verba com uma leitura mais clara do que está acontecendo."
+
+#### proof
+- eyebrow: "Exemplo de leitura"
+- title:
+  - "Dado sozinho não ajuda."
+  - "Leitura com próximo passo ajuda."
+- subtitle:
+  - "O valor do Origem Ads está em transformar sinal solto em leitura simples e ação possível."
+- before title: "Antes"
+- before items:
+  - "Clique, alcance e custo sem direção clara"
+  - "Dúvida sobre o que manter e o que mudar"
+  - "Decisão no feeling"
+- after title: "Depois"
+- after items:
+  - "Uma leitura simples do que está puxando cliente"
+  - "Sinal do que perdeu força"
+  - "Próximo passo mais claro"
+- example title: "Como a leitura aparece"
+
+##### example card 1
+- label: "Situação observada"
+- body: "Este anúncio está recebendo cliques, mas poucas conversas."
+
+##### example card 2
+- label: "O que isso pode significar"
+- body: "Pode ser que a mensagem chame atenção, mas ainda não convença a chamar no WhatsApp."
+
+##### example card 3
+- label: "O que fazer agora"
+- body: "Vale revisar o criativo ou a oferta antes de investir mais."
 
 #### testimonials
 - eyebrow: "Resultados"
 - title:
-  - "Quando a leitura fica clara,"
-  - "a decisão anda."
+  - "Quando fica claro,"
+  - "fica mais fácil decidir."
 
-##### depoimento 1
-- "Em poucos minutos eu entendi qual campanha estava trazendo conversa de verdade no WhatsApp."
-- "Marina Souza"
-- "Loja de moda"
+##### testimonial 1
+- quote:
+  - "Eu parei de olhar um monte de número solto. Ficou claro qual campanha estava trazendo conversa de verdade."
+- name: "Marina Souza"
+- role: "Loja de moda"
 
-##### depoimento 2
-- "Antes eu via clique. Agora eu vejo o que merece atenção e o que já pode parar de gastar."
-- "Carlos Mendes"
-- "Clínica estética"
+##### testimonial 2
+- quote:
+  - "O melhor foi ver o que precisava de revisão sem depender de leitura técnica. Dá para agir mais rápido."
+- name: "Carlos Mendes"
+- role: "Clínica estética"
 
-##### depoimento 3
-- "O melhor foi sair do achismo. Fica claro o que está ajudando a trazer cliente e o que não está."
-- "Renata Lima"
-- "Móveis sob medida"
+##### testimonial 3
+- quote:
+  - "Antes eu mudava campanha no chute. Agora eu sei o que manter, o que ajustar e o que observar."
+- name: "Renata Lima"
+- role: "Móveis sob medida"
 
 #### final CTA
 - title:
-  - "Veja sua primeira leitura"
-  - "antes de complicar o resto."
+  - "Veja o que revisar primeiro."
+  - "Depois decida com calma."
 - subtitle:
-  - "Abra sua conta, conecte o básico e entenda em poucos minutos o que está trazendo clientes no WhatsApp."
-- primary CTA: "Ver minha análise"
+  - "Abra sua conta e receba uma leitura simples do que está trazendo clientes e do que merece atenção agora."
+- primary CTA: "Ver meu diagnóstico"
 - note:
-  - "Sem cartão • Comece pela leitura inicial • Continue só se fizer sentido"
+  - "Sem cartão • Primeiro diagnóstico em poucos minutos • Continue só se fizer sentido"
 
 #### mockup
-- title: "Visão rápida do que está trazendo clientes"
+- title: "Diagnóstico rápido dos seus anúncios"
 - subtitle: "Últimos 7 dias • Atualizado agora"
-- highlight value: "15 conversas"
-- highlight pill: "1 origem pede atenção"
+- highlight value: "12 conversas"
+- highlight pill: "1 anúncio pede revisão"
 - columns:
-  - "Origem"
-  - "Sinal"
+  - "Anúncio"
+  - "Leitura"
   - "Conversas"
-  - "O que fazer"
+  - "Próximo passo"
 
 ##### row 1
-- "Campanha WhatsApp 3"
-- "Forte"
-- "12 conversas"
-- "Aumentar"
+- name: "Campanha WhatsApp 3"
+- signal: "Traz cliente"
+- conversations: "12 conversas"
+- action: "Aumentar"
 
 ##### row 2
-- "Criativo Stories"
-- "Atenção"
-- "7 conversas"
-- "Ajustar"
+- name: "Criativo Stories"
+- signal: "Pede atenção"
+- conversations: "7 conversas"
+- action: "Ajustar"
 
 ##### row 3
-- "Campanha catálogo"
-- "Fraco"
-- "4 conversas"
-- "Parar"
+- name: "Campanha catálogo"
+- signal: "Pode revisar"
+- conversations: "4 conversas"
+- action: "Parar"
 
 ---
 
-### 1.3 [lib/copy/authCopy.ts](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/lib/copy/authCopy.ts)
+### 1.3 `lib/copy/authCopy.ts`
 
 #### page
-- "Entrar ou criar conta"
-- "Entre e veja o que está trazendo clientes no WhatsApp."
-- "Entre para acompanhar sua visão ou crie sua conta para abrir a primeira leitura."
+- eyebrow: "Entrar ou criar conta"
+- title: "Veja o que merece atenção nos seus anúncios."
+- subtitle: "Entre para acompanhar sua leitura ou crie sua conta para abrir o primeiro diagnóstico."
 
 #### common
 - "Email"
@@ -213,7 +266,8 @@ Observação:
 - signup Google:
   - "Criar conta com Google"
   - "Criando conta com Google..."
-- "Para criar sua conta, aceite os Termos de Uso e a Política de Privacidade."
+- hint legal signup:
+  - "Para criar sua conta, aceite os Termos de Uso e a Política de Privacidade."
 - "Processando..."
 - "Preencha email e senha para continuar."
 - "Ao criar sua conta, você aceita os"
@@ -221,7 +275,8 @@ Observação:
 - "e a"
 - "Política de Privacidade"
 - "Aceite os Termos de Uso e a Política de Privacidade para continuar."
-- "Conta criada. Verifique seu email e depois entre para abrir sua primeira leitura."
+- confirmação:
+  - "Conta criada. Verifique seu email e depois entre para abrir sua primeira leitura."
 
 #### auth errors
 - "Não foi possível concluir a entrada com Google. Tente novamente."
@@ -231,184 +286,194 @@ Observação:
 - "Revise o aceite dos Termos de Uso e da Política de Privacidade para continuar o cadastro."
 
 #### login mode
-- "Entrar"
-- "Bem-vindo de volta"
-- "Entre para acompanhar o que está funcionando e o que pede atenção."
-- "Entrar na sua conta"
-- "Entre para abrir o dashboard e continuar de onde parou."
-- "Não tem conta?"
-- "Criar conta"
+- tab: "Entrar"
+- heading: "Bem-vindo de volta"
+- body: "Entre para ver o que está funcionando, o que pede revisão e o que mudou."
+- modal heading: "Entrar na sua conta"
+- modal body: "Entre para voltar ao dashboard e revisar seus anúncios com clareza."
+- footer prompt: "Não tem conta?"
+- footer action: "Criar conta"
+- submit: "Entrar"
 
 #### signup mode
-- "Criar conta"
-- "Comece sem complicar"
-- "Crie sua conta, responda o essencial e abra sua primeira leitura."
-- "Crie sua conta e siga para a primeira leitura sem complicar o caminho."
-- "Fluxo simples: crie sua conta, responda o essencial e veja o primeiro sinal."
-- "Já tem conta?"
-- "Criar conta grátis"
+- tab: "Criar conta"
+- heading: "Abra seu primeiro diagnóstico"
+- body: "Crie sua conta, responda o essencial e veja o que merece atenção nos seus anúncios."
+- modal heading: "Criar conta"
+- modal body: "Crie sua conta e siga para a primeira leitura sem cair em um caminho longo."
+- helper: "Fluxo simples: crie sua conta, responda o essencial e veja o que revisar primeiro."
+- footer prompt: "Já tem conta?"
+- footer action: "Entrar"
+- submit: "Ver meu diagnóstico"
 
 #### plan hints
 - "Plano selecionado: Diagnóstico. Continue para ver sua primeira leitura grátis."
-- "Plano selecionado: Proteção. Continue para ver cedo onde você pode estar perdendo dinheiro."
-- "Plano selecionado: Lucro. Continue para acompanhar com mais contexto e segurança."
+- "Plano selecionado: Proteção. Continue para ver cedo onde sua verba pode estar sendo mal usada."
+- "Plano selecionado: Lucro. Continue para acompanhar sua conta com mais contexto."
 
 ---
 
-### 1.4 [lib/copy/pricingCopy.ts](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/lib/copy/pricingCopy.ts)
+### 1.4 `lib/copy/pricingCopy.ts`
 
 #### hero
 - eyebrow: "Planos"
-- title: "Veja valor primeiro. Continue só se fizer sentido."
+- title: "Comece vendo o que merece atenção."
 - subtitle:
-  - "O Origem Ads existe para mostrar onde você está perdendo dinheiro e o que está trazendo clientes no WhatsApp."
+  - "Primeiro você vê o diagnóstico. Depois decide se quer acompanhar com mais contexto e mais clareza."
 - value statement:
-  - "Se você gasta com anúncios, descobrir um anúncio ruim cedo já pode pagar o Origem Ads."
+  - "Se você anuncia toda semana, descobrir um anúncio ruim cedo já ajuda a proteger sua verba."
 
 #### plano Diagnóstico
-- name: "Diagnóstico"
 - role: "Leitura inicial"
-- description: "Veja seu primeiro sinal do que está trazendo clientes no WhatsApp."
-- gain: "Entenda rápido o que merece atenção antes de investir mais."
+- description: "Veja seu primeiro diagnóstico antes de complicar o resto."
+- gain: "Entenda quais anúncios trazem conversa e quais pedem revisão."
 - features:
   - "Até 10 anúncios"
-  - "Leitura inicial da conta"
+  - "Primeira leitura da conta"
   - "Sinal simples de possível desperdício"
-- CTA: "Começar grátis"
+- CTA: "Ver meu diagnóstico"
 
 #### plano Proteção
-- name: "Proteção"
 - role: "Plano principal"
-- description: "Pare de perder dinheiro com anúncios ruins."
-- gain: "Receba alertas claros sobre o que parar, ajustar ou observar primeiro."
+- description: "Para quem quer parar desperdício cedo."
+- gain: "Receba leitura clara do que ajustar, parar ou acompanhar primeiro."
 - badge: "Mais escolhido"
 - features:
   - "Até 25 anúncios"
   - "Detector de dinheiro perdido"
   - "Decisões simples: parar, ajustar ou aumentar"
-  - "Dashboard com a visão principal da conta"
-- CTA: "Começar agora"
+  - "Acompanhamento principal da conta"
+- CTA: "Quero mais clareza"
 
 #### plano Lucro
-- name: "Lucro"
 - role: "Mais contexto"
-- description: "Veja também onde vale investir mais."
-- gain: "Acompanhe o que proteger e o que pode crescer com mais contexto."
+- description: "Para quem quer acompanhar com mais contexto."
+- gain: "Veja também onde pode crescer com mais segurança ao longo do tempo."
 - features:
   - "Até 100 anúncios"
   - "Tudo do plano Proteção"
   - "Oportunidades de aumento"
   - "Visão mais completa da conta"
-- CTA: "Assinar plano"
+- CTA: "Quero acompanhar melhor"
 
 #### shortcuts
-- "Próximo passo"
-- "Entre no fluxo principal sem complicar"
-- "Crie sua conta para abrir a primeira leitura."
-- "Criar conta"
-- "Abrir dashboard"
-- "Abrir ajuda"
+- eyebrow: "Próximo passo"
+- title: "Entre no fluxo principal sem complicar"
+- subtitle: "Crie sua conta para abrir sua primeira leitura."
+- CTAs:
+  - "Ver meu diagnóstico"
+  - "Abrir dashboard"
+  - "Abrir ajuda"
+
+#### bucket regional
+Observação operacional:
+- a UI não revela mais a existência de buckets regionais
+- a camada server-side continua resolvendo preço por bucket via `billingConfig`
+- o visitante vê apenas um preço por plano
 
 ---
 
-### 1.5 [lib/copy/helpCopy.ts](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/lib/copy/helpCopy.ts)
+### 1.5 `lib/copy/helpCopy.ts`
 
 #### hero
-- "Ajuda"
-- "Use a primeira leitura como ponto de partida"
-- "Abra a tela certa, retome a jornada principal e volte ao dashboard para acompanhar o que mudou nos seus anúncios."
+- eyebrow: "Ajuda"
+- title: "Abra a tela certa e siga sem complicar"
+- subtitle:
+  - "Use a ajuda para voltar ao caminho principal, encontrar a página certa e entender o próximo passo com mais calma."
 
 #### sections
 - "Atalhos"
 - "Vá direto para o que precisa"
 - "O que cada tela faz"
-- "Fluxo principal"
-- "Acompanhamento"
-- "Como transformar a primeira leitura em rotina"
+- "Caminho principal"
+- "Depois da primeira leitura"
+- "Como transformar a leitura em rotina"
 
 #### recommended flow
-- "Comece pelo onboarding para chegar mais cedo a uma primeira leitura útil."
-- "Use integrações e ativação como apoio quando precisar destravar mais contexto."
-- "Abra o dashboard para decidir o que fazer agora."
-- "Volte ao dashboard depois de novas vendas, ajustes ou mudanças nos anúncios."
+- "Abra a primeira leitura para ver o que merece atenção sem cair em um setup longo."
+- "Use conexões e telas de apoio só quando precisar destravar mais contexto."
+- "Volte ao dashboard para revisar o que manter, ajustar, parar ou observar."
+- "Depois de novas vendas ou mudanças nas campanhas, abra o dashboard de novo para comparar o que mudou."
+- CTA principal: "Abrir dashboard"
+- CTA secundário: "Abrir primeira leitura"
 
 #### return loop
-- "Use a primeira leitura como referência do que você viu hoje."
-- "Depois de mexer nas campanhas, volte para comparar o que mudou."
-- "Consulte o dashboard de novo para revisar sinais de aumentar, ajustar, parar ou observar."
+- "Use a primeira leitura como ponto de partida, não como tela final."
+- "Quando mexer nas campanhas, volte para ver se a leitura mudou."
+- "Revise no dashboard o que merece crescer, o que pede ajuste e o que perdeu força."
 
 ---
 
-### 1.6 [lib/copy/dashboardCopy.ts](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/lib/copy/dashboardCopy.ts)
+### 1.6 `lib/copy/dashboardCopy.ts`
 
 #### loading
-- "Dashboard"
-- "Montando sua leitura"
-- "Buscando os sinais mais recentes para mostrar o que fazer agora."
+- eyebrow: "Dashboard"
+- title: "Montando sua leitura"
+- subtitle: "Buscando os sinais mais recentes para mostrar o que merece atenção agora."
 
 #### error
-- "Dashboard"
-- "Não conseguimos montar sua leitura"
-- "Os dados do dashboard não chegaram."
-- "Tentar novamente"
-- "Continuar ativação"
-- "Abrir ajuda"
+- eyebrow: "Dashboard"
+- title: "Não conseguimos abrir sua leitura"
+- fallback: "Os dados do dashboard não chegaram como deveriam."
+- retry: "Tentar novamente"
+- activation: "Continuar preparação"
+- help: "Abrir ajuda"
 
 #### header
-- "Anúncios monitorados"
-- "Acompanhe o que muda"
-- "Esta leitura é o ponto de partida do seu acompanhamento"
-- "Volte ao dashboard para revisar novas leituras quando seus sinais, vendas e anúncios mudarem."
-- items:
-  - "Revise o que merece aumentar, ajustar, parar ou observar."
+- monitored ads: "Anúncios monitorados"
+- return eyebrow: "Volte para revisar"
+- return title: "Esta leitura muda quando suas campanhas mudam"
+- return subtitle:
+  - "Use o dashboard para acompanhar o que está funcionando, o que perdeu força e o que merece revisão."
+- return items:
+  - "Veja o que merece aumentar, ajustar, parar ou observar."
   - "Compare a leitura atual com o que você mudou nas campanhas."
-  - "Use o dashboard como uma rotina curta para acompanhar o que mudou."
+  - "Volte rápido, veja o que mudou e decida o próximo passo."
 
 #### handoff
-- "Primeira leitura pronta"
-- "Continuar no dashboard"
-- "O que isso significa"
-- "O que fazer agora"
-- "O que acontece depois"
-- "Use esta leitura como ponto de partida e volte ao dashboard para revisar novas leituras e sinais de ajuste."
+- eyebrow: "Primeira leitura pronta"
+- dismiss: "Continuar no dashboard"
+- meaning: "O que isso pode significar"
+- action: "O que revisar agora"
+- continuation: "O que fazer depois"
+- continuation body:
+  - "Use esta leitura como ponto de partida e volte ao dashboard para revisar novas leituras e sinais de atenção."
 
 #### empty
-- "O que fazer agora"
-- "Conectar integrações"
-- "Continuar ativação"
-- "Assim que seus sinais começarem a chegar, volte aqui para revisar as próximas leituras."
+- eyebrow: "O que fazer agora"
+- primary CTA: "Conectar anúncios"
+- secondary CTA: "Continuar preparação"
+- note:
+  - "Assim que seus sinais começarem a chegar, volte aqui para ver o que merece atenção."
 
-#### radar section
-- "O que fazer agora"
-- "Veja onde agir primeiro"
-- "Escolha uma zona para focar os anúncios."
-
-#### KPI section
-- "Resumo do momento"
-- "Vendas encontradas e lucro estimado"
-
-#### table section
-- "Anúncios"
-- "O que merece sua atenção agora"
-- "Filtro ativo:"
-
-#### insights section
-- "Leituras"
-- "O que fazer agora e o que acompanhar"
+#### sections
+- radar:
+  - eyebrow: "O que fazer agora"
+  - title: "Veja onde agir primeiro"
+  - hint: "Escolha uma zona para focar o que pede atenção agora."
+- kpis:
+  - eyebrow: "Resumo do momento"
+  - title: "Vendas encontradas e lucro estimado"
+- table:
+  - eyebrow: "Anúncios"
+  - title: "O que merece revisão agora"
+  - active filter prefix: "Filtro ativo:"
+- insights:
+  - eyebrow: "Leituras"
+  - title: "O que está acontecendo e o que fazer agora"
 
 ---
 
-### 1.7 [lib/copy/navigationCopy.ts](/c:/Users/João%20Bosco/Origem Ads MVP/dashboard/lib/copy/navigationCopy.ts)
+### 1.7 `lib/copy/navigationCopy.ts`
 
 #### brand
-- "Origem Ads"
-- "Assistente do lojista"
+- label: "Origem Ads"
+- subtitle: "Leitura simples para decidir"
 
 #### primary nav
 - "Dashboard"
-- "Integrações"
-- "Ativação"
-- "Radar"
+- "Conexões"
+- "Primeira leitura"
 - "Ajuda"
 
 #### secondary nav
@@ -416,46 +481,46 @@ Observação:
 
 #### help quick links
 - "Abrir dashboard"
-- "Volte para a leitura principal e veja o que fazer agora com mais clareza."
-- "Abrir integrações"
-- "Conecte Meta ou Google Ads quando precisar alimentar o dashboard."
-- "Revisar integrações Meta"
-- "Use esta tela de apoio quando precisar conferir contas conectadas ou reconectar a Meta."
-- "Continuar ativação"
-- "Passe por pixel, webhook e leitura inicial sem perder o contexto do fluxo."
-- "Voltar ao onboarding"
-- "Retome a jornada guiada para chegar ao dashboard com o próximo passo claro."
+  - "Volte para ver o que está funcionando, o que perdeu força e o que pede revisão."
+- "Abrir conexões"
+  - "Conecte Meta ou Google Ads quando precisar alimentar a leitura principal."
+- "Revisar contas Meta"
+  - "Use esta tela de apoio quando precisar conferir contas conectadas ou reconectar a Meta."
+- "Continuar primeira leitura"
+  - "Retome o caminho principal para abrir o diagnóstico sem cair em um setup longo."
+- "Voltar ao início"
+  - "Reabra a jornada principal quando quiser revisar o que o sistema precisa agora."
 - "Ver planos"
-- "Veja qual plano faz mais sentido para seu momento sem sair do fluxo principal."
+  - "Escolha com calma até onde quer acompanhar depois da leitura inicial."
 
 #### help topics
-- "Onde começar"
-- "Conta nova começa no onboarding. Depois disso, use integrações e ativação para preparar o dashboard."
+- "Por onde começar"
+  - "Conta nova começa na primeira leitura. Depois disso, use conexões e telas de apoio só quando precisar destravar mais contexto."
 - "Como voltar ao fluxo"
-- "A barra superior leva para dashboard, integrações, ativação, ajuda e planos sem trocar os nomes pelo caminho."
+  - "A navegação principal leva para dashboard, primeira leitura, conexões, ajuda e planos sem te jogar em um labirinto."
 - "Quando usar cada tela"
-- "Dashboard mostra o que fazer agora. Integrações conectam dados. Ativação prepara a primeira leitura. Radar aprofunda sinais."
+  - "Dashboard mostra o que merece atenção. Conexões alimentam a leitura. Ajuda encurta o caminho quando surgir dúvida."
 
 ---
 
-### 1.8 [lib/copy/integrationsCopy.ts](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/lib/copy/integrationsCopy.ts)
+### 1.8 `lib/copy/integrationsCopy.ts`
 
 #### ads
-- loading: "Carregando integrações Meta Ads..."
-- unauth.title: "Integrações Meta Ads"
-- unauth.subtitle: "Faça login para conectar as contas do lojista e seguir com a ativação."
+- loading: "Carregando conexões Meta Ads..."
+- unauth.title: "Conexões Meta Ads"
+- unauth.subtitle: "Faça login para conectar as contas e seguir com a primeira leitura."
 - unauth.loginLabel: "Ir para login"
 - unauth.backLabel: "Voltar ao dashboard"
-- header.eyebrow: "Integrações"
+- header.eyebrow: "Conexões"
 - header.title: "Conecte e revise suas contas Meta Ads"
 - header.backLabel: "Voltar"
-- header.refreshLabel: "Atualizar integrações"
+- header.refreshLabel: "Atualizar conexões"
 - empty.title: "Nenhuma conta Meta conectada"
-- empty.subtitle: "Conecte sua conta para listar contas de anúncio e liberar a sincronização das campanhas."
+- empty.subtitle: "Conecte sua conta para listar contas de anúncio e alimentar a leitura principal."
 - empty.primaryCtaLabel: "Conectar Meta Ads"
 - empty.secondaryCtaLabel: "Abrir ajuda"
 - connected.title: "Contas conectadas"
-- connected.syncLabel: "Sincronizar campanhas"
+- connected.syncLabel: "Atualizar campanhas"
 - connected.reconnectLabel: "Reconectar Meta Ads"
 
 #### radar
@@ -465,7 +530,7 @@ Observação:
 - unauth.loginLabel: "Ir para login"
 - error.title: "Não foi possível abrir suas leituras"
 - error.retryLabel: "Tentar novamente"
-- header.eyebrow: "Radar"
+- header.eyebrow: "Leituras"
 - header.title: "O que merece sua atenção agora"
 - header.subtitle: "Use esta página para revisar sinais que pedem ajuste sem entrar em detalhe demais."
 - header.backLabel: "Voltar ao dashboard"
@@ -475,16 +540,16 @@ Observação:
   - "Clareza da leitura"
   - "Potencial de retorno"
 - insights:
-  - "Decisões de hoje"
-  - "Nada urgente por agora."
-  - "Volte depois de novas vendas ou mudanças nas campanhas para comparar o que mudou."
-  - "Em risco"
-  - "Clareza"
-  - "Use o dashboard para comparar esta leitura com o restante da conta."
+  - title: "Leituras de hoje"
+  - emptyTitle: "Nada urgente por agora."
+  - emptySubtitle: "Volte depois de novas vendas ou mudanças nas campanhas para comparar o que mudou."
+  - impactPrefix: "Em risco"
+  - confidencePrefix: "Clareza"
+  - footerHint: "Use o dashboard para comparar esta leitura com o restante da conta."
 
 ---
 
-### 1.9 [lib/copy/legalCopy.ts](/c:/Users\João%20Bosco/Origem%20Ads%20MVP/dashboard/lib/copy/legalCopy.ts)
+### 1.9 `lib/copy/legalCopy.ts`
 
 #### shared
 - "Voltar para o cadastro"
@@ -495,69 +560,72 @@ Observação:
 - subtitle: "Regras básicas para criar conta, usar as leituras e manter o acesso em dia."
 - sections:
   - "Uso da conta"
-  - "Você deve informar dados reais no cadastro e manter o acesso protegido. Cada conta é destinada ao próprio negócio ou ao time autorizado por ele."
+    - "Você deve informar dados reais no cadastro e manter o acesso protegido. Cada conta é destinada ao próprio negócio ou ao time autorizado por ele."
   - "Leituras e decisões"
-  - "O Origem Ads mostra leituras e próximos passos para ajudar na gestão dos anúncios. A decisão final de aumentar, ajustar, parar ou observar continua sendo do usuário."
+    - "O Origem Ads mostra leituras e próximos passos para ajudar na gestão dos anúncios. A decisão final de aumentar, ajustar, parar ou observar continua sendo do usuário."
   - "Planos e continuidade"
-  - "Recursos pagos, limites de uso e renovações seguem o plano contratado no momento da assinatura. Mudanças de plano ou cancelamento passam a valer conforme as regras informadas no produto."
+    - "Recursos pagos, limites de uso e renovações seguem o plano contratado no momento da assinatura. Mudanças de plano ou cancelamento passam a valer conforme as regras informadas no produto."
 
 #### política de privacidade
 - title: "Política de Privacidade"
 - subtitle: "Como tratamos dados de cadastro, integrações e sinais usados para gerar leituras."
 - sections:
   - "Dados de cadastro"
-  - "Usamos os dados informados no cadastro para autenticar sua conta, manter a segurança básica e enviar comunicações essenciais sobre acesso e uso do produto."
+    - "Usamos os dados informados no cadastro para autenticar sua conta, manter a segurança básica e enviar comunicações essenciais sobre acesso e uso do produto."
   - "Dados conectados"
-  - "Quando você conecta fontes como Meta ou Google Ads, usamos esses dados para montar leituras, insights e próximos passos dentro do dashboard."
+    - "Quando você conecta fontes como Meta ou Google Ads, usamos esses dados para montar leituras, insights e próximos passos dentro do dashboard."
   - "Seus controles"
-  - "Você pode revisar o uso do produto, encerrar o acesso e solicitar apoio pelos canais informados na ajuda. Mantemos apenas o necessário para operar, proteger e melhorar o serviço."
+    - "Você pode revisar o uso do produto, encerrar o acesso e solicitar apoio pelos canais informados na ajuda. Mantemos apenas o necessário para operar, proteger e melhorar o serviço."
 
 ---
 
-### 1.10 [lib/onboarding/onboardingCopy.ts](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/lib/onboarding/onboardingCopy.ts) — variante ativa `pt`
+### 1.10 `lib/onboarding/onboardingCopy.ts` — variante ativa `pt`
 
 #### common
-- eyebrow: "Ativação"
-- legacyCtaLabel: "Abrir integrações diretas"
-- scaffoldHint: "Se precisar de mais contexto técnico, você pode abrir as rotas de apoio depois da primeira leitura."
+- eyebrow: "Primeira leitura"
+- legacyCtaLabel: "Abrir telas de apoio"
+- scaffoldHint: "Se precisar, você pode revisar as telas de apoio depois do diagnóstico inicial."
 - continueButtonLabel: "Continuar"
-- entryEyebrow: "Ativação"
-- entryTitle: "Veja o que fazer primeiro nos seus anúncios"
-- entrySubtitle: "Responda o essencial agora e receba sua primeira leitura sem cair em configuração pesada."
-- entryPrimaryCtaLabel: "Começar"
-- entrySecondaryCtaLabel: "Abrir integrações diretas"
+- entryEyebrow: "Primeira leitura"
+- entryTitle: "Vamos abrir seu primeiro diagnóstico"
+- entrySubtitle:
+  - "Responda o essencial agora para ver o que merece atenção nos seus anúncios sem cair em um setup longo."
+- entryPrimaryCtaLabel: "Ver meu diagnóstico"
+- entrySecondaryCtaLabel: "Abrir telas de apoio"
 
 #### step labels
-- "Termos"
-- "Objetivo"
-- "Conta"
-- "Ativação"
-- "Preparação"
-- "Leitura"
+- `legal`: "Termos"
+- `goal`: "Foco"
+- `integration`: "Conta"
+- `setup`: "Apoio"
+- `sync`: "Preparação"
+- `insight`: "Diagnóstico"
 
 #### goal form
-- "O que você quer resolver primeiro?"
-- "Encontrar onde aumentar"
-- "Entender se seus anúncios trazem venda"
-- "Parar desperdício"
+- title label: "O que você quer entender primeiro?"
+- options:
+  - "Onde posso crescer"
+  - "Quais anúncios trazem clientes"
+  - "Onde posso estar perdendo dinheiro"
 - "ROAS atual (estimado)"
 - "ROAS desejado"
 - "Ticket médio"
 - "Investimento mensal em anúncios"
-- "Continuar"
-- "Salvando..."
+- submit: "Continuar"
+- pending: "Salvando..."
 
 #### integration form
 - title: "Fonte principal e contexto mínimo"
-- description: "Marque só o que ajuda o Origem Ads a liberar uma primeira leitura plausível sem te prender em setup pesado."
-- checklistLabel: "Conte o mínimo necessário agora"
+- description:
+  - "Marque só o que ajuda o Origem Ads a montar um diagnóstico simples sem te prender em configuração pesada."
+- checklist: "Conte o mínimo necessário"
 - options:
   - "Já tenho conta de anúncios pronta"
   - "Já uso pixel ou CAPI"
   - "Vendo por WhatsApp"
   - "Tenho algum tracking de pedidos ou vendas"
   - "Tenho acesso administrativo para conectar integrações"
-- submit: "Continuar para a leitura"
+- submit: "Continuar para o diagnóstico"
 - pending: "Salvando..."
 - status:
   - "Não pronto"
@@ -565,28 +633,29 @@ Observação:
   - "Pronto"
 
 #### setup form
-- "Apoio para preparar melhor a leitura"
-- "Modo recomendado"
-- "Assistido"
-- "Guiado"
-- "Acelerado"
-- "Seu objetivo"
-- "Status das suas integrações"
-- "Ajustes extras sugeridos"
-- "Abrir primeira leitura"
-- "Salvando..."
+- diagnosisLabel: "Apoio para melhorar a leitura"
+- recommendedModeLabel: "Modo recomendado"
+- modes:
+  - "Assistido"
+  - "Guiado"
+  - "Acelerado"
+- goalLabel: "Seu objetivo"
+- integrationStatusLabel: "Status das suas integrações"
+- recommendedActionsLabel: "Ajustes extras sugeridos"
+- submit: "Abrir diagnóstico"
+- pending: "Salvando..."
 - status:
   - "Não pronto"
   - "Parcial"
   - "Pronto"
 
 #### sync form
-- "Preparação extra da leitura"
-- "Ritmo da preparação"
-- "Nível inicial de clareza"
-- "O que ganha contexto extra aqui"
-- "Abrir primeira leitura"
-- "Iniciando..."
+- diagnosisLabel: "Preparação extra do diagnóstico"
+- syncModeLabel: "Ritmo da preparação"
+- confidenceLabel: "Nível inicial de clareza"
+- blocksLabel: "O que ganha contexto extra aqui"
+- submit: "Abrir diagnóstico"
+- pending: "Iniciando..."
 - mode labels:
   - "Assistido"
   - "Guiado"
@@ -597,16 +666,16 @@ Observação:
   - "Alto"
 
 #### insight form
-- "Sua primeira leitura guiada"
-- "O que o sistema encontrou"
-- "O que isso significa"
-- "Suas primeiras decisões"
-- "O que fazer agora"
-- "Nível de clareza"
-- "Por que confiar minimamente nisso"
-- follow up label: "Depois desta leitura"
-- follow up items:
-  - "Use esta leitura como ponto de partida para o que você viu hoje."
+- diagnosisLabel: "Seu primeiro diagnóstico"
+- headlineLabel: "O que encontramos"
+- summaryLabel: "O que isso pode significar"
+- decisionsLabel: "O que merece atenção"
+- nextActionLabel: "O que revisar agora"
+- confidenceLabel: "Nível de clareza"
+- trustLabel: "Por que esta leitura faz sentido"
+- followUpLabel: "O que fazer depois"
+- followUpItems:
+  - "Use este diagnóstico como ponto de partida para o que você viu hoje."
   - "Abra o dashboard para revisar o que merece aumentar, ajustar, parar ou observar."
   - "Volte depois de novas vendas ou mudanças nas campanhas para comparar o que mudou."
 - submit: "Abrir dashboard"
@@ -617,60 +686,45 @@ Observação:
   - "Alto"
 
 #### steps
-
-##### legal
-- title: "Revisar termos"
-- subtitle: "Use esta etapa apenas se quiser confirmar os termos antes de seguir."
-- description: "A jornada principal agora começa pela sua intenção. Esta tela fica como apoio quando você quiser revisar os termos."
-- primary: "Continuar"
-- secondary: "Voltar"
-
-##### goal
-- title: "O que você quer resolver primeiro?"
-- subtitle: "Escolha uma direção simples para a sua primeira leitura."
-- description: "Essa resposta ajuda o sistema a olhar primeiro para o que mais importa agora."
-- primary: "Continuar para integrações"
-- secondary: "Voltar"
-
-##### integration
-- title: "Fonte principal e contexto mínimo"
-- subtitle: "Conte só o mínimo para liberar uma leitura útil."
-- description: "Não vamos te prender em setup completo agora. Marque o que já existe e siga."
-- primary: "Continuar para a leitura"
-- secondary: "Voltar"
-
-##### setup
-- title: "Apoio de ativação"
-- subtitle: "Esta etapa virou apoio para quem quer preparar mais contexto antes da leitura."
-- description: "Se você quiser, revise estes ajustes extras. Se não, siga para a primeira leitura sem ficar preso aqui."
-- primary: "Abrir primeira leitura"
-- secondary: "Voltar"
-
-##### sync
-- title: "Preparação extra"
-- subtitle: "Use esta rota apenas quando quiser ganhar mais contexto antes de abrir o dashboard."
-- description: "O fluxo principal já não depende desta etapa. Ela fica como apoio para quem precisa revisar sinais antes da leitura."
-- primary: "Abrir primeira leitura"
-- secondary: "Voltar"
-
-##### insight
-- title: "Primeira leitura"
-- subtitle: "Sua primeira leitura está pronta. Agora o dashboard vira a continuidade disso."
-- description: "Aqui você vê um primeiro ponto de partida. Depois disso, use o dashboard para revisar o que merece aumentar, ajustar, parar ou observar."
-- primary: "Abrir dashboard"
-- secondary: "Voltar"
+- legal:
+  - title: "Revisar termos"
+  - subtitle: "Use esta etapa apenas se quiser confirmar os termos antes de seguir."
+  - description: "A jornada principal agora começa pela sua intenção. Esta tela fica como apoio quando você quiser revisar os termos."
+- goal:
+  - title: "O que você quer entender primeiro?"
+  - subtitle: "Escolha uma direção simples para o seu diagnóstico."
+  - description: "Essa resposta ajuda o sistema a olhar primeiro para o que mais importa agora."
+- integration:
+  - title: "Fonte principal e contexto mínimo"
+  - subtitle: "Conte só o mínimo para liberar um diagnóstico útil."
+  - description: "Não vamos te prender em setup completo agora. Marque o que já existe e siga."
+- setup:
+  - title: "Apoio de preparação"
+  - subtitle: "Esta etapa virou apoio para quem quer preparar mais contexto antes do diagnóstico."
+  - description: "Se você quiser, revise estes ajustes extras. Se não, siga para o diagnóstico sem ficar preso aqui."
+- sync:
+  - title: "Preparação extra"
+  - subtitle: "Use esta rota apenas quando quiser ganhar mais contexto antes de abrir o dashboard."
+  - description: "O fluxo principal já não depende desta etapa. Ela fica como apoio para quem precisa revisar sinais antes do diagnóstico."
+- insight:
+  - title: "Primeiro diagnóstico"
+  - subtitle: "Seu primeiro diagnóstico está pronto. Agora o dashboard vira a continuidade disso."
+  - description: "Aqui você vê um primeiro ponto de partida. Depois disso, use o dashboard para revisar o que merece aumentar, ajustar, parar ou observar."
 
 ---
 
 ## 2. Copy ainda hardcoded e fora do contrato
 
-### 2.1 [components/landing/LandingFooter.tsx](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/components/landing/LandingFooter.tsx)
+### 2.1 `components/landing/LandingFooter.tsx`
 - "(c) 2026 Origem Ads. Todos os direitos reservados."
 - "Planos"
 - "Entrar"
 - "Suporte"
 
-### 2.2 [app/analyzing/page.tsx](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/app/analyzing/page.tsx)
+Observação:
+- ainda não consome contrato central de footer
+
+### 2.2 `app/analyzing/page.tsx`
 - "Ativação"
 - "Analisando seus dados iniciais"
 - "Conexão concluída. Agora o sistema está preparando a primeira leitura para você entrar no dashboard com contexto, não em uma tela vazia."
@@ -681,28 +735,36 @@ Observação:
 - "Voltar para ativação"
 - "Abrir ajuda"
 
-### 2.3 [app/connect-ads/page.tsx](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/app/connect-ads/page.tsx)
-- errors:
-  - "Não foi possível identificar seu tenant. Refaça o login e tente novamente."
-  - "Tabela ad_accounts não encontrada no banco. Execute as migrations pendentes."
-  - "Falha ao salvar a conexão da conta de anúncios. Tente novamente."
-- UI:
-  - "Integrações"
-  - "Conecte suas contas Ads sem quebrar o fluxo"
-  - "Esta etapa liga as fontes que alimentam o dashboard. Depois de conectar, siga para a ativação para validar pixel, webhook e o primeiro insight."
-  - "Conectar Meta Ads"
-  - "Ideal para destravar contas, campanhas e leitura operacional no dashboard."
-  - "Conectar Google Ads"
-  - "Use se sua operação também depende de campanhas e conversões do Google."
-  - "Próxima ação"
-  - "Não pare nesta tela"
-  - "Assim que a conexão terminar, siga para a ativação. Se precisar revisar contas conectadas, abra a área de Meta Ads."
-  - "Continuar ativação"
-  - "Revisar Meta Ads"
-  - "Abrir ajuda"
+Observação:
+- continua com enquadramento mais legado do que a nova jornada principal
 
-### 2.4 [app/setup/page.tsx](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/app/setup/page.tsx)
-Ponto de atenção: esta é uma das maiores concentrações de copy legacy/técnica.
+### 2.3 `app/connect-ads/page.tsx`
+#### errors
+- "Não foi possível identificar seu tenant. Refaça o login e tente novamente."
+- "Tabela ad_accounts não encontrada no banco. Execute as migrations pendentes."
+- "Falha ao salvar a conexão da conta de anúncios. Tente novamente."
+
+#### UI
+- "Integrações"
+- "Conecte suas contas Ads sem quebrar o fluxo"
+- "Esta etapa liga as fontes que alimentam o dashboard. Depois de conectar, siga para a ativação para validar pixel, webhook e o primeiro insight."
+- "Conectar Meta Ads"
+- "Ideal para destravar contas, campanhas e leitura operacional no dashboard."
+- "Conectar Google Ads"
+- "Use se sua operação também depende de campanhas e conversões do Google."
+- "Próxima ação"
+- "Não pare nesta tela"
+- "Assim que a conexão terminar, siga para a ativação. Se precisar revisar contas conectadas, abra a área de Meta Ads."
+- "Continuar ativação"
+- "Revisar Meta Ads"
+- "Abrir ajuda"
+
+Observação:
+- é uma das rotas que mais ainda competem com a jornada principal
+
+### 2.4 `app/setup/page.tsx`
+Ponto de atenção:
+- continua sendo a maior concentração de copy legacy/técnica no fluxo do produto
 
 Principais textos visíveis:
 - "Carregando onboarding..."
@@ -731,8 +793,12 @@ Principais textos visíveis:
 - "Abrir dashboard de decisão"
 - "Ver planos"
 
-### 2.5 [app/dashboard/ads/page.tsx](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/app/dashboard/ads/page.tsx)
-Ponto de atenção: usa `integrationsCopy`, mas ainda mantém textos hardcoded de erro, tabela e OAuth.
+Observação:
+- precisa de revisão forte de copy e de simplificação estrutural
+
+### 2.5 `app/dashboard/ads/page.tsx`
+Ponto de atenção:
+- já usa `integrationsCopy.ads`, mas ainda mistura erros, tabela e estados hardcoded
 
 Hardcoded relevantes:
 - status:
@@ -760,8 +826,9 @@ Hardcoded relevantes:
   - "Moeda"
   - "Status"
 
-### 2.6 [app/dashboard/radar/page.tsx](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/app/dashboard/radar/page.tsx)
-Ponto de atenção: mistura `integrationsCopy.radar` com bastante texto interno hardcoded.
+### 2.6 `app/dashboard/radar/page.tsx`
+Ponto de atenção:
+- já usa `integrationsCopy.radar`, mas ainda mistura labels internos e fallback hardcoded
 
 Hardcoded relevantes:
 - auth/runtime:
@@ -782,13 +849,16 @@ Hardcoded relevantes:
   - "{n} leitura(s) para revisar"
   - "Conta conectada pronta para revisão."
 
-### 2.7 [components/product/UpsellProCard.tsx](/c:/Users/João%20Bosco/Origem%20Ads%20MVP/dashboard/components/product/UpsellProCard.tsx)
+### 2.7 `components/product/UpsellProCard.tsx`
 - "Plano Lucro"
 - "Invista melhor com mais contexto da conta"
 - "Você está no dia {x} do trial. O Lucro ajuda a enxergar onde aumentar com mais segurança e mais contexto."
 - "Oportunidades de aumento"
 - "Mais contexto da conta"
 - "Escolher Lucro"
+
+Observação:
+- continua com framing comercial antigo e fora do contrato principal de pricing
 
 ---
 
@@ -804,37 +874,45 @@ Hardcoded relevantes:
 5. `dashboardCopy.ts`
 6. `helpCopy.ts`
 7. `navigationCopy.ts`
+8. `sharedCopy.ts`
 
-### Fase 3 — integrações e legado
-8. `integrationsCopy.ts`
-9. `legalCopy.ts`
-10. hardcoded em `connect-ads`, `setup`, `analyzing`, `dashboard/ads`, `dashboard/radar`
+### Fase 3 — integrações, apoio e legado
+9. `integrationsCopy.ts`
+10. `legalCopy.ts`
+11. hardcoded em `LandingFooter`, `analyzing`, `connect-ads`, `setup`, `dashboard/ads`, `dashboard/radar`, `UpsellProCard`
 
 ---
 
 ## 4. Pendências claras de coesão
 
-### Acentuação ainda inconsistente
-- `sharedCopy.ts`
-- `helpCopy.ts`
-- `dashboardCopy.ts`
-- `navigationCopy.ts`
-- `legalCopy.ts`
-- partes de `integrationsCopy.ts`
+### 4.1 Copy ainda fora do contrato
+- `components/landing/LandingFooter.tsx`
+- `app/analyzing/page.tsx`
+- `app/connect-ads/page.tsx`
+- `app/setup/page.tsx`
+- `app/dashboard/ads/page.tsx`
+- `app/dashboard/radar/page.tsx`
+- `components/product/UpsellProCard.tsx`
 
-### Linguagem legacy/técnica ainda viva
-- `setup/page.tsx`
-- `connect-ads/page.tsx`
-- `dashboard/ads/page.tsx`
-- `dashboard/radar/page.tsx`
-- `UpsellProCard.tsx`
+### 4.2 Acentuação ainda inconsistente no código-fonte
+- alguns contratos ainda mostram texto sem acento no source ou em partes legadas
+- `legalCopy.ts` continua 100% em ASCII simples
+- `setup`, `connect-ads`, `ads` e `radar` ainda misturam texto sem acento em vários trechos
 
-### Contratos de copy que ainda faltam
-- `previewCopy.ts`
-- `paywallCopy.ts`
-
-### Fluxos que ainda competem com a jornada principal
+### 4.3 Estrutura do produto ainda com competição de fluxo
 - `/setup`
 - `/connect-ads`
 - `/analyzing`
 
+Leitura operacional:
+- a jornada principal já está mais clara, mas essas rotas ainda disputam atenção com `landing -> signup/login -> onboarding -> diagnóstico -> dashboard`
+
+### 4.4 Contratos de copy que ainda faltam
+- `previewCopy.ts`
+- `paywallCopy.ts`
+- `footerCopy.ts` ou equivalente
+
+### 4.5 Próximos blocos com maior impacto
+1. normalizar o português e a acentuação das rotas legadas
+2. retirar copy hardcoded de `setup`, `connect-ads`, `ads` e `radar`
+3. oficializar um contrato de preview/paywall para fechar a jornada principal do MVP
