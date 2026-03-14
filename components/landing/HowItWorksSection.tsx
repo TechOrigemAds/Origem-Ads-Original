@@ -1,4 +1,5 @@
 import Reveal from "@/components/landing/Reveal";
+import { landingCopy } from "@/lib/copy/landingCopy";
 
 type Step = {
   id: string;
@@ -7,40 +8,27 @@ type Step = {
   desc: string;
 };
 
-const steps: Step[] = [
-  {
-    id: "step1",
-    num: "01",
-    title: "Gere seu link rastreavel",
-    desc: "Em dois cliques voce cria links unicos para cada anuncio, conectados direto a sua loja ou landing page.",
-  },
-  {
-    id: "step2",
-    num: "02",
-    title: "Coloque no seu anuncio",
-    desc: "Substitua o link no anuncio e capture clique e venda com precisao, sem dependencia de cookies de terceiros.",
-  },
-  {
-    id: "step3",
-    num: "03",
-    title: "Receba decisoes automaticas",
-    desc: "Origem cruza ROI real com vendas confirmadas e te diz claramente: escalar, ajustar ou pausar cada criativo.",
-  },
-];
-
 export default function HowItWorksSection() {
+  const section = landingCopy.howItWorks;
+  const steps: Step[] = section.steps.map((step) => ({
+    id: step.id,
+    num: step.num,
+    title: step.title,
+    desc: step.desc,
+  }));
+
   return (
     <section id="como-funciona" className="relative z-10 scroll-mt-24 px-6 py-24">
       <div className="mx-auto max-w-[1140px]">
         <Reveal>
           <div className="text-center">
             <span className="inline-block rounded-full border border-blue-400/25 bg-blue-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-blue-300">
-              Como funciona
+              {section.eyebrow}
             </span>
             <h2 className="mt-4 font-[var(--font-landing-display)] text-4xl font-extrabold leading-[1.1] tracking-[-0.03em] text-slate-100 md:text-6xl">
-              Saber quando escalar
+              {section.titleLines[0]}
               <br />
-              muda o lucro da operacao.
+              {section.titleLines[1]}
             </h2>
           </div>
         </Reveal>

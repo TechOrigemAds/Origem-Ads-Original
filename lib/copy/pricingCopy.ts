@@ -102,13 +102,13 @@ const planDefinitions: Array<{
   {
     id: "diagnostico",
     name: "Diagnóstico",
-    role: "Grátis",
-    description: "Descubra se seus anúncios estão dando lucro ou prejuízo.",
-    gain: "Veja rápido se existe prejuízo antes de investir mais.",
+    role: "Leitura inicial",
+    description: "Veja seu primeiro sinal do que está trazendo clientes no WhatsApp.",
+    gain: "Entenda rápido o que merece atenção antes de investir mais.",
     features: [
       "Até 10 anúncios",
       "Leitura inicial da conta",
-      "Detector de anúncios gastando sem retorno",
+      "Sinal simples de possível desperdício",
     ],
     ctaLabel: "Começar grátis",
     href: "/signup?plan=diagnostico",
@@ -117,15 +117,16 @@ const planDefinitions: Array<{
   {
     id: "protecao",
     name: "Proteção",
-    role: "Principal",
+    role: "Plano principal",
     description: "Pare de perder dinheiro com anúncios ruins.",
-    gain: "Receba alertas claros para parar anúncios que gastam sem trazer vendas.",
+    gain: "Receba alertas claros sobre o que parar, ajustar ou observar primeiro.",
     badge: "Mais escolhido",
     featured: true,
     features: [
       "Até 25 anúncios",
+      "Detector de dinheiro perdido",
       "Decisões simples: parar, ajustar ou aumentar",
-      "Dashboard de lucro e vendas encontradas",
+      "Dashboard com a visão principal da conta",
     ],
     ctaLabel: "Começar agora",
     href: "/signup?plan=protecao",
@@ -141,6 +142,7 @@ const planDefinitions: Array<{
       "Até 100 anúncios",
       "Tudo do plano Proteção",
       "Oportunidades de aumento",
+      "Visão mais completa da conta",
     ],
     ctaLabel: "Assinar plano",
     href: "/signup?plan=lucro",
@@ -161,11 +163,11 @@ export function getPricingPresentation(params?: {
   return {
     hero: {
       eyebrow: sharedCopy.navigation.plans,
-      title: "Planos simples para decidir rápido",
+      title: "Veja valor primeiro. Continue só se fizer sentido.",
       subtitle:
-        "O Origem Ads existe para mostrar onde você está perdendo dinheiro e o que merece ajuste primeiro.",
+        "O Origem Ads existe para mostrar onde você está perdendo dinheiro e o que está trazendo clientes no WhatsApp.",
       valueStatement:
-        "Se você gasta com anúncios, descobrir um anúncio ruim já pode pagar o Origem Ads.",
+        "Se você gasta com anúncios, descobrir um anúncio ruim cedo já pode pagar o Origem Ads.",
     },
     plans: planDefinitions.map((plan) => ({
       ...plan,

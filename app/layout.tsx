@@ -1,8 +1,9 @@
 import "./globals.css";
+import { landingCopy } from "@/lib/copy/landingCopy";
 
 export const metadata = {
   title: "Origem Ads",
-  description: "Descubra quais anúncios realmente dão lucro",
+  description: landingCopy.hero.titleLines.join(" "),
 };
 
 export default function RootLayout({

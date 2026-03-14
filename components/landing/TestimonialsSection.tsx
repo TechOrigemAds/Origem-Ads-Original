@@ -1,4 +1,5 @@
 import Reveal from "@/components/landing/Reveal";
+import { landingCopy } from "@/lib/copy/landingCopy";
 
 type Testimonial = {
   id: string;
@@ -8,46 +9,28 @@ type Testimonial = {
   avatar: string;
 };
 
-const testimonials: Testimonial[] = [
-  {
-    id: "marcos",
-    quote:
-      "Descobri que 3 dos meus 8 anuncios respondiam por quase toda receita. Pausei os ruins e o ROI praticamente dobrou em semanas.",
-    name: "Marcos Oliveira",
-    role: "E-commerce de moda - R$45k/mes em ads",
-    avatar: "M",
-  },
-  {
-    id: "ana",
-    quote:
-      "A plataforma de ads dizia uma coisa e o caixa dizia outra. Com a Origem, passei a tomar decisao com dado real de venda.",
-    name: "Ana Lima",
-    role: "Infoprodutora - Lancamentos de alto volume",
-    avatar: "A",
-  },
-  {
-    id: "rafael",
-    quote:
-      "Ferramenta essencial para quem opera trafego. Em 48 horas eu ja tinha clareza de onde estava perdendo margem.",
-    name: "Rafael Costa",
-    role: "Gestor de trafego - 15+ clientes",
-    avatar: "R",
-  },
-];
-
 export default function TestimonialsSection() {
+  const section = landingCopy.testimonials;
+  const testimonials: Testimonial[] = section.items.map((item) => ({
+    id: item.id,
+    quote: item.quote,
+    name: item.name,
+    role: item.role,
+    avatar: item.avatar,
+  }));
+
   return (
     <section id="depoimentos" className="relative z-10 scroll-mt-24 px-6 py-24">
       <div className="mx-auto max-w-[1140px]">
         <Reveal>
           <div className="text-center">
             <span className="inline-block rounded-full border border-blue-400/25 bg-blue-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-blue-300">
-              Depoimentos
+              {section.eyebrow}
             </span>
             <h2 className="mt-4 font-[var(--font-landing-display)] text-4xl font-extrabold leading-[1.1] tracking-[-0.03em] text-slate-100 md:text-6xl">
-              Quem usa nao volta
+              {section.titleLines[0]}
               <br />
-              para o achismo.
+              {section.titleLines[1]}
             </h2>
           </div>
         </Reveal>

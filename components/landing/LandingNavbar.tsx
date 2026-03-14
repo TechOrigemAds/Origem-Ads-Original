@@ -1,10 +1,5 @@
 import Link from "next/link";
-
-const navLinks = [
-  { href: "#como-funciona", label: "Como funciona" },
-  { href: "#precos", label: "Precos" },
-  { href: "#depoimentos", label: "Depoimentos" },
-];
+import { landingCopy } from "@/lib/copy/landingCopy";
 
 export default function LandingNavbar() {
   return (
@@ -22,7 +17,7 @@ export default function LandingNavbar() {
         </Link>
 
         <ul className="hidden items-center gap-7 text-sm md:flex">
-          {navLinks.map((item) => (
+          {landingCopy.navbar.links.map((item) => (
             <li key={item.href}>
               <a href={item.href} className="text-slate-300 transition-colors hover:text-white">
                 {item.label}
@@ -36,7 +31,7 @@ export default function LandingNavbar() {
               data-auth-source="navbar-login"
               className="text-slate-300 transition-colors hover:text-white"
             >
-              Entrar
+              {landingCopy.navbar.loginLabel}
             </Link>
           </li>
         </ul>
@@ -47,7 +42,7 @@ export default function LandingNavbar() {
           data-auth-source="navbar-signup"
           className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-blue-600 hover:shadow-[0_10px_28px_rgba(59,130,246,0.4)]"
         >
-          Comecar gratis
+          {landingCopy.navbar.signupLabel}
         </Link>
       </nav>
     </header>

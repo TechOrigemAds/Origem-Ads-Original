@@ -16,9 +16,7 @@ export default async function PricingSection() {
             {pricing.hero.eyebrow}
           </span>
           <h2 className="mt-4 font-[var(--font-landing-display)] text-4xl font-extrabold leading-[1.1] tracking-[-0.03em] text-slate-100 md:text-6xl">
-            Preço simples,
-            <br />
-            corte o prejuízo cedo.
+            {pricing.hero.title}
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-lg text-slate-300">
             {pricing.hero.subtitle}
@@ -40,13 +38,17 @@ export default async function PricingSection() {
                   </div>
                 ) : null}
 
-                <p className="font-[var(--font-landing-display)] text-2xl font-bold text-slate-100">{plan.name}</p>
+                <p className="font-[var(--font-landing-display)] text-2xl font-bold text-slate-100">
+                  {plan.name}
+                </p>
 
                 <div className="mt-3 flex items-end gap-1">
                   <span className="font-[var(--font-landing-display)] text-5xl font-extrabold leading-none text-transparent [background-image:linear-gradient(135deg,#3b82f6,#06d6a0)] [background-clip:text]">
                     {plan.price}
                   </span>
-                  {plan.period ? <span className="mb-1 text-base text-slate-400">{plan.period}</span> : null}
+                  {plan.period ? (
+                    <span className="mb-1 text-base text-slate-400">{plan.period}</span>
+                  ) : null}
                 </div>
 
                 <p className="mt-3 text-sm text-slate-300">{plan.description}</p>
@@ -83,7 +85,7 @@ export default async function PricingSection() {
 
         <Reveal delayMs={140}>
           <p className="mt-6 text-sm text-slate-400">
-            O plano Proteção concentra o melhor custo-benefício para quem quer parar prejuízo cedo.
+            O plano Proteção é o melhor ponto de partida para parar desperdício cedo.
           </p>
         </Reveal>
       </div>

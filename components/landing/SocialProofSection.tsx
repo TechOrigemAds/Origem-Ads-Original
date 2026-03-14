@@ -1,6 +1,5 @@
 import Reveal from "@/components/landing/Reveal";
-
-const brands = ["Meta", "Google Ads", "TikTok", "Shopify", "Hotmart"];
+import { landingCopy } from "@/lib/copy/landingCopy";
 
 export default function SocialProofSection() {
   return (
@@ -8,13 +7,13 @@ export default function SocialProofSection() {
       <div className="mx-auto max-w-[1140px] text-center">
         <Reveal>
           <p className="text-xs uppercase tracking-[0.14em] text-slate-400">
-            Funciona com as principais plataformas
+            {landingCopy.socialProof.label}
           </p>
         </Reveal>
 
         <Reveal delayMs={90}>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-x-10 gap-y-3">
-            {brands.map((brand) => (
+            {landingCopy.socialProof.brands.map((brand) => (
               <span
                 key={brand}
                 className="font-[var(--font-landing-display)] text-base font-bold tracking-tight text-white/25"
