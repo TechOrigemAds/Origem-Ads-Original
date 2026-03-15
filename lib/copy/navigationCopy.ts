@@ -16,49 +16,49 @@ export const navigationCopy = {
     dashboard: {
       label: "Abrir dashboard",
       description:
-        "Volte para ver o que merece atenção, o que perdeu força e o que vale ajustar.",
+        "Abra o dashboard para revisar o que merece atenção agora.",
     },
     integrations: {
       label: "Abrir integrações",
       description:
-        "Conecte Meta ou Google quando precisar alimentar sua leitura.",
+        "Conecte Meta ou Google quando precisar atualizar sua leitura.",
     },
     metaFallback: {
       label: "Revisar conexões Meta",
       description:
-        "Use esta tela de apoio quando precisar conferir contas conectadas ou refazer a conexão.",
+        "Use esta tela para conferir contas conectadas ou refazer a conexão Meta.",
     },
     activation: {
       label: "Continuar ativação",
       description:
-        "Retome o caminho principal para abrir sua primeira leitura sem cair em um labirinto.",
+        "Volte para a ativação se ainda faltar alguma etapa antes da primeira leitura.",
     },
     onboarding: {
       label: "Abrir primeira leitura",
       description:
-        "Se quiser recomeçar a jornada principal, este é o atalho mais curto.",
+        "Abra sua primeira leitura para revisar o primeiro sinal da conta.",
     },
     plans: {
       label: "Ver planos",
       description:
-        "Veja os planos quando quiser continuar depois da primeira leitura.",
+        "Veja os planos quando quiser comparar o que muda na visão completa.",
     },
   },
   helpTopics: [
     {
       title: "Por onde começar",
       description:
-        "Conta nova começa em Ativação. Depois disso, use integrações e telas de apoio só quando precisar.",
+        "Se sua conta ainda não abriu a primeira leitura, comece em Ativação e conecte suas campanhas.",
     },
     {
-      title: "Como voltar ao fluxo",
+      title: "Se travar na conexão",
       description:
-        "A navegação principal leva para dashboard, ativação, integrações, ajuda e planos sem te prender em um fluxo longo.",
+        "Integrações ajuda a conectar fontes e confirmar se a conta apareceu como conectada.",
     },
     {
-      title: "Quando usar cada tela",
+      title: "Se travar na leitura",
       description:
-        "Dashboard mostra o que merece atenção. Integrações alimentam a leitura. Ajuda encurta o caminho quando surgir dúvida.",
+        "Preview mostra o primeiro sinal. Dashboard aprofunda o que merece atenção.",
     },
   ],
 } as const;

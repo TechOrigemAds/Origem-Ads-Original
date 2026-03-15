@@ -3,14 +3,14 @@
 export const dashboardCopy = {
   loading: {
     eyebrow: sharedCopy.navigation.dashboard,
-    title: "Montando sua leitura",
+    title: "Abrindo sua leitura",
     subtitle:
-      "Buscando os sinais mais recentes para mostrar o que merece atenção agora.",
+      "Buscando os sinais mais recentes para mostrar o que merece atenção.",
   },
   error: {
     eyebrow: sharedCopy.navigation.dashboard,
     title: "Não conseguimos abrir sua leitura",
-    fallbackMessage: "Os dados do dashboard não chegaram como deveriam.",
+    fallbackMessage: "Os dados da leitura não chegaram como deveriam.",
     sessionRequired: "Faça login para abrir o dashboard.",
     invalidResponse: "Resposta inválida do dashboard.",
     loadFailed: "Erro ao carregar dados do dashboard.",
@@ -21,17 +21,17 @@ export const dashboardCopy = {
     helpLabel: sharedCopy.actions.openHelp,
   },
   header: {
-    eyebrow: "Leitura completa",
+    eyebrow: "Visão completa",
     title: "O que merece atenção agora",
     subtitle:
-      "Veja onde investir mais, onde parar e o que ajustar para ter mais clareza com suas campanhas.",
+      "Veja o que pede atenção primeiro e decida o próximo ajuste com mais clareza.",
     monitoredAdsLabel: "Anúncios acompanhados",
     summaryEyebrow: "Leitura rápida",
     summaryTitle: "Comece por estas três respostas",
     summaryCards: [
       {
         title: "O que parece funcionar",
-        body: "Veja onde suas campanhas mostram o sinal mais forte agora.",
+        body: "Veja onde suas campanhas mostram o sinal mais forte.",
       },
       {
         title: "Onde pode haver desperdício",
@@ -39,7 +39,7 @@ export const dashboardCopy = {
       },
       {
         title: "O que fazer agora",
-        body: "Receba uma direção clara sem depender de linguagem técnica.",
+        body: "Receba uma direção clara para o próximo ajuste.",
       },
     ],
   },
@@ -48,7 +48,7 @@ export const dashboardCopy = {
     fallbackPrimary: "Sua conta já mostra um caminho",
     impactLabel: "Dinheiro em risco",
     impactDescription:
-      "Este valor mostra quanto pode estar sendo perdido neste grupo.",
+      "Este valor mostra quanto pode estar em risco neste grupo.",
   },
   handoff: {
     eyebrow: "Sua primeira leitura",
@@ -68,7 +68,7 @@ export const dashboardCopy = {
   activation: {
     eyebrow: "Ação sugerida agora",
     goalLabels: {
-      increaseSales: "Meta atual: crescer com mais clareza",
+      increaseSales: "Meta atual: aumentar com mais clareza",
       reduceWaste: "Meta atual: cortar desperdício",
       fallback: "Meta atual: ganhar clareza",
     },
@@ -84,21 +84,21 @@ export const dashboardCopy = {
       profit: "Lucro estimado",
     },
     actions: {
-      primaryScale: "Marcar para crescer",
+      primaryScale: "Marcar para aumentar",
       secondaryReview: "Marcar para revisar",
       primaryReview: "Marcar para revisar",
-      secondaryScale: "Marcar para crescer",
+      secondaryScale: "Marcar para aumentar",
     },
   },
   empty: {
     eyebrow: sharedCopy.actions.whatNow,
-    title: "Sua leitura ainda precisa de mais sinais",
+    title: "Ainda faltam sinais para abrir a leitura completa",
     description:
-      "Assim que suas campanhas começarem a trazer dados suficientes, mostramos o que merece atenção.",
+      "Assim que suas campanhas trouxerem sinais suficientes, mostramos o que merece atenção.",
     primaryCtaLabel: "Conectar anúncios",
     secondaryCtaLabel: sharedCopy.actions.continueActivation,
     followUpNote:
-      "Enquanto isso, conecte o básico e volte aqui para abrir a leitura completa.",
+      "Enquanto isso, conecte o básico e volte aqui para acompanhar a leitura.",
   },
   sections: {
     radar: {
@@ -109,7 +109,7 @@ export const dashboardCopy = {
     },
     kpis: {
       eyebrow: "Resumo do momento",
-      title: "Antes dos detalhes",
+      title: "Números de apoio",
       labels: {
         spend: "Investido",
         revenue: "Vendas encontradas",
@@ -120,7 +120,7 @@ export const dashboardCopy = {
     },
     table: {
       eyebrow: "Lista principal",
-      title: "O que cada anúncio pede agora",
+      title: "Anúncios que pedem decisão",
       activeFilterPrefix: "Filtro ativo:",
       emptyLabel: "Nenhum anúncio encontrado para este filtro.",
       headers: {
@@ -136,7 +136,7 @@ export const dashboardCopy = {
     },
     insights: {
       eyebrow: "Leituras",
-      title: "O que está acontecendo",
+      title: "Leituras do momento",
       emptyLabel: "Nenhuma leitura disponível agora.",
     },
   },

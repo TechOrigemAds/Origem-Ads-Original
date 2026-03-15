@@ -1,5 +1,5 @@
 import Link from "next/link";
-import ProductNav from "@/components/layout/ProductNav";
+import GuidedFlowShell from "@/components/shells/GuidedFlowShell";
 import { journeyCopy } from "@/lib/copy/journeyCopy";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@/lib/supabase/server";
@@ -114,23 +114,26 @@ export default async function ConnectAdsPage({
       : null;
 
   return (
-    <main className="min-h-screen bg-[#050b18] px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
-        <ProductNav />
-
-        <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
+    <GuidedFlowShell
+      eyebrow={copy.eyebrow}
+      contextLabel={copy.title}
+      backHref="/setup"
+      contentClassName="px-4 py-8 sm:px-6 lg:px-8"
+    >
+      <div className="oa-container-guided">
+        <section className="oa-panel px-8 py-10">
           <div className="max-w-3xl">
-            <p className="text-xs uppercase tracking-[0.2em] text-cyan-200">
+            <p className="oa-eyebrow">
               {copy.eyebrow}
             </p>
-            <h1 className="mt-3 text-3xl font-semibold text-white sm:text-4xl">
+            <h1 className="mt-5 text-3xl font-semibold text-[var(--oa-ink-strong)] sm:text-4xl">
               {copy.title}
             </h1>
-            <p className="mt-3 text-sm text-slate-300">{copy.subtitle}</p>
+            <p className="mt-3 text-sm text-[var(--oa-muted)]">{copy.subtitle}</p>
           </div>
 
-          <div className="mt-8 overflow-hidden rounded-full bg-white/10">
-            <div className="h-2 w-2/3 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500" />
+          <div className="mt-8 overflow-hidden rounded-full bg-[rgba(23,32,51,0.08)]">
+            <div className="h-2 w-2/3 rounded-full bg-[linear-gradient(90deg,#1f6feb,#0f766e)]" />
           </div>
 
           <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(260px,0.9fr)]">
@@ -138,12 +141,12 @@ export default async function ConnectAdsPage({
               <form action="/api/connect/meta/auth" method="get">
                 <button
                   type="submit"
-                  className="block w-full rounded-2xl border border-blue-400/40 bg-blue-500/15 px-4 py-4 text-left text-sm font-semibold text-blue-100 transition-colors hover:bg-blue-500/25"
+                  className="block w-full rounded-2xl border border-[rgba(34,91,216,0.16)] bg-[rgba(34,91,216,0.08)] px-4 py-4 text-left text-sm font-semibold text-[var(--oa-accent-strong)] transition-colors hover:bg-[rgba(34,91,216,0.12)]"
                 >
-                  <span className="block text-base text-white">
+                  <span className="block text-base text-[var(--oa-ink-strong)]">
                     {copy.providers.meta.title}
                   </span>
-                  <span className="mt-1 block text-xs text-blue-100/80">
+                  <span className="mt-1 block text-xs text-[var(--oa-muted)]">
                     {copy.providers.meta.description}
                   </span>
                 </button>
@@ -152,51 +155,51 @@ export default async function ConnectAdsPage({
               <form action="/api/ads/google/connect" method="get">
                 <button
                   type="submit"
-                  className="block w-full rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-4 text-left text-sm font-semibold text-emerald-100 transition-colors hover:bg-emerald-500/25"
+                  className="block w-full rounded-2xl border border-[rgba(19,121,91,0.16)] bg-[rgba(19,121,91,0.08)] px-4 py-4 text-left text-sm font-semibold text-[#166534] transition-colors hover:bg-[rgba(19,121,91,0.12)]"
                 >
-                  <span className="block text-base text-white">
+                  <span className="block text-base text-[var(--oa-ink-strong)]">
                     {copy.providers.google.title}
                   </span>
-                  <span className="mt-1 block text-xs text-emerald-100/80">
+                  <span className="mt-1 block text-xs text-[var(--oa-muted)]">
                     {copy.providers.google.description}
                   </span>
                 </button>
               </form>
 
               {errorMessage ? (
-                <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                <p className="rounded-2xl border border-[rgba(194,65,12,0.18)] bg-[var(--oa-danger-soft)] px-4 py-3 text-sm text-[#9a3412]">
                   {errorMessage}
                 </p>
               ) : null}
 
               {successMessage ? (
-                <p className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
+                <p className="rounded-2xl border border-[rgba(19,121,91,0.18)] bg-[var(--oa-success-soft)] px-4 py-3 text-sm text-[#166534]">
                   {successMessage}
                 </p>
               ) : null}
             </div>
 
-            <aside className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+            <aside className="oa-panel-soft p-5">
+              <p className="text-xs uppercase tracking-[0.16em] text-[var(--oa-muted-soft)]">
                 {hasConnectedProvider ? copy.readyEyebrow : copy.pendingEyebrow}
               </p>
-              <h2 className="mt-2 text-xl font-semibold text-white">
+              <h2 className="mt-2 text-xl font-semibold text-[var(--oa-ink-strong)]">
                 {hasConnectedProvider ? copy.readyTitle : copy.pendingTitle}
               </h2>
-              <p className="mt-2 text-sm text-slate-300">
+              <p className="mt-2 text-sm text-[var(--oa-muted)]">
                 {hasConnectedProvider ? copy.readyBody : copy.pendingBody}
               </p>
 
               {hasConnectedProvider ? (
                 <div className="mt-5">
-                  <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                  <p className="text-xs uppercase tracking-[0.16em] text-[var(--oa-muted-soft)]">
                     {copy.connectedProvidersLabel}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {connectedProviders.map((provider) => (
                       <span
                         key={provider}
-                        className="rounded-full border border-cyan-300/30 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-100"
+                        className="rounded-full border border-[rgba(34,91,216,0.16)] bg-[rgba(34,91,216,0.08)] px-3 py-1 text-xs font-semibold text-[var(--oa-accent-strong)]"
                       >
                         {copy.providers[provider].title}
                       </span>
@@ -204,10 +207,10 @@ export default async function ConnectAdsPage({
                   </div>
                 </div>
               ) : (
-                <ul className="mt-5 space-y-3 text-sm text-slate-200">
+                <ul className="mt-5 space-y-3 text-sm text-[var(--oa-ink)]">
                   {copy.pendingSteps.map((step) => (
                     <li key={step} className="flex items-start gap-3">
-                      <span className="mt-1 h-1.5 w-1.5 rounded-full bg-cyan-300" />
+                      <span className="mt-1 h-1.5 w-1.5 rounded-full bg-[var(--oa-accent)]" />
                       <span>{step}</span>
                     </li>
                   ))}
@@ -218,14 +221,14 @@ export default async function ConnectAdsPage({
                 {hasConnectedProvider ? (
                   <Link
                     href="/analyzing"
-                    className="rounded-xl bg-cyan-400 px-4 py-2 text-center text-sm font-semibold text-slate-950"
+                    className="oa-button-primary px-4 py-2 text-center text-sm"
                   >
                     {copy.primaryCtaLabel}
                   </Link>
                 ) : null}
                 <Link
                   href="/help"
-                  className="rounded-xl border border-white/20 px-4 py-2 text-center text-sm text-white"
+                  className="oa-button-secondary px-4 py-2 text-center text-sm"
                 >
                   {copy.secondaryCtaLabel}
                 </Link>
@@ -234,6 +237,6 @@ export default async function ConnectAdsPage({
           </div>
         </section>
       </div>
-    </main>
+    </GuidedFlowShell>
   );
 }

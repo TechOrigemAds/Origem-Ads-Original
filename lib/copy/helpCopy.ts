@@ -1,35 +1,34 @@
-import { sharedCopy } from "@/lib/copy/sharedCopy";
+﻿import { sharedCopy } from "@/lib/copy/sharedCopy";
 
 export const helpCopy = {
   hero: {
     eyebrow: sharedCopy.navigation.help,
-    title: "Abra a tela certa e siga sem complicar",
-    subtitle:
-      "Use a ajuda para voltar ao caminho principal, encontrar a página certa e entender o próximo passo com mais calma.",
+    title: "Precisa destravar alguma coisa?",
+    subtitle: "Encontre ajuda para conexão, leitura e cobrança.",
   },
   sections: {
     quickLinksEyebrow: "Atalhos",
-    quickLinksTitle: "Vá direto para o que precisa",
-    productMapEyebrow: "O que cada tela faz",
-    recommendedFlowEyebrow: "Caminho principal",
+    quickLinksTitle: "Abra a ajuda certa",
+    productMapEyebrow: "Se você travar",
+    recommendedFlowEyebrow: "Primeiros passos",
     returnLoopEyebrow: "Depois da primeira leitura",
-    returnLoopTitle: "Como transformar a leitura em rotina",
+    returnLoopTitle: "Como seguir com clareza",
   },
   recommendedFlow: {
     steps: [
-      "Abra a primeira leitura para ver o que merece atenção sem cair em um setup longo.",
-      "Use conexões e telas de apoio só quando precisar destravar mais contexto.",
-      "Volte ao dashboard para revisar o que manter, ajustar, parar ou observar.",
-      "Depois de novas vendas ou mudanças nas campanhas, abra o dashboard de novo para comparar o que mudou.",
+      "Se ainda falta conexão, comece conectando suas campanhas.",
+      "Se a primeira leitura já abriu, use o preview para entender o primeiro sinal.",
+      "Depois, use o dashboard para acompanhar o que manter, ajustar, parar ou observar.",
+      "Se ficar em dúvida sobre planos, compare o que muda entre Grátis, Proteção e Lucro.",
     ],
     primaryCtaLabel: sharedCopy.actions.openDashboard,
     secondaryCtaLabel: sharedCopy.actions.continueActivation,
   },
   returnLoop: {
     steps: [
-      "Use a primeira leitura como ponto de partida, não como tela final.",
+      "Use a primeira leitura como ponto de partida.",
       "Quando mexer nas campanhas, volte para ver se a leitura mudou.",
-      "Revise no dashboard o que merece crescer, o que pede ajuste e o que perdeu força.",
+      "No dashboard, revise o que merece crescer, o que pede ajuste e o que perdeu força.",
     ],
   },
 } as const;

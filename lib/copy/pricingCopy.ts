@@ -1,4 +1,4 @@
-import {
+﻿import {
   BILLING_BUCKET_CONFIG,
   detectCommercialBucket,
   type CommercialBucket,
@@ -110,14 +110,14 @@ const planDefinitions: Array<{
 }> = [
   {
     id: "diagnostico",
-    name: "Diagnóstico",
-    role: "Leitura inicial",
-    description: "Veja seu primeiro diagnóstico antes de complicar o resto.",
-    gain: "Entenda quais anúncios trazem conversa e quais pedem revisão.",
+    name: "Grátis",
+    role: "Primeira leitura",
+    description: "Para ver o primeiro sinal sem complicar.",
+    gain: "Entenda quais campanhas puxam conversa e quais pedem revisão.",
     features: [
       "Até 10 anúncios",
       "Primeira leitura da conta",
-      "Sinal simples de possível desperdício",
+      "Um primeiro sinal de possível desperdício",
     ],
     ctaLabel: "Ver meu diagnóstico",
     href: "/signup?plan=diagnostico",
@@ -127,15 +127,15 @@ const planDefinitions: Array<{
     id: "protecao",
     name: "Proteção",
     role: "Plano principal",
-    description: "Para quem quer parar desperdício cedo.",
-    gain: "Receba leitura clara do que ajustar, parar ou acompanhar primeiro.",
+    description: "Para proteger sua verba com mais clareza.",
+    gain: "Veja o que ajustar, o que parar e o que vale acompanhar primeiro.",
     badge: "Mais escolhido",
     featured: true,
     features: [
       "Até 25 anúncios",
       "Detector de dinheiro perdido",
       "Decisões simples: parar, ajustar ou aumentar",
-      "Acompanhamento principal da conta",
+      "Acompanhamento principal",
     ],
     ctaLabel: "Quero mais clareza",
     href: "/signup?plan=protecao",
@@ -145,13 +145,13 @@ const planDefinitions: Array<{
     id: "lucro",
     name: "Lucro",
     role: "Mais contexto",
-    description: "Para quem quer acompanhar com mais contexto.",
-    gain: "Veja também onde pode crescer com mais segurança ao longo do tempo.",
+    description: "Para acompanhar mais campanhas sem perder clareza.",
+    gain: "Veja onde pode crescer com mais contexto ao longo do tempo.",
     features: [
       "Até 100 anúncios",
       "Tudo do plano Proteção",
       "Oportunidades de aumento",
-      "Visão mais completa da conta",
+      "Visão mais completa e comparativos",
     ],
     ctaLabel: "Quero acompanhar melhor",
     href: "/signup?plan=lucro",
@@ -172,24 +172,24 @@ export function getPricingPresentation(params?: {
   return {
     hero: {
       eyebrow: sharedCopy.navigation.plans,
-      title: "Comece vendo o que merece atenção.",
+      title: "Escolha como acompanhar suas campanhas.",
       subtitle:
-        "Primeiro você vê o diagnóstico. Depois decide se quer acompanhar com mais contexto e mais clareza.",
+        "Comece pela primeira leitura. Continue se quiser acompanhar suas campanhas com mais clareza.",
       valueStatement:
-        "Se você anuncia toda semana, descobrir um anúncio ruim cedo já ajuda a proteger sua verba.",
+        "Descobrir um anúncio ruim cedo já ajuda a proteger sua verba.",
     },
     landing: {
       eyebrow: "Desbloqueie a visão completa",
-      title: "Origem Ads",
+      title: "Escolha como continuar",
       subtitle:
-        "Comece vendo sua primeira leitura. Continue se quiser acompanhar suas campanhas com mais clareza.",
-      cardTitle: "Origem Ads",
-      cardSubtitle: "Leitura inicial + acompanhamento + decisões claras",
+        "Comece pela primeira leitura. Continue se quiser acompanhar suas campanhas com mais clareza.",
+      cardTitle: "Proteção",
+      cardSubtitle: "Acompanhamento principal + decisões claras",
       bullets: [
-        "Primeira leitura da conta",
+        "Até 25 anúncios",
+        "Detector de dinheiro perdido",
+        "Decisões simples: parar, ajustar ou aumentar",
         "Acompanhamento principal",
-        "Decisões claras: parar, ajustar ou aumentar",
-        "Leitura do que merece seu dinheiro",
       ],
       ctaLabel: "Ver meu diagnóstico",
     },

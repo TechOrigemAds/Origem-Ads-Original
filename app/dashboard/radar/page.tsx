@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -109,32 +109,33 @@ function getTenantFromUrl(): string | null {
 
 function toDecisionLabel(value: string): string {
   const normalized = value.trim().toUpperCase();
+  const labels = integrationsCopy.radar.decisionLabels;
 
   if (normalized.includes("PAUSE") || normalized.includes("STOP")) {
-    return "Parar";
+    return labels.stop;
   }
 
   if (normalized.includes("SCALE") || normalized.includes("BOOST")) {
-    return "Aumentar";
+    return labels.scale;
   }
 
   if (normalized.includes("ADJUST") || normalized.includes("FIX")) {
-    return "Ajustar";
+    return labels.adjust;
   }
 
-  return "Observar";
+  return labels.observe;
 }
 
 function decisionTone(label: string): string {
-  if (label === "Parar") {
+  if (label === integrationsCopy.radar.decisionLabels.stop) {
     return "border-rose-400/30 bg-rose-500/10 text-rose-100";
   }
 
-  if (label === "Aumentar") {
+  if (label === integrationsCopy.radar.decisionLabels.scale) {
     return "border-emerald-400/30 bg-emerald-500/10 text-emerald-100";
   }
 
-  if (label === "Ajustar") {
+  if (label === integrationsCopy.radar.decisionLabels.adjust) {
     return "border-amber-400/30 bg-amber-500/10 text-amber-100";
   }
 
@@ -162,7 +163,7 @@ export default function DashboardRadarPage() {
       setIsAuthenticated(false);
       setTenantId(null);
       setRadarData(null);
-      setErrorMessage("Faça login para acessar o radar.");
+      setErrorMessage(integrationsCopy.radar.errors.sessionRequired);
       setLoading(false);
       return;
     }
@@ -196,7 +197,7 @@ export default function DashboardRadarPage() {
       if (!resolvedTenantId) {
         setTenantId(null);
         setRadarData(null);
-        setErrorMessage("Não foi possível resolver o tenant da sessão.");
+        setErrorMessage(integrationsCopy.radar.errors.tenantMissing);
         return;
       }
 
@@ -221,7 +222,7 @@ export default function DashboardRadarPage() {
 
       if (!radarRes.ok) {
         setRadarData(null);
-        setErrorMessage(getApiErrorMessage(radarPayload, "Falha ao carregar /api/radar."));
+        setErrorMessage(getApiErrorMessage(radarPayload, integrationsCopy.radar.errors.loadFailed));
         return;
       }
 
@@ -229,7 +230,7 @@ export default function DashboardRadarPage() {
     } catch {
       setTenantId(null);
       setRadarData(null);
-      setErrorMessage("Erro de conexão ao carregar o radar.");
+      setErrorMessage(integrationsCopy.radar.errors.loadFailed);
     } finally {
       setLoading(false);
     }
@@ -321,7 +322,7 @@ export default function DashboardRadarPage() {
           ? insight.message
           : typeof insight.recommendation === "string" && insight.recommendation.length > 0
             ? insight.recommendation
-            : "Leitura gerada automaticamente.",
+            : integrationsCopy.radar.insights.autoFallbackMessage,
       gapValue: toNumber(insight.gap_value),
       confidenceScore: toNumber(insight.confidence_score),
       predictedRevenue7d: toNumber(insight.predicted_revenue_7d),
@@ -379,9 +380,13 @@ export default function DashboardRadarPage() {
               <p className="text-xs uppercase tracking-[0.12em] text-slate-400">
                 {integrationsCopy.radar.insights.title}
               </p>
-              <h2 className="mt-1 text-2xl font-semibold text-white">{insights.length} leitura(s) para revisar</h2>
+              <h2 className="mt-1 text-2xl font-semibold text-white">
+                {integrationsCopy.radar.readingCount(insights.length)}
+              </h2>
             </div>
-            {tenantId ? <p className="text-xs text-slate-500">Conta conectada pronta para revisão.</p> : null}
+            {tenantId ? (
+              <p className="text-xs text-slate-500">{integrationsCopy.radar.insights.tenantReadyLabel}</p>
+            ) : null}
           </div>
 
           {insights.length === 0 ? (
@@ -411,7 +416,9 @@ export default function DashboardRadarPage() {
                       </span>
                     ) : null}
                     {insight.predictedRevenue7d > 0 ? (
-                      <span>Potencial em 7 dias: R$ {formatMoney(insight.predictedRevenue7d)}</span>
+                      <span>
+                        {integrationsCopy.radar.insights.potentialPrefix}: R$ {formatMoney(insight.predictedRevenue7d)}
+                      </span>
                     ) : null}
                   </div>
                 </article>

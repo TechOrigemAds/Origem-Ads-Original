@@ -1,12 +1,12 @@
-import { sharedCopy } from "@/lib/copy/sharedCopy";
+﻿import { sharedCopy } from "@/lib/copy/sharedCopy";
 
 export const integrationsCopy = {
   ads: {
-    loading: "Carregando conexões Meta Ads...",
+    loading: "Carregando suas conexões...",
     unauth: {
-      title: "Conexões Meta Ads",
-      subtitle: "Faça login para conectar as contas e seguir com a primeira leitura.",
-      loginLabel: "Ir para login",
+      title: "Conexões de campanhas",
+      subtitle: "Entre para conectar suas contas e seguir para a primeira leitura.",
+      loginLabel: "Entrar",
       backLabel: "Voltar ao dashboard",
     },
     header: {
@@ -16,24 +16,51 @@ export const integrationsCopy = {
       refreshLabel: "Atualizar conexões",
     },
     empty: {
-      title: "Nenhuma conta Meta conectada",
-      subtitle:
-        "Conecte sua conta para listar contas de anúncio e alimentar a leitura principal.",
+      title: "Nenhuma conta conectada",
+      subtitle: "Conecte sua conta para alimentar a primeira leitura.",
       primaryCtaLabel: "Conectar Meta Ads",
       secondaryCtaLabel: sharedCopy.actions.openHelp,
     },
     connected: {
       title: "Contas conectadas",
-      syncLabel: "Atualizar campanhas",
+      syncLabel: "Atualizar contas",
       reconnectLabel: "Reconectar Meta Ads",
+    },
+    statusLabels: {
+      active: "Ativa",
+      disabled: "Desativada",
+      pendingRiskReview: "Em revisão",
+      closed: "Fechada",
+      unknown: "Indefinida",
+    },
+    oauthErrors: {
+      meta_env_missing: "A conexão Meta ainda não está pronta neste ambiente.",
+      unauthorized: "Sessão expirada. Entre de novo.",
+      tenant_not_found: "Não encontramos sua conta para concluir a conexão.",
+      invalid_state: "A conexão voltou sem confirmação suficiente. Tente iniciar de novo.",
+      token_exchange_failed: "Não foi possível concluir a conexão agora.",
+      save_failed: "Não foi possível salvar a conexão agora.",
+      oauth_denied: "A conexão foi cancelada antes de terminar.",
+    },
+    messages: {
+      syncWarning:
+        "Conta conectada localmente. Faça uma nova conexão se precisar atualizar os dados do Meta.",
+      loadFailed: "Falha ao consultar contas conectadas.",
+      connectionError: "Erro de conexão ao consultar contas Meta.",
+    },
+    tableHeaders: {
+      name: "Nome",
+      id: "ID",
+      currency: "Moeda",
+      status: "Status",
     },
   },
   radar: {
     loading: "Carregando suas leituras...",
     unauth: {
-      title: "Login necessário",
-      subtitle: "Entre na conta para abrir suas leituras de agora.",
-      loginLabel: "Ir para login",
+      title: "Entre para abrir suas leituras",
+      subtitle: "Faça login para ver o que merece atenção agora.",
+      loginLabel: "Entrar",
     },
     error: {
       title: "Não foi possível abrir suas leituras",
@@ -41,8 +68,8 @@ export const integrationsCopy = {
     },
     header: {
       eyebrow: sharedCopy.navigation.radar,
-      title: "O que merece sua atenção agora",
-      subtitle: "Use esta página para revisar sinais que pedem ajuste sem entrar em detalhe demais.",
+      title: "O que merece atenção agora",
+      subtitle: "Use esta página para revisar sinais importantes sem entrar em detalhe demais.",
       backLabel: "Voltar ao dashboard",
       refreshLabel: "Atualizar",
     },
@@ -58,7 +85,24 @@ export const integrationsCopy = {
         "Volte depois de novas vendas ou mudanças nas campanhas para comparar o que mudou.",
       impactPrefix: "Em risco",
       confidencePrefix: "Clareza",
+      potentialPrefix: "Potencial em 7 dias",
       footerHint: "Use o dashboard para comparar esta leitura com o restante da conta.",
+      autoFallbackMessage: "Leitura gerada automaticamente.",
+      tenantReadyLabel: "Conta conectada pronta para revisão.",
+    },
+    errors: {
+      sessionRequired: "Faça login para acessar suas leituras.",
+      tenantMissing: "Não foi possível identificar a conta desta sessão.",
+      loadFailed: "Erro de conexão ao carregar as leituras.",
+    },
+    decisionLabels: {
+      stop: "Parar",
+      scale: "Aumentar",
+      adjust: "Ajustar",
+      observe: "Observar",
+    },
+    readingCount(count: number) {
+      return `${count} ${count === 1 ? "leitura para revisar" : "leituras para revisar"}`;
     },
   },
 } as const;

@@ -1,14 +1,14 @@
-export const paywallCopy = {
+﻿export const paywallCopy = {
   hero: {
-    eyebrow: "Próximo passo",
+    eyebrow: "Visão completa",
     title: "Você já viu um primeiro sinal real.",
     subtitle:
-      "Agora abra a visão completa para acompanhar o que merece atenção com mais contexto e mais constância.",
+      "Abra a visão completa para acompanhar o que merece atenção e decidir com mais clareza o que fazer agora.",
   },
   note: {
     title: "O que muda a partir daqui",
     body:
-      "A primeira leitura prova que já existe algo útil na sua conta. O dashboard é a continuação dessa leitura, não uma promessa solta.",
+      "A primeira leitura já mostrou algo útil. A visão completa ajuda você a acompanhar isso com mais contexto no dia a dia.",
   },
   bullets: [
     "acompanhar o que parece funcionar",

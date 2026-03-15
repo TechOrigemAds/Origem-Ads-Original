@@ -3,11 +3,11 @@
     eyebrow: "Passo 1 de 3",
     title: "Vamos preparar sua primeira leitura.",
     subtitle:
-      "Conecte o básico para começarmos a entender o que merece seu dinheiro.",
+      "Conecte o básico para abrir sua primeira leitura com mais rapidez.",
     points: [
       "Você não precisa configurar tudo agora.",
-      "Vamos começar pelo que ajuda a leitura aparecer mais rápido.",
-      "O próximo passo é conectar suas campanhas.",
+      "Vamos começar pelo básico para abrir sua primeira leitura.",
+      "No próximo passo, você conecta suas campanhas.",
     ],
     primaryCtaLabel: "Continuar",
     secondaryCtaLabel: "Voltar para a landing",
@@ -16,34 +16,34 @@
     eyebrow: "Passo 2 de 3",
     title: "Conecte suas campanhas",
     subtitle:
-      "É assim que o Origem Ads encontra o que vale manter, o que vale rever e onde pode haver desperdício.",
+      "Precisamos de pelo menos uma conexão real para abrir sua primeira leitura com sentido.",
     providers: {
       meta: {
         title: "Conectar Meta",
         description:
-          "Use quando suas campanhas principais rodam no Instagram, Facebook ou WhatsApp.",
+          "Use se suas campanhas rodam no Instagram, Facebook ou WhatsApp.",
       },
       google: {
         title: "Conectar Google",
         description:
-          "Use quando parte da sua verba também passa por campanhas do Google.",
+          "Use se parte da sua verba também passa pelo Google.",
       },
     },
     readyEyebrow: "Conexão confirmada",
-    readyTitle: "Agora sua primeira leitura já pode seguir",
+    readyTitle: "Sua primeira leitura já pode seguir",
     readyBody:
-      "Pelo menos uma fonte já está conectada de verdade. Agora sim faz sentido abrir a próxima etapa.",
+      "Pelo menos uma fonte já está conectada de verdade. Agora faz sentido abrir a próxima etapa.",
     pendingEyebrow: "Antes de seguir",
-    pendingTitle: "Confirme pelo menos uma conexão",
+    pendingTitle: "Confirme pelo menos uma conexão real",
     pendingBody:
-      "Sem uma conta conectada de verdade, a próxima etapa parece chute. Conecte Meta ou Google primeiro e só depois siga.",
+      "Sem uma conexão de verdade, a próxima etapa vira chute. Conecte Meta ou Google primeiro.",
     pendingSteps: [
       "Use um dos botões acima para conectar uma fonte real.",
-      "Se você voltar para a tela de anúncios, confirme se a conta apareceu conectada.",
-      "Assim que a conexão existir de verdade, esta etapa libera a próxima leitura.",
+      "Se voltar para a tela de anúncios, confirme se a conta apareceu conectada.",
+      "Quando a conexão existir de verdade, esta etapa libera a próxima leitura.",
     ],
     connectedProvidersLabel: "Fontes já confirmadas",
-    successMessage: "Conexão confirmada. Agora sua jornada pode seguir sem sair do fluxo principal.",
+    successMessage: "Conexão confirmada. Agora sua jornada pode seguir.",
     primaryCtaLabel: "Continuar para a leitura",
     secondaryCtaLabel: "Abrir ajuda",
     errors: {
@@ -63,21 +63,20 @@
         "A conexão foi recebida, mas ainda não ficou pronta para seguir.",
       meta_env_missing:
         "A conexão Meta ainda não está pronta neste ambiente.",
-      fallback:
-        "Não foi possível concluir a conexão agora. Tente novamente.",
+      fallback: "Não foi possível concluir a conexão agora. Tente novamente.",
     },
   },
   analyzing: {
     eyebrow: "Passo 3 de 3",
-    title: "Vamos abrir sua primeira leitura com honestidade.",
+    title: "Vamos abrir sua primeira leitura.",
     subtitle:
-      "Aqui você só segue quando quiser. Sem loading encenado e sem te prender em espera falsa.",
+      "Sem encenar espera: se quiser, você já pode seguir para ver o que merece atenção.",
     steps: [
       "Campanhas recebidas",
       "Primeiros sinais avaliados",
-      "Leitura pronta para abrir",
+      "Leitura pronta",
     ],
-    readyTitle: "Sua primeira leitura já pode ser aberta",
+    readyTitle: "Sua primeira leitura já pode abrir",
     readyBody:
       "Já existe sinal suficiente para mostrar o que merece atenção agora.",
     waitingTitle: "Ainda estamos recebendo os primeiros sinais",

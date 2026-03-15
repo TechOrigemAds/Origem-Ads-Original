@@ -1,12 +1,12 @@
-export const previewCopy = {
+﻿export const previewCopy = {
   hero: {
-    eyebrow: "Sua primeira leitura está pronta",
+    eyebrow: "Primeira leitura",
     title: "Encontramos um padrão nas suas campanhas.",
     subtitle:
-      "Você já viu um primeiro sinal real. Agora faz sentido seguir para a visão completa e acompanhar o resto com mais contexto.",
+      "Você já viu um primeiro sinal real. Agora faz sentido abrir a visão completa e entender o resto com mais clareza.",
   },
   labels: {
-    observed: "Sinal encontrado",
+    observed: "Primeiro sinal",
     meaning: "O que isso pode significar",
     nextAction: "O que fazer agora",
     lockedTitle: "Na visão completa, você também vê",
@@ -17,5 +17,5 @@ export const previewCopy = {
     "o que merece mais investimento",
   ],
   primaryCtaLabel: "Continuar para a visão completa",
-  secondaryCtaLabel: "Voltar",
+  secondaryCtaLabel: "Voltar para conexões",
 } as const;

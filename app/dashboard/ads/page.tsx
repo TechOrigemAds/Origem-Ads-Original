@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -23,25 +23,26 @@ type MetaAccountsResponse = {
 
 function statusLabel(status: string): string {
   const normalized = status.toLowerCase();
+  const labels = integrationsCopy.ads.statusLabels;
 
   if (normalized === "active") {
-    return "Ativa";
+    return labels.active;
   }
 
   if (normalized === "disabled") {
-    return "Desativada";
+    return labels.disabled;
   }
 
   if (normalized === "pending_risk_review") {
-    return "Em revisao";
+    return labels.pendingRiskReview;
   }
 
   if (normalized === "closed") {
-    return "Fechada";
+    return labels.closed;
   }
 
   if (normalized === "unknown") {
-    return "Indefinida";
+    return labels.unknown;
   }
 
   return status;
@@ -52,17 +53,10 @@ function oauthErrorMessage(code: string | null, details: string | null): string 
     return null;
   }
 
-  const knownMessages: Record<string, string> = {
-    meta_env_missing: "Variaveis de ambiente Meta OAuth ausentes no servidor.",
-    unauthorized: "Sessao expirada. Faca login novamente.",
-    tenant_not_found: "Tenant nao encontrado para este usuario.",
-    invalid_state: "Falha de seguranca no retorno OAuth (state invalido).",
-    token_exchange_failed: "Nao foi possivel trocar o code pelo token Meta.",
-    save_failed: "Nao foi possivel salvar a conexao Meta no banco.",
-    oauth_denied: "Conexao cancelada no Meta OAuth.",
-  };
-
-  const base = knownMessages[code] || `Erro OAuth: ${code}`;
+  const base =
+    integrationsCopy.ads.oauthErrors[
+      code as keyof typeof integrationsCopy.ads.oauthErrors
+    ] || `Erro de conexão: ${code}`;
 
   if (details) {
     return `${base} (${details})`;
@@ -109,7 +103,7 @@ export default function DashboardAdsPage() {
 
       if (!response.ok) {
         setAccounts([]);
-        setErrorMessage(payload?.error || "Falha ao consultar contas Meta conectadas.");
+        setErrorMessage(payload?.error || integrationsCopy.ads.messages.loadFailed);
         return;
       }
 
@@ -117,13 +111,11 @@ export default function DashboardAdsPage() {
       setAccounts(nextAccounts);
 
       if (payload?.error && nextAccounts.length > 0 && payload.connected) {
-        setSyncWarning(
-          "Conta conectada localmente. Reconexao necessaria para atualizar dados no Meta."
-        );
+        setSyncWarning(integrationsCopy.ads.messages.syncWarning);
       }
     } catch {
       setAccounts([]);
-      setErrorMessage("Erro de conexao ao consultar contas Meta.");
+      setErrorMessage(integrationsCopy.ads.messages.connectionError);
     } finally {
       setLoading(false);
     }
@@ -250,10 +242,10 @@ export default function DashboardAdsPage() {
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-700 text-slate-400">
                   <tr>
-                    <th className="py-3">Nome</th>
-                    <th className="py-3">ID</th>
-                    <th className="py-3">Moeda</th>
-                    <th className="py-3">Status</th>
+                    <th className="py-3">{integrationsCopy.ads.tableHeaders.name}</th>
+                    <th className="py-3">{integrationsCopy.ads.tableHeaders.id}</th>
+                    <th className="py-3">{integrationsCopy.ads.tableHeaders.currency}</th>
+                    <th className="py-3">{integrationsCopy.ads.tableHeaders.status}</th>
                   </tr>
                 </thead>
                 <tbody>

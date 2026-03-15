@@ -23,7 +23,7 @@
     openOnboarding: "Abrir primeira leitura",
   },
   decisions: {
-    scale: "Escalar",
+    scale: "Aumentar",
     adjust: "Ajustar",
     stop: "Parar",
     watch: "Observar",

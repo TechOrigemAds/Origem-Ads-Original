@@ -1,8 +1,8 @@
 import { DM_Sans, Syne } from "next/font/google";
 import LandingAuthModal from "@/components/landing/LandingAuthModal";
 import LandingFooter from "@/components/landing/LandingFooter";
-import LandingNavbar from "@/components/landing/LandingNavbar";
 import PricingSection from "@/components/landing/PricingSection";
+import MarketingShell from "@/components/shells/MarketingShell";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -19,30 +19,16 @@ const syne = Syne({
 
 export default function PricingPage() {
   return (
-    <main
-      className={`${dmSans.variable} ${syne.variable} relative min-h-screen overflow-x-clip bg-[#050b18] font-[var(--font-landing-body)] text-slate-100`}
+    <MarketingShell
+      authMode="modal"
+      contentClassName={`${dmSans.variable} ${syne.variable} font-[var(--font-landing-body)]`}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 [background-image:linear-gradient(rgba(59,130,246,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(59,130,246,0.05)_1px,transparent_1px)] [background-size:60px_60px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -right-20 -top-40 z-0 h-[600px] w-[600px] rounded-full bg-blue-500/15 blur-[120px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -left-32 bottom-[18%] z-0 h-[520px] w-[520px] rounded-full bg-emerald-400/10 blur-[120px]"
-      />
-
-      <LandingNavbar />
-
-      <div className="relative z-10 pt-24">
+      <div className="relative z-10 pt-6">
         <PricingSection variant="full" />
         <LandingFooter />
       </div>
 
       <LandingAuthModal />
-    </main>
+    </MarketingShell>
   );
 }

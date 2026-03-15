@@ -333,7 +333,7 @@ export default function LandingAuthModal() {
 
   return (
     <div
-      className={`fixed inset-0 z-[80] flex items-center justify-center bg-black/70 px-5 backdrop-blur-sm transition-all duration-300 ${
+      className={`fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(15,23,40,0.28)] px-5 backdrop-blur-md transition-all duration-300 ${
         isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
       }`}
       onMouseDown={(event) => {
@@ -344,7 +344,7 @@ export default function LandingAuthModal() {
       aria-hidden={!isOpen}
     >
       <div
-        className={`relative w-full max-w-[460px] rounded-3xl border border-white/15 bg-[#0d1528] p-8 shadow-[0_30px_80px_rgba(0,0,0,0.45)] transition-all duration-300 ${
+        className={`relative w-full max-w-[460px] rounded-[28px] border border-[var(--oa-border)] bg-[rgba(255,255,255,0.96)] p-8 text-[var(--oa-ink)] shadow-[0_28px_70px_rgba(15,23,40,0.16)] transition-all duration-300 ${
           isOpen ? "translate-y-0" : "translate-y-5"
         }`}
         role="dialog"
@@ -354,27 +354,27 @@ export default function LandingAuthModal() {
         <button
           type="button"
           aria-label="Fechar"
-          className="absolute right-4 top-4 text-xl text-slate-400 transition-colors hover:text-white"
+          className="absolute right-4 top-4 text-xl text-[var(--oa-muted-soft)] transition-colors hover:text-[var(--oa-ink-strong)]"
           onClick={closeModal}
         >
           x
         </button>
 
-        <h2 className="font-[var(--font-landing-display)] text-3xl font-bold text-white">
+        <h2 className="font-[var(--font-landing-display)] text-3xl font-bold text-[var(--oa-ink-strong)]">
           {modeCopy.modalHeading}
         </h2>
-        <p className="mt-2 text-sm text-slate-300">{modeCopy.modalBody}</p>
+        <p className="mt-2 text-sm text-[var(--oa-muted)]">{modeCopy.modalBody}</p>
 
-        {modeCopy.helper ? <p className="mt-2 text-xs text-cyan-200">{modeCopy.helper}</p> : null}
+        {modeCopy.helper ? <p className="mt-2 text-xs text-[var(--oa-accent-strong)]">{modeCopy.helper}</p> : null}
 
         {mode === "signup" && selectedPlan ? (
-          <p className="mt-3 rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-200">
+          <p className="mt-3 rounded-2xl border border-[rgba(34,91,216,0.14)] bg-[rgba(34,91,216,0.08)] px-3 py-2 text-xs text-[var(--oa-accent-strong)]">
             {authCopy.planHint(selectedPlan)}
           </p>
         ) : null}
 
         {mode === "signup" ? (
-          <p className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-slate-300">
+          <p className="mt-3 rounded-2xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] px-3 py-2 text-xs text-[var(--oa-muted)]">
             {authCopy.common.googleSignupHint}
           </p>
         ) : null}
@@ -385,27 +385,27 @@ export default function LandingAuthModal() {
             void handleGoogleSignIn();
           }}
           disabled={submitting || oauthSubmitting}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--oa-border)] bg-white px-4 py-3 text-sm font-semibold text-[var(--oa-ink-strong)] shadow-[0_12px_24px_rgba(15,23,40,0.05)] hover:border-[rgba(34,91,216,0.16)] hover:text-[var(--oa-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {oauthSubmitting ? googleButtonCopy.pendingLabel : googleButtonCopy.label}
         </button>
 
-        <div className="mt-4 flex items-center gap-3 text-xs text-slate-500">
-          <span className="h-px flex-1 bg-white/10" />
+        <div className="mt-4 flex items-center gap-3 text-xs text-[var(--oa-muted-soft)]">
+          <span className="h-px flex-1 bg-[var(--oa-border)]" />
           {authCopy.common.dividerLabel}
-          <span className="h-px flex-1 bg-white/10" />
+          <span className="h-px flex-1 bg-[var(--oa-border)]" />
         </div>
 
         <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
           {mode === "signup" ? (
             <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-[var(--oa-muted-soft)]">
                 {authCopy.common.nameLabel}
               </label>
               <input
                 type="text"
                 placeholder={authCopy.common.namePlaceholder}
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
+                className="w-full rounded-2xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] px-4 py-3 text-sm text-[var(--oa-ink-strong)] outline-none placeholder:text-[var(--oa-muted-soft)] focus:border-[rgba(34,91,216,0.22)]"
                 value={form.name}
                 onChange={(event) => updateField("name", event.target.value)}
                 autoComplete="name"
@@ -414,13 +414,13 @@ export default function LandingAuthModal() {
           ) : null}
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+            <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-[var(--oa-muted-soft)]">
               {authCopy.common.emailLabel}
             </label>
             <input
               type="email"
               placeholder={authCopy.common.emailPlaceholder}
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
+              className="w-full rounded-2xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] px-4 py-3 text-sm text-[var(--oa-ink-strong)] outline-none placeholder:text-[var(--oa-muted-soft)] focus:border-[rgba(34,91,216,0.22)]"
               value={form.email}
               onChange={(event) => updateField("email", event.target.value)}
               autoComplete="email"
@@ -428,13 +428,13 @@ export default function LandingAuthModal() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+            <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-[var(--oa-muted-soft)]">
               {authCopy.common.passwordLabel}
             </label>
             <input
               type="password"
               placeholder={authCopy.common.passwordPlaceholder}
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
+              className="w-full rounded-2xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] px-4 py-3 text-sm text-[var(--oa-ink-strong)] outline-none placeholder:text-[var(--oa-muted-soft)] focus:border-[rgba(34,91,216,0.22)]"
               value={form.password}
               onChange={(event) => updateField("password", event.target.value)}
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
@@ -455,13 +455,13 @@ export default function LandingAuthModal() {
           ) : null}
 
           {errorMessage ? (
-            <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+            <p className="rounded-2xl border border-[rgba(194,65,12,0.18)] bg-[var(--oa-danger-soft)] px-3 py-2 text-xs text-[#9a3412]">
               {errorMessage}
             </p>
           ) : null}
 
           {successMessage ? (
-            <p className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+            <p className="rounded-2xl border border-[rgba(19,121,91,0.18)] bg-[var(--oa-success-soft)] px-3 py-2 text-xs text-[#166534]">
               {successMessage}
             </p>
           ) : null}
@@ -469,17 +469,17 @@ export default function LandingAuthModal() {
           <button
             type="submit"
             disabled={submitting || oauthSubmitting}
-            className="mt-1 w-full rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 px-4 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_35px_rgba(59,130,246,0.45)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="oa-button-primary mt-1 w-full rounded-2xl px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? authCopy.common.processingLabel : modeCopy.submitLabel}
           </button>
         </form>
 
-        <div className="mt-4 text-center text-xs text-slate-400">
+        <div className="mt-4 text-center text-xs text-[var(--oa-muted)]">
           {modeCopy.footerPrompt}
           <button
             type="button"
-            className="ml-1 text-blue-300 underline-offset-2 transition-colors hover:text-blue-200 hover:underline"
+            className="ml-1 text-[var(--oa-accent)] underline-offset-2 transition-colors hover:text-[var(--oa-accent-strong)] hover:underline"
             onClick={toggleMode}
           >
             {modeCopy.footerAction}

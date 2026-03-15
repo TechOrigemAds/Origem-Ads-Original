@@ -1,29 +1,32 @@
 import Link from "next/link";
-import ProductNav from "@/components/layout/ProductNav";
+import GuidedFlowShell from "@/components/shells/GuidedFlowShell";
 import { journeyCopy } from "@/lib/copy/journeyCopy";
 
 export default function SetupPage() {
   const copy = journeyCopy.setup;
 
   return (
-    <main className="min-h-screen bg-[#050b18] px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl">
-        <ProductNav />
+    <GuidedFlowShell
+      eyebrow={copy.eyebrow}
+      contextLabel={copy.title}
+      backHref="/"
+      contentClassName="px-4 py-8 sm:px-6 lg:px-8"
+    >
+      <div className="oa-container-guided">
+        <section className="oa-panel px-8 py-10">
+          <p className="oa-eyebrow">{copy.eyebrow}</p>
+          <h1 className="mt-5 text-3xl font-semibold text-[var(--oa-ink-strong)] sm:text-4xl">{copy.title}</h1>
+          <p className="mt-3 max-w-2xl text-sm text-[var(--oa-muted)]">{copy.subtitle}</p>
 
-        <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
-          <p className="text-xs uppercase tracking-[0.2em] text-blue-200">{copy.eyebrow}</p>
-          <h1 className="mt-3 text-3xl font-semibold text-white sm:text-4xl">{copy.title}</h1>
-          <p className="mt-3 max-w-2xl text-sm text-slate-300">{copy.subtitle}</p>
-
-          <div className="mt-6 overflow-hidden rounded-full bg-white/10">
-            <div className="h-2 w-1/3 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500" />
+          <div className="mt-6 overflow-hidden rounded-full bg-[rgba(23,32,51,0.08)]">
+            <div className="h-2 w-1/3 rounded-full bg-[linear-gradient(90deg,#1f6feb,#0f766e)]" />
           </div>
 
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {copy.points.map((item, index) => (
-              <div key={item} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <p className="text-xs uppercase tracking-[0.16em] text-slate-400">0{index + 1}</p>
-                <p className="mt-3 text-sm text-white">{item}</p>
+              <div key={item} className="oa-panel-soft p-5">
+                <p className="text-xs uppercase tracking-[0.16em] text-[var(--oa-muted-soft)]">0{index + 1}</p>
+                <p className="mt-3 text-sm text-[var(--oa-ink)]">{item}</p>
               </div>
             ))}
           </div>
@@ -31,19 +34,19 @@ export default function SetupPage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/connect-ads"
-              className="rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950"
+              className="oa-button-primary px-4 py-2 text-sm"
             >
               {copy.primaryCtaLabel}
             </Link>
             <Link
               href="/"
-              className="rounded-xl border border-white/20 px-4 py-2 text-sm text-white"
+              className="oa-button-secondary px-4 py-2 text-sm"
             >
               {copy.secondaryCtaLabel}
             </Link>
           </div>
         </section>
       </div>
-    </main>
+    </GuidedFlowShell>
   );
 }
