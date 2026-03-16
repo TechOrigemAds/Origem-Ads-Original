@@ -12,19 +12,19 @@ export const integrationsCopy = {
     header: {
       eyebrow: sharedCopy.navigation.integrations,
       title: "Conexões que alimentam sua leitura",
-      subtitle: "Revise as contas conectadas e mantenha a leitura principal com contexto.",
+      subtitle: "Revise o que já está conectado e veja o que ainda falta para manter sua leitura confiável.",
       backLabel: sharedCopy.actions.back,
       refreshLabel: "Atualizar conexões",
     },
     empty: {
       title: "Ainda não há contas conectadas",
-      subtitle: "Sem uma conexão real, a leitura perde contexto logo no começo.",
+      subtitle: "Sem uma conexão real, o dashboard perde contexto logo no começo.",
       primaryCtaLabel: "Conectar Meta Ads",
       secondaryCtaLabel: sharedCopy.actions.openHelp,
     },
     connected: {
-      title: "Contas conectadas",
-      subtitle: "Estas conexões mantêm a leitura do dashboard atualizada.",
+      title: "O que já está conectado",
+      subtitle: "Estas contas ajudam o dashboard a continuar lendo o que merece atenção.",
       syncLabel: "Atualizar contas",
       reconnectLabel: "Reconectar Meta Ads",
     },
@@ -55,6 +55,12 @@ export const integrationsCopy = {
       id: "ID",
       currency: "Moeda",
       status: "Status",
+    },
+    supportCard: {
+      eyebrow: "Se algo travar",
+      title: "Abra suporte sem sair da leitura",
+      body: "Se a conexão falhar ou a conta não aparecer aqui, use o suporte para destravar o próximo passo.",
+      ctaLabel: sharedCopy.actions.openHelp,
     },
   },
   radar: {

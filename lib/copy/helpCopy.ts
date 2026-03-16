@@ -4,22 +4,36 @@ export const helpCopy = {
   hero: {
     eyebrow: sharedCopy.navigation.help,
     title: "Precisa destravar alguma coisa?",
-    subtitle: "Encontre ajuda para conexão, leitura e cobrança.",
+    subtitle: "Encontre ajuda objetiva para conexão, leitura e cobrança.",
   },
   sections: {
-    quickLinksEyebrow: "Atalhos",
-    quickLinksTitle: "Abra a ajuda certa",
-    productMapEyebrow: "Se você travar",
-    recommendedFlowEyebrow: "Primeiros passos",
-    returnLoopEyebrow: "Depois da primeira leitura",
-    returnLoopTitle: "Como seguir com clareza",
+    quickLinksEyebrow: "Suporte",
+    quickLinksTitle: "Escolha o que precisa destravar",
+    productMapEyebrow: "Ajuda por assunto",
+    recommendedFlowEyebrow: "Quando pedir ajuda",
+    returnLoopEyebrow: "Depois da ajuda",
+    returnLoopTitle: "Como seguir sem perder a leitura",
   },
+  supportGroups: [
+    {
+      title: "Conexão",
+      description: "Use estes atalhos quando a leitura estiver sem contexto ou faltar conta conectada.",
+    },
+    {
+      title: "Leitura",
+      description: "Use estes atalhos quando você precisar abrir o primeiro sinal ou voltar ao que merece atenção.",
+    },
+    {
+      title: "Cobrança",
+      description: "Use este atalho quando quiser comparar o que muda entre Grátis, Proteção e Lucro.",
+    },
+  ],
   recommendedFlow: {
     steps: [
-      "Se ainda falta conexão, comece conectando suas campanhas.",
-      "Se a primeira leitura já abriu, use o preview para entender o primeiro sinal.",
-      "Depois, use o dashboard para acompanhar o que manter, ajustar, parar ou observar.",
-      "Se ficar em dúvida sobre planos, compare o que muda entre Grátis, Proteção e Lucro.",
+      "Se faltar conexão, revise primeiro as contas que alimentam sua leitura.",
+      "Se o primeiro sinal já existir, abra a preview e veja o que ele indica.",
+      "Se a conta já estiver rodando, volte ao dashboard para decidir o que manter, ajustar, parar ou observar.",
+      "Se a dúvida for de plano, compare o que muda entre Grátis, Proteção e Lucro.",
     ],
     primaryCtaLabel: sharedCopy.actions.openDashboard,
     secondaryCtaLabel: sharedCopy.actions.continueActivation,
@@ -27,8 +41,15 @@ export const helpCopy = {
   returnLoop: {
     steps: [
       "Use a primeira leitura como ponto de partida.",
-      "Quando mexer nas campanhas, volte para ver se a leitura mudou.",
-      "No dashboard, revise o que merece crescer, o que pede ajuste e o que perdeu força.",
+      "Quando mexer nas campanhas, volte para comparar o que mudou.",
+      "No dashboard, revise o que parece funcionar, onde pode haver desperdício e o que fazer agora.",
     ],
+  },
+  supportCard: {
+    eyebrow: "Se ainda travar",
+    title: "Abra a tela que resolve o ponto certo",
+    body: "Conexões, leitura e planos continuam aqui para destravar o próximo passo sem voltar para um menu técnico.",
+    primaryCtaLabel: "Abrir dashboard",
+    secondaryCtaLabel: "Continuar ativação",
   },
 } as const;

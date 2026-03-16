@@ -279,7 +279,26 @@ export default function DashboardAdsPage() {
           )}
         </section>
 
-        <DashboardPlanStrip compact />
+        <div className="space-y-4">
+          <DashboardPlanStrip compact />
+
+          <section className="oa-panel-soft p-5">
+            <p className="text-xs uppercase tracking-[0.14em] text-[var(--oa-muted-soft)]">
+              {integrationsCopy.ads.supportCard.eyebrow}
+            </p>
+            <h2 className="mt-2 text-lg font-semibold text-[var(--oa-ink-strong)]">
+              {integrationsCopy.ads.supportCard.title}
+            </h2>
+            <p className="mt-2 text-sm text-[var(--oa-muted)]">
+              {integrationsCopy.ads.supportCard.body}
+            </p>
+            <div className="mt-4">
+              <Link href="/help" className="oa-button-secondary px-4 py-2 text-sm">
+                {integrationsCopy.ads.supportCard.ctaLabel}
+              </Link>
+            </div>
+          </section>
+        </div>
       </div>
     </ProductShell>
   );
