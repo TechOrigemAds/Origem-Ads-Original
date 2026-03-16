@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import { requireTenantContext } from "@/lib/api-auth";
+import { resolvePhoneHashCandidate } from "@/lib/phone-hash";
 
 type SalePayload = {
   tracking_id?: string;
   revenue?: number | string;
   ad_id?: string;
   unique_external_id?: string;
+  phone?: string;
+  phone_number?: string;
+  phone_hash?: string;
   metadata?: Record<string, unknown> | null;
 };
 
@@ -30,8 +34,23 @@ export async function POST(request: NextRequest) {
   const trackingId = payload.tracking_id?.trim();
   const adId = payload.ad_id?.trim();
   const uniqueExternalId = payload.unique_external_id?.trim() || null;
-  const metadata = payload.metadata ?? null;
+  const metadata = payload.metadata ? { ...payload.metadata } : {};
   const revenue = Number(payload.revenue);
+  const phoneHash = resolvePhoneHashCandidate([
+    payload.phone_hash,
+    metadata?.phone_hash,
+    payload.phone,
+    payload.phone_number,
+    metadata?.phone,
+    metadata?.phone_number,
+  ]);
+
+  delete metadata.phone;
+  delete metadata.phone_number;
+
+  if (phoneHash) {
+    metadata.phone_hash = phoneHash;
+  }
 
   if (!trackingId || !adId || !Number.isFinite(revenue) || revenue <= 0) {
     return NextResponse.json(
@@ -93,7 +112,7 @@ export async function POST(request: NextRequest) {
     confirmed_at: nowIso,
     revenue,
     unique_external_id: uniqueExternalId,
-    metadata,
+    metadata: Object.keys(metadata).length > 0 ? metadata : null,
     created_at: nowIso,
   });
 
