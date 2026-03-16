@@ -5,12 +5,12 @@ export const dashboardCopy = {
     eyebrow: sharedCopy.navigation.dashboard,
     title: "Abrindo sua leitura",
     subtitle:
-      "Buscando os sinais mais recentes para mostrar o que merece atenção.",
+      "Buscando os sinais mais recentes para mostrar o que merece atenção agora.",
   },
   error: {
     eyebrow: sharedCopy.navigation.dashboard,
     title: "Não conseguimos abrir sua leitura",
-    fallbackMessage: "Os dados da leitura não chegaram como deveriam.",
+    fallbackMessage: "A leitura não ficou pronta como deveria.",
     sessionRequired: "Faça login para abrir o dashboard.",
     invalidResponse: "Resposta inválida do dashboard.",
     loadFailed: "Erro ao carregar dados do dashboard.",
@@ -24,14 +24,14 @@ export const dashboardCopy = {
     eyebrow: "Visão completa",
     title: "O que merece atenção agora",
     subtitle:
-      "Veja o que pede atenção primeiro e decida o próximo ajuste com mais clareza.",
+      "Comece pelo que pede atenção, veja onde existe sinal bom e decida o próximo ajuste com mais clareza.",
     monitoredAdsLabel: "Anúncios acompanhados",
     summaryEyebrow: "Leitura rápida",
     summaryTitle: "Comece por estas três respostas",
     summaryCards: [
       {
         title: "O que parece funcionar",
-        body: "Veja onde suas campanhas mostram o sinal mais forte.",
+        body: "Veja onde seus anúncios mostram o sinal mais forte.",
       },
       {
         title: "Onde pode haver desperdício",
@@ -43,8 +43,28 @@ export const dashboardCopy = {
       },
     ],
   },
+  planLevels: {
+    eyebrow: "Níveis de leitura",
+    title: "Grátis, Proteção e Lucro",
+    subtitle:
+      "A leitura começa simples e ganha mais profundidade conforme você destrava mais visão.",
+    items: [
+      {
+        name: "Grátis",
+        body: "Primeira leitura e um primeiro sinal do que merece atenção.",
+      },
+      {
+        name: "Proteção",
+        body: "Acompanhamento principal e decisões simples para proteger a verba.",
+      },
+      {
+        name: "Lucro",
+        body: "Mais contexto para crescer sem perder a leitura principal.",
+      },
+    ],
+  },
   banner: {
-    eyebrow: "Leitura principal",
+    eyebrow: "O que merece atenção agora",
     fallbackPrimary: "Sua conta já mostra um caminho",
     impactLabel: "Dinheiro em risco",
     impactDescription:
@@ -94,7 +114,7 @@ export const dashboardCopy = {
     eyebrow: sharedCopy.actions.whatNow,
     title: "Ainda faltam sinais para abrir a leitura completa",
     description:
-      "Assim que suas campanhas trouxerem sinais suficientes, mostramos o que merece atenção.",
+      "Assim que suas campanhas trouxerem sinais suficientes, mostramos o que merece atenção primeiro.",
     primaryCtaLabel: "Conectar anúncios",
     secondaryCtaLabel: sharedCopy.actions.continueActivation,
     followUpNote:

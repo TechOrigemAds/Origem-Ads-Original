@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { dismissDashboardHandoffAction } from "@/app/dashboard/actions";
 import { ActivationCard } from "@/components/dashboard/ActivationCard";
 import DecisionBanner from "@/components/dashboard/DecisionBanner";
+import DashboardPlanStrip from "@/components/dashboard/DashboardPlanStrip";
 import DecisionRadar from "@/components/dashboard/DecisionRadar";
 import DecisionTable from "@/components/dashboard/DecisionTable";
 import InsightFeed from "@/components/dashboard/InsightFeed";
@@ -179,11 +180,34 @@ export default function DashboardClient({
           confidenceLevel: handoff.confidenceLevel,
         }
       : null;
+  const quickReadCards = [
+    {
+      title: dashboardCopy.header.summaryCards[0]?.title,
+      body:
+        viewModel.radar.zones.scale_opportunity > 0
+          ? `${viewModel.radar.zones.scale_opportunity} anúncio(s) mostram sinal bom agora.`
+          : dashboardCopy.header.summaryCards[0]?.body,
+    },
+    {
+      title: dashboardCopy.header.summaryCards[1]?.title,
+      body:
+        viewModel.radar.zones.money_leak > 0
+          ? `${viewModel.radar.zones.money_leak} anúncio(s) podem estar queimando dinheiro.`
+          : dashboardCopy.header.summaryCards[1]?.body,
+    },
+    {
+      title: dashboardCopy.header.summaryCards[2]?.title,
+      body:
+        activation.recommendation ??
+        handoff.nextAction ??
+        dashboardCopy.header.summaryCards[2]?.body,
+    },
+  ];
 
   return (
     <ProductShell>
       <header className="oa-panel mb-6 px-6 py-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="oa-eyebrow">{dashboardCopy.header.eyebrow}</p>
             <h1 className="mt-3 text-3xl font-semibold text-[var(--oa-ink-strong)] sm:text-4xl">
@@ -211,29 +235,6 @@ export default function DashboardClient({
         </div>
       ) : null}
 
-      <section className="oa-panel mb-6 px-5 py-5">
-        <p className="oa-eyebrow">{dashboardCopy.header.summaryEyebrow}</p>
-        <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
-          <div>
-            <h2 className="text-xl font-semibold text-[var(--oa-ink-strong)]">
-              {dashboardCopy.header.summaryTitle}
-            </h2>
-            <p className="mt-2 text-sm text-[var(--oa-muted)]">
-              {dashboardCopy.header.subtitle}
-            </p>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            {dashboardCopy.header.summaryCards.map((item) => (
-              <div key={item.title} className="oa-panel-soft px-4 py-3">
-                <p className="text-sm font-semibold text-[var(--oa-ink-strong)]">{item.title}</p>
-                <p className="mt-2 text-sm text-[var(--oa-muted)]">{item.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {viewModel.emptyState.isEmpty ? (
         <>
           {handoffBannerProps ? (
@@ -246,30 +247,54 @@ export default function DashboardClient({
             />
           ) : null}
 
-          <section className="oa-panel px-8 py-8">
-            <p className="oa-eyebrow">{dashboardCopy.empty.eyebrow}</p>
-            <h2 className="mt-4 text-3xl font-semibold text-[var(--oa-ink-strong)]">
-              {dashboardCopy.empty.title}
-            </h2>
-            <p className="mt-3 max-w-2xl text-sm text-[var(--oa-muted)]">
-              {dashboardCopy.empty.description}
-            </p>
-            <p className="mt-3 max-w-2xl text-sm text-[var(--oa-muted-soft)]">
-              {dashboardCopy.empty.followUpNote}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/connect-ads" className="oa-button-primary px-4 py-2 text-sm">
-                {dashboardCopy.empty.primaryCtaLabel}
-              </Link>
-              <Link href="/setup" className="oa-button-secondary px-4 py-2 text-sm">
-                {dashboardCopy.empty.secondaryCtaLabel}
-              </Link>
-            </div>
-          </section>
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
+            <section className="oa-panel px-8 py-8">
+              <p className="oa-eyebrow">{dashboardCopy.empty.eyebrow}</p>
+              <h2 className="mt-4 text-3xl font-semibold text-[var(--oa-ink-strong)]">
+                {dashboardCopy.empty.title}
+              </h2>
+              <p className="mt-3 max-w-2xl text-sm text-[var(--oa-muted)]">
+                {dashboardCopy.empty.description}
+              </p>
+              <p className="mt-3 max-w-2xl text-sm text-[var(--oa-muted-soft)]">
+                {dashboardCopy.empty.followUpNote}
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link href="/connect-ads" className="oa-button-primary px-4 py-2 text-sm">
+                  {dashboardCopy.empty.primaryCtaLabel}
+                </Link>
+                <Link href="/setup" className="oa-button-secondary px-4 py-2 text-sm">
+                  {dashboardCopy.empty.secondaryCtaLabel}
+                </Link>
+              </div>
+            </section>
+
+            <DashboardPlanStrip />
+          </div>
         </>
       ) : (
         <>
-          <DecisionBanner decisionBanner={viewModel.decisionBanner} />
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
+            <div className="space-y-6">
+              <DecisionBanner decisionBanner={viewModel.decisionBanner} />
+
+              <section className="oa-panel px-5 py-5">
+                <p className="oa-eyebrow">{dashboardCopy.header.summaryEyebrow}</p>
+                <div className="mt-4 grid gap-3 md:grid-cols-3">
+                  {quickReadCards.map((item) => (
+                    <div key={item.title} className="oa-panel-soft px-4 py-4">
+                      <p className="text-sm font-semibold text-[var(--oa-ink-strong)]">
+                        {item.title}
+                      </p>
+                      <p className="mt-2 text-sm text-[var(--oa-muted)]">{item.body}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+
+            <DashboardPlanStrip />
+          </div>
 
           {handoffBannerProps ? (
             <OnboardingHandoffBanner

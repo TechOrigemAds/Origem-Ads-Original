@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import ProductShell from "@/components/shells/ProductShell";
 import type { RadarApiResponse } from "@/components/radar/types";
+import DashboardPlanStrip from "@/components/dashboard/DashboardPlanStrip";
+import ProductShell from "@/components/shells/ProductShell";
 import { integrationsCopy } from "@/lib/copy/integrationsCopy";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -322,100 +323,127 @@ export default function DashboardRadarPage() {
 
   return (
     <ProductShell>
-        <div className="oa-panel mb-8 flex flex-col gap-4 p-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="oa-eyebrow">{integrationsCopy.radar.header.eyebrow}</p>
-            <h1 className="mt-2 text-3xl font-bold text-[var(--oa-ink-strong)]">{integrationsCopy.radar.header.title}</h1>
-            <p className="mt-3 max-w-2xl text-sm text-[var(--oa-muted)]">{integrationsCopy.radar.header.subtitle}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link href="/dashboard" className="oa-button-secondary px-3 py-2 text-sm">
-              {integrationsCopy.radar.header.backLabel}
-            </Link>
-            <button
-              onClick={loadRadar}
-              className="oa-button-secondary px-3 py-2 text-sm"
-            >
-              {integrationsCopy.radar.header.refreshLabel}
-            </button>
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-3">
-          <section className="oa-panel-soft p-5">
-            <p className="text-xs uppercase tracking-[0.12em] text-[var(--oa-muted-soft)]">
-              {integrationsCopy.radar.metrics.wastedLabel}
-            </p>
-            <p className="mt-2 text-3xl font-semibold text-[var(--oa-ink-strong)]">R$ {formatMoney(metrics.wasted_total)}</p>
-          </section>
-          <section className="oa-panel-soft p-5">
-            <p className="text-xs uppercase tracking-[0.12em] text-[var(--oa-muted-soft)]">
-              {integrationsCopy.radar.metrics.confidenceLabel}
-            </p>
-            <p className="mt-2 text-3xl font-semibold text-[var(--oa-ink-strong)]">{(metrics.avg_confidence * 100).toFixed(0)}%</p>
-          </section>
-          <section className="oa-panel-soft p-5">
-            <p className="text-xs uppercase tracking-[0.12em] text-[var(--oa-muted-soft)]">
-              {integrationsCopy.radar.metrics.projectedRevenueLabel}
-            </p>
-            <p className="mt-2 text-3xl font-semibold text-[var(--oa-ink-strong)]">R$ {formatMoney(metrics.predicted_revenue)}</p>
-          </section>
-        </div>
-
-        <section className="oa-panel mt-6 p-6">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
+        <section className="oa-panel p-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <p className="text-xs uppercase tracking-[0.12em] text-[var(--oa-muted-soft)]">
-                {integrationsCopy.radar.insights.title}
+              <p className="oa-eyebrow">{integrationsCopy.radar.header.eyebrow}</p>
+              <h1 className="mt-2 text-3xl font-bold text-[var(--oa-ink-strong)]">
+                {integrationsCopy.radar.header.title}
+              </h1>
+              <p className="mt-3 max-w-2xl text-sm text-[var(--oa-muted)]">
+                {integrationsCopy.radar.header.subtitle}
               </p>
-              <h2 className="mt-1 text-2xl font-semibold text-[var(--oa-ink-strong)]">
-                {integrationsCopy.radar.readingCount(insights.length)}
-              </h2>
             </div>
-            {tenantId ? (
-              <p className="text-xs text-[var(--oa-muted-soft)]">{integrationsCopy.radar.insights.tenantReadyLabel}</p>
-            ) : null}
+            <div className="flex items-center gap-2">
+              <Link href="/dashboard" className="oa-button-secondary px-3 py-2 text-sm">
+                {integrationsCopy.radar.header.backLabel}
+              </Link>
+              <button
+                onClick={loadRadar}
+                className="oa-button-secondary px-3 py-2 text-sm"
+              >
+                {integrationsCopy.radar.header.refreshLabel}
+              </button>
+            </div>
           </div>
 
-          {insights.length === 0 ? (
-            <div className="mt-6 rounded-2xl border border-dashed border-[var(--oa-border-strong)] bg-[var(--oa-surface-muted)] p-8 text-center">
-              <p className="text-lg text-[var(--oa-ink-strong)]">{integrationsCopy.radar.insights.emptyTitle}</p>
-              <p className="mt-2 text-sm text-[var(--oa-muted)]">{integrationsCopy.radar.insights.emptySubtitle}</p>
-            </div>
-          ) : (
-            <div className="mt-6 grid gap-4 lg:grid-cols-2">
-              {insights.map((insight) => (
-                <article key={insight.id} className="oa-panel-soft p-5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${decisionTone(insight.label)}`}>
-                      {insight.label}
-                    </span>
-                    {insight.confidenceScore > 0 ? (
-                      <span className="rounded-full border border-[var(--oa-border)] bg-white px-3 py-1 text-xs text-[var(--oa-muted)]">
-                        {integrationsCopy.radar.insights.confidencePrefix}: {(insight.confidenceScore * 100).toFixed(0)}%
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="mt-4 text-base text-[var(--oa-ink)]">{insight.message}</p>
-                  <div className="mt-4 flex flex-wrap gap-3 text-xs text-[var(--oa-muted)]">
-                    {insight.gapValue > 0 ? (
-                      <span>
-                        {integrationsCopy.radar.insights.impactPrefix}: R$ {formatMoney(insight.gapValue)}
-                      </span>
-                    ) : null}
-                    {insight.predictedRevenue7d > 0 ? (
-                      <span>
-                        {integrationsCopy.radar.insights.potentialPrefix}: R$ {formatMoney(insight.predictedRevenue7d)}
-                      </span>
-                    ) : null}
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            <section className="oa-panel-soft p-5">
+              <p className="text-xs uppercase tracking-[0.12em] text-[var(--oa-muted-soft)]">
+                {integrationsCopy.radar.metrics.wastedLabel}
+              </p>
+              <p className="mt-2 text-3xl font-semibold text-[var(--oa-ink-strong)]">
+                R$ {formatMoney(metrics.wasted_total)}
+              </p>
+            </section>
+            <section className="oa-panel-soft p-5">
+              <p className="text-xs uppercase tracking-[0.12em] text-[var(--oa-muted-soft)]">
+                {integrationsCopy.radar.metrics.confidenceLabel}
+              </p>
+              <p className="mt-2 text-3xl font-semibold text-[var(--oa-ink-strong)]">
+                {(metrics.avg_confidence * 100).toFixed(0)}%
+              </p>
+            </section>
+            <section className="oa-panel-soft p-5">
+              <p className="text-xs uppercase tracking-[0.12em] text-[var(--oa-muted-soft)]">
+                {integrationsCopy.radar.metrics.projectedRevenueLabel}
+              </p>
+              <p className="mt-2 text-3xl font-semibold text-[var(--oa-ink-strong)]">
+                R$ {formatMoney(metrics.predicted_revenue)}
+              </p>
+            </section>
+          </div>
 
-          <p className="mt-6 text-sm text-[var(--oa-muted)]">{integrationsCopy.radar.insights.footerHint}</p>
+          <section className="mt-6 rounded-2xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] p-6">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-xs uppercase tracking-[0.12em] text-[var(--oa-muted-soft)]">
+                  {integrationsCopy.radar.insights.title}
+                </p>
+                <h2 className="mt-1 text-2xl font-semibold text-[var(--oa-ink-strong)]">
+                  {integrationsCopy.radar.readingCount(insights.length)}
+                </h2>
+              </div>
+              {tenantId ? (
+                <p className="text-xs text-[var(--oa-muted-soft)]">
+                  {integrationsCopy.radar.insights.tenantReadyLabel}
+                </p>
+              ) : null}
+            </div>
+
+            {insights.length === 0 ? (
+              <div className="mt-6 rounded-2xl border border-dashed border-[var(--oa-border-strong)] bg-white p-8 text-center">
+                <p className="text-lg text-[var(--oa-ink-strong)]">
+                  {integrationsCopy.radar.insights.emptyTitle}
+                </p>
+                <p className="mt-2 text-sm text-[var(--oa-muted)]">
+                  {integrationsCopy.radar.insights.emptySubtitle}
+                </p>
+              </div>
+            ) : (
+              <div className="mt-6 grid gap-4 lg:grid-cols-2">
+                {insights.map((insight) => (
+                  <article
+                    key={insight.id}
+                    className="rounded-2xl border border-[var(--oa-border)] bg-white p-5 shadow-[var(--oa-shadow-sm)]"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${decisionTone(insight.label)}`}>
+                        {insight.label}
+                      </span>
+                      {insight.confidenceScore > 0 ? (
+                        <span className="rounded-full border border-[var(--oa-border)] bg-white px-3 py-1 text-xs text-[var(--oa-muted)]">
+                          {integrationsCopy.radar.insights.confidencePrefix}: {(insight.confidenceScore * 100).toFixed(0)}%
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-4 text-base text-[var(--oa-ink)]">{insight.message}</p>
+                    <div className="mt-4 flex flex-wrap gap-3 text-xs text-[var(--oa-muted)]">
+                      {insight.gapValue > 0 ? (
+                        <span>
+                          {integrationsCopy.radar.insights.impactPrefix}: R$ {formatMoney(insight.gapValue)}
+                        </span>
+                      ) : null}
+                      {insight.predictedRevenue7d > 0 ? (
+                        <span>
+                          {integrationsCopy.radar.insights.potentialPrefix}: R$ {formatMoney(insight.predictedRevenue7d)}
+                        </span>
+                      ) : null}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+
+            <p className="mt-6 text-sm text-[var(--oa-muted)]">
+              {integrationsCopy.radar.insights.footerHint}
+            </p>
+          </section>
         </section>
+
+        <DashboardPlanStrip compact />
+      </div>
     </ProductShell>
   );
 }
