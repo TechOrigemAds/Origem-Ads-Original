@@ -87,6 +87,7 @@ export default async function ConnectAdsPage({
   const statusCode = toSingle(params.status);
   const connectedProviders = await getConnectedProviders();
   const hasConnectedProvider = connectedProviders.length > 0;
+  const hasGoogleConnected = connectedProviders.includes("google");
 
   const errorMessage =
     errorCode === "tenant_not_found"
@@ -103,8 +104,10 @@ export default async function ConnectAdsPage({
                 ? copy.errors.token_exchange_failed
                 : errorCode === "token_validation_failed"
                   ? copy.errors.token_validation_failed
-                  : errorCode === "meta_env_missing"
+                : errorCode === "meta_env_missing"
                     ? copy.errors.meta_env_missing
+                    : errorCode === "google_unavailable"
+                      ? copy.errors.google_unavailable
           : errorCode
             ? copy.errors.fallback
             : null;
@@ -146,19 +149,42 @@ export default async function ConnectAdsPage({
                 </button>
               </form>
 
-              <form action="/api/ads/google/connect" method="get">
-                <button
-                  type="submit"
-                  className="block w-full rounded-3xl border border-[rgba(19,121,91,0.16)] bg-[rgba(19,121,91,0.08)] px-5 py-5 text-left text-sm font-semibold text-[#166534] transition-colors hover:bg-[rgba(19,121,91,0.12)]"
-                >
-                  <span className="block text-base text-[var(--oa-ink-strong)]">
-                    {copy.providers.google.title}
-                  </span>
-                  <span className="mt-1 block text-xs text-[var(--oa-muted)]">
-                    {copy.providers.google.description}
-                  </span>
-                </button>
-              </form>
+              {hasGoogleConnected ? (
+                <div className="block w-full rounded-3xl border border-[rgba(19,121,91,0.16)] bg-[rgba(19,121,91,0.08)] px-5 py-5 text-left text-sm font-semibold text-[#166534]">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <span className="block text-base text-[var(--oa-ink-strong)]">
+                        {copy.providers.google.title}
+                      </span>
+                      <span className="mt-1 block text-xs text-[var(--oa-muted)]">
+                        {copy.providers.google.connectedDescription}
+                      </span>
+                    </div>
+                    <span className="rounded-full border border-[rgba(19,121,91,0.18)] bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#166534]">
+                      {copy.readyEyebrow}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="block w-full rounded-3xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] px-5 py-5 text-left text-sm font-semibold text-[var(--oa-muted)]">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <span className="block text-base text-[var(--oa-ink-strong)]">
+                        {copy.providers.google.title}
+                      </span>
+                      <span className="mt-1 block text-xs text-[var(--oa-muted)]">
+                        {copy.providers.google.description}
+                      </span>
+                      <span className="mt-3 block text-xs text-[var(--oa-muted-soft)]">
+                        {copy.providers.google.unavailableBody}
+                      </span>
+                    </div>
+                    <span className="rounded-full border border-[var(--oa-border)] bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--oa-muted)]">
+                      {copy.providers.google.unavailableLabel}
+                    </span>
+                  </div>
+                </div>
+              )}
 
               {errorMessage ? (
                 <p className="rounded-2xl border border-[rgba(194,65,12,0.18)] bg-[var(--oa-danger-soft)] px-4 py-3 text-sm text-[#9a3412]">

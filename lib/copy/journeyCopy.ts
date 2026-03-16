@@ -26,7 +26,12 @@
       google: {
         title: "Conectar Google",
         description:
-          "Use se parte da sua verba também passa pelo Google.",
+          "Em breve. Por enquanto, abra sua primeira leitura conectando Meta.",
+        connectedDescription:
+          "Google já aparece como fonte conectada nesta conta.",
+        unavailableLabel: "Em breve",
+        unavailableBody:
+          "Ainda não existe conexão real de Google Ads neste fluxo. Quando estiver pronta, ela aparece aqui.",
       },
     },
     readyEyebrow: "Conexão confirmada",
@@ -36,9 +41,9 @@
     pendingEyebrow: "Antes de seguir",
     pendingTitle: "Confirme uma conexão real",
     pendingBody:
-      "Sem uma conexão de verdade, a próxima leitura vira chute. Conecte Meta ou Google primeiro.",
+      "Sem uma conexão de verdade, a próxima leitura vira chute. Conecte Meta primeiro.",
     pendingSteps: [
-      "Escolha Meta ou Google.",
+      "Conecte Meta.",
       "Confirme a conta conectada.",
       "Depois siga para a primeira leitura.",
     ],
@@ -63,6 +68,8 @@
         "A conexão foi recebida, mas ainda não ficou pronta para seguir.",
       meta_env_missing:
         "A conexão Meta ainda não está pronta neste ambiente.",
+      google_unavailable:
+        "A conexão de Google Ads ainda não está disponível neste fluxo.",
       fallback: "Não foi possível concluir a conexão agora. Tente novamente.",
     },
   },
