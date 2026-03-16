@@ -1,22 +1,22 @@
 ﻿export const journeyCopy = {
   setup: {
     eyebrow: "Passo 1 de 3",
-    title: "Vamos preparar sua primeira leitura.",
+    title: "Vamos começar pelo básico.",
     subtitle:
-      "Conecte o básico para abrir sua primeira leitura com mais rapidez.",
+      "Você não precisa configurar tudo agora. Basta abrir o caminho para a sua primeira leitura.",
     points: [
-      "Você não precisa configurar tudo agora.",
-      "Vamos começar pelo básico para abrir sua primeira leitura.",
+      "Sem configuração longa.",
       "No próximo passo, você conecta suas campanhas.",
+      "Depois disso, já faz sentido abrir a primeira leitura.",
     ],
-    primaryCtaLabel: "Continuar",
+    primaryCtaLabel: "Conectar campanhas",
     secondaryCtaLabel: "Voltar para a landing",
   },
   connectAds: {
     eyebrow: "Passo 2 de 3",
     title: "Conecte suas campanhas",
     subtitle:
-      "Precisamos de pelo menos uma conexão real para abrir sua primeira leitura com sentido.",
+      "Uma conexão real já basta para abrir sua primeira leitura com contexto.",
     providers: {
       meta: {
         title: "Conectar Meta",
@@ -30,22 +30,22 @@
       },
     },
     readyEyebrow: "Conexão confirmada",
-    readyTitle: "Sua primeira leitura já pode seguir",
+    readyTitle: "Já dá para seguir",
     readyBody:
-      "Pelo menos uma fonte já está conectada de verdade. Agora faz sentido abrir a próxima etapa.",
+      "Pelo menos uma fonte já está conectada de verdade. Agora sua primeira leitura já pode abrir.",
     pendingEyebrow: "Antes de seguir",
-    pendingTitle: "Confirme pelo menos uma conexão real",
+    pendingTitle: "Confirme uma conexão real",
     pendingBody:
-      "Sem uma conexão de verdade, a próxima etapa vira chute. Conecte Meta ou Google primeiro.",
+      "Sem uma conexão de verdade, a próxima leitura vira chute. Conecte Meta ou Google primeiro.",
     pendingSteps: [
-      "Use um dos botões acima para conectar uma fonte real.",
-      "Se voltar para a tela de anúncios, confirme se a conta apareceu conectada.",
-      "Quando a conexão existir de verdade, esta etapa libera a próxima leitura.",
+      "Escolha Meta ou Google.",
+      "Confirme a conta conectada.",
+      "Depois siga para a primeira leitura.",
     ],
     connectedProvidersLabel: "Fontes já confirmadas",
-    successMessage: "Conexão confirmada. Agora sua jornada pode seguir.",
-    primaryCtaLabel: "Continuar para a leitura",
-    secondaryCtaLabel: "Abrir ajuda",
+    successMessage: "Conexão confirmada. Agora já dá para abrir a leitura.",
+    primaryCtaLabel: "Abrir primeira leitura",
+    secondaryCtaLabel: "Preciso de ajuda",
     errors: {
       tenant_not_found:
         "Não foi possível identificar sua conta. Faça login de novo e tente mais uma vez.",
@@ -68,20 +68,20 @@
   },
   analyzing: {
     eyebrow: "Passo 3 de 3",
-    title: "Vamos abrir sua primeira leitura.",
+    title: "Sua leitura já está quase pronta.",
     subtitle:
-      "Sem encenar espera: se quiser, você já pode seguir para ver o que merece atenção.",
+      "Sem espera encenada. Se quiser, você já pode seguir para ver o primeiro sinal.",
     steps: [
       "Campanhas recebidas",
-      "Primeiros sinais avaliados",
+      "Primeiros sinais organizados",
       "Leitura pronta",
     ],
-    readyTitle: "Sua primeira leitura já pode abrir",
+    readyTitle: "Já dá para abrir",
     readyBody:
-      "Já existe sinal suficiente para mostrar o que merece atenção agora.",
+      "Já existe sinal suficiente para mostrar o que merece atenção primeiro.",
     waitingTitle: "Ainda estamos recebendo os primeiros sinais",
     waitingBody:
-      "Sua leitura inicial pode levar um pouco mais para ficar clara. Mesmo assim, você já pode abrir a primeira leitura e ver o que merece atenção.",
+      "Sua leitura inicial pode levar um pouco mais para ficar clara. Mesmo assim, você já pode abrir e ver o primeiro sinal.",
     primaryCtaLabel: "Abrir primeira leitura",
     secondaryCtaLabel: "Voltar para conexões",
   },

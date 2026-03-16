@@ -14,9 +14,7 @@ export default function PaywallPage() {
     >
       <div className="oa-container-guided max-w-4xl">
         <section className="oa-panel px-8 py-10">
-          <p className="oa-eyebrow">
-            {copy.hero.eyebrow}
-          </p>
+          <p className="oa-eyebrow">{copy.hero.eyebrow}</p>
           <h1 className="mt-5 text-3xl font-semibold text-[var(--oa-ink-strong)] sm:text-4xl">
             {copy.hero.title}
           </h1>
@@ -31,16 +29,18 @@ export default function PaywallPage() {
             <p className="mt-2 text-sm text-[var(--oa-ink)]">{copy.note.body}</p>
           </div>
 
-          <ul className="mt-8 space-y-3 rounded-3xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] p-5 text-sm text-[var(--oa-ink)]">
+          <div className="mt-8 grid gap-3 md:grid-cols-3">
             {copy.bullets.map((item) => (
-              <li key={item} className="flex items-start gap-3">
-                <span className="mt-1 h-1.5 w-1.5 rounded-full bg-[var(--oa-accent)]" />
-                <span>{item}</span>
-              </li>
+              <div
+                key={item}
+                className="oa-panel-soft p-4 text-sm text-[var(--oa-ink)]"
+              >
+                {item}
+              </div>
             ))}
-          </ul>
+          </div>
 
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-col items-start gap-4">
             <Link
               href="/dashboard?entry=preview"
               className="oa-button-primary rounded-2xl px-4 py-3 text-sm"
@@ -49,7 +49,7 @@ export default function PaywallPage() {
             </Link>
             <Link
               href="/preview"
-              className="oa-button-secondary rounded-2xl px-4 py-3 text-sm"
+              className="text-sm text-[var(--oa-muted)] underline-offset-4 hover:text-[var(--oa-ink-strong)] hover:underline"
             >
               {copy.secondaryCtaLabel}
             </Link>

@@ -13,25 +13,25 @@ export default function SetupPage() {
       contentClassName="px-4 py-8 sm:px-6 lg:px-8"
     >
       <div className="oa-container-guided">
-        <section className="oa-panel px-8 py-10">
+        <section className="oa-panel mx-auto max-w-3xl px-8 py-10">
           <p className="oa-eyebrow">{copy.eyebrow}</p>
-          <h1 className="mt-5 text-3xl font-semibold text-[var(--oa-ink-strong)] sm:text-4xl">{copy.title}</h1>
-          <p className="mt-3 max-w-2xl text-sm text-[var(--oa-muted)]">{copy.subtitle}</p>
+          <h1 className="mt-5 text-3xl font-semibold text-[var(--oa-ink-strong)] sm:text-4xl">
+            {copy.title}
+          </h1>
+          <p className="mt-3 max-w-xl text-sm text-[var(--oa-muted)]">
+            {copy.subtitle}
+          </p>
 
-          <div className="mt-6 overflow-hidden rounded-full bg-[rgba(23,32,51,0.08)]">
-            <div className="h-2 w-1/3 rounded-full bg-[linear-gradient(90deg,#1f6feb,#0f766e)]" />
-          </div>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {copy.points.map((item, index) => (
-              <div key={item} className="oa-panel-soft p-5">
-                <p className="text-xs uppercase tracking-[0.16em] text-[var(--oa-muted-soft)]">0{index + 1}</p>
-                <p className="mt-3 text-sm text-[var(--oa-ink)]">{item}</p>
+          <div className="mt-7 space-y-3">
+            {copy.points.map((item) => (
+              <div key={item} className="flex items-start gap-3 text-sm text-[var(--oa-ink)]">
+                <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[var(--oa-accent)]" />
+                <span>{item}</span>
               </div>
             ))}
           </div>
 
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-col items-start gap-4">
             <Link
               href="/connect-ads"
               className="oa-button-primary px-4 py-2 text-sm"
@@ -40,7 +40,7 @@ export default function SetupPage() {
             </Link>
             <Link
               href="/"
-              className="oa-button-secondary px-4 py-2 text-sm"
+              className="text-sm text-[var(--oa-muted)] underline-offset-4 hover:text-[var(--oa-ink-strong)] hover:underline"
             >
               {copy.secondaryCtaLabel}
             </Link>

@@ -25,13 +25,13 @@ export default async function PreviewPage() {
             {copy.hero.subtitle}
           </p>
 
-          <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)]">
-            <div className="space-y-4 rounded-3xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] p-5">
+          <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(250px,0.75fr)]">
+            <div className="space-y-4 rounded-3xl border border-[rgba(34,91,216,0.16)] bg-[rgba(34,91,216,0.06)] p-5">
               <div className="rounded-2xl border border-[var(--oa-border)] bg-white p-4">
                 <p className="text-xs uppercase tracking-[0.14em] text-[var(--oa-muted-soft)]">
                   {copy.labels.observed}
                 </p>
-                <p className="mt-2 text-base text-[var(--oa-ink-strong)]">{context.headline}</p>
+                <p className="mt-2 text-lg font-medium text-[var(--oa-ink-strong)]">{context.headline}</p>
               </div>
 
               <div className="rounded-2xl border border-[var(--oa-border)] bg-white p-4">
@@ -73,7 +73,7 @@ export default async function PreviewPage() {
                 </Link>
                 <Link
                   href="/connect-ads"
-                  className="oa-button-secondary rounded-2xl px-4 py-3 text-center text-sm"
+                  className="text-center text-sm text-[var(--oa-muted)] underline-offset-4 hover:text-[var(--oa-ink-strong)] hover:underline"
                 >
                   {copy.secondaryCtaLabel}
                 </Link>

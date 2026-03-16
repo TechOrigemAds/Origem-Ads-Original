@@ -123,25 +123,19 @@ export default async function ConnectAdsPage({
       <div className="oa-container-guided">
         <section className="oa-panel px-8 py-10">
           <div className="max-w-3xl">
-            <p className="oa-eyebrow">
-              {copy.eyebrow}
-            </p>
+            <p className="oa-eyebrow">{copy.eyebrow}</p>
             <h1 className="mt-5 text-3xl font-semibold text-[var(--oa-ink-strong)] sm:text-4xl">
               {copy.title}
             </h1>
-            <p className="mt-3 text-sm text-[var(--oa-muted)]">{copy.subtitle}</p>
+            <p className="mt-3 max-w-2xl text-sm text-[var(--oa-muted)]">{copy.subtitle}</p>
           </div>
 
-          <div className="mt-8 overflow-hidden rounded-full bg-[rgba(23,32,51,0.08)]">
-            <div className="h-2 w-2/3 rounded-full bg-[linear-gradient(90deg,#1f6feb,#0f766e)]" />
-          </div>
-
-          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(260px,0.9fr)]">
+          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,0.9fr)]">
             <div className="space-y-3">
               <form action="/api/connect/meta/auth" method="get">
                 <button
                   type="submit"
-                  className="block w-full rounded-2xl border border-[rgba(34,91,216,0.16)] bg-[rgba(34,91,216,0.08)] px-4 py-4 text-left text-sm font-semibold text-[var(--oa-accent-strong)] transition-colors hover:bg-[rgba(34,91,216,0.12)]"
+                  className="block w-full rounded-3xl border border-[rgba(34,91,216,0.16)] bg-[rgba(34,91,216,0.08)] px-5 py-5 text-left text-sm font-semibold text-[var(--oa-accent-strong)] transition-colors hover:bg-[rgba(34,91,216,0.12)]"
                 >
                   <span className="block text-base text-[var(--oa-ink-strong)]">
                     {copy.providers.meta.title}
@@ -155,7 +149,7 @@ export default async function ConnectAdsPage({
               <form action="/api/ads/google/connect" method="get">
                 <button
                   type="submit"
-                  className="block w-full rounded-2xl border border-[rgba(19,121,91,0.16)] bg-[rgba(19,121,91,0.08)] px-4 py-4 text-left text-sm font-semibold text-[#166534] transition-colors hover:bg-[rgba(19,121,91,0.12)]"
+                  className="block w-full rounded-3xl border border-[rgba(19,121,91,0.16)] bg-[rgba(19,121,91,0.08)] px-5 py-5 text-left text-sm font-semibold text-[#166534] transition-colors hover:bg-[rgba(19,121,91,0.12)]"
                 >
                   <span className="block text-base text-[var(--oa-ink-strong)]">
                     {copy.providers.google.title}
@@ -228,7 +222,7 @@ export default async function ConnectAdsPage({
                 ) : null}
                 <Link
                   href="/help"
-                  className="oa-button-secondary px-4 py-2 text-center text-sm"
+                  className="text-center text-sm text-[var(--oa-muted)] underline-offset-4 hover:text-[var(--oa-ink-strong)] hover:underline"
                 >
                   {copy.secondaryCtaLabel}
                 </Link>
