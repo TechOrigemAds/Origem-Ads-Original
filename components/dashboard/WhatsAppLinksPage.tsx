@@ -1,11 +1,23 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import DashboardPlanStrip from "@/components/dashboard/DashboardPlanStrip";
 import ProductShell from "@/components/shells/ProductShell";
 import { integrationsCopy } from "@/lib/copy/integrationsCopy";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import {
+  DEFAULT_WHATSAPP_COUNTRY,
+  formatWhatsAppPreview,
+  getWhatsAppCountryOptions,
+} from "@/lib/whatsapp-links";
 
 type TrackingLink = {
   id: string;
@@ -30,19 +42,48 @@ type TrackingLinksResponse = {
 export default function WhatsAppLinksPage() {
   const copy = integrationsCopy.whatsappLinks;
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
+  const countryOptions = useMemo(() => getWhatsAppCountryOptions("pt-BR"), []);
+  const countryPickerRef = useRef<HTMLDetailsElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [trackingLinks, setTrackingLinks] = useState<TrackingLink[]>([]);
   const [trackingError, setTrackingError] = useState<string | null>(null);
   const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null);
   const [creatingLink, setCreatingLink] = useState(false);
+  const [countrySearch, setCountrySearch] = useState("");
   const [formState, setFormState] = useState({
     name: "",
     channel: "meta",
     campaign: "",
-    phoneNumber: "",
+    countryIso: DEFAULT_WHATSAPP_COUNTRY,
+    nationalNumber: "",
     prefillMessage: "Ref: {ref}",
   });
+
+  const selectedCountry = useMemo(
+    () =>
+      countryOptions.find((country) => country.isoCode === formState.countryIso) ?? countryOptions[0],
+    [countryOptions, formState.countryIso]
+  );
+
+  const filteredCountries = useMemo(() => {
+    const query = countrySearch.trim().toLowerCase();
+
+    if (!query) {
+      return countryOptions;
+    }
+
+    return countryOptions.filter((country) => country.searchLabel.includes(query));
+  }, [countryOptions, countrySearch]);
+
+  const phonePreview = useMemo(
+    () =>
+      formatWhatsAppPreview({
+        countryIso: formState.countryIso,
+        nationalNumber: formState.nationalNumber,
+      }),
+    [formState.countryIso, formState.nationalNumber]
+  );
 
   const buildFinalLink = useCallback((refCode: string) => {
     if (typeof window === "undefined") {
@@ -127,7 +168,14 @@ export default function WhatsAppLinksPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify(formState),
+        body: JSON.stringify({
+          name: formState.name,
+          channel: formState.channel,
+          campaign: formState.campaign,
+          countryIso: formState.countryIso,
+          nationalNumber: formState.nationalNumber,
+          prefillMessage: formState.prefillMessage,
+        }),
       });
 
       const payload = (await response.json().catch(() => null)) as TrackingLinksResponse | null;
@@ -142,6 +190,7 @@ export default function WhatsAppLinksPage() {
         ...current,
         name: "",
         campaign: "",
+        nationalNumber: "",
       }));
     } catch {
       setTrackingError(copy.messages.createFailed);
@@ -159,6 +208,15 @@ export default function WhatsAppLinksPage() {
       }, 1800);
     } catch {
       setTrackingError(copy.messages.copyFailed);
+    }
+  }
+
+  function handleCountrySelect(countryIso: string) {
+    setFormState((current) => ({ ...current, countryIso }));
+    setCountrySearch("");
+
+    if (countryPickerRef.current) {
+      countryPickerRef.current.open = false;
     }
   }
 
@@ -272,17 +330,81 @@ export default function WhatsAppLinksPage() {
                     />
                   </label>
 
+                  <div className="grid gap-2 text-sm text-[var(--oa-ink)]">
+                    <span>{copy.form.countryLabel}</span>
+                    <details ref={countryPickerRef} className="group relative">
+                      <summary className="list-none rounded-xl border border-[var(--oa-border)] bg-white px-3 py-2 text-sm text-[var(--oa-ink)] outline-none transition marker:content-none focus:border-[var(--oa-ink)] group-open:border-[var(--oa-ink)]">
+                        <div className="flex items-center justify-between gap-3">
+                          <span>{selectedCountry?.label ?? copy.form.countryPlaceholder}</span>
+                          <span className="text-xs text-[var(--oa-muted)]">Buscar</span>
+                        </div>
+                      </summary>
+
+                      <div className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-20 rounded-2xl border border-[var(--oa-border)] bg-white p-3 shadow-[0_18px_40px_rgba(15,23,40,0.14)]">
+                        <label className="grid gap-2">
+                          <span className="text-xs uppercase tracking-[0.12em] text-[var(--oa-muted-soft)]">
+                            {copy.form.countrySearchLabel}
+                          </span>
+                          <input
+                            value={countrySearch}
+                            onChange={(event) => setCountrySearch(event.target.value)}
+                            placeholder={copy.form.countrySearchPlaceholder}
+                            className="rounded-xl border border-[var(--oa-border)] bg-white px-3 py-2 text-sm outline-none transition focus:border-[var(--oa-ink)]"
+                          />
+                        </label>
+
+                        <div className="mt-3 max-h-64 overflow-y-auto rounded-xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] p-1">
+                          {filteredCountries.map((country) => {
+                            const isSelected = country.isoCode === formState.countryIso;
+
+                            return (
+                              <button
+                                key={country.isoCode}
+                                type="button"
+                                onClick={() => handleCountrySelect(country.isoCode)}
+                                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition ${
+                                  isSelected
+                                    ? "bg-[rgba(34,91,216,0.08)] text-[var(--oa-accent-strong)]"
+                                    : "text-[var(--oa-ink)] hover:bg-white"
+                                }`}
+                              >
+                                <span>{country.countryName}</span>
+                                <span className="text-xs text-[var(--oa-muted)]">+{country.callingCode}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </details>
+                  </div>
+
                   <label className="grid gap-2 text-sm text-[var(--oa-ink)]">
                     <span>{copy.form.phoneLabel}</span>
                     <input
-                      value={formState.phoneNumber}
+                      value={formState.nationalNumber}
                       onChange={(event) =>
-                        setFormState((current) => ({ ...current, phoneNumber: event.target.value }))
+                        setFormState((current) => ({ ...current, nationalNumber: event.target.value }))
                       }
+                      inputMode="tel"
                       placeholder={copy.form.phonePlaceholder}
                       className="rounded-xl border border-[var(--oa-border)] bg-white px-3 py-2 text-sm outline-none transition focus:border-[var(--oa-ink)]"
                     />
+                    <span className="text-xs text-[var(--oa-muted)]">{copy.form.phoneHint}</span>
                   </label>
+
+                  <div className="rounded-xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] px-3 py-3 text-sm text-[var(--oa-muted)]">
+                    <p className="text-xs uppercase tracking-[0.12em] text-[var(--oa-muted-soft)]">
+                      {copy.form.previewLabel}
+                    </p>
+                    {phonePreview ? (
+                      <div className="mt-2 space-y-1">
+                        <p className="font-medium text-[var(--oa-ink-strong)]">{phonePreview.international}</p>
+                        <p className="font-mono text-xs text-[var(--oa-ink)]">{phonePreview.waMePath}</p>
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-xs">{copy.form.previewEmptyLabel}</p>
+                    )}
+                  </div>
 
                   <label className="grid gap-2 text-sm text-[var(--oa-ink)]">
                     <span>{copy.form.messageLabel}</span>
@@ -412,3 +534,4 @@ export default function WhatsAppLinksPage() {
     </ProductShell>
   );
 }
+

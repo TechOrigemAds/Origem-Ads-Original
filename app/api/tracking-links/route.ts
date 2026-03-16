@@ -1,6 +1,7 @@
-import { randomUUID } from "crypto";
+﻿import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { requireTenantContext } from "@/lib/api-auth";
+import { normalizeWhatsAppPhone } from "@/lib/whatsapp-links";
 
 export const runtime = "nodejs";
 
@@ -25,17 +26,6 @@ function normalizeText(value: unknown): string | null {
 
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
-}
-
-function normalizePhoneNumber(value: unknown): string | null {
-  const text = normalizeText(value);
-
-  if (!text) {
-    return null;
-  }
-
-  const normalized = text.replace(/[^\d+]/g, "");
-  return normalized.length >= 10 ? normalized : null;
 }
 
 function slugify(value: string): string {
@@ -113,18 +103,16 @@ export async function POST(request: NextRequest) {
 
   const channel = normalizeText(payload?.channel)?.toLowerCase() ?? "meta";
   const campaign = normalizeText(payload?.campaign);
-  const name =
-    normalizeText(payload?.name) ??
-    campaign ??
-    `Link ${channel === "meta" ? "Meta" : channel}`;
-  const phoneNumber = normalizePhoneNumber(payload?.phoneNumber);
+  const name = normalizeText(payload?.name) ?? campaign ?? `Link ${channel === "meta" ? "Meta" : channel}`;
+  const phoneNumber = normalizeWhatsAppPhone({
+    phoneNumber: payload?.phoneNumber,
+    countryIso: payload?.countryIso,
+    nationalNumber: payload?.nationalNumber,
+  });
   const prefillMessage = normalizeText(payload?.prefillMessage) ?? "Ref: {ref}";
 
   if (!phoneNumber) {
-    return NextResponse.json(
-      { error: "Informe um número de WhatsApp válido com DDI." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Informe um número de WhatsApp válido." }, { status: 400 });
   }
 
   const refCode = buildRefCode();
@@ -155,3 +143,4 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ item: toResponseRow(data as TrackingLinkRow) }, { status: 201 });
 }
+
