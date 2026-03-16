@@ -8,7 +8,7 @@ export default function HelpPage() {
     {
       ...helpCopy.supportGroups[0],
       links: helpQuickLinks.filter((link) =>
-        ["/connect-ads", "/dashboard/ads", "/setup"].includes(link.href)
+        ["/connect-ads", "/dashboard/whatsapp-links", "/setup"].includes(link.href)
       ),
     },
     {

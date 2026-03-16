@@ -25,9 +25,9 @@ export const navigationCopy = {
         "Conecte Meta ou Google quando precisar atualizar sua leitura.",
     },
     metaFallback: {
-      label: "Revisar conexões Meta",
+      label: "Abrir WhatsApp Links",
       description:
-        "Use esta tela para conferir contas conectadas ou refazer a conexão Meta.",
+        "Use esta tela para criar, copiar ou excluir os links rastreáveis dos seus anúncios.",
     },
     activation: {
       label: "Continuar ativação",

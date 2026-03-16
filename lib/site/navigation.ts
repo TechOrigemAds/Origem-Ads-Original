@@ -63,7 +63,7 @@ export const helpQuickLinks: SiteQuickLink[] = [
     description: navigationCopy.helpQuickLinks.integrations.description,
   },
   {
-    href: "/dashboard/ads",
+    href: "/dashboard/whatsapp-links",
     label: navigationCopy.helpQuickLinks.metaFallback.label,
     description: navigationCopy.helpQuickLinks.metaFallback.description,
   },
