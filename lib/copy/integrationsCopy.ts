@@ -100,6 +100,70 @@ export const integrationsCopy = {
       },
     },
   },
+  whatsappLinks: {
+    loading: "Carregando seus WhatsApp Links...",
+    unauth: {
+      title: "WhatsApp Links",
+      subtitle: "Entre para criar links rastreáveis e usar o ref_code nos seus anúncios.",
+      loginLabel: "Entrar",
+      backLabel: "Voltar ao dashboard",
+    },
+    header: {
+      eyebrow: sharedCopy.navigation.whatsappLinks,
+      title: "WhatsApp Links",
+      subtitle:
+        "Crie, copie e acompanhe os links rastreáveis que levam a conversa ao WhatsApp com contexto para a leitura.",
+      backLabel: sharedCopy.actions.back,
+      refreshLabel: "Atualizar links",
+    },
+    eyebrow: "Operação principal",
+    title: "Crie o link que vai no anúncio",
+    subtitle:
+      "Use um link curto com ref_code para levar a conversa ao WhatsApp e alimentar sua leitura depois.",
+    form: {
+      nameLabel: "Nome interno",
+      namePlaceholder: "Campanha de março",
+      channelLabel: "Canal",
+      channelPlaceholder: "meta",
+      campaignLabel: "Campanha",
+      campaignPlaceholder: "WhatsApp vendas",
+      phoneLabel: "WhatsApp com DDI",
+      phonePlaceholder: "5511999999999",
+      messageLabel: "Mensagem inicial",
+      messagePlaceholder: "Ref: {ref}",
+      submitLabel: "Criar link",
+      submittingLabel: "Criando link...",
+    },
+    list: {
+      title: "Links já criados",
+      emptyTitle: "Nenhum link criado ainda",
+      emptySubtitle:
+        "Crie o primeiro WhatsApp Link para usar nos anúncios e começar a identificar o ref_code nas conversas.",
+      finalLinkLabel: "Link final",
+      copyLabel: "Copiar link",
+      copiedLabel: "Copiado",
+      refCodeLabel: "Ref",
+      channelLabel: "Canal",
+      campaignLabel: "Campanha",
+    },
+    messages: {
+      loadFailed: "Não foi possível carregar os WhatsApp Links.",
+      createFailed: "Não foi possível criar o WhatsApp Link.",
+      copyFailed: "Não foi possível copiar o link agora.",
+    },
+    connectionsCard: {
+      eyebrow: "Conexões reais",
+      title: "Meta e contas conectadas ficam em Integrações",
+      body: "Use Integrações para revisar contas Meta, reconectar acessos e confirmar o estado da conexão.",
+      ctaLabel: "Abrir integrações",
+    },
+    supportCard: {
+      eyebrow: "Se algo travar",
+      title: "Abra suporte sem perder a operação",
+      body: "Se o link não ficar claro ou você precisar revisar cobrança e leitura, abra o suporte a partir daqui.",
+      ctaLabel: sharedCopy.actions.openHelp,
+    },
+  },
   radar: {
     loading: "Carregando suas leituras...",
     unauth: {

@@ -7,6 +7,7 @@
     dashboard: "Dashboard",
     activation: "Ativação",
     integrations: "Integrações",
+    whatsappLinks: "WhatsApp Links",
     radar: "Leituras",
     help: "Ajuda",
     plans: "Planos",

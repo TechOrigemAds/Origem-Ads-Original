@@ -6,6 +6,7 @@ export const navigationCopy = {
   primaryNav: {
     dashboard: sharedCopy.navigation.dashboard,
     integrations: sharedCopy.navigation.integrations,
+    whatsappLinks: sharedCopy.navigation.whatsappLinks,
     activation: sharedCopy.navigation.activation,
     help: sharedCopy.navigation.help,
   },

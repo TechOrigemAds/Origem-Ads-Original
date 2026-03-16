@@ -31,7 +31,12 @@ export const productPrimaryNav: SiteNavItem[] = [
   {
     href: "/connect-ads",
     label: navigationCopy.primaryNav.integrations,
-    aliases: ["/connect-ads", "/dashboard/ads", "/onboarding/integration"],
+    aliases: ["/connect-ads", "/onboarding/integration"],
+  },
+  {
+    href: "/dashboard/whatsapp-links",
+    label: navigationCopy.primaryNav.whatsappLinks,
+    aliases: ["/dashboard/whatsapp-links", "/dashboard/ads"],
   },
   {
     href: "/help",
