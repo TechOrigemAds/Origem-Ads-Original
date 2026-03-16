@@ -62,6 +62,43 @@ export const integrationsCopy = {
       body: "Se a conexão falhar ou a conta não aparecer aqui, use o suporte para destravar o próximo passo.",
       ctaLabel: sharedCopy.actions.openHelp,
     },
+    trackingLinks: {
+      eyebrow: "Links rastreáveis",
+      title: "Crie o link que vai no anúncio",
+      subtitle:
+        "Use um link curto com ref_code para levar a conversa ao WhatsApp e alimentar sua leitura depois.",
+      form: {
+        nameLabel: "Nome interno",
+        namePlaceholder: "Campanha de março",
+        channelLabel: "Canal",
+        channelPlaceholder: "meta",
+        campaignLabel: "Campanha",
+        campaignPlaceholder: "WhatsApp vendas",
+        phoneLabel: "WhatsApp com DDI",
+        phonePlaceholder: "5511999999999",
+        messageLabel: "Mensagem inicial",
+        messagePlaceholder: "Ref: {ref}",
+        submitLabel: "Criar link",
+        submittingLabel: "Criando link...",
+      },
+      list: {
+        title: "Links já criados",
+        emptyTitle: "Nenhum link criado ainda",
+        emptySubtitle:
+          "Crie o primeiro link rastreável para usar nos anúncios e começar a identificar o ref_code nas conversas.",
+        finalLinkLabel: "Link final",
+        copyLabel: "Copiar link",
+        copiedLabel: "Copiado",
+        refCodeLabel: "Ref",
+        channelLabel: "Canal",
+        campaignLabel: "Campanha",
+      },
+      messages: {
+        loadFailed: "Não foi possível carregar os links rastreáveis.",
+        createFailed: "Não foi possível criar o link rastreável.",
+        copyFailed: "Não foi possível copiar o link agora.",
+      },
+    },
   },
   radar: {
     loading: "Carregando suas leituras...",
