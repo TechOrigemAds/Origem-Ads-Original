@@ -66,9 +66,23 @@ export const dashboardCopy = {
   banner: {
     eyebrow: "O que merece atenção agora",
     fallbackPrimary: "Sua conta já mostra um caminho",
+    confidenceEyebrow: "Base desta leitura",
     impactLabel: "Dinheiro em risco",
     impactDescription:
       "Este valor mostra quanto pode estar em risco neste grupo.",
+    confidenceLevels: {
+      initial: "Sinal inicial",
+      connected: "Leitura conectada",
+      attributed: "Leitura atribuída",
+      reinforced: "Leitura reforçada",
+    },
+    confidenceReasons: {
+      initial: "Esta leitura ainda se apoia principalmente em performance e decisão.",
+      connected: "Há links rastreáveis e cliques reais alimentando esta leitura.",
+      attributed: "Há vendas canônicas ajudando a sustentar o que o dashboard mostra.",
+      reinforced: "Há vendas canônicas e sinais de atribuição reforçando esta leitura.",
+      empty: "Ainda faltam sinais para fortalecer esta leitura.",
+    },
   },
   handoff: {
     eyebrow: "Sua primeira leitura",

@@ -14,6 +14,11 @@ import { OnboardingHandoffBanner } from "@/components/dashboard/OnboardingHandof
 import ProductShell from "@/components/shells/ProductShell";
 import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 import type { ActivationContext } from "@/lib/dashboard/activation-context";
+import {
+  deriveDashboardConfidence,
+  fetchDashboardEvidenceCounts,
+  type DashboardConfidenceModel,
+} from "@/lib/dashboard/confidence";
 import type { DashboardHandoffContext } from "@/lib/dashboard/handoff-context";
 import { normalizeDashboardOverview } from "@/lib/dashboard/overview";
 import { buildDashboardViewModel } from "@/lib/dashboard/view-model";
@@ -38,6 +43,14 @@ function getApiErrorMessage(payload: unknown, fallback: string): string {
   return fallback;
 }
 
+function fallbackConfidence(): DashboardConfidenceModel {
+  return {
+    level: "initial",
+    label: dashboardCopy.banner.confidenceLevels.initial,
+    reason: dashboardCopy.banner.confidenceReasons.initial,
+  };
+}
+
 export default function DashboardClient({
   handoff,
   activation,
@@ -48,6 +61,7 @@ export default function DashboardClient({
   const [error, setError] = useState<string | null>(null);
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
+  const [confidence, setConfidence] = useState<DashboardConfidenceModel>(fallbackConfidence());
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -66,13 +80,16 @@ export default function DashboardClient({
         return;
       }
 
-      const response = await fetch("/api/dashboard/overview", {
-        method: "GET",
-        cache: "no-store",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
+      const [response, evidence] = await Promise.all([
+        fetch("/api/dashboard/overview", {
+          method: "GET",
+          cache: "no-store",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        }),
+        fetchDashboardEvidenceCounts(supabase),
+      ]);
 
       const payload = (await response.json().catch(() => null)) as unknown;
 
@@ -91,6 +108,12 @@ export default function DashboardClient({
       }
 
       setOverview(normalizedOverview);
+      setConfidence(
+        deriveDashboardConfidence({
+          overview: normalizedOverview,
+          evidence,
+        })
+      );
     } catch {
       setOverview(null);
       setError(dashboardCopy.error.loadFailed);
@@ -164,6 +187,7 @@ export default function DashboardClient({
 
   const viewModel = buildDashboardViewModel({
     overview,
+    confidence,
     selectedZone,
     serverWarning,
   });

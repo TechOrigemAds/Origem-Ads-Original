@@ -1,12 +1,28 @@
-﻿import { dashboardCopy } from "@/lib/copy/dashboardCopy";
+import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 import type { DashboardViewModel } from "@/lib/dashboard/view-model";
 
 type Props = {
   decisionBanner: DashboardViewModel["decisionBanner"];
 };
 
+function getConfidenceTone(level: DashboardViewModel["decisionBanner"]["confidence"]["level"]) {
+  if (level === "reinforced") {
+    return "border-[rgba(19,121,91,0.18)] bg-[var(--oa-success-soft)] text-[#166534]";
+  }
+
+  if (level === "attributed") {
+    return "border-[rgba(34,91,216,0.16)] bg-[rgba(34,91,216,0.08)] text-[var(--oa-accent-strong)]";
+  }
+
+  if (level === "connected") {
+    return "border-[var(--oa-border)] bg-[var(--oa-surface-muted)] text-[var(--oa-ink)]";
+  }
+
+  return "border-[var(--oa-border)] bg-white/80 text-[var(--oa-ink)]";
+}
+
 export default function DecisionBanner({ decisionBanner }: Props) {
-  const { primary, secondary, estimatedImpact } = decisionBanner;
+  const { primary, secondary, estimatedImpact, confidence } = decisionBanner;
 
   return (
     <section className="oa-panel mb-6 px-6 py-6">
@@ -32,6 +48,16 @@ export default function DecisionBanner({ decisionBanner }: Props) {
             </div>
           </div>
         ) : null}
+      </div>
+
+      <div className={`mt-4 rounded-2xl border px-4 py-4 ${getConfidenceTone(confidence.level)}`}>
+        <p className="text-xs uppercase tracking-[0.14em] text-[var(--oa-muted-soft)]">
+          {dashboardCopy.banner.confidenceEyebrow}
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <span className="text-sm font-semibold text-[var(--oa-ink-strong)]">{confidence.label}</span>
+        </div>
+        <p className="mt-2 text-sm">{confidence.reason}</p>
       </div>
 
       {estimatedImpact !== null && estimatedImpact < 0 ? (

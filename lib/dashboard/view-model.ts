@@ -1,7 +1,8 @@
-﻿import type {
+import type {
   DashboardOverview,
   DashboardOverviewInsight,
 } from "@/lib/dashboard/overview";
+import type { DashboardConfidenceModel } from "@/lib/dashboard/confidence";
 
 export type DashboardTableRow = {
   ad_id: string;
@@ -24,6 +25,7 @@ export type DashboardViewModel = {
     primary: string;
     secondary: string;
     estimatedImpact: number | null;
+    confidence: DashboardConfidenceModel;
   };
   radar: {
     zones: DashboardOverview["zones"];
@@ -51,10 +53,11 @@ export type DashboardViewModel = {
 
 export function buildDashboardViewModel(params: {
   overview: DashboardOverview;
+  confidence: DashboardConfidenceModel;
   selectedZone?: string | null;
   serverWarning?: string | null;
 }): DashboardViewModel {
-  const { overview, selectedZone = null, serverWarning = null } = params;
+  const { overview, confidence, selectedZone = null, serverWarning = null } = params;
 
   const joinedRows = overview.ads.map((ad) => {
     const insight = overview.insights.find((item) => item.ad_id === ad.ad_id);
@@ -85,6 +88,7 @@ export function buildDashboardViewModel(params: {
       primary: overview.headline.primary,
       secondary: overview.headline.secondary,
       estimatedImpact: overview.headline.estimated_impact,
+      confidence,
     },
     radar: {
       zones: overview.zones,
