@@ -113,7 +113,7 @@ const planDefinitions: Array<{
     name: "Grátis",
     role: "Primeira leitura",
     description: "Para ver o primeiro sinal sem complicar.",
-    gain: "Entenda quais campanhas puxam conversa e quais pedem revisão.",
+    gain: "Veja o primeiro sinal do que merece atenção.",
     features: [
       "Até 10 anúncios",
       "Primeira leitura da conta",
@@ -128,7 +128,7 @@ const planDefinitions: Array<{
     name: "Proteção",
     role: "Plano principal",
     description: "Para proteger sua verba com mais clareza.",
-    gain: "Veja o que ajustar, o que parar e o que vale acompanhar primeiro.",
+    gain: "Veja onde parar, ajustar ou aumentar com mais segurança.",
     badge: "Mais escolhido",
     featured: true,
     features: [
@@ -146,7 +146,7 @@ const planDefinitions: Array<{
     name: "Lucro",
     role: "Mais contexto",
     description: "Para acompanhar mais campanhas sem perder clareza.",
-    gain: "Veja onde pode crescer com mais contexto ao longo do tempo.",
+    gain: "Ganhe contexto para crescer sem perder a leitura principal.",
     features: [
       "Até 100 anúncios",
       "Tudo do plano Proteção",
@@ -172,17 +172,17 @@ export function getPricingPresentation(params?: {
   return {
     hero: {
       eyebrow: sharedCopy.navigation.plans,
-      title: "Escolha como acompanhar suas campanhas.",
+      title: "Escolha como continuar sua leitura.",
       subtitle:
-        "Comece pela primeira leitura. Continue se quiser acompanhar suas campanhas com mais clareza.",
+        "Comece sem custo. Continue com mais proteção ou mais contexto, sem transformar isso em um software difícil de entender.",
       valueStatement:
         "Descobrir um anúncio ruim cedo já ajuda a proteger sua verba.",
     },
     landing: {
-      eyebrow: "Desbloqueie a visão completa",
-      title: "Escolha como continuar",
+      eyebrow: "Planos",
+      title: "Escolha o nível de leitura que faz sentido agora.",
       subtitle:
-        "Comece pela primeira leitura. Continue se quiser acompanhar suas campanhas com mais clareza.",
+        "Comece no Grátis. Avance para Proteção ou Lucro se quiser acompanhar mais campanhas com clareza.",
       cardTitle: "Proteção",
       cardSubtitle: "Acompanhamento principal + decisões claras",
       bullets: [

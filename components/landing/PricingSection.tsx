@@ -15,133 +15,127 @@ export default async function PricingSection({
   const pricing = getPricingPresentation(
     getCommercialRequestContext(requestHeaders)
   );
-  const featuredPlan =
-    pricing.plans.find((plan) => plan.featured) ??
-    pricing.plans[1] ??
-    pricing.plans[0];
 
   return (
     <section id="precos" className="relative z-10 scroll-mt-24 px-6 py-24">
-      <div className="mx-auto max-w-[1140px] text-center">
+      <div className="oa-container-marketing">
         <Reveal>
-          <span className="inline-block rounded-full border border-blue-400/25 bg-blue-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-blue-300">
-            {variant === "landing" ? pricing.landing.eyebrow : pricing.hero.eyebrow}
-          </span>
-          <h2 className="mt-4 font-[var(--font-landing-display)] text-4xl font-extrabold leading-[1.1] tracking-[-0.03em] text-slate-100 md:text-6xl">
-            {variant === "landing" ? pricing.landing.title : pricing.hero.title}
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-lg text-slate-300">
-            {variant === "landing" ? pricing.landing.subtitle : pricing.hero.subtitle}
-          </p>
-          {variant === "full" ? (
-            <p className="mx-auto mt-4 max-w-2xl text-sm text-cyan-100">
-              {pricing.hero.valueStatement}
+          <div className="max-w-3xl">
+            <span className="oa-eyebrow">
+              {variant === "landing" ? pricing.landing.eyebrow : pricing.hero.eyebrow}
+            </span>
+            <h2 className="mt-5 font-[var(--font-landing-display)] text-4xl font-extrabold leading-[1.02] tracking-[-0.04em] text-[var(--oa-ink-strong)] md:text-6xl">
+              {variant === "landing" ? pricing.landing.title : pricing.hero.title}
+            </h2>
+            <p className="mt-4 max-w-2xl text-lg text-[var(--oa-muted)]">
+              {variant === "landing" ? pricing.landing.subtitle : pricing.hero.subtitle}
             </p>
-          ) : null}
+            {variant === "full" ? (
+              <p className="mt-4 text-sm text-[var(--oa-muted-soft)]">
+                {pricing.hero.valueStatement}
+              </p>
+            ) : null}
+          </div>
         </Reveal>
 
-        {variant === "landing" ? (
-          <Reveal delayMs={120}>
-            <article className="mx-auto mt-12 max-w-3xl rounded-3xl border border-cyan-400/30 bg-gradient-to-br from-cyan-500/10 to-blue-500/10 p-8 text-left shadow-[0_30px_60px_rgba(0,0,0,0.35)]">
-              <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                <div>
-                  <p className="font-[var(--font-landing-display)] text-3xl font-bold text-slate-100">
-                    {pricing.landing.cardTitle}
-                  </p>
-                  <p className="mt-2 text-sm text-slate-300">
-                    {pricing.landing.cardSubtitle}
-                  </p>
-                </div>
-                <div>
-                  <p className="font-[var(--font-landing-display)] text-5xl font-extrabold text-transparent [background-image:linear-gradient(135deg,#3b82f6,#06d6a0)] [background-clip:text]">
-                    {featuredPlan.price}
-                  </p>
-                  <p className="text-sm text-slate-400">
-                    {featuredPlan.period || ""}
-                  </p>
-                </div>
-              </div>
-
-              <ul className="mt-6 grid gap-3 text-sm text-slate-100 md:grid-cols-2">
-                {pricing.landing.bullets.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-
-              <Link
-                href="/?auth=signup&plan=protecao"
-                data-auth-open="signup"
-                data-auth-plan="protecao"
-                data-auth-source="pricing-landing"
-                className="mt-7 inline-flex rounded-xl bg-white px-4 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-slate-200"
+        <div className="mt-12 grid gap-5 lg:grid-cols-3">
+          {pricing.plans.map((plan, index) => (
+            <Reveal key={plan.id} delayMs={index * 90}>
+              <article
+                className={`h-full rounded-[28px] border p-7 text-left shadow-[0_18px_44px_rgba(15,23,40,0.06)] ${
+                  plan.featured
+                    ? "border-[rgba(34,91,216,0.18)] bg-[rgba(34,91,216,0.06)]"
+                    : "border-[var(--oa-border)] bg-[var(--oa-surface)]"
+                }`}
               >
-                {pricing.landing.ctaLabel}
-              </Link>
-            </article>
-          </Reveal>
-        ) : (
-          <div className="mx-auto mt-12 grid max-w-6xl gap-6 lg:grid-cols-3">
-            {pricing.plans.map((plan, index) => (
-              <Reveal key={plan.id} delayMs={index * 100}>
-                <article
-                  className={`relative h-full rounded-3xl border p-8 text-left transition-all hover:-translate-y-1 hover:shadow-[0_30px_60px_rgba(0,0,0,0.35)] ${plan.className}`}
-                >
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.16em] text-[var(--oa-muted-soft)]">
+                      {plan.role}
+                    </p>
+                    <h3 className="mt-2 text-2xl font-semibold text-[var(--oa-ink-strong)]">
+                      {plan.name}
+                    </h3>
+                  </div>
                   {plan.badge ? (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-br from-blue-500 to-emerald-500 px-4 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-white">
+                    <span className="rounded-full border border-[rgba(34,91,216,0.14)] bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--oa-accent-strong)]">
                       {plan.badge}
-                    </div>
+                    </span>
                   ) : null}
+                </div>
 
-                  <p className="font-[var(--font-landing-display)] text-2xl font-bold text-slate-100">
-                    {plan.name}
-                  </p>
-
-                  <div className="mt-3 flex items-end gap-1">
-                    <span className="font-[var(--font-landing-display)] text-5xl font-extrabold leading-none text-transparent [background-image:linear-gradient(135deg,#3b82f6,#06d6a0)] [background-clip:text]">
+                <div className="mt-6">
+                  <div className="flex items-end gap-2">
+                    <span className="font-[var(--font-landing-display)] text-5xl font-extrabold leading-none tracking-[-0.05em] text-[var(--oa-ink-strong)]">
                       {plan.price}
                     </span>
                     {plan.period ? (
-                      <span className="mb-1 text-base text-slate-400">
-                        {plan.period}
-                      </span>
+                      <span className="pb-1 text-sm text-[var(--oa-muted)]">{plan.period}</span>
                     ) : null}
                   </div>
+                  <p className="mt-3 text-sm text-[var(--oa-muted)]">{plan.description}</p>
+                </div>
 
-                  <p className="mt-3 text-sm text-slate-300">{plan.description}</p>
-                  <p className="mt-4 rounded-2xl border border-white/10 bg-slate-950/45 px-4 py-3 text-sm text-slate-100">
-                    {plan.gain}
-                  </p>
+                <div className="mt-5 rounded-2xl border border-[var(--oa-border)] bg-white/70 px-4 py-4">
+                  <p className="text-sm font-medium text-[var(--oa-ink)]">{plan.gain}</p>
+                </div>
 
-                  <ul className="mt-6 space-y-2.5">
-                    {plan.features.map((feature) => (
-                      <li
-                        key={feature}
-                        className="flex items-center gap-2 text-sm text-slate-200"
-                      >
-                        <span className="text-emerald-300">+</span>
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
+                <ul className="mt-6 space-y-3 text-sm text-[var(--oa-ink)]">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-3">
+                      <span className="mt-1 h-1.5 w-1.5 rounded-full bg-[var(--oa-accent)]" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
 
-                  <Link
-                    href={`/?auth=signup&plan=${plan.id}`}
-                    data-auth-open="signup"
-                    data-auth-plan={plan.id}
-                    data-auth-source={`pricing-${plan.id}`}
-                    className={`mt-7 block rounded-xl px-4 py-3 text-center text-sm font-semibold transition-all ${
-                      plan.featured
-                        ? "bg-gradient-to-br from-blue-500 to-blue-700 text-white hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(59,130,246,0.45)]"
-                        : "border border-white/15 bg-transparent text-slate-100 hover:border-blue-300/35 hover:bg-white/[0.05]"
-                    }`}
-                  >
-                    {plan.ctaLabel}
-                  </Link>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-        )}
+                <Link
+                  href={`/?auth=signup&plan=${plan.id}`}
+                  data-auth-open="signup"
+                  data-auth-plan={plan.id}
+                  data-auth-source={`pricing-${plan.id}`}
+                  className={`mt-7 inline-flex w-full items-center justify-center rounded-full px-4 py-3 text-sm font-semibold ${
+                    plan.featured ? "oa-button-primary" : "oa-button-secondary"
+                  }`}
+                >
+                  {plan.ctaLabel}
+                </Link>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+
+        {variant === "full" ? (
+          <Reveal delayMs={180}>
+            <div className="oa-panel mt-10 flex flex-col gap-5 px-6 py-6 lg:flex-row lg:items-center lg:justify-between">
+              <div className="max-w-2xl">
+                <p className="text-xs uppercase tracking-[0.16em] text-[var(--oa-muted-soft)]">
+                  {pricing.shortcuts.eyebrow}
+                </p>
+                <h3 className="mt-2 text-2xl font-semibold text-[var(--oa-ink-strong)]">
+                  {pricing.shortcuts.title}
+                </h3>
+                <p className="mt-2 text-sm text-[var(--oa-muted)]">
+                  {pricing.shortcuts.subtitle}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href="/?auth=signup"
+                  data-auth-open="signup"
+                  data-auth-source="pricing-shortcut-signup"
+                  className="oa-button-primary px-5 py-3 text-sm"
+                >
+                  {pricing.shortcuts.signupCtaLabel}
+                </Link>
+                <Link href="/login" className="oa-button-secondary px-5 py-3 text-sm">
+                  {pricing.shortcuts.dashboardCtaLabel}
+                </Link>
+              </div>
+            </div>
+          </Reveal>
+        ) : null}
       </div>
     </section>
   );

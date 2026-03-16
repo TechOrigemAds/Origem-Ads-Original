@@ -1,23 +1,24 @@
-﻿import Link from "next/link";
 import { landingCopy } from "@/lib/copy/landingCopy";
 
 export default function LandingDashboardMockup() {
   const mockup = landingCopy.mockup;
 
   return (
-    <div className="w-full max-w-[920px] overflow-hidden rounded-[32px] border border-[var(--oa-border)] bg-[rgba(255,255,255,0.9)] shadow-[0_34px_80px_rgba(15,23,40,0.14)]">
-      <div className="border-b border-[var(--oa-border)] bg-[var(--oa-surface-muted)] px-6 py-4">
-        <p className="text-xs uppercase tracking-[0.18em] text-[var(--oa-accent-strong)]">{mockup.eyebrow}</p>
-        <h2 className="mt-2 font-[var(--font-landing-display)] text-2xl font-bold text-[var(--oa-ink-strong)] md:text-3xl">
+    <div className="w-full max-w-[780px] overflow-hidden rounded-[32px] border border-[var(--oa-border)] bg-[rgba(255,255,255,0.92)] shadow-[0_34px_80px_rgba(15,23,40,0.14)]">
+      <div className="border-b border-[var(--oa-border)] bg-[var(--oa-surface-muted)] px-6 py-5">
+        <p className="text-xs uppercase tracking-[0.18em] text-[var(--oa-accent-strong)]">
+          {mockup.eyebrow}
+        </p>
+        <h2 className="mt-2 font-[var(--font-landing-display)] text-2xl font-bold text-[var(--oa-ink-strong)] md:text-[2rem]">
           {mockup.title}
         </h2>
       </div>
 
-      <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)]">
+      <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(250px,0.88fr)]">
         <div className="space-y-5 rounded-3xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] p-5">
-          <div>
-            <p className="text-sm leading-relaxed text-[var(--oa-ink-strong)]">{mockup.insight}</p>
-          </div>
+          <p className="text-sm leading-relaxed text-[var(--oa-ink-strong)]">
+            {mockup.insight}
+          </p>
 
           <div className="space-y-3 rounded-2xl border border-[var(--oa-border)] bg-white p-4">
             <div>
@@ -47,7 +48,9 @@ export default function LandingDashboardMockup() {
         </div>
 
         <aside className="rounded-3xl border border-[var(--oa-border)] bg-white p-5">
-          <p className="text-sm font-semibold text-[var(--oa-ink-strong)]">{mockup.question}</p>
+          <p className="text-sm font-semibold text-[var(--oa-ink-strong)]">
+            {mockup.question}
+          </p>
           <ul className="mt-4 space-y-2 text-sm text-[var(--oa-muted)]">
             {mockup.lockedItems.map((item) => (
               <li key={item} className="flex items-start gap-2">
@@ -56,15 +59,9 @@ export default function LandingDashboardMockup() {
               </li>
             ))}
           </ul>
-
-          <Link
-            href="/?auth=signup"
-            data-auth-open="signup"
-            data-auth-source="hero-preview-card"
-            className="oa-button-primary mt-6 w-full rounded-2xl px-4 py-3 text-sm"
-          >
-            {mockup.ctaLabel}
-          </Link>
+          <div className="mt-6 rounded-2xl border border-dashed border-[var(--oa-border-strong)] bg-[var(--oa-surface-muted)] px-4 py-4 text-sm text-[var(--oa-muted)]">
+            Abra sua primeira leitura para ver essa comparação completa.
+          </div>
         </aside>
       </div>
     </div>

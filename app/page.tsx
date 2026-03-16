@@ -6,6 +6,7 @@ import HowItWorksSection from "@/components/landing/HowItWorksSection";
 import LandingFooter from "@/components/landing/LandingFooter";
 import PainSection from "@/components/landing/PainSection";
 import PricingSection from "@/components/landing/PricingSection";
+import ValueProofSection from "@/components/landing/ValueProofSection";
 import MarketingShell from "@/components/shells/MarketingShell";
 
 const dmSans = DM_Sans({
@@ -30,6 +31,7 @@ export default function Home() {
       <div className="relative z-10">
         <HeroSection />
         <PainSection />
+        <ValueProofSection />
         <HowItWorksSection />
         <PricingSection variant="landing" />
         <FinalCtaSection />

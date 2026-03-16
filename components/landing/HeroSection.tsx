@@ -7,62 +7,58 @@ export default function HeroSection() {
   const hero = landingCopy.hero;
 
   return (
-    <section className="relative z-10 flex min-h-screen flex-col items-center justify-center px-6 pb-16 pt-32 text-center">
-      <Reveal>
-        <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/10 px-4 py-1.5 text-xs text-blue-200">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.8)]" />
-          {hero.eyebrow}
+    <section className="relative z-10 px-6 pb-20 pt-24 md:pt-28">
+      <div className="oa-container-marketing">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,0.88fr)_minmax(520px,1fr)] lg:items-center">
+          <div className="max-w-xl">
+            <Reveal>
+              <p className="oa-eyebrow">{hero.eyebrow}</p>
+            </Reveal>
+
+            <Reveal delayMs={80}>
+              <h1 className="mt-6 font-[var(--font-landing-display)] text-[clamp(3.2rem,7vw,6.6rem)] font-extrabold leading-[0.96] tracking-[-0.055em] text-[var(--oa-ink-strong)]">
+                {hero.titleLines[0]}
+                <br />
+                {hero.titleLines[1]}
+                <br />
+                <span className="text-[var(--oa-accent-strong)]">{hero.titleLines[2]}</span>
+              </h1>
+            </Reveal>
+
+            <Reveal delayMs={150}>
+              <p className="mt-6 max-w-lg text-base leading-relaxed text-[var(--oa-muted)] md:text-lg">
+                {hero.subtitle}
+              </p>
+            </Reveal>
+
+            <Reveal delayMs={220}>
+              <div className="mt-8">
+                <Link
+                  href="/?auth=signup"
+                  data-auth-open="signup"
+                  data-auth-source="hero-primary"
+                  className="oa-button-primary px-7 py-3.5 text-base"
+                >
+                  {hero.primaryCtaLabel}
+                  <span aria-hidden="true">&rarr;</span>
+                </Link>
+              </div>
+            </Reveal>
+
+            <Reveal delayMs={260}>
+              <p className="mt-4 text-sm text-[var(--oa-muted-soft)]">
+                Primeira leitura em poucos minutos. Sem depender de relatório técnico.
+              </p>
+            </Reveal>
+          </div>
+
+          <Reveal delayMs={180} className="w-full">
+            <div className="mx-auto flex justify-center lg:justify-end">
+              <LandingDashboardMockup />
+            </div>
+          </Reveal>
         </div>
-      </Reveal>
-
-      <Reveal delayMs={80}>
-        <h1 className="mx-auto max-w-4xl font-[var(--font-landing-display)] text-5xl font-extrabold leading-[1.06] tracking-[-0.04em] text-slate-100 md:text-7xl">
-          {hero.titleLines[0]}
-          <br />
-          <span className="text-transparent [background-image:linear-gradient(135deg,#3b82f6,#06d6a0)] [background-clip:text]">
-            {hero.titleLines[1]}
-          </span>
-          {hero.titleLines[2] ? (
-            <>
-              <br />
-              {hero.titleLines[2]}
-            </>
-          ) : null}
-        </h1>
-      </Reveal>
-
-      <Reveal delayMs={150}>
-        <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-300 md:text-xl">
-          {hero.subtitle}
-        </p>
-      </Reveal>
-
-      <Reveal delayMs={220}>
-        <div className="mb-12 mt-9 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/?auth=signup"
-            data-auth-open="signup"
-            data-auth-source="hero-primary"
-            className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 px-7 py-3.5 text-base font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(59,130,246,0.45)]"
-          >
-            {hero.primaryCtaLabel}
-            <span aria-hidden="true">&rarr;</span>
-          </Link>
-
-          <a
-            href="#como-funciona"
-            className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/0 px-7 py-3.5 text-base font-medium text-slate-100 transition-all hover:border-blue-300/40 hover:bg-white/5"
-          >
-            {hero.secondaryCtaLabel}
-          </a>
-        </div>
-      </Reveal>
-
-      <Reveal delayMs={280} className="w-full">
-        <div className="mx-auto flex justify-center">
-          <LandingDashboardMockup />
-        </div>
-      </Reveal>
+      </div>
     </section>
   );
 }
