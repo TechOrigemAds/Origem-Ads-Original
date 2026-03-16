@@ -3,13 +3,16 @@ import { headers } from "next/headers";
 import Reveal from "@/components/landing/Reveal";
 import { getCommercialRequestContext } from "@/lib/billingConfig";
 import { getPricingPresentation } from "@/lib/copy/pricingCopy";
+import { sharedCopy } from "@/lib/copy/sharedCopy";
 
 type PricingSectionProps = {
   variant?: "landing" | "full";
+  isAuthenticated?: boolean;
 };
 
 export default async function PricingSection({
   variant = "full",
+  isAuthenticated = false,
 }: PricingSectionProps) {
   const requestHeaders = await headers();
   const pricing = getPricingPresentation(
@@ -90,15 +93,15 @@ export default async function PricingSection({
                 </ul>
 
                 <Link
-                  href={`/?auth=signup&plan=${plan.id}`}
-                  data-auth-open="signup"
-                  data-auth-plan={plan.id}
-                  data-auth-source={`pricing-${plan.id}`}
+                  href={isAuthenticated ? "/dashboard" : `/?auth=signup&plan=${plan.id}`}
+                  data-auth-open={!isAuthenticated ? "signup" : undefined}
+                  data-auth-plan={!isAuthenticated ? plan.id : undefined}
+                  data-auth-source={!isAuthenticated ? `pricing-${plan.id}` : undefined}
                   className={`mt-7 inline-flex w-full items-center justify-center rounded-full px-4 py-3 text-sm font-semibold ${
                     plan.featured ? "oa-button-primary" : "oa-button-secondary"
                   }`}
                 >
-                  {plan.ctaLabel}
+                  {isAuthenticated ? sharedCopy.actions.openDashboard : plan.ctaLabel}
                 </Link>
               </article>
             </Reveal>
@@ -122,12 +125,12 @@ export default async function PricingSection({
 
               <div className="flex flex-wrap gap-3">
                 <Link
-                  href="/?auth=signup"
-                  data-auth-open="signup"
-                  data-auth-source="pricing-shortcut-signup"
+                  href={isAuthenticated ? "/dashboard" : "/?auth=signup"}
+                  data-auth-open={!isAuthenticated ? "signup" : undefined}
+                  data-auth-source={!isAuthenticated ? "pricing-shortcut-signup" : undefined}
                   className="oa-button-primary px-5 py-3 text-sm"
                 >
-                  {pricing.shortcuts.signupCtaLabel}
+                  {isAuthenticated ? sharedCopy.actions.openDashboard : pricing.shortcuts.signupCtaLabel}
                 </Link>
                 <Link href="/login" className="oa-button-secondary px-5 py-3 text-sm">
                   {pricing.shortcuts.dashboardCtaLabel}

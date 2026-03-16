@@ -8,6 +8,7 @@ import BrandMark from "@/components/shells/BrandMark";
 
 type MarketingHeaderProps = {
   authMode?: "modal" | "route";
+  isAuthenticated?: boolean;
 };
 
 function resolveAuthHref(mode: "modal" | "route", intent: "login" | "signup"): string {
@@ -26,12 +27,13 @@ function navClassName(active: boolean): string {
 
 export default function MarketingHeader({
   authMode = "modal",
+  isAuthenticated = false,
 }: MarketingHeaderProps) {
   const pathname = usePathname();
   const productHref = pathname === "/" ? "#como-funciona" : "/#como-funciona";
   const plansHref = "/pricing";
-  const loginHref = resolveAuthHref(authMode, "login");
-  const signupHref = resolveAuthHref(authMode, "signup");
+  const loginHref = isAuthenticated ? "/dashboard" : resolveAuthHref(authMode, "login");
+  const signupHref = isAuthenticated ? "/dashboard" : resolveAuthHref(authMode, "signup");
 
   return (
     <header className="oa-header-shell">
@@ -50,21 +52,21 @@ export default function MarketingHeader({
           </Link>
           <Link
             href={loginHref}
-            data-auth-open={authMode === "modal" ? "login" : undefined}
-            data-auth-source={authMode === "modal" ? "marketing-header-login" : undefined}
-            className={navClassName(pathname === "/login")}
+            data-auth-open={!isAuthenticated && authMode === "modal" ? "login" : undefined}
+            data-auth-source={!isAuthenticated && authMode === "modal" ? "marketing-header-login" : undefined}
+            className={navClassName(isAuthenticated ? pathname.startsWith("/dashboard") : pathname === "/login")}
           >
-            {landingCopy.navbar.loginLabel}
+            {isAuthenticated ? sharedCopy.navigation.dashboard : landingCopy.navbar.loginLabel}
           </Link>
         </div>
 
         <Link
           href={signupHref}
-          data-auth-open={authMode === "modal" ? "signup" : undefined}
-          data-auth-source={authMode === "modal" ? "marketing-header-signup" : undefined}
+          data-auth-open={!isAuthenticated && authMode === "modal" ? "signup" : undefined}
+          data-auth-source={!isAuthenticated && authMode === "modal" ? "marketing-header-signup" : undefined}
           className="oa-button-primary min-w-[170px] text-sm"
         >
-          {landingCopy.navbar.signupLabel}
+          {isAuthenticated ? sharedCopy.actions.openDashboard : landingCopy.navbar.signupLabel}
         </Link>
       </nav>
     </header>

@@ -1,9 +1,18 @@
 import Link from "next/link";
 import Reveal from "@/components/landing/Reveal";
 import { landingCopy } from "@/lib/copy/landingCopy";
+import { sharedCopy } from "@/lib/copy/sharedCopy";
 
-export default function FinalCtaSection() {
+type FinalCtaSectionProps = {
+  isAuthenticated?: boolean;
+};
+
+export default function FinalCtaSection({
+  isAuthenticated = false,
+}: FinalCtaSectionProps) {
   const finalCta = landingCopy.finalCta;
+  const primaryHref = isAuthenticated ? "/dashboard" : "/?auth=signup";
+  const primaryLabel = isAuthenticated ? sharedCopy.actions.openDashboard : finalCta.primaryCtaLabel;
 
   return (
     <section className="relative z-10 px-6 py-28">
@@ -20,12 +29,12 @@ export default function FinalCtaSection() {
             </p>
 
             <Link
-              href="/?auth=signup"
-              data-auth-open="signup"
-              data-auth-source="final-cta"
+              href={primaryHref}
+              data-auth-open={!isAuthenticated ? "signup" : undefined}
+              data-auth-source={!isAuthenticated ? "final-cta" : undefined}
               className="oa-button-primary mt-8 px-8 py-3.5 text-base"
             >
-              {finalCta.primaryCtaLabel}
+              {primaryLabel}
               <span aria-hidden="true">&rarr;</span>
             </Link>
 

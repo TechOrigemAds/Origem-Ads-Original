@@ -8,6 +8,7 @@ import PainSection from "@/components/landing/PainSection";
 import PricingSection from "@/components/landing/PricingSection";
 import ValueProofSection from "@/components/landing/ValueProofSection";
 import MarketingShell from "@/components/shells/MarketingShell";
+import { createClient } from "@/lib/supabase/server";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -22,23 +23,30 @@ const syne = Syne({
   weight: ["500", "600", "700", "800"],
 });
 
-export default function Home() {
+export default async function Home() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const isAuthenticated = Boolean(user);
+
   return (
     <MarketingShell
       authMode="modal"
+      isAuthenticated={isAuthenticated}
       contentClassName={`${dmSans.variable} ${syne.variable} font-[var(--font-landing-body)]`}
     >
       <div className="relative z-10">
-        <HeroSection />
+        <HeroSection isAuthenticated={isAuthenticated} />
         <PainSection />
         <ValueProofSection />
         <HowItWorksSection />
-        <PricingSection variant="landing" />
-        <FinalCtaSection />
-        <LandingFooter />
+        <PricingSection variant="landing" isAuthenticated={isAuthenticated} />
+        <FinalCtaSection isAuthenticated={isAuthenticated} />
+        <LandingFooter isAuthenticated={isAuthenticated} />
       </div>
 
-      <LandingAuthModal />
+      {!isAuthenticated ? <LandingAuthModal /> : null}
     </MarketingShell>
   );
 }

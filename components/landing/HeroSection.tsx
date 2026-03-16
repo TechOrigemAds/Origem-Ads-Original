@@ -2,9 +2,18 @@ import Link from "next/link";
 import LandingDashboardMockup from "@/components/landing/LandingDashboardMockup";
 import Reveal from "@/components/landing/Reveal";
 import { landingCopy } from "@/lib/copy/landingCopy";
+import { sharedCopy } from "@/lib/copy/sharedCopy";
 
-export default function HeroSection() {
+type HeroSectionProps = {
+  isAuthenticated?: boolean;
+};
+
+export default function HeroSection({
+  isAuthenticated = false,
+}: HeroSectionProps) {
   const hero = landingCopy.hero;
+  const primaryHref = isAuthenticated ? "/dashboard" : "/?auth=signup";
+  const primaryLabel = isAuthenticated ? sharedCopy.actions.openDashboard : hero.primaryCtaLabel;
 
   return (
     <section className="relative z-10 overflow-x-clip px-6 pb-20 pt-24 md:pt-28">
@@ -34,12 +43,12 @@ export default function HeroSection() {
             <Reveal delayMs={220}>
               <div className="mt-8">
                 <Link
-                  href="/?auth=signup"
-                  data-auth-open="signup"
-                  data-auth-source="hero-primary"
+                  href={primaryHref}
+                  data-auth-open={!isAuthenticated ? "signup" : undefined}
+                  data-auth-source={!isAuthenticated ? "hero-primary" : undefined}
                   className="oa-button-primary px-7 py-3.5 text-base"
                 >
-                  {hero.primaryCtaLabel}
+                  {primaryLabel}
                   <span aria-hidden="true">&rarr;</span>
                 </Link>
               </div>
