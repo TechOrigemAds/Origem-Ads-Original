@@ -2,10 +2,10 @@
 import type { DashboardViewModel } from "@/lib/dashboard/view-model";
 
 const ZONE_COLORS: Record<string, string> = {
-  money_leak: "border-rose-500/40 bg-rose-500/12 text-rose-100",
-  losing_money: "border-amber-500/40 bg-amber-500/12 text-amber-100",
-  keep_watching: "border-slate-500/40 bg-slate-500/12 text-slate-100",
-  scale_opportunity: "border-emerald-500/40 bg-emerald-500/12 text-emerald-100",
+  money_leak: "border-[rgba(194,65,12,0.18)] bg-[var(--oa-danger-soft)] text-[#9a3412]",
+  losing_money: "border-[rgba(217,119,6,0.18)] bg-[rgba(245,158,11,0.10)] text-[#92400e]",
+  keep_watching: "border-[var(--oa-border-strong)] bg-[var(--oa-surface-muted)] text-[var(--oa-ink)]",
+  scale_opportunity: "border-[rgba(19,121,91,0.18)] bg-[var(--oa-success-soft)] text-[#166534]",
 };
 
 type Props = {
@@ -22,17 +22,17 @@ export default function DecisionRadar({ radar, onSelect }: Props) {
         <button
           key={zone}
           type="button"
-          className={`flex min-h-[120px] flex-col justify-between rounded-2xl border p-4 text-left transition focus:outline-none ${ZONE_COLORS[zone]} ${selectedZone === zone ? "ring-2 ring-white/70" : "hover:border-white/20"}`}
+          className={`flex min-h-[120px] flex-col justify-between rounded-2xl border p-4 text-left transition focus:outline-none ${ZONE_COLORS[zone]} ${selectedZone === zone ? "ring-2 ring-[var(--oa-accent)]" : "hover:border-[var(--oa-border-strong)]"}`}
           onClick={() =>
             onSelect ? onSelect(zone === selectedZone ? null : zone) : undefined
           }
         >
-          <span className="text-xs uppercase tracking-[0.14em] text-white/70">
+          <span className="text-xs uppercase tracking-[0.14em] opacity-70">
             {dashboardCopy.sections.radar.eyebrow}
           </span>
           <div>
-            <span className="text-3xl font-semibold text-white">{count}</span>
-            <span className="mt-2 block text-sm text-white/80">
+            <span className="text-3xl font-semibold text-[var(--oa-ink-strong)]">{count}</span>
+            <span className="mt-2 block text-sm opacity-85">
               {dashboardCopy.radarZoneLabels[
                 zone as keyof typeof dashboardCopy.radarZoneLabels
               ]}
@@ -43,7 +43,7 @@ export default function DecisionRadar({ radar, onSelect }: Props) {
       {onSelect ? (
         <button
           type="button"
-          className="rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm text-slate-300 hover:bg-slate-800"
+          className="oa-button-secondary rounded-2xl px-4 py-3 text-sm"
           onClick={() => onSelect(null)}
         >
           {dashboardCopy.sections.radar.clearFilterLabel}

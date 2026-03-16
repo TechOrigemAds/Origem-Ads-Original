@@ -96,19 +96,17 @@ export function ActivationCard({
   const confidenceLabel = getConfidenceLabel(confidence);
 
   return (
-    <section className="mb-6 rounded-3xl border border-emerald-400/20 bg-emerald-500/10 p-6 shadow-[0_24px_80px_rgba(2,6,23,0.35)]">
-      <p className="text-xs uppercase tracking-[0.16em] text-emerald-200">
-        {dashboardCopy.activation.eyebrow}
-      </p>
+    <section className="oa-panel mb-6 border-[rgba(19,121,91,0.18)] bg-[var(--oa-success-soft)] px-6 py-6">
+      <p className="oa-eyebrow text-[#166534]">{dashboardCopy.activation.eyebrow}</p>
 
-      <h3 className="mt-2 text-2xl font-semibold text-white">{recommendation}</h3>
+      <h3 className="mt-3 text-2xl font-semibold text-[var(--oa-ink-strong)]">{recommendation}</h3>
 
-      <div className="mt-4 flex flex-wrap gap-3 text-xs text-slate-100">
-        <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">
+      <div className="mt-4 flex flex-wrap gap-3 text-xs text-[var(--oa-ink)]">
+        <span className="rounded-full border border-[var(--oa-border)] bg-white/80 px-3 py-1">
           {getGoalLabel(goal)}
         </span>
         {confidenceLabel ? (
-          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">
+          <span className="rounded-full border border-[var(--oa-border)] bg-white/80 px-3 py-1">
             {confidenceLabel}
           </span>
         ) : null}
@@ -116,23 +114,23 @@ export function ActivationCard({
 
       <div className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
         <div>
-          <p className="text-slate-400">{dashboardCopy.activation.fields.ad}</p>
-          <p className="text-white">#{adId.slice(0, 8)}</p>
+          <p className="text-[var(--oa-muted)]">{dashboardCopy.activation.fields.ad}</p>
+          <p className="text-[var(--oa-ink-strong)]">#{adId.slice(0, 8)}</p>
         </div>
 
         <div>
-          <p className="text-slate-400">{dashboardCopy.activation.fields.campaign}</p>
-          <p className="text-white">{campaignId || "-"}</p>
+          <p className="text-[var(--oa-muted)]">{dashboardCopy.activation.fields.campaign}</p>
+          <p className="text-[var(--oa-ink-strong)]">{campaignId || "-"}</p>
         </div>
 
         <div>
-          <p className="text-slate-400">{dashboardCopy.activation.fields.revenue}</p>
-          <p className="text-white">{formatCurrency(revenueSnapshot)}</p>
+          <p className="text-[var(--oa-muted)]">{dashboardCopy.activation.fields.revenue}</p>
+          <p className="text-[var(--oa-ink-strong)]">{formatCurrency(revenueSnapshot)}</p>
         </div>
 
         <div>
-          <p className="text-slate-400">{dashboardCopy.activation.fields.profit}</p>
-          <p className="text-white">{formatCurrency(profit)}</p>
+          <p className="text-[var(--oa-muted)]">{dashboardCopy.activation.fields.profit}</p>
+          <p className="text-[var(--oa-ink-strong)]">{formatCurrency(profit)}</p>
         </div>
       </div>
 
@@ -168,8 +166,8 @@ export function ActivationCard({
               value={action.value}
               className={
                 action.primary
-                  ? "rounded-xl bg-emerald-300 px-4 py-2 text-sm font-semibold text-slate-950"
-                  : "rounded-xl border border-white/20 px-4 py-2 text-sm text-white"
+                  ? "oa-button-primary px-4 py-2 text-sm"
+                  : "oa-button-secondary px-4 py-2 text-sm"
               }
             >
               {action.label}

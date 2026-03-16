@@ -34,17 +34,15 @@ export function OnboardingHandoffBanner({
   const [pending, startTransition] = useTransition();
 
   return (
-    <section className="mb-4 rounded-2xl border border-cyan-400/20 bg-cyan-500/10 p-6">
+    <section className="oa-panel mb-4 border-[rgba(34,91,216,0.16)] bg-[rgba(34,91,216,0.08)] p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.12em] text-cyan-200">
-            {dashboardCopy.handoff.eyebrow}
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold text-white">{headline}</h2>
+          <p className="oa-eyebrow text-[var(--oa-accent-strong)]">{dashboardCopy.handoff.eyebrow}</p>
+          <h2 className="mt-3 text-2xl font-semibold text-[var(--oa-ink-strong)]">{headline}</h2>
         </div>
         <button
           type="button"
-          className="text-xs text-cyan-200 hover:text-white disabled:opacity-60"
+          className="text-xs text-[var(--oa-accent-strong)] hover:text-[var(--oa-ink-strong)] disabled:opacity-60"
           onClick={() =>
             startTransition(() => {
               void onDismiss();
@@ -57,30 +55,30 @@ export function OnboardingHandoffBanner({
       </div>
 
       <div className="mt-3">
-        <p className="text-xs uppercase tracking-wide text-slate-400">
+        <p className="text-xs uppercase tracking-wide text-[var(--oa-muted-soft)]">
           {dashboardCopy.handoff.meaningLabel}
         </p>
-        <p className="mt-2 text-sm text-slate-200">{summary}</p>
+        <p className="mt-2 text-sm text-[var(--oa-ink)]">{summary}</p>
       </div>
 
       <div className="mt-4 flex flex-wrap gap-3">
-        <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-100">
+        <span className="rounded-full border border-[var(--oa-border)] bg-white/80 px-3 py-1 text-xs text-[var(--oa-ink)]">
           {confidenceLabel(confidenceLevel)}
         </span>
       </div>
 
-      <div className="mt-5 rounded-xl border border-white/10 bg-slate-950/30 p-4">
-        <p className="text-xs uppercase tracking-wide text-slate-400">
+      <div className="mt-5 rounded-xl border border-[var(--oa-border)] bg-white/80 p-4">
+        <p className="text-xs uppercase tracking-wide text-[var(--oa-muted-soft)]">
           {dashboardCopy.handoff.actionLabel}
         </p>
-        <p className="mt-2 text-sm text-slate-100">{nextAction}</p>
+        <p className="mt-2 text-sm text-[var(--oa-ink-strong)]">{nextAction}</p>
       </div>
 
-      <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-        <p className="text-xs uppercase tracking-wide text-slate-400">
+      <div className="mt-4 rounded-xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] p-4">
+        <p className="text-xs uppercase tracking-wide text-[var(--oa-muted-soft)]">
           {dashboardCopy.handoff.continuationLabel}
         </p>
-        <p className="mt-2 text-sm text-slate-200">
+        <p className="mt-2 text-sm text-[var(--oa-muted)]">
           {dashboardCopy.handoff.continuationBody}
         </p>
       </div>

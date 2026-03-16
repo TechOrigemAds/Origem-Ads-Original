@@ -421,7 +421,7 @@ export default function LoginClient({
               <button
                 type="button"
                 className="ml-1 text-[var(--oa-accent)] underline-offset-2 hover:text-[var(--oa-accent-strong)] hover:underline"
-                onClick={toggleMode}
+                onClick={() => switchMode(mode === "login" ? "signup" : "login")}
               >
                 {modeCopy.footerAction}
               </button>

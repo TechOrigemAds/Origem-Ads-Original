@@ -15,34 +15,34 @@ export default function DecisionTable({ table }: Props) {
 
   if (rows.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/50 px-4 py-8 text-center text-sm text-slate-400">
+      <div className="rounded-2xl border border-dashed border-[var(--oa-border-strong)] bg-[var(--oa-surface-muted)] px-4 py-8 text-center text-sm text-[var(--oa-muted)]">
         {labels.emptyLabel}
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950/60">
-      <table className="min-w-full text-sm text-zinc-100">
+    <div className="overflow-x-auto rounded-2xl border border-[var(--oa-border)] bg-[var(--oa-surface)]">
+      <table className="min-w-full text-sm text-[var(--oa-ink)]">
         <thead>
-          <tr className="bg-slate-900/90">
-            <th className="p-3 text-left">{labels.headers.ad}</th>
-            <th className="p-3 text-left">{labels.headers.campaign}</th>
-            <th className="p-3 text-right">{labels.headers.spend}</th>
-            <th className="p-3 text-right">{labels.headers.revenue}</th>
-            <th className="p-3 text-right">{labels.headers.profit}</th>
-            <th className="p-3 text-right">{labels.headers.result}</th>
-            <th className="p-3 text-center">{labels.headers.action}</th>
-            <th className="p-3 text-left">{labels.headers.reason}</th>
+          <tr className="bg-[var(--oa-surface-muted)] text-[var(--oa-muted)]">
+            <th className="p-3 text-left font-medium">{labels.headers.ad}</th>
+            <th className="p-3 text-left font-medium">{labels.headers.campaign}</th>
+            <th className="p-3 text-right font-medium">{labels.headers.spend}</th>
+            <th className="p-3 text-right font-medium">{labels.headers.revenue}</th>
+            <th className="p-3 text-right font-medium">{labels.headers.profit}</th>
+            <th className="p-3 text-right font-medium">{labels.headers.result}</th>
+            <th className="p-3 text-center font-medium">{labels.headers.action}</th>
+            <th className="p-3 text-left font-medium">{labels.headers.reason}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
             <tr
               key={row.ad_id}
-              className="border-b border-slate-800/80 hover:bg-slate-900/70"
+              className="border-b border-[var(--oa-border)] transition-colors hover:bg-[var(--oa-surface-muted)]"
             >
-              <td className="p-3 font-medium">#{row.ad_id.slice(0, 8)}</td>
+              <td className="p-3 font-medium text-[var(--oa-ink-strong)]">#{row.ad_id.slice(0, 8)}</td>
               <td className="p-3">{row.campaign_id || "-"}</td>
               <td className="p-3 text-right">{formatCurrency(row.spend)}</td>
               <td className="p-3 text-right">{formatCurrency(row.revenue)}</td>
@@ -52,7 +52,7 @@ export default function DecisionTable({ table }: Props) {
                   minimumFractionDigits: 2,
                 })}
               </td>
-              <td className="p-3 text-center font-bold">
+              <td className="p-3 text-center font-semibold text-[var(--oa-ink-strong)]">
                 {dashboardCopy.decisionLabels[
                   row.decision as keyof typeof dashboardCopy.decisionLabels
                 ] || "-"}

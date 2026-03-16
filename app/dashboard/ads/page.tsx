@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import ProductNav from "@/components/layout/ProductNav";
+import ProductShell from "@/components/shells/ProductShell";
 import { integrationsCopy } from "@/lib/copy/integrationsCopy";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -134,58 +134,49 @@ export default function DashboardAdsPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
-        <div className="mx-auto max-w-6xl">
-          <ProductNav />
-          <div className="rounded-xl border border-slate-700 bg-slate-900/70 p-6">
+      <ProductShell>
+        <div className="oa-panel p-6 text-[var(--oa-ink)]">
             {integrationsCopy.ads.loading}
-          </div>
         </div>
-      </main>
+      </ProductShell>
     );
   }
 
   if (!isLoggedIn) {
     return (
-      <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
-        <div className="mx-auto max-w-6xl">
-          <ProductNav />
-          <div className="mx-auto max-w-4xl rounded-xl border border-slate-700 bg-slate-900/70 p-6">
-            <h1 className="text-2xl font-bold">{integrationsCopy.ads.unauth.title}</h1>
-            <p className="mt-3 text-slate-300">{integrationsCopy.ads.unauth.subtitle}</p>
+      <ProductShell>
+        <div className="oa-panel mx-auto max-w-4xl p-6">
+            <h1 className="text-2xl font-bold text-[var(--oa-ink-strong)]">{integrationsCopy.ads.unauth.title}</h1>
+            <p className="mt-3 text-[var(--oa-muted)]">{integrationsCopy.ads.unauth.subtitle}</p>
             <div className="mt-6 flex gap-3">
-              <Link href="/login?next=/dashboard/ads" className="rounded-lg bg-white px-4 py-2 font-medium text-slate-900">
+              <Link href="/login?next=/dashboard/ads" className="oa-button-primary px-4 py-2 text-sm">
                 {integrationsCopy.ads.unauth.loginLabel}
               </Link>
-              <Link href="/dashboard" className="rounded-lg border border-slate-600 px-4 py-2 text-slate-200">
+              <Link href="/dashboard" className="oa-button-secondary px-4 py-2 text-sm">
                 {integrationsCopy.ads.unauth.backLabel}
               </Link>
             </div>
-          </div>
         </div>
-      </main>
+      </ProductShell>
     );
   }
 
   const hasAccounts = accounts.length > 0;
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
-      <div className="mx-auto max-w-6xl">
-        <ProductNav />
-
+    <ProductShell>
         <div className="mb-8 flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.1em] text-slate-400">{integrationsCopy.ads.header.eyebrow}</p>
-            <h1 className="mt-1 text-3xl font-bold">{integrationsCopy.ads.header.title}</h1>
+            <p className="oa-eyebrow">{integrationsCopy.ads.header.eyebrow}</p>
+            <h1 className="mt-2 text-3xl font-bold text-[var(--oa-ink-strong)]">{integrationsCopy.ads.header.title}</h1>
           </div>
           <div className="flex gap-2">
-            <Link href="/dashboard" className="rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200">
+            <Link href="/dashboard" className="oa-button-secondary px-3 py-2 text-sm">
               {integrationsCopy.ads.header.backLabel}
             </Link>
             <button
               onClick={loadAccounts}
-              className="rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200"
+              className="oa-button-secondary px-3 py-2 text-sm"
             >
               {integrationsCopy.ads.header.refreshLabel}
             </button>
@@ -193,54 +184,54 @@ export default function DashboardAdsPage() {
         </div>
 
         {oauthErrorText ? (
-          <div className="mb-6 rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 text-amber-200">
+          <div className="mb-6 rounded-xl border border-[rgba(217,119,6,0.18)] bg-[rgba(245,158,11,0.10)] p-4 text-[#92400e]">
             {oauthErrorText}
           </div>
         ) : null}
 
         {errorMessage ? (
-          <div className="mb-6 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-red-200">
+          <div className="mb-6 rounded-xl border border-[rgba(194,65,12,0.18)] bg-[var(--oa-danger-soft)] p-4 text-[#9a3412]">
             {errorMessage}
           </div>
         ) : null}
 
         {syncWarning ? (
-          <div className="mb-6 rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 text-amber-200">
+          <div className="mb-6 rounded-xl border border-[rgba(217,119,6,0.18)] bg-[rgba(245,158,11,0.10)] p-4 text-[#92400e]">
             {syncWarning}
           </div>
         ) : null}
 
         {!hasAccounts ? (
-          <section className="rounded-xl border border-slate-700 bg-slate-900/70 p-6">
-            <h2 className="text-xl font-semibold">{integrationsCopy.ads.empty.title}</h2>
-            <p className="mt-3 text-slate-300">{integrationsCopy.ads.empty.subtitle}</p>
+          <section className="oa-panel p-6">
+            <h2 className="text-xl font-semibold text-[var(--oa-ink-strong)]">{integrationsCopy.ads.empty.title}</h2>
+            <p className="mt-3 text-[var(--oa-muted)]">{integrationsCopy.ads.empty.subtitle}</p>
             <div className="mt-6 flex gap-3">
               <a
                 href="/api/connect/meta/auth"
-                className="rounded-lg bg-blue-500 px-4 py-2 font-medium text-white hover:bg-blue-400"
+                className="oa-button-primary px-4 py-2 text-sm"
               >
                 {integrationsCopy.ads.empty.primaryCtaLabel}
               </a>
-              <Link href="/help" className="rounded-lg border border-slate-600 px-4 py-2 text-slate-200">
+              <Link href="/help" className="oa-button-secondary px-4 py-2 text-sm">
                 {integrationsCopy.ads.empty.secondaryCtaLabel}
               </Link>
             </div>
           </section>
         ) : (
-          <section className="rounded-xl border border-slate-700 bg-slate-900/70 p-6">
+          <section className="oa-panel p-6">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-xl font-semibold">{integrationsCopy.ads.connected.title}</h2>
+              <h2 className="text-xl font-semibold text-[var(--oa-ink-strong)]">{integrationsCopy.ads.connected.title}</h2>
               <button
                 onClick={loadAccounts}
-                className="rounded-lg bg-emerald-500 px-4 py-2 font-medium text-white hover:bg-emerald-400"
+                className="oa-button-primary px-4 py-2 text-sm"
               >
                 {integrationsCopy.ads.connected.syncLabel}
               </button>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-700 text-slate-400">
+            <div className="overflow-x-auto rounded-2xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)]">
+              <table className="w-full text-left text-sm text-[var(--oa-ink)]">
+                <thead className="border-b border-[var(--oa-border)] text-[var(--oa-muted)]">
                   <tr>
                     <th className="py-3">{integrationsCopy.ads.tableHeaders.name}</th>
                     <th className="py-3">{integrationsCopy.ads.tableHeaders.id}</th>
@@ -250,9 +241,9 @@ export default function DashboardAdsPage() {
                 </thead>
                 <tbody>
                   {accounts.map((account) => (
-                    <tr key={account.id} className="border-b border-slate-800">
+                    <tr key={account.id} className="border-b border-[var(--oa-border)]">
                       <td className="py-3">{account.name}</td>
-                      <td className="py-3 font-mono text-xs">{account.id}</td>
+                      <td className="py-3 font-mono text-xs text-[var(--oa-muted)]">{account.id}</td>
                       <td className="py-3">{account.currency || "-"}</td>
                       <td className="py-3">{statusLabel(account.status)}</td>
                     </tr>
@@ -264,14 +255,13 @@ export default function DashboardAdsPage() {
             <div className="mt-6">
               <a
                 href="/api/connect/meta/auth"
-                className="rounded-lg border border-slate-500 px-4 py-2 text-sm text-slate-200"
+                className="oa-button-secondary px-4 py-2 text-sm"
               >
                 {integrationsCopy.ads.connected.reconnectLabel}
               </a>
             </div>
           </section>
         )}
-      </div>
-    </main>
+    </ProductShell>
   );
 }
