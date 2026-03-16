@@ -48,8 +48,11 @@ export default function WhatsAppLinksPage() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [trackingLinks, setTrackingLinks] = useState<TrackingLink[]>([]);
   const [trackingError, setTrackingError] = useState<string | null>(null);
+  const [trackingSuccess, setTrackingSuccess] = useState<string | null>(null);
   const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null);
   const [creatingLink, setCreatingLink] = useState(false);
+  const [deletingLinkId, setDeletingLinkId] = useState<string | null>(null);
+  const [linkPendingDelete, setLinkPendingDelete] = useState<TrackingLink | null>(null);
   const [countrySearch, setCountrySearch] = useState("");
   const [formState, setFormState] = useState({
     name: "",
@@ -96,6 +99,7 @@ export default function WhatsAppLinksPage() {
   const loadTrackingLinks = useCallback(
     async (accessToken: string) => {
       setTrackingError(null);
+      setTrackingSuccess(null);
 
       try {
         const response = await fetch("/api/tracking-links", {
@@ -126,6 +130,7 @@ export default function WhatsAppLinksPage() {
   const loadPage = useCallback(async () => {
     setLoading(true);
     setTrackingError(null);
+    setTrackingSuccess(null);
 
     const {
       data: { session },
@@ -151,6 +156,7 @@ export default function WhatsAppLinksPage() {
     event.preventDefault();
     setCreatingLink(true);
     setTrackingError(null);
+    setTrackingSuccess(null);
 
     try {
       const {
@@ -192,10 +198,56 @@ export default function WhatsAppLinksPage() {
         campaign: "",
         nationalNumber: "",
       }));
+      setTrackingSuccess(null);
     } catch {
       setTrackingError(copy.messages.createFailed);
     } finally {
       setCreatingLink(false);
+    }
+  }
+
+  async function handleDeleteLink() {
+    if (!linkPendingDelete) {
+      return;
+    }
+
+    setDeletingLinkId(linkPendingDelete.id);
+    setTrackingError(null);
+    setTrackingSuccess(null);
+
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        setTrackingError(copy.unauth.subtitle);
+        return;
+      }
+
+      const response = await fetch("/api/tracking-links", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ id: linkPendingDelete.id }),
+      });
+
+      const payload = (await response.json().catch(() => null)) as TrackingLinksResponse | null;
+
+      if (!response.ok) {
+        setTrackingError(payload?.error || copy.messages.deleteFailed);
+        return;
+      }
+
+      setTrackingLinks((current) => current.filter((link) => link.id !== linkPendingDelete.id));
+      setTrackingSuccess(copy.messages.deleteSuccess);
+      setLinkPendingDelete(null);
+    } catch {
+      setTrackingError(copy.messages.deleteFailed);
+    } finally {
+      setDeletingLinkId(null);
     }
   }
 
@@ -277,6 +329,12 @@ export default function WhatsAppLinksPage() {
           {trackingError ? (
             <div className="mt-6 rounded-xl border border-[rgba(194,65,12,0.18)] bg-[var(--oa-danger-soft)] p-4 text-[#9a3412]">
               {trackingError}
+            </div>
+          ) : null}
+
+          {trackingSuccess ? (
+            <div className="mt-6 rounded-xl border border-[rgba(19,121,91,0.18)] bg-[var(--oa-success-soft)] p-4 text-[#166534]">
+              {trackingSuccess}
             </div>
           ) : null}
 
@@ -478,6 +536,13 @@ export default function WhatsAppLinksPage() {
                           >
                             {copiedLinkId === link.id ? copy.list.copiedLabel : copy.list.copyLabel}
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => setLinkPendingDelete(link)}
+                            className="rounded-full border border-[rgba(194,65,12,0.18)] bg-[var(--oa-danger-soft)] px-4 py-2 text-sm font-medium text-[#9a3412] transition hover:border-[rgba(194,65,12,0.28)]"
+                          >
+                            {copy.list.deleteLabel}
+                          </button>
                         </div>
 
                         <div className="mt-4 rounded-xl border border-[var(--oa-border)] bg-white px-3 py-3 text-xs text-[var(--oa-muted)]">
@@ -531,6 +596,37 @@ export default function WhatsAppLinksPage() {
           </section>
         </div>
       </div>
+
+      {linkPendingDelete ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,40,0.45)] px-4">
+          <div className="w-full max-w-md rounded-[28px] border border-[var(--oa-border)] bg-white p-6 shadow-[0_28px_70px_rgba(15,23,40,0.22)]">
+            <p className="oa-eyebrow">{copy.header.eyebrow}</p>
+            <h2 className="mt-3 text-2xl font-semibold text-[var(--oa-ink-strong)]">
+              {copy.deleteModal.title}
+            </h2>
+            <p className="mt-3 text-sm text-[var(--oa-muted)]">{copy.deleteModal.body}</p>
+
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setLinkPendingDelete(null)}
+                className="oa-button-secondary px-4 py-2 text-sm"
+                disabled={deletingLinkId === linkPendingDelete.id}
+              >
+                {copy.deleteModal.cancelLabel}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDeleteLink()}
+                className="rounded-full border border-[rgba(194,65,12,0.18)] bg-[var(--oa-danger-soft)] px-4 py-2 text-sm font-medium text-[#9a3412] transition hover:border-[rgba(194,65,12,0.28)] disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={deletingLinkId === linkPendingDelete.id}
+              >
+                {copy.deleteModal.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </ProductShell>
   );
 }

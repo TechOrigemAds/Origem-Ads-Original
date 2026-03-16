@@ -79,6 +79,7 @@ export async function GET(request: NextRequest) {
       "id, name, ref_code, channel, campaign, destination_type, destination_url, phone_number, prefill_message, active, created_at"
     )
     .eq("tenant_id", tenantId)
+    .or("active.is.null,active.eq.true")
     .order("created_at", { ascending: false })
     .limit(50);
 
@@ -142,5 +143,41 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json({ item: toResponseRow(data as TrackingLinkRow) }, { status: 201 });
+}
+
+export async function DELETE(request: NextRequest) {
+  const auth = await requireTenantContext(request);
+
+  if (!auth.ok) {
+    return auth.response;
+  }
+
+  const { supabase, tenantId } = auth.context;
+  const payload = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const linkId = normalizeText(payload?.id);
+
+  if (!linkId) {
+    return NextResponse.json({ error: "Link inválido." }, { status: 400 });
+  }
+
+  const { data, error } = await supabase
+    .from("tracking_links")
+    .update({ active: false })
+    .eq("tenant_id", tenantId)
+    .eq("id", linkId)
+    .select(
+      "id, name, ref_code, channel, campaign, destination_type, destination_url, phone_number, prefill_message, active, created_at"
+    )
+    .maybeSingle();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  if (!data) {
+    return NextResponse.json({ error: "Link não encontrado." }, { status: 404 });
+  }
+
+  return NextResponse.json({ item: toResponseRow(data as TrackingLinkRow) });
 }
 

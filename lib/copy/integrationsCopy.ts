@@ -143,12 +143,13 @@ export const integrationsCopy = {
     },
     list: {
       title: "Links já criados",
-      emptyTitle: "Nenhum link criado ainda",
+      emptyTitle: "Nenhum link ativo no momento.",
       emptySubtitle:
-        "Crie o primeiro WhatsApp Link para usar nos anúncios e começar a identificar o ref_code nas conversas.",
+        "Crie um novo link para continuar medindo seus anúncios.",
       finalLinkLabel: "Link final",
       copyLabel: "Copiar link",
       copiedLabel: "Copiado",
+      deleteLabel: "Excluir",
       refCodeLabel: "Ref",
       channelLabel: "Canal",
       campaignLabel: "Campanha",
@@ -157,6 +158,14 @@ export const integrationsCopy = {
       loadFailed: "Não foi possível carregar os WhatsApp Links.",
       createFailed: "Não foi possível criar o WhatsApp Link.",
       copyFailed: "Não foi possível copiar o link agora.",
+      deleteSuccess: "Link excluído com sucesso.",
+      deleteFailed: "Não foi possível excluir o link.",
+    },
+    deleteModal: {
+      title: "Excluir este link?",
+      body: "O link vai parar de funcionar para novos acessos, mas o histórico já registrado será mantido.",
+      cancelLabel: "Cancelar",
+      confirmLabel: "Excluir link",
     },
     connectionsCard: {
       eyebrow: "Conexões reais",
