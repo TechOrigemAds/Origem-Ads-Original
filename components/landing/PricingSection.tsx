@@ -5,6 +5,7 @@ import { getCommercialRequestContext } from "@/lib/billingConfig";
 import {
   getPricingPresentation,
   type PricingPlanView,
+  type PricingScaleView,
 } from "@/lib/copy/pricingCopy";
 import { sharedCopy } from "@/lib/copy/sharedCopy";
 
@@ -18,28 +19,28 @@ function getPlanSurface(plan: PricingPlanView) {
     return {
       articleClassName:
         "border-[rgba(34,91,216,0.14)] bg-[rgba(34,91,216,0.04)] shadow-[0_18px_44px_rgba(15,23,40,0.08)] lg:border-[rgba(34,91,216,0.2)] lg:bg-[linear-gradient(180deg,rgba(34,91,216,0.08),rgba(255,255,255,0.94))] lg:shadow-[0_26px_60px_rgba(15,23,40,0.12)]",
-      badgeLabel: "Plano principal",
+      badgeLabel: plan.badge,
       buttonClassName: "oa-button-secondary",
       orderClassName: "order-1 lg:order-2 lg:-translate-y-3",
     };
   }
 
-  if (plan.id === "protecao") {
-    return {
-      articleClassName:
-        "border-[rgba(15,23,40,0.08)] bg-[var(--oa-surface)] shadow-[0_18px_44px_rgba(15,23,40,0.06)]",
-      badgeLabel: plan.badge,
-      buttonClassName: "oa-button-secondary",
-      orderClassName: "order-2 lg:order-3",
-    };
-  }
+  return {
+    articleClassName:
+      "border-[rgba(15,23,40,0.08)] bg-[var(--oa-surface)] shadow-[0_18px_44px_rgba(15,23,40,0.06)]",
+    badgeLabel: plan.badge,
+    buttonClassName: "oa-button-secondary",
+    orderClassName: "order-2 lg:order-1",
+  };
+}
 
+function getScaleSurface(scale: PricingScaleView) {
   return {
     articleClassName:
       "border-[var(--oa-border)] bg-[rgba(255,255,255,0.78)] shadow-[0_14px_36px_rgba(15,23,40,0.04)]",
-    badgeLabel: "Sem custo para comecar",
+    badgeLabel: scale.badge,
     buttonClassName: "oa-button-secondary",
-    orderClassName: "order-3 lg:order-1",
+    orderClassName: "order-3 lg:order-3",
   };
 }
 
@@ -51,10 +52,9 @@ export default async function PricingSection({
   const pricing = getPricingPresentation(
     getCommercialRequestContext(requestHeaders)
   );
-  const diagnosticoPlan = pricing.plans.find((plan) => plan.id === "diagnostico");
   const protecaoPlan = pricing.plans.find((plan) => plan.id === "protecao");
   const lucroPlan = pricing.plans.find((plan) => plan.id === "lucro");
-  const plansInDisplayOrder = [lucroPlan, protecaoPlan, diagnosticoPlan].filter(
+  const recurringPlans = [lucroPlan, protecaoPlan].filter(
     (plan): plan is PricingPlanView => Boolean(plan)
   );
   const headline = variant === "landing" ? pricing.landing.title : pricing.hero.title;
@@ -62,12 +62,13 @@ export default async function PricingSection({
     variant === "landing" ? pricing.landing.subtitle : pricing.hero.subtitle;
   const guidedCtaHref = isAuthenticated
     ? "/dashboard"
-    : "/?auth=signup&plan=diagnostico";
+    : `/?auth=signup&plan=${pricing.entry.planId}`;
   const guidedCtaLabel = isAuthenticated
     ? sharedCopy.actions.openDashboard
     : variant === "landing"
-      ? "Ver meu diagnostico"
-      : "Comecar diagnostico guiado";
+      ? pricing.entry.landingCtaLabel
+      : pricing.entry.fullCtaLabel;
+  const scaleSurface = getScaleSurface(pricing.scale);
 
   return (
     <section id="precos" className="relative z-10 scroll-mt-24 px-6 py-24">
@@ -96,41 +97,42 @@ export default async function PricingSection({
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)] lg:items-center">
               <div>
                 <p className="text-xs uppercase tracking-[0.16em] text-[var(--oa-muted-soft)]">
-                  {pricing.shortcuts.eyebrow}
+                  {pricing.entry.eyebrow}
                 </p>
                 <h3 className="mt-2 text-2xl font-semibold text-[var(--oa-ink-strong)] md:text-3xl">
-                  Comece pelo diagnostico guiado.
+                  {pricing.entry.title}
                 </h3>
                 <p className="mt-3 max-w-2xl text-sm text-[var(--oa-muted)] md:text-base">
-                  Veja primeiro o que merece atencao. Depois compare o plano certo
-                  para proteger verba, ajustar campanha ou crescer com mais
-                  seguranca.
+                  {pricing.entry.subtitle}
                 </p>
                 <div className="mt-5 flex flex-wrap gap-2">
-                  <span className="rounded-full border border-[var(--oa-border)] bg-white/80 px-3 py-1 text-xs font-medium text-[var(--oa-ink)]">
-                    Sem custo para comecar
-                  </span>
-                  <span className="rounded-full border border-[var(--oa-border)] bg-white/80 px-3 py-1 text-xs font-medium text-[var(--oa-ink)]">
-                    Uma acao por vez
-                  </span>
-                  <span className="hidden rounded-full border border-[var(--oa-border)] bg-white/80 px-3 py-1 text-xs font-medium text-[var(--oa-ink)] lg:inline-flex">
-                    Compare com mais contexto no computador
-                  </span>
+                  {pricing.entry.chips.map((chip) => (
+                    <span
+                      key={chip}
+                      className="rounded-full border border-[var(--oa-border)] bg-white/80 px-3 py-1 text-xs font-medium text-[var(--oa-ink)]"
+                    >
+                      {chip}
+                    </span>
+                  ))}
+                  {pricing.entry.desktopChip ? (
+                    <span className="hidden rounded-full border border-[var(--oa-border)] bg-white/80 px-3 py-1 text-xs font-medium text-[var(--oa-ink)] lg:inline-flex">
+                      {pricing.entry.desktopChip}
+                    </span>
+                  ) : null}
                 </div>
               </div>
 
               <div className="rounded-[24px] border border-[rgba(15,23,40,0.08)] bg-white/85 p-5 shadow-[0_18px_44px_rgba(15,23,40,0.06)]">
                 <p className="text-sm font-medium text-[var(--oa-ink)]">
-                  {pricing.hero.valueStatement}
+                  {pricing.entry.supportTitle}
                 </p>
                 <p className="mt-2 text-sm text-[var(--oa-muted)]">
-                  Comece no Gratis. Avance so quando o diagnostico pedir mais
-                  contexto ou mais protecao.
+                  {pricing.entry.supportSubtitle}
                 </p>
                 <Link
                   href={guidedCtaHref}
                   data-auth-open={!isAuthenticated ? "signup" : undefined}
-                  data-auth-plan={!isAuthenticated ? "diagnostico" : undefined}
+                  data-auth-plan={!isAuthenticated ? pricing.entry.planId : undefined}
                   data-auth-source={
                     !isAuthenticated ? `pricing-guided-${variant}` : undefined
                   }
@@ -144,7 +146,7 @@ export default async function PricingSection({
         </Reveal>
 
         <div className="mt-12 grid gap-5 lg:grid-cols-3">
-          {plansInDisplayOrder.map((plan, index) => {
+          {recurringPlans.map((plan, index) => {
             const surface = getPlanSurface(plan);
 
             return (
@@ -186,12 +188,6 @@ export default async function PricingSection({
                     <p className="text-sm font-medium text-[var(--oa-ink)]">{plan.gain}</p>
                   </div>
 
-                  {plan.id === "lucro" ? (
-                    <p className="mt-4 text-sm text-[var(--oa-muted)]">
-                      Para quem quer mais contexto sem perder a decisao principal.
-                    </p>
-                  ) : null}
-
                   <ul className="mt-6 space-y-3 text-sm text-[var(--oa-ink)]">
                     {plan.features.map((feature, featureIndex) => (
                       <li
@@ -217,6 +213,46 @@ export default async function PricingSection({
               </Reveal>
             );
           })}
+
+          <Reveal delayMs={180}>
+            <article
+              className={`h-full rounded-[28px] border p-7 text-left ${scaleSurface.articleClassName} ${scaleSurface.orderClassName}`}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.16em] text-[var(--oa-muted-soft)]">
+                    {pricing.scale.eyebrow}
+                  </p>
+                  <h3 className="mt-2 text-2xl font-semibold text-[var(--oa-ink-strong)]">
+                    {pricing.scale.title}
+                  </h3>
+                </div>
+                <span className="rounded-full border border-[var(--oa-border)] bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--oa-accent-strong)]">
+                  {scaleSurface.badgeLabel}
+                </span>
+              </div>
+
+              <div className="mt-6">
+                <p className="text-xs uppercase tracking-[0.16em] text-[var(--oa-muted-soft)]">
+                  {pricing.scale.priceLabel}
+                </p>
+                <p className="mt-3 text-sm text-[var(--oa-muted)]">
+                  {pricing.scale.description}
+                </p>
+              </div>
+
+              <div className="mt-5 rounded-2xl border border-[var(--oa-border)] bg-white/70 px-4 py-4">
+                <p className="text-sm font-medium text-[var(--oa-ink)]">{pricing.scale.gain}</p>
+              </div>
+
+              <Link
+                href={pricing.scale.href}
+                className={`mt-7 inline-flex w-full items-center justify-center rounded-full px-4 py-3 text-sm font-semibold ${scaleSurface.buttonClassName}`}
+              >
+                {pricing.scale.ctaLabel}
+              </Link>
+            </article>
+          </Reveal>
         </div>
       </div>
     </section>

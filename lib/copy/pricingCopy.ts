@@ -25,6 +25,30 @@ export type PricingPlanView = {
   className: string;
 };
 
+export type PricingEntryView = {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  chips: string[];
+  desktopChip?: string;
+  supportTitle: string;
+  supportSubtitle: string;
+  planId: PricingPlanId;
+  landingCtaLabel: string;
+  fullCtaLabel: string;
+};
+
+export type PricingScaleView = {
+  eyebrow: string;
+  title: string;
+  description: string;
+  gain: string;
+  priceLabel: string;
+  badge: string;
+  ctaLabel: string;
+  href: string;
+};
+
 export type PricingPresentation = {
   hero: {
     eyebrow: string;
@@ -41,7 +65,9 @@ export type PricingPresentation = {
     bullets: string[];
     ctaLabel: string;
   };
+  entry: PricingEntryView;
   plans: PricingPlanView[];
+  scale: PricingScaleView;
   shortcuts: {
     eyebrow: string;
     title: string;
@@ -110,50 +136,52 @@ const planDefinitions: Array<{
 }> = [
   {
     id: "diagnostico",
-    name: "Grátis",
-    role: "Primeira leitura",
-    description: "Para ver o primeiro sinal sem complicar.",
-    gain: "Veja o primeiro sinal do que merece atenção.",
+    name: "Diagnostico guiado",
+    role: "Entrada",
+    description: "Para ver o primeiro sinal sem custo.",
+    gain: "Mostra por onde comecar sem chute.",
+    badge: "Sem custo",
     features: [
       "Até 10 anúncios",
-      "Primeira leitura da conta",
-      "Um primeiro sinal de possível desperdício",
+      "Primeiro sinal do que pede acao",
+      "Entrada simples para a conta",
     ],
-    ctaLabel: "Ver meu diagnóstico",
+    ctaLabel: "Comecar diagnostico guiado",
     href: "/signup?plan=diagnostico",
     className: "border-white/10 bg-white/[0.03]",
   },
   {
     id: "protecao",
     name: "Proteção",
-    role: "Plano principal",
-    description: "Para proteger sua verba com mais clareza.",
-    gain: "Veja onde parar, ajustar ou aumentar com mais segurança.",
-    badge: "Mais escolhido",
-    featured: true,
+    role: "Protege a verba",
+    description: "Para cortar desperdicio antes que ele cresca.",
+    gain: "Mostra onde parar ou ajustar com seguranca.",
+    badge: "Base recorrente",
     features: [
       "Até 25 anúncios",
-      "Detector de dinheiro perdido",
-      "Decisões simples: parar, ajustar ou aumentar",
-      "Acompanhamento principal",
+      "Sinais de desperdicio mais cedo",
+      "Parar, ajustar ou aumentar sem ruido",
+      "Acompanhamento do essencial",
     ],
-    ctaLabel: "Quero mais clareza",
+    ctaLabel: "Proteger minha verba",
     href: "/signup?plan=protecao",
     className: "border-cyan-400/40 bg-gradient-to-br from-cyan-500/12 to-blue-500/10",
   },
   {
     id: "lucro",
     name: "Lucro",
-    role: "Mais contexto",
-    description: "Para acompanhar mais campanhas sem perder clareza.",
-    gain: "Ganhe contexto para crescer sem perder a leitura principal.",
+    role: "Plano principal",
+    description: "Para decidir melhor onde aumentar, ajustar ou parar.",
+    gain: "Mostra onde o dinheiro funciona e onde ele escapa.",
+    badge: "Plano principal",
+    featured: true,
     features: [
       "Até 100 anúncios",
-      "Tudo do plano Proteção",
-      "Oportunidades de aumento",
-      "Visão mais completa e comparativos",
+      "Tudo do plano Protecao",
+      "Mais espaco para aumentar com seguranca",
+      "Mais sinais para decidir onde investir",
     ],
-    ctaLabel: "Quero acompanhar melhor",
+    ctaLabel: "Buscar mais lucro",
     href: "/signup?plan=lucro",
     className: "border-white/10 bg-white/[0.03]",
   },
@@ -172,37 +200,60 @@ export function getPricingPresentation(params?: {
   return {
     hero: {
       eyebrow: sharedCopy.navigation.plans,
-      title: "Escolha como continuar sua leitura.",
+      title: "Proteja verba. Encontre lucro. Decida melhor.",
       subtitle:
-        "Comece sem custo. Continue com mais proteção ou mais contexto, sem transformar isso em um software difícil de entender.",
-      valueStatement:
-        "Descobrir um anúncio ruim cedo já ajuda a proteger sua verba.",
+        "Entre pelo diagnostico guiado. Continue com Protecao ou Lucro quando precisar parar desperdicio, ajustar campanha ou aumentar com mais seguranca.",
+      valueStatement: "Um erro visto cedo custa menos.",
     },
     landing: {
       eyebrow: "Planos",
-      title: "Escolha o nível de leitura que faz sentido agora.",
+      title: "Do diagnostico ao lucro.",
       subtitle:
-        "Comece no Grátis. Avance para Proteção ou Lucro se quiser acompanhar mais campanhas com clareza.",
-      cardTitle: "Proteção",
-      cardSubtitle: "Acompanhamento principal + decisões claras",
+        "Comece pelo diagnostico guiado. Avance quando a conta pedir decisao, nao mais adivinhacao.",
+      cardTitle: "Lucro",
+      cardSubtitle: "Plano principal para decidir onde aumentar, ajustar ou parar",
       bullets: [
-        "Até 25 anúncios",
-        "Detector de dinheiro perdido",
-        "Decisões simples: parar, ajustar ou aumentar",
-        "Acompanhamento principal",
+        "Diagnostico guiado para entrar sem custo",
+        "Protecao para cortar desperdicio",
+        "Lucro para decidir melhor onde investir",
       ],
-      ctaLabel: "Ver meu diagnóstico",
+      ctaLabel: "Ver meu diagnostico",
+    },
+    entry: {
+      eyebrow: "Entrada",
+      title: "Comece pelo diagnostico guiado.",
+      subtitle:
+        "Primeiro, veja o que esta pedindo acao. Depois escolha o caminho certo para proteger verba ou buscar mais lucro.",
+      chips: ["Sem custo para comecar", "Uma decisao por vez"],
+      desktopChip: "No computador, veja mais prova lado a lado",
+      supportTitle: "Entre sem friccao.",
+      supportSubtitle:
+        "O diagnostico abre o primeiro sinal. Protecao e Lucro entram quando houver verba para defender ou dinheiro para ganhar.",
+      planId: "diagnostico",
+      landingCtaLabel: "Ver meu diagnostico",
+      fullCtaLabel: "Comecar diagnostico guiado",
     },
     plans: planDefinitions.map((plan) => ({
       ...plan,
       price: regionConfig.prices[plan.id],
       period: plan.id === "diagnostico" ? "" : PRICING_PERIOD,
     })),
+    scale: {
+      eyebrow: "Scale",
+      title: "Para contas com mais dinheiro em jogo.",
+      description:
+        "Quando o volume cresce, um bom ajuste vale mais. Scale entra para quem precisa decidir verba maior com acompanhamento dedicado.",
+      gain: "Ancora a comparacao e abre espaco para operacao maior.",
+      priceLabel: "100+ anuncios",
+      badge: "Captura maior",
+      ctaLabel: "Falar sobre Scale",
+      href: "/help",
+    },
     shortcuts: {
       eyebrow: sharedCopy.actions.nextStep,
-      title: "Entre no fluxo principal sem complicar",
-      subtitle: "Crie sua conta para abrir sua primeira leitura.",
-      signupCtaLabel: "Ver meu diagnóstico",
+      title: "Entre pelo diagnostico guiado",
+      subtitle: "Abra o primeiro sinal antes de escolher Protecao ou Lucro.",
+      signupCtaLabel: "Comecar diagnostico guiado",
       dashboardCtaLabel: sharedCopy.actions.openDashboard,
       helpCtaLabel: sharedCopy.actions.openHelp,
     },
