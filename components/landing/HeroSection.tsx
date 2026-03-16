@@ -7,9 +7,9 @@ export default function HeroSection() {
   const hero = landingCopy.hero;
 
   return (
-    <section className="relative z-10 px-6 pb-20 pt-24 md:pt-28">
+    <section className="relative z-10 overflow-x-clip px-6 pb-20 pt-24 md:pt-28">
       <div className="oa-container-marketing">
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,0.88fr)_minmax(520px,1fr)] lg:items-center">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1fr)] lg:items-center lg:gap-14 xl:gap-16">
           <div className="max-w-xl">
             <Reveal>
               <p className="oa-eyebrow">{hero.eyebrow}</p>
@@ -53,7 +53,7 @@ export default function HeroSection() {
           </div>
 
           <Reveal delayMs={180} className="w-full">
-            <div className="mx-auto flex justify-center lg:justify-end">
+            <div className="mx-auto flex w-full max-w-[760px] justify-center lg:mr-0 lg:max-w-[720px] lg:justify-end xl:max-w-[780px]">
               <LandingDashboardMockup />
             </div>
           </Reveal>

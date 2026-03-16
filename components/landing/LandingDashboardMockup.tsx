@@ -4,18 +4,18 @@ export default function LandingDashboardMockup() {
   const mockup = landingCopy.mockup;
 
   return (
-    <div className="w-full max-w-[780px] overflow-hidden rounded-[32px] border border-[var(--oa-border)] bg-[rgba(255,255,255,0.92)] shadow-[0_34px_80px_rgba(15,23,40,0.14)]">
-      <div className="border-b border-[var(--oa-border)] bg-[var(--oa-surface-muted)] px-6 py-5">
+    <div className="w-full max-w-[780px] overflow-hidden rounded-[28px] border border-[var(--oa-border)] bg-[rgba(255,255,255,0.92)] shadow-[0_34px_80px_rgba(15,23,40,0.14)]">
+      <div className="border-b border-[var(--oa-border)] bg-[var(--oa-surface-muted)] px-5 py-4 sm:px-6 sm:py-5">
         <p className="text-xs uppercase tracking-[0.18em] text-[var(--oa-accent-strong)]">
           {mockup.eyebrow}
         </p>
-        <h2 className="mt-2 font-[var(--font-landing-display)] text-2xl font-bold text-[var(--oa-ink-strong)] md:text-[2rem]">
+        <h2 className="mt-2 font-[var(--font-landing-display)] text-xl font-bold text-[var(--oa-ink-strong)] sm:text-2xl md:text-[2rem]">
           {mockup.title}
         </h2>
       </div>
 
-      <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(250px,0.88fr)]">
-        <div className="space-y-5 rounded-3xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] p-5">
+      <div className="grid gap-5 p-4 sm:gap-6 sm:p-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(220px,0.92fr)]">
+        <div className="space-y-5 rounded-3xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] p-4 sm:p-5">
           <p className="text-sm leading-relaxed text-[var(--oa-ink-strong)]">
             {mockup.insight}
           </p>
@@ -47,7 +47,7 @@ export default function LandingDashboardMockup() {
           </div>
         </div>
 
-        <aside className="rounded-3xl border border-[var(--oa-border)] bg-white p-5">
+        <aside className="rounded-3xl border border-[var(--oa-border)] bg-white p-4 sm:p-5">
           <p className="text-sm font-semibold text-[var(--oa-ink-strong)]">
             {mockup.question}
           </p>

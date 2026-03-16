@@ -333,7 +333,7 @@ export default function LandingAuthModal() {
 
   return (
     <div
-      className={`fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(15,23,40,0.28)] px-5 backdrop-blur-md transition-all duration-300 ${
+      className={`fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[rgba(15,23,40,0.28)] px-4 py-4 backdrop-blur-md transition-all duration-300 sm:px-5 sm:py-6 md:items-center md:py-10 ${
         isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
       }`}
       onMouseDown={(event) => {
@@ -344,9 +344,10 @@ export default function LandingAuthModal() {
       aria-hidden={!isOpen}
     >
       <div
-        className={`relative w-full max-w-[460px] rounded-[28px] border border-[var(--oa-border)] bg-[rgba(255,255,255,0.96)] p-8 text-[var(--oa-ink)] shadow-[0_28px_70px_rgba(15,23,40,0.16)] transition-all duration-300 ${
-          isOpen ? "translate-y-0" : "translate-y-5"
+        className={`relative my-auto w-full max-w-[460px] overflow-y-auto overscroll-contain rounded-[24px] border border-[var(--oa-border)] bg-[rgba(255,255,255,0.96)] p-5 text-[var(--oa-ink)] shadow-[0_28px_70px_rgba(15,23,40,0.16)] transition-all duration-300 sm:rounded-[28px] sm:p-8 ${
+          isOpen ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
         }`}
+        style={{ maxHeight: "min(calc(100dvh - 2rem), 920px)" }}
         role="dialog"
         aria-modal="true"
         aria-label={mode === "signup" ? "Criar conta" : "Entrar"}
@@ -360,7 +361,7 @@ export default function LandingAuthModal() {
           x
         </button>
 
-        <h2 className="font-[var(--font-landing-display)] text-3xl font-bold text-[var(--oa-ink-strong)]">
+        <h2 className="pr-8 font-[var(--font-landing-display)] text-[1.9rem] font-bold leading-tight text-[var(--oa-ink-strong)] sm:text-3xl">
           {modeCopy.modalHeading}
         </h2>
         <p className="mt-2 text-sm text-[var(--oa-muted)]">{modeCopy.modalBody}</p>
@@ -479,8 +480,8 @@ export default function LandingAuthModal() {
           {modeCopy.footerPrompt}
           <button
             type="button"
-            className="ml-1 text-[var(--oa-accent)] underline-offset-2 transition-colors hover:text-[var(--oa-accent-strong)] hover:underline"
             onClick={toggleMode}
+            className="ml-1 font-semibold text-[var(--oa-accent-strong)] underline-offset-2 hover:underline"
           >
             {modeCopy.footerAction}
           </button>
