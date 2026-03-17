@@ -1,21 +1,26 @@
-﻿export const previewCopy = {
+import { siteCommercialConstitution } from "@/lib/copy/siteCommercialConstitution";
+
+const dominantPublicCta = siteCommercialConstitution.ctaRules.dominantPublicCta;
+
+export const previewCopy = {
   hero: {
-    eyebrow: "Primeira leitura",
-    title: "Este é o primeiro sinal da sua conta.",
+    eyebrow: "Primeiro sinal",
+    title: "Algo aqui pede atencao agora.",
     subtitle:
-      "Veja primeiro o que isso indica. Depois, se quiser, abra a visão completa para entender o resto com mais clareza.",
+      "Este e o primeiro aha da conta. Pode haver dinheiro escapando. Pode haver uma chance de aumentar. O ponto agora e decidir com mais seguranca.",
   },
   labels: {
-    observed: "Primeiro sinal",
-    meaning: "O que isso indica",
+    observed: "O que apareceu",
+    meaning: "O que isso pode custar",
     nextAction: "O que fazer agora",
-    lockedTitle: "Na visão completa, você também vê",
+    lockedTitle: "Ao continuar, voce tambem ve",
   },
   lockedItems: [
-    "qual anúncio realmente gera conversa",
-    "onde pode haver desperdício",
-    "o que merece mais investimento",
+    "onde o dinheiro pode estar escapando",
+    "onde vale ajustar antes de insistir",
+    "onde pode existir espaco para aumentar",
   ],
-  primaryCtaLabel: "Destravar visão completa",
-  secondaryCtaLabel: "Voltar para conexões",
+  primaryCtaLabel: "Continuar para proteger verba",
+  secondaryCtaLabel: "Voltar para conexoes",
+  publicCtaReference: dominantPublicCta,
 } as const;

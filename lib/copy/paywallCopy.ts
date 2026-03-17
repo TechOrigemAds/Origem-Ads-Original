@@ -1,20 +1,25 @@
-﻿export const paywallCopy = {
+import { siteCommercialConstitution } from "@/lib/copy/siteCommercialConstitution";
+
+const dominantPublicCta = siteCommercialConstitution.ctaRules.dominantPublicCta;
+
+export const paywallCopy = {
   hero: {
-    eyebrow: "Visão completa",
-    title: "Você já viu algo real na sua conta.",
+    eyebrow: "Proteger verba e buscar lucro",
+    title: "Voce ja viu um sinal real.",
     subtitle:
-      "Agora faz sentido destravar a visão completa para acompanhar o que merece atenção e decidir o que fazer depois.",
+      "Daqui em diante, o produto ajuda a defender o que esta vazando e encontrar onde vale investir mais. Sem chute. Sem excesso.",
   },
   note: {
-    title: "O que muda a partir daqui",
+    title: "O que continua daqui",
     body:
-      "A primeira leitura já provou o valor. A visão completa ajuda você a acompanhar isso com mais contexto no dia a dia.",
+      "O primeiro sinal ja mostrou que existe uma decisao real para tomar. O proximo passo e seguir com mais base para parar, ajustar ou aumentar.",
   },
   bullets: [
-    "acompanhar o que parece funcionar",
-    "ver onde pode haver desperdício",
-    "decidir o que revisar primeiro",
+    "ver onde cortar desperdicio primeiro",
+    "ver o que merece ajuste antes de insistir",
+    "ver onde pode existir mais lucro",
   ],
-  primaryCtaLabel: "Abrir visão completa",
-  secondaryCtaLabel: "Voltar para a primeira leitura",
+  primaryCtaLabel: "Seguir para proteger verba e buscar lucro",
+  secondaryCtaLabel: "Voltar para o primeiro sinal",
+  publicCtaReference: dominantPublicCta,
 } as const;
