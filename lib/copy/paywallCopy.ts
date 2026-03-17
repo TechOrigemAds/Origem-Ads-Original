@@ -1,4 +1,8 @@
+import { paywallCopy as enPaywallCopy } from "@/lib/copy/locales/en";
+import { paywallCopy as esPaywallCopy } from "@/lib/copy/locales/es";
 import { siteCommercialConstitution } from "@/lib/copy/siteCommercialConstitution";
+import type { SiteLocale } from "@/lib/locale";
+import { normalizeLocale } from "@/lib/locale";
 
 const dominantPublicCta = siteCommercialConstitution.ctaRules.dominantPublicCta;
 
@@ -23,3 +27,15 @@ export const paywallCopy = {
   secondaryCtaLabel: "Voltar para o primeiro sinal",
   publicCtaReference: dominantPublicCta,
 } as const;
+
+export type PaywallCopy = typeof paywallCopy;
+
+const paywallCopyByLocale: Record<SiteLocale, PaywallCopy> = {
+  "pt-BR": paywallCopy,
+  en: enPaywallCopy,
+  es: esPaywallCopy,
+};
+
+export function getPaywallCopy(locale: SiteLocale | string | null | undefined): PaywallCopy {
+  return paywallCopyByLocale[normalizeLocale(locale)];
+}

@@ -644,45 +644,47 @@ export const journeyCopy = {
 
 export const previewCopy = {
   hero: {
-    eyebrow: "First reading",
-    title: "We found a pattern in your campaigns.",
+    eyebrow: "First signal",
+    title: "Something here needs attention now.",
     subtitle:
-      "You already saw a real first signal. Now it makes sense to open the full view and understand the rest with more clarity.",
+      "This is the first aha from the account. Money may be leaking. There may be room to scale. The point now is to decide with more confidence.",
   },
   labels: {
-    observed: "First signal",
-    meaning: "What this may mean",
+    observed: "What showed up",
+    meaning: "What this may cost",
     nextAction: "What to do now",
-    lockedTitle: "In the full view, you also see",
+    lockedTitle: "When you continue, you also see",
   },
   lockedItems: [
-    "which ad really generates conversation",
-    "where there may be waste",
-    "what deserves more investment",
+    "where money may be slipping away",
+    "where it is worth adjusting before pushing harder",
+    "where there may be room to scale",
   ],
-  primaryCtaLabel: "Continue to the full view",
+  primaryCtaLabel: "Continue to protect budget",
   secondaryCtaLabel: "Back to connections",
+  publicCtaReference: "Start guided diagnosis",
 } as const;
 
 export const paywallCopy = {
   hero: {
-    eyebrow: "Full view",
-    title: "You already saw a real first signal.",
+    eyebrow: "Protect budget and find profit",
+    title: "You already saw a real signal.",
     subtitle:
-      "Open the full view to follow what deserves attention and decide with more clarity what to do now.",
+      "From here, the product helps defend what is leaking and find where it is worth investing more. No guessing. No excess.",
   },
   note: {
-    title: "What changes from here",
+    title: "What continues from here",
     body:
-      "The first reading already showed something useful. The full view helps you follow it with more context day by day.",
+      "The first signal already showed there is a real decision to make. The next step is to keep going with more basis to stop, adjust, or scale.",
   },
   bullets: [
-    "follow what seems to work",
-    "see where there may be waste",
-    "decide what to review first",
+    "see where to cut waste first",
+    "see what deserves adjustment before pushing harder",
+    "see where there may be more profit",
   ],
-  primaryCtaLabel: "Open full view",
-  secondaryCtaLabel: "Back to the first reading",
+  primaryCtaLabel: "Keep going to protect budget and find profit",
+  secondaryCtaLabel: "Back to the first signal",
+  publicCtaReference: "Start guided diagnosis",
 } as const;
 
 export const helpCopy = {

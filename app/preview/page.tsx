@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import GuidedFlowShell from "@/components/shells/GuidedFlowShell";
-import { previewCopy } from "@/lib/copy/previewCopy";
+import { getPreviewCopy } from "@/lib/copy/previewCopy";
+import { resolveLocaleFromCookies } from "@/lib/locale";
 import { getInsightContext } from "@/lib/onboarding/insight-context";
 
 export default async function PreviewPage() {
-  const copy = previewCopy;
+  const cookieStore = await cookies();
+  const copy = getPreviewCopy(resolveLocaleFromCookies(cookieStore));
   const context = await getInsightContext();
   const primaryDecision = context.decisions[0] ?? null;
 

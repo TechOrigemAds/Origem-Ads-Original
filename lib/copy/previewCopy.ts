@@ -1,4 +1,8 @@
+import { previewCopy as enPreviewCopy } from "@/lib/copy/locales/en";
+import { previewCopy as esPreviewCopy } from "@/lib/copy/locales/es";
 import { siteCommercialConstitution } from "@/lib/copy/siteCommercialConstitution";
+import type { SiteLocale } from "@/lib/locale";
+import { normalizeLocale } from "@/lib/locale";
 
 const dominantPublicCta = siteCommercialConstitution.ctaRules.dominantPublicCta;
 
@@ -24,3 +28,15 @@ export const previewCopy = {
   secondaryCtaLabel: "Voltar para conexoes",
   publicCtaReference: dominantPublicCta,
 } as const;
+
+export type PreviewCopy = typeof previewCopy;
+
+const previewCopyByLocale: Record<SiteLocale, PreviewCopy> = {
+  "pt-BR": previewCopy,
+  en: enPreviewCopy,
+  es: esPreviewCopy,
+};
+
+export function getPreviewCopy(locale: SiteLocale | string | null | undefined): PreviewCopy {
+  return previewCopyByLocale[normalizeLocale(locale)];
+}

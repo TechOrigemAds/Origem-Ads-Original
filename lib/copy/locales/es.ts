@@ -644,45 +644,47 @@ export const journeyCopy = {
 
 export const previewCopy = {
   hero: {
-    eyebrow: "Primera lectura",
-    title: "Encontramos un patron en tus campañas.",
+    eyebrow: "Primera señal",
+    title: "Algo aquí pide atención ahora.",
     subtitle:
-      "Ya viste una primera señal real. Ahora tiene sentido abrir la visión completa y entender el resto con más claridad.",
+      "Este es el primer aha de la cuenta. Puede haber dinero escapando. Puede haber espacio para aumentar. El punto ahora es decidir con más seguridad.",
   },
   labels: {
-    observed: "Primera señal",
-    meaning: "Lo que esto puede significar",
+    observed: "Lo que apareció",
+    meaning: "Lo que esto puede costar",
     nextAction: "Qué hacer ahora",
-    lockedTitle: "En la visión completa también ves",
+    lockedTitle: "Al continuar, también ves",
   },
   lockedItems: [
-    "qué anuncio realmente genera conversación",
-    "dónde puede haber desperdicio",
-    "que merece más inversion",
+    "dónde el dinero puede estar escapando",
+    "dónde conviene ajustar antes de insistir",
+    "dónde puede haber espacio para aumentar",
   ],
-  primaryCtaLabel: "Continuar a la visión completa",
+  primaryCtaLabel: "Continuar para proteger presupuesto",
   secondaryCtaLabel: "Volver a conexiones",
+  publicCtaReference: "Comecar diagnostico guiado",
 } as const;
 
 export const paywallCopy = {
   hero: {
-    eyebrow: "Vision completa",
-    title: "Ya viste una primera señal real.",
+    eyebrow: "Proteger presupuesto y buscar lucro",
+    title: "Ya viste una señal real.",
     subtitle:
-      "Abre la visión completa para acompañar lo que merece atención y decidir con más claridad qué hacer ahora.",
+      "Desde aquí, el producto ayuda a defender lo que se está escapando y encontrar dónde vale invertir más. Sin adivinar. Sin exceso.",
   },
   note: {
-    title: "Lo que cambia desde aquí",
+    title: "Lo que sigue desde aquí",
     body:
-      "La primera lectura ya mostró algo útil. La visión completa te ayuda a seguirlo con más contexto en el día a día.",
+      "La primera señal ya mostró que existe una decisión real por tomar. El siguiente paso es seguir con más base para parar, ajustar o aumentar.",
   },
   bullets: [
-    "acompañar lo que parece funcionar",
-    "ver dónde puede haber desperdicio",
-    "decidir qué revisar primero",
+    "ver dónde cortar desperdicio primero",
+    "ver qué merece ajuste antes de insistir",
+    "ver dónde puede haber más lucro",
   ],
-  primaryCtaLabel: "Abrir visión completa",
-  secondaryCtaLabel: "Volver a la primera lectura",
+  primaryCtaLabel: "Seguir para proteger presupuesto y buscar lucro",
+  secondaryCtaLabel: "Volver a la primera señal",
+  publicCtaReference: "Comecar diagnostico guiado",
 } as const;
 
 export const helpCopy = {

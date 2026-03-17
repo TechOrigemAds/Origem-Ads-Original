@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import GuidedFlowShell from "@/components/shells/GuidedFlowShell";
-import { paywallCopy } from "@/lib/copy/paywallCopy";
+import { getPaywallCopy } from "@/lib/copy/paywallCopy";
+import { resolveLocaleFromCookies } from "@/lib/locale";
 
-export default function PaywallPage() {
-  const copy = paywallCopy;
+export default async function PaywallPage() {
+  const cookieStore = await cookies();
+  const copy = getPaywallCopy(resolveLocaleFromCookies(cookieStore));
 
   return (
     <GuidedFlowShell
