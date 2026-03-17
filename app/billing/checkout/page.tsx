@@ -43,6 +43,39 @@ function getOriginFromHeaders(requestHeaders: Headers): string {
   return `${proto}://${host}`;
 }
 
+async function resolveReusableCheckoutUrl(params: {
+  checkoutSessionId: string | null;
+  priceId: string;
+  requestedPlan: "protecao" | "lucro";
+}) {
+  if (!params.checkoutSessionId) {
+    return null;
+  }
+
+  const stripe = getStripeServerClient();
+  const session = await stripe.checkout.sessions.retrieve(params.checkoutSessionId, {
+    expand: ["line_items.data.price"],
+  });
+
+  const sessionPriceId =
+    typeof session.line_items?.data?.[0]?.price?.id === "string"
+      ? session.line_items.data[0].price.id
+      : null;
+  const sessionPlan = session.metadata?.plan;
+
+  if (
+    session.status === "open" &&
+    session.payment_status === "unpaid" &&
+    sessionPriceId === params.priceId &&
+    sessionPlan === params.requestedPlan &&
+    session.url
+  ) {
+    return session.url;
+  }
+
+  return null;
+}
+
 export default async function BillingCheckoutPage({
   searchParams,
 }: {
@@ -78,10 +111,26 @@ export default async function BillingCheckoutPage({
     redirect(`/api/billing/portal?return_to=${encodeURIComponent("/dashboard/account")}`);
   }
 
-  const stripe = getStripeServerClient();
   const requestHeaders = await headers();
   const bucket = detectCommercialBucket(getCommercialRequestContext(requestHeaders));
   const priceId = resolveStripePriceId({ bucket, plan: requestedPlan });
+
+  const reusableCheckoutUrl =
+    snapshot?.status === "checkout_pending" &&
+    snapshot.plan === requestedPlan &&
+    !snapshot.active
+      ? await resolveReusableCheckoutUrl({
+          checkoutSessionId: snapshot.checkoutSessionId,
+          priceId,
+          requestedPlan,
+        })
+      : null;
+
+  if (reusableCheckoutUrl) {
+    redirect(reusableCheckoutUrl);
+  }
+
+  const stripe = getStripeServerClient();
   const origin = getOriginFromHeaders(requestHeaders);
   const successUrl = new URL("/dashboard/account", origin);
   successUrl.searchParams.set("billing", "success");
