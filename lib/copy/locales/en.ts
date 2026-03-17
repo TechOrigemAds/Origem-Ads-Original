@@ -556,22 +556,22 @@ export function getPricingPresentation(params?: {
 export const journeyCopy = {
   setup: {
     eyebrow: "Step 1 of 3",
-    title: "Let's prepare your first reading.",
+    title: "Let's prepare the right first signal.",
     subtitle:
-      "Connect the basics to open your first reading faster.",
+      "You do not need to set up everything now. Just connect the basics to open a useful first diagnosis and a safer first decision.",
     points: [
-      "You do not need to set up everything now.",
-      "Let's start with the basics to open your first reading.",
+      "No long setup.",
       "In the next step, you connect your campaigns.",
+      "After that, it already makes sense to see what needs action.",
     ],
-    primaryCtaLabel: "Continue",
+    primaryCtaLabel: "Connect campaigns",
     secondaryCtaLabel: "Back to landing",
   },
   connectAds: {
     eyebrow: "Step 2 of 3",
     title: "Connect your campaigns",
     subtitle:
-      "We need at least one real connection to open your first reading with context.",
+      "One real connection is enough to open a useful first diagnosis and show what deserves attention.",
     providers: {
       meta: {
         title: "Connect Meta",
@@ -581,26 +581,31 @@ export const journeyCopy = {
       google: {
         title: "Connect Google",
         description:
-          "Use this if part of your budget also runs through Google.",
+          "Coming soon. For now, open your first diagnosis by connecting Meta.",
+        connectedDescription:
+          "Google already appears as a connected source in this account.",
+        unavailableLabel: "Coming soon",
+        unavailableBody:
+          "There is still no real Google Ads connection in this flow. When it is ready, it will show up here.",
       },
     },
     readyEyebrow: "Connection confirmed",
-    readyTitle: "Your first reading can move on",
+    readyTitle: "You can keep going",
     readyBody:
-      "At least one source is already connected for real. Now it makes sense to open the next step.",
+      "At least one source is already connected for real. Now it makes sense to see the account's first signal.",
     pendingEyebrow: "Before moving on",
-    pendingTitle: "Confirm at least one real connection",
+    pendingTitle: "Confirm one real connection",
     pendingBody:
-      "Without a real connection, the next step becomes a guess. Connect Meta or Google first.",
+      "Without a real connection, the next decision becomes a guess. Connect Meta first.",
     pendingSteps: [
-      "Use one of the buttons above to connect a real source.",
-      "If you return to the ads screen, confirm whether the account appears as connected.",
-      "When the connection really exists, this step unlocks the next reading.",
+      "Connect Meta.",
+      "Confirm the account appears as connected.",
+      "Then move on to see the first signal.",
     ],
     connectedProvidersLabel: "Sources already confirmed",
-    successMessage: "Connection confirmed. Now your journey can move on.",
-    primaryCtaLabel: "Continue to the reading",
-    secondaryCtaLabel: "Open help",
+    successMessage: "Connection confirmed. Now you can see the first signal.",
+    primaryCtaLabel: "See first signal",
+    secondaryCtaLabel: "I need help",
     errors: {
       tenant_not_found:
         "We could not identify your account. Sign in again and try one more time.",
@@ -618,28 +623,31 @@ export const journeyCopy = {
         "The connection was received, but it is not ready to move on yet.",
       meta_env_missing:
         "The Meta connection is not ready in this environment yet.",
+      google_unavailable:
+        "The Google Ads connection is not available in this flow yet.",
       fallback: "We could not finish the connection right now. Try again.",
     },
   },
   analyzing: {
     eyebrow: "Step 3 of 3",
-    title: "Let's open your first reading.",
+    title: "Your first signal is already coming together.",
     subtitle:
-      "No staged waiting: if you want, you can already move on to see what deserves attention.",
+      "No staged waiting. If you want, you can already move on to see what needs attention now.",
     steps: [
       "Campaigns received",
-      "First signals reviewed",
-      "Reading ready",
+      "First signals organized",
+      "Diagnosis ready",
     ],
-    readyTitle: "Your first reading can open now",
+    readyTitle: "You can open it now",
     readyBody:
-      "There is already enough signal to show what deserves attention now.",
+      "There is already enough signal to show where there may be waste or opportunity.",
     waitingTitle: "We are still receiving the first signals",
     waitingBody:
-      "Your first reading may take a little longer to become clear. Even so, you can already open it and see what deserves attention.",
-    primaryCtaLabel: "Open first reading",
+      "The first signals may take a little longer to settle. Even so, you can already open it and see what needs action now.",
+    primaryCtaLabel: "See first signal",
     secondaryCtaLabel: "Back to connections",
   },
+  publicCtaReference: "Start guided diagnosis",
 } as const;
 
 export const previewCopy = {

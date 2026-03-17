@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import GuidedFlowShell from "@/components/shells/GuidedFlowShell";
-import { journeyCopy } from "@/lib/copy/journeyCopy";
+import { getJourneyCopy } from "@/lib/copy/journeyCopy";
+import { resolveLocaleFromCookies } from "@/lib/locale";
 import { getInsightContext } from "@/lib/onboarding/insight-context";
 
 export default async function AnalyzingPage() {
-  const copy = journeyCopy.analyzing;
+  const cookieStore = await cookies();
+  const copy = getJourneyCopy(resolveLocaleFromCookies(cookieStore)).analyzing;
   const context = await getInsightContext();
   const hasRealSignals = context.source !== "heuristic";
 

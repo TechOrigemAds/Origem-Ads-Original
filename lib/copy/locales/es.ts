@@ -556,22 +556,22 @@ export function getPricingPresentation(params?: {
 export const journeyCopy = {
   setup: {
     eyebrow: "Paso 1 de 3",
-    title: "Vamos a preparar tu primera lectura.",
+    title: "Vamos a preparar la primera señal correcta.",
     subtitle:
-      "Conecta lo básico para abrir tu primera lectura más rapido.",
+      "No necesitas configurar todo ahora. Basta con conectar lo básico para abrir un primer diagnóstico útil y una primera decisión más segura.",
     points: [
-      "No necesitas configurar todo ahora.",
-      "Vamos a empezar por lo básico para abrir tu primera lectura.",
+      "Sin configuración larga.",
       "En el siguiente paso, conectas tus campañas.",
+      "Después de eso, ya tiene sentido ver qué pide acción.",
     ],
-    primaryCtaLabel: "Continuar",
+    primaryCtaLabel: "Conectar campañas",
     secondaryCtaLabel: "Volver a la landing",
   },
   connectAds: {
     eyebrow: "Paso 2 de 3",
     title: "Conecta tus campañas",
     subtitle:
-      "Necesitamos al menos una conexión real para abrir tu primera lectura con sentido.",
+      "Una conexión real ya basta para abrir un primer diagnóstico útil y mostrar qué merece atención.",
     providers: {
       meta: {
         title: "Conectar Meta",
@@ -581,26 +581,31 @@ export const journeyCopy = {
       google: {
         title: "Conectar Google",
         description:
-          "Usa esto si parte de tu presupuesto también pasa por Google.",
+          "Próximamente. Por ahora, abre tu primer diagnóstico conectando Meta.",
+        connectedDescription:
+          "Google ya aparece como fuente conectada en esta cuenta.",
+        unavailableLabel: "Próximamente",
+        unavailableBody:
+          "Todavía no existe una conexión real de Google Ads en este flujo. Cuando esté lista, aparecerá aquí.",
       },
     },
-    readyEyebrow: "Conexion confirmada",
-    readyTitle: "Tu primera lectura ya puede seguir",
+    readyEyebrow: "Conexión confirmada",
+    readyTitle: "Ya puedes seguir",
     readyBody:
-      "Al menos una fuente ya está conectada de verdad. Ahora si tiene sentido abrir el siguiente paso.",
+      "Al menos una fuente ya está conectada de verdad. Ahora ya tiene sentido ver la primera señal de la cuenta.",
     pendingEyebrow: "Antes de seguir",
-    pendingTitle: "Confirma al menos una conexión real",
+    pendingTitle: "Confirma una conexión real",
     pendingBody:
-      "Sin una conexión real, el siguiente paso se vuelve adivinanza. Conecta Meta o Google primero.",
+      "Sin una conexión real, la siguiente decisión se vuelve adivinanza. Conecta Meta primero.",
     pendingSteps: [
-      "Usa uno de los botones de arriba para conectar una fuente real.",
-      "Si vuelves a la pantalla de anuncios, confirma si la cuenta aparece como conectada.",
-      "Cuando la conexión exista de verdad, este paso habilita la siguiente lectura.",
+      "Conecta Meta.",
+      "Confirma que la cuenta aparece como conectada.",
+      "Después sigue para ver la primera señal.",
     ],
     connectedProvidersLabel: "Fuentes ya confirmadas",
-    successMessage: "Conexion confirmada. Ahora tu recorrido puede seguir.",
-    primaryCtaLabel: "Continuar a la lectura",
-    secondaryCtaLabel: "Abrir ayuda",
+    successMessage: "Conexión confirmada. Ahora ya puedes ver la primera señal.",
+    primaryCtaLabel: "Ver primera señal",
+    secondaryCtaLabel: "Necesito ayuda",
     errors: {
       tenant_not_found:
         "No pudimos identificar tu cuenta. Entra otra vez e intenta de nuevo.",
@@ -618,28 +623,31 @@ export const journeyCopy = {
         "La conexión fue recibida, pero aún no está lista para seguir.",
       meta_env_missing:
         "La conexión de Meta aún no está lista en este entorno.",
+      google_unavailable:
+        "La conexión de Google Ads todavía no está disponible en este flujo.",
       fallback: "No pudimos completar la conexión ahora. Intenta otra vez.",
     },
   },
   analyzing: {
     eyebrow: "Paso 3 de 3",
-    title: "Vamos a abrir tu primera lectura.",
+    title: "Tu primera señal ya está llegando.",
     subtitle:
-      "Sin fingir espera: si quieres, ya puedes seguir para ver lo que merece atención.",
+      "Sin espera fingida. Si quieres, ya puedes seguir para ver qué pide atención ahora.",
     steps: [
       "Campañas recibidas",
-      "Primeras señales evaluadas",
-      "Lectura lista",
+      "Primeras señales organizadas",
+      "Diagnóstico listo",
     ],
-    readyTitle: "Tu primera lectura ya puede abrir",
+    readyTitle: "Ya puedes abrirla",
     readyBody:
-      "Ya existe señal suficiente para mostrar lo que merece atención ahora.",
-    waitingTitle: "Todavia estamos recibiendo las primeras señales",
+      "Ya existe señal suficiente para mostrar dónde puede haber desperdicio u oportunidad.",
+    waitingTitle: "Todavía estamos recibiendo las primeras señales",
     waitingBody:
-      "Tu lectura inicial puede tardar un poco más en quedar clara. Aún así, ya puedes abrirla y ver lo que merece atención.",
-    primaryCtaLabel: "Abrir primera lectura",
+      "Las señales iniciales pueden tardar un poco más en afirmarse. Aun así, ya puedes abrirla y ver qué pide acción ahora.",
+    primaryCtaLabel: "Ver primera señal",
     secondaryCtaLabel: "Volver a conexiones",
   },
+  publicCtaReference: "Comecar diagnostico guiado",
 } as const;
 
 export const previewCopy = {

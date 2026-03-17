@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import GuidedFlowShell from "@/components/shells/GuidedFlowShell";
-import { journeyCopy } from "@/lib/copy/journeyCopy";
+import { getJourneyCopy } from "@/lib/copy/journeyCopy";
+import { resolveLocaleFromCookies } from "@/lib/locale";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -80,7 +82,8 @@ export default async function ConnectAdsPage({
 }: {
   searchParams: SearchParams;
 }) {
-  const copy = journeyCopy.connectAds;
+  const cookieStore = await cookies();
+  const copy = getJourneyCopy(resolveLocaleFromCookies(cookieStore)).connectAds;
   const params = await searchParams;
   const errorCode = toSingle(params.error);
   const connectedCode = toSingle(params.connected);

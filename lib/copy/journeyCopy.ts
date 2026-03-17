@@ -1,4 +1,8 @@
+import { journeyCopy as enJourneyCopy } from "@/lib/copy/locales/en";
+import { journeyCopy as esJourneyCopy } from "@/lib/copy/locales/es";
 import { siteCommercialConstitution } from "@/lib/copy/siteCommercialConstitution";
+import type { SiteLocale } from "@/lib/locale";
+import { normalizeLocale } from "@/lib/locale";
 
 export const journeyCopy = {
   setup: {
@@ -96,3 +100,15 @@ export const journeyCopy = {
   },
   publicCtaReference: siteCommercialConstitution.ctaRules.dominantPublicCta,
 } as const;
+
+export type JourneyCopy = typeof journeyCopy;
+
+const journeyCopyByLocale: Record<SiteLocale, JourneyCopy> = {
+  "pt-BR": journeyCopy,
+  en: enJourneyCopy,
+  es: esJourneyCopy,
+};
+
+export function getJourneyCopy(locale: SiteLocale | string | null | undefined): JourneyCopy {
+  return journeyCopyByLocale[normalizeLocale(locale)];
+}

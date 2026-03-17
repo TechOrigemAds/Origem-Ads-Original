@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import GuidedFlowShell from "@/components/shells/GuidedFlowShell";
-import { journeyCopy } from "@/lib/copy/journeyCopy";
+import { getJourneyCopy } from "@/lib/copy/journeyCopy";
+import { resolveLocaleFromCookies } from "@/lib/locale";
 
-export default function SetupPage() {
-  const copy = journeyCopy.setup;
+export default async function SetupPage() {
+  const cookieStore = await cookies();
+  const copy = getJourneyCopy(resolveLocaleFromCookies(cookieStore)).setup;
 
   return (
     <GuidedFlowShell
