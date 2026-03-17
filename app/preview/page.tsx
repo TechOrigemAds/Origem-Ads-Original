@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import GuidedFlowShell from "@/components/shells/GuidedFlowShell";
 import PublicPageInstrumentation from "@/components/tracking/PublicPageInstrumentation";
 import { getPreviewCopy } from "@/lib/copy/previewCopy";
+import { getSharedCopy } from "@/lib/copy/sharedCopy";
 import { resolveLocaleFromCookies } from "@/lib/locale";
 import { getInsightContext } from "@/lib/onboarding/insight-context";
 
@@ -10,6 +11,7 @@ export default async function PreviewPage() {
   const cookieStore = await cookies();
   const locale = resolveLocaleFromCookies(cookieStore);
   const copy = getPreviewCopy(locale);
+  const sharedCopy = getSharedCopy(locale);
   const context = await getInsightContext();
   const primaryDecision = context.decisions[0] ?? null;
 
@@ -18,6 +20,9 @@ export default async function PreviewPage() {
       eyebrow={copy.hero.eyebrow}
       contextLabel={copy.hero.title}
       backHref="/analyzing"
+      backLabel={sharedCopy.actions.back}
+      exitLabel={sharedCopy.actions.openDashboard}
+      currentLocale={locale}
       contentClassName="px-4 py-8 sm:px-6 lg:px-8"
     >
       <PublicPageInstrumentation page="/preview" section="preview" locale={locale} />

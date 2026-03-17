@@ -1,5 +1,5 @@
 import { detectCommercialBucket, type CommercialBucket, type CommercialPlan } from "@/lib/billingConfig";
-import { sharedCopy } from "@/lib/copy/sharedCopy";
+import { getSharedCopy } from "@/lib/copy/sharedCopy";
 import {
   getPublishedCommercialTruth,
   siteCommercialConstitution,
@@ -81,16 +81,7 @@ export type PricingPresentation = {
 };
 
 const dominantPublicCta = siteCommercialConstitution.ctaRules.dominantPublicCta;
-const allowedSecondaryCta =
-  siteCommercialConstitution.ctaRules.allowedSecondaryCtas[0];
-
-function getScaleCtaByRegion(region: PricingRegion) {
-  if (region === "us" || region === "emerging") {
-    return "Contact sales";
-  }
-
-  return allowedSecondaryCta;
-}
+const allowedSecondaryCta = siteCommercialConstitution.ctaRules.allowedSecondaryCtas[0];
 
 function getPricingLocaleCopy(locale: SiteLocale) {
   if (locale === "en") {
@@ -148,6 +139,11 @@ function getPricingLocaleCopy(locale: SiteLocale) {
         description:
           "When budget grows, a good adjustment matters more. Scale works as the anchor for larger operations and tailored sales conversations.",
         gain: "Anchors comparison and opens larger customer capture.",
+      },
+      scaleCta: "Contact sales",
+      shortcuts: {
+        title: "Start with guided diagnosis",
+        subtitle: "Open the first step before choosing the recurring path.",
       },
     } as const;
   }
@@ -208,45 +204,50 @@ function getPricingLocaleCopy(locale: SiteLocale) {
           "Cuando el presupuesto sube, un buen ajuste vale más. Scale funciona como ancla para operaciones mayores y conversación comercial a medida.",
         gain: "Ancla la comparación y abre la captura de clientes mayores.",
       },
+      scaleCta: "Hablar con el equipo",
+      shortcuts: {
+        title: "Empieza por el diagnóstico guiado",
+        subtitle: "Abre el primer paso antes de elegir el camino recurrente.",
+      },
     } as const;
   }
 
   return {
     hero: {
-      eyebrow: sharedCopy.navigation.plans,
+      eyebrow: "Planos",
       title: "Decida melhor. Proteja verba. Busque lucro.",
       subtitle:
-        "O diagnostico guiado mostra o primeiro passo. Protecao segura o dinheiro que escapa. Lucro ajuda a investir melhor quando chegar a hora de crescer.",
-      valueStatement: "Dinheiro bem visto muda a proxima decisao.",
+        "O diagnóstico guiado mostra o primeiro passo. Proteção segura o dinheiro que escapa. Lucro ajuda a investir melhor quando chegar a hora de crescer.",
+      valueStatement: "Dinheiro bem visto muda a próxima decisão.",
     },
     landing: {
       eyebrow: "Planos",
-      title: "Entre pelo diagnostico. Continue pelo lucro.",
+      title: "Entre pelo diagnóstico. Continue pelo lucro.",
       subtitle:
-        "Primeiro, entenda o que pede acao. Depois escolha o caminho certo para defender verba ou crescer com mais seguranca.",
+        "Primeiro, entenda o que pede ação. Depois escolha o caminho certo para defender verba ou crescer com mais segurança.",
       cardSubtitle: "Plano principal para decidir melhor onde investir",
       ctaLabel: dominantPublicCta,
     },
     entry: {
-      eyebrow: "Diagnostico guiado",
+      eyebrow: "Diagnóstico guiado",
       title: "Comece pelo primeiro passo certo.",
       subtitle:
-        "Veja o que pede acao agora. Depois avance para Protecao ou Lucro quando a conta pedir defesa de verba ou mais decisao.",
-      chips: ["Primeiro passo", "Acao mais cedo"],
+        "Veja o que pede ação agora. Depois avance para Proteção ou Lucro quando a conta pedir defesa de verba ou mais decisão.",
+      chips: ["Primeiro passo", "Ação mais cedo"],
       desktopChip: "No computador, compare os caminhos com mais calma",
       supportSubtitle:
-        "Entrada orientada a valor para parar desperdicio cedo e abrir a proxima decisao com mais seguranca.",
+        "Entrada orientada a valor para parar desperdício cedo e abrir a próxima decisão com mais segurança.",
       landingCtaLabel: dominantPublicCta,
       fullCtaLabel: dominantPublicCta,
     },
     plans: {
       protecaoRole: "Protege a verba",
-      protecaoDescription: "Corta desperdicio antes que ele cresca.",
-      protecaoGain: "Mostra onde parar ou ajustar com mais seguranca.",
+      protecaoDescription: "Corta desperdício antes que ele cresça.",
+      protecaoGain: "Mostra onde parar ou ajustar com mais segurança.",
       protecaoBadge: "Base recorrente",
       protecaoFeatures: [
-        "Sinais de desperdicio mais cedo",
-        "Parar, ajustar ou aumentar sem ruido",
+        "Sinais de desperdício mais cedo",
+        "Parar, ajustar ou aumentar sem ruído",
         "Acompanhamento do essencial",
       ],
       lucroRole: "Plano principal",
@@ -254,8 +255,8 @@ function getPricingLocaleCopy(locale: SiteLocale) {
       lucroGain: "Mostra onde o dinheiro funciona e onde ele escapa.",
       lucroBadge: "Plano principal",
       lucroFeatures: [
-        "Tudo do plano Protecao",
-        "Mais espaco para aumentar com seguranca",
+        "Tudo do plano Proteção",
+        "Mais espaço para aumentar com segurança",
         "Mais base para investir melhor",
       ],
     },
@@ -263,8 +264,13 @@ function getPricingLocaleCopy(locale: SiteLocale) {
       eyebrow: "Scale",
       title: "Para contas com mais dinheiro em jogo.",
       description:
-        "Quando a verba sobe, um ajuste bom vale mais. Scale entra como ancora para operacoes maiores e conversa comercial sob medida.",
-      gain: "Ancora a comparacao e abre a captura de cliente maior.",
+        "Quando a verba sobe, um ajuste bom vale mais. Scale entra como âncora para operações maiores e conversa comercial sob medida.",
+      gain: "Ancoragem de preço para capturar operações maiores.",
+    },
+    scaleCta: allowedSecondaryCta,
+    shortcuts: {
+      title: "Comece pelo diagnóstico guiado",
+      subtitle: "Abra o primeiro passo antes de escolher o caminho recorrente.",
     },
   } as const;
 }
@@ -274,11 +280,12 @@ export function getPricingPresentation(params?: {
   acceptLanguage?: string | null;
   locale?: SiteLocale | string | null;
 }): PricingPresentation {
+  const locale = normalizeLocale(params?.locale);
+  const sharedCopy = getSharedCopy(locale);
   const region = detectCommercialBucket({
     countryCode: params?.countryCode,
     acceptLanguage: params?.acceptLanguage,
   });
-  const locale = normalizeLocale(params?.locale);
   const localeCopy = getPricingLocaleCopy(locale);
   const publishedTruth = getPublishedCommercialTruth(region);
 
@@ -349,15 +356,15 @@ export function getPricingPresentation(params?: {
       description: localeCopy.scale.description,
       gain: localeCopy.scale.gain,
       priceLabel: publishedTruth.scale.publicPrice,
-      badge: "Captura maior",
-      ctaLabel: getScaleCtaByRegion(region),
+      badge: locale === "en" ? "Larger capture" : locale === "es" ? "Captura mayor" : "Captura maior",
+      ctaLabel: localeCopy.scaleCta,
       href: "/help",
     },
     shortcuts: {
       eyebrow: sharedCopy.actions.nextStep,
-      title: "Comece pelo diagnostico guiado",
-      subtitle: "Abra o primeiro passo antes de escolher o caminho recorrente.",
-      signupCtaLabel: dominantPublicCta,
+      title: localeCopy.shortcuts.title,
+      subtitle: localeCopy.shortcuts.subtitle,
+      signupCtaLabel: localeCopy.entry.fullCtaLabel,
       dashboardCtaLabel: sharedCopy.actions.openDashboard,
       helpCtaLabel: sharedCopy.actions.openHelp,
     },

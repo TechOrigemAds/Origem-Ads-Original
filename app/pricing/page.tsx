@@ -42,6 +42,7 @@ export default async function PricingPage() {
       isAuthenticated={isAuthenticated}
       landingNavbarCopy={landingCopy.navbar}
       publicSharedCopy={publicSharedCopy}
+      currentLocale={locale}
       contentClassName={`${dmSans.variable} ${syne.variable} font-[var(--font-landing-body)]`}
     >
       <PublicPageInstrumentation

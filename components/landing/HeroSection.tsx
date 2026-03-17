@@ -2,20 +2,23 @@ import Link from "next/link";
 import LandingDashboardMockup from "@/components/landing/LandingDashboardMockup";
 import Reveal from "@/components/landing/Reveal";
 import type { LandingCopy } from "@/lib/copy/landingCopy";
+import type { SharedCopy } from "@/lib/copy/sharedCopy";
 import { sharedCopy } from "@/lib/copy/sharedCopy";
 
 type HeroSectionProps = {
   isAuthenticated?: boolean;
   copy: LandingCopy;
+  publicSharedCopy?: SharedCopy;
 };
 
 export default function HeroSection({
   isAuthenticated = false,
   copy,
+  publicSharedCopy = sharedCopy,
 }: HeroSectionProps) {
   const hero = copy.hero;
   const primaryHref = isAuthenticated ? "/dashboard" : "/?auth=signup";
-  const primaryLabel = isAuthenticated ? sharedCopy.actions.openDashboard : hero.primaryCtaLabel;
+  const primaryLabel = isAuthenticated ? publicSharedCopy.actions.openDashboard : hero.primaryCtaLabel;
 
   return (
     <section className="relative z-10 overflow-x-clip px-6 pb-20 pt-24 md:pt-28">

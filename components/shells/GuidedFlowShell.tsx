@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import GuidedFlowHeader from "@/components/shells/GuidedFlowHeader";
+import type { SiteLocale } from "@/lib/locale";
 
 type GuidedFlowShellProps = {
   children: ReactNode;
@@ -9,6 +10,9 @@ type GuidedFlowShellProps = {
   contextLabel: string;
   backHref: string;
   exitHref?: string;
+  backLabel: string;
+  exitLabel: string;
+  currentLocale: SiteLocale;
   contentClassName?: string;
 };
 
@@ -18,6 +22,9 @@ export default function GuidedFlowShell({
   contextLabel,
   backHref,
   exitHref,
+  backLabel,
+  exitLabel,
+  currentLocale,
   contentClassName = "",
 }: GuidedFlowShellProps) {
   return (
@@ -29,6 +36,9 @@ export default function GuidedFlowShell({
           contextLabel={contextLabel}
           backHref={backHref}
           exitHref={exitHref}
+          backLabel={backLabel}
+          exitLabel={exitLabel}
+          currentLocale={currentLocale}
         />
         <div className={contentClassName}>{children}</div>
       </div>

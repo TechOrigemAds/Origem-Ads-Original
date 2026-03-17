@@ -1,5 +1,3 @@
-import { footerCopy as enFooterCopy } from "@/lib/copy/locales/en";
-import { footerCopy as esFooterCopy } from "@/lib/copy/locales/es";
 import type { SiteLocale } from "@/lib/locale";
 import { normalizeLocale } from "@/lib/locale";
 
@@ -9,6 +7,24 @@ export const footerCopy = {
     pricing: "Planos",
     login: "Entrar",
     help: "Ajuda",
+  },
+} as const;
+
+const enFooterCopy = {
+  copyright: "© 2026 Origem Ads. All rights reserved.",
+  links: {
+    pricing: "Plans",
+    login: "Sign in",
+    help: "Help",
+  },
+} as const;
+
+const esFooterCopy = {
+  copyright: "© 2026 Origem Ads. Todos los derechos reservados.",
+  links: {
+    pricing: "Planes",
+    login: "Entrar",
+    help: "Ayuda",
   },
 } as const;
 

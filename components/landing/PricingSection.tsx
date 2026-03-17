@@ -2,13 +2,13 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import Reveal from "@/components/landing/Reveal";
 import { getCommercialRequestContext } from "@/lib/billingConfig";
+import { getSharedCopy } from "@/lib/copy/sharedCopy";
 import {
   getPricingPresentation,
   type PricingPlanView,
   type PricingScaleView,
 } from "@/lib/copy/pricingCopy";
 import type { SiteLocale } from "@/lib/locale";
-import { sharedCopy } from "@/lib/copy/sharedCopy";
 
 type PricingSectionProps = {
   variant?: "landing" | "full";
@@ -51,11 +51,13 @@ export default async function PricingSection({
   isAuthenticated = false,
   locale,
 }: PricingSectionProps) {
+  const resolvedLocale = locale ?? "pt-BR";
   const requestHeaders = await headers();
+  const sharedCopy = getSharedCopy(resolvedLocale);
   const pricing = getPricingPresentation(
     {
       ...getCommercialRequestContext(requestHeaders),
-      locale,
+      locale: resolvedLocale,
     }
   );
   const protecaoPlan = pricing.plans.find((plan) => plan.id === "protecao");

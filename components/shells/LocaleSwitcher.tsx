@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   getLocaleLabel,
@@ -24,13 +24,11 @@ export default function LocaleSwitcher({
   currentLocale = "pt-BR",
 }: LocaleSwitcherProps) {
   const router = useRouter();
-  const [activeLocale, setActiveLocale] = useState<SiteLocale>(() => {
-    if (typeof document === "undefined") {
-      return currentLocale;
-    }
+  const [activeLocale, setActiveLocale] = useState<SiteLocale>(currentLocale);
 
-    return normalizeLocale(document.documentElement.lang);
-  });
+  useEffect(() => {
+    setActiveLocale(currentLocale);
+  }, [currentLocale]);
 
   function handleLocaleChange(nextLocale: SiteLocale) {
     if (nextLocale === activeLocale) {

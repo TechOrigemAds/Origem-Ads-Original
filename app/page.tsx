@@ -47,6 +47,7 @@ export default async function Home() {
       isAuthenticated={isAuthenticated}
       landingNavbarCopy={landingCopy.navbar}
       publicSharedCopy={publicSharedCopy}
+      currentLocale={locale}
       contentClassName={`${dmSans.variable} ${syne.variable} font-[var(--font-landing-body)]`}
     >
       <PublicPageInstrumentation
@@ -56,12 +57,20 @@ export default async function Home() {
         isAuthenticated={isAuthenticated}
       />
       <div className="relative z-10">
-        <HeroSection isAuthenticated={isAuthenticated} copy={landingCopy} />
+        <HeroSection
+          isAuthenticated={isAuthenticated}
+          copy={landingCopy}
+          publicSharedCopy={publicSharedCopy}
+        />
         <PainSection copy={landingCopy} />
         <ValueProofSection copy={landingCopy} />
         <HowItWorksSection copy={landingCopy} />
         <PricingSection variant="landing" isAuthenticated={isAuthenticated} locale={locale} />
-        <FinalCtaSection isAuthenticated={isAuthenticated} copy={landingCopy} />
+        <FinalCtaSection
+          isAuthenticated={isAuthenticated}
+          copy={landingCopy}
+          publicSharedCopy={publicSharedCopy}
+        />
         <LandingFooter
           isAuthenticated={isAuthenticated}
           publicSharedCopy={publicSharedCopy}

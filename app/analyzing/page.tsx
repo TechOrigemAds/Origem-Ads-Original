@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import GuidedFlowShell from "@/components/shells/GuidedFlowShell";
 import PublicPageInstrumentation from "@/components/tracking/PublicPageInstrumentation";
 import { getJourneyCopy } from "@/lib/copy/journeyCopy";
+import { getSharedCopy } from "@/lib/copy/sharedCopy";
 import { resolveLocaleFromCookies } from "@/lib/locale";
 import { getInsightContext } from "@/lib/onboarding/insight-context";
 
@@ -10,6 +11,7 @@ export default async function AnalyzingPage() {
   const cookieStore = await cookies();
   const locale = resolveLocaleFromCookies(cookieStore);
   const copy = getJourneyCopy(locale).analyzing;
+  const sharedCopy = getSharedCopy(locale);
   const context = await getInsightContext();
   const hasRealSignals = context.source !== "heuristic";
 
@@ -18,6 +20,9 @@ export default async function AnalyzingPage() {
       eyebrow={copy.eyebrow}
       contextLabel={copy.title}
       backHref="/connect-ads"
+      backLabel={sharedCopy.actions.back}
+      exitLabel={sharedCopy.actions.openDashboard}
+      currentLocale={locale}
       contentClassName="px-4 py-8 sm:px-6 lg:px-8"
     >
       <PublicPageInstrumentation

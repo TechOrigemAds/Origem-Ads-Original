@@ -3,18 +3,23 @@ import { cookies } from "next/headers";
 import GuidedFlowShell from "@/components/shells/GuidedFlowShell";
 import PublicPageInstrumentation from "@/components/tracking/PublicPageInstrumentation";
 import { getPaywallCopy } from "@/lib/copy/paywallCopy";
+import { getSharedCopy } from "@/lib/copy/sharedCopy";
 import { resolveLocaleFromCookies } from "@/lib/locale";
 
 export default async function PaywallPage() {
   const cookieStore = await cookies();
   const locale = resolveLocaleFromCookies(cookieStore);
   const copy = getPaywallCopy(locale);
+  const sharedCopy = getSharedCopy(locale);
 
   return (
     <GuidedFlowShell
       eyebrow={copy.hero.eyebrow}
       contextLabel={copy.hero.title}
       backHref="/preview"
+      backLabel={sharedCopy.actions.back}
+      exitLabel={sharedCopy.actions.openDashboard}
+      currentLocale={locale}
       contentClassName="px-4 py-8 sm:px-6 lg:px-8"
     >
       <PublicPageInstrumentation page="/paywall" section="paywall" locale={locale} />

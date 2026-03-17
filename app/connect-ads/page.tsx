@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import GuidedFlowShell from "@/components/shells/GuidedFlowShell";
 import PublicPageInstrumentation from "@/components/tracking/PublicPageInstrumentation";
 import { getJourneyCopy } from "@/lib/copy/journeyCopy";
+import { getSharedCopy } from "@/lib/copy/sharedCopy";
 import { resolveLocaleFromCookies } from "@/lib/locale";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@/lib/supabase/server";
@@ -86,6 +87,7 @@ export default async function ConnectAdsPage({
   const cookieStore = await cookies();
   const locale = resolveLocaleFromCookies(cookieStore);
   const copy = getJourneyCopy(locale).connectAds;
+  const sharedCopy = getSharedCopy(locale);
   const params = await searchParams;
   const errorCode = toSingle(params.error);
   const connectedCode = toSingle(params.connected);
@@ -126,6 +128,9 @@ export default async function ConnectAdsPage({
       eyebrow={copy.eyebrow}
       contextLabel={copy.title}
       backHref="/setup"
+      backLabel={sharedCopy.actions.back}
+      exitLabel={sharedCopy.actions.openDashboard}
+      currentLocale={locale}
       contentClassName="px-4 py-8 sm:px-6 lg:px-8"
     >
       <PublicPageInstrumentation

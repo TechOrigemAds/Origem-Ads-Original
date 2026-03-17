@@ -7,12 +7,14 @@ import type { SharedCopy } from "@/lib/copy/sharedCopy";
 import { sharedCopy } from "@/lib/copy/sharedCopy";
 import BrandMark from "@/components/shells/BrandMark";
 import LocaleSwitcher from "@/components/shells/LocaleSwitcher";
+import type { SiteLocale } from "@/lib/locale";
 
 type MarketingHeaderProps = {
   authMode?: "modal" | "route";
   isAuthenticated?: boolean;
   landingNavbarCopy?: LandingCopy["navbar"];
   publicSharedCopy?: SharedCopy;
+  currentLocale?: SiteLocale;
 };
 
 function resolveAuthHref(mode: "modal" | "route", intent: "login" | "signup"): string {
@@ -34,6 +36,7 @@ export default function MarketingHeader({
   isAuthenticated = false,
   landingNavbarCopy,
   publicSharedCopy = sharedCopy,
+  currentLocale = "pt-BR",
 }: MarketingHeaderProps) {
   const pathname = usePathname();
   const navbarCopy = landingNavbarCopy;
@@ -73,7 +76,7 @@ export default function MarketingHeader({
         </div>
 
         <div className="flex items-center gap-3">
-          <LocaleSwitcher />
+          <LocaleSwitcher currentLocale={currentLocale} />
           <Link
             href={signupHref}
             data-auth-open={!isAuthenticated && authMode === "modal" ? "signup" : undefined}
@@ -82,7 +85,7 @@ export default function MarketingHeader({
           >
             {isAuthenticated
               ? publicSharedCopy.actions.openDashboard
-              : navbarCopy?.signupLabel ?? "Comecar diagnostico guiado"}
+              : navbarCopy?.signupLabel ?? "Começar diagnóstico guiado"}
           </Link>
         </div>
       </nav>

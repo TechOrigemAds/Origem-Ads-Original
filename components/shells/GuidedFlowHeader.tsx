@@ -3,13 +3,16 @@
 import Link from "next/link";
 import BrandMark from "@/components/shells/BrandMark";
 import LocaleSwitcher from "@/components/shells/LocaleSwitcher";
-import { sharedCopy } from "@/lib/copy/sharedCopy";
+import type { SiteLocale } from "@/lib/locale";
 
 type GuidedFlowHeaderProps = {
   eyebrow: string;
   contextLabel: string;
   backHref: string;
   exitHref?: string;
+  backLabel: string;
+  exitLabel: string;
+  currentLocale: SiteLocale;
 };
 
 export default function GuidedFlowHeader({
@@ -17,6 +20,9 @@ export default function GuidedFlowHeader({
   contextLabel,
   backHref,
   exitHref = "/dashboard",
+  backLabel,
+  exitLabel,
+  currentLocale,
 }: GuidedFlowHeaderProps) {
   return (
     <header className="oa-header-shell">
@@ -33,12 +39,12 @@ export default function GuidedFlowHeader({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <LocaleSwitcher />
+          <LocaleSwitcher currentLocale={currentLocale} />
           <Link href={backHref} className="oa-button-secondary px-4 py-2 text-sm">
-            Voltar
+            {backLabel}
           </Link>
           <Link href={exitHref} className="oa-button-secondary px-4 py-2 text-sm">
-            {sharedCopy.actions.openDashboard}
+            {exitLabel}
           </Link>
         </div>
       </div>
