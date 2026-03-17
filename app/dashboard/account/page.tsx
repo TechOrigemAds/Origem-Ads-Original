@@ -1,6 +1,8 @@
 import Link from "next/link";
+import DeleteAccountPanel from "@/components/account/DeleteAccountPanel";
 import LogoutButton from "@/components/account/LogoutButton";
 import ProductShell from "@/components/shells/ProductShell";
+import { buildAccountDeletionPlan } from "@/lib/account-deletion";
 import { accountCopy } from "@/lib/copy/accountCopy";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,6 +19,7 @@ export default async function AccountPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const deletionPlan = user ? await buildAccountDeletionPlan(user.id) : null;
 
   return (
     <ProductShell>
@@ -100,11 +103,53 @@ export default async function AccountPage() {
             {accountCopy.sections.risk.body}
           </p>
 
-          <div className="mt-6 rounded-2xl border border-[rgba(194,65,12,0.18)] bg-white/80 p-4">
-            <p className="text-sm font-medium text-[#9a3412]">
-              {accountCopy.sections.risk.footnote}
-            </p>
-          </div>
+          {deletionPlan ? (
+            <>
+              <div className="mt-6 rounded-2xl border border-[rgba(194,65,12,0.18)] bg-white/80 p-4">
+                <p className="text-xs uppercase tracking-[0.14em] text-[#9a3412]">
+                  {accountCopy.sections.risk.supportTitle}
+                </p>
+                <p className="mt-2 text-sm text-[var(--oa-ink)]">
+                  {deletionPlan.supportMessage}
+                </p>
+                <p className="mt-3 text-sm font-medium text-[#9a3412]">
+                  {deletionPlan.irreversibleNotice}
+                </p>
+              </div>
+
+              <div className="mt-6 grid gap-4">
+                <div className="rounded-2xl border border-[rgba(194,65,12,0.18)] bg-white/80 p-4">
+                  <p className="text-xs uppercase tracking-[0.14em] text-[#9a3412]">
+                    {accountCopy.sections.risk.willDeleteTitle}
+                  </p>
+                  <ul className="mt-3 space-y-2 text-sm text-[var(--oa-ink)]">
+                    {deletionPlan.willDelete.map((item) => (
+                      <li key={item} className="flex items-start gap-3">
+                        <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#c2410c]" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="rounded-2xl border border-[rgba(194,65,12,0.18)] bg-white/80 p-4">
+                  <p className="text-xs uppercase tracking-[0.14em] text-[#9a3412]">
+                    {accountCopy.sections.risk.willKeepTitle}
+                  </p>
+                  <ul className="mt-3 space-y-2 text-sm text-[var(--oa-ink)]">
+                    {deletionPlan.willKeep.map((item) => (
+                      <li key={item} className="flex items-start gap-3">
+                        <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[var(--oa-muted-soft)]" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              <DeleteAccountPanel plan={deletionPlan} />
+            </>
+          ) : null}
         </aside>
       </div>
     </ProductShell>

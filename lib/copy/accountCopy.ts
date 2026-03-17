@@ -23,8 +23,12 @@ export const accountCopy = {
       eyebrow: "Area de risco",
       title: "Acoes destrutivas ficam separadas",
       body:
-        "Exclusao de conta deve viver aqui, em contexto proprio, nunca em menu rapido. Nesta etapa a exclusao ainda nao sera executada.",
-      footnote: "Nenhuma acao destrutiva foi habilitada agora.",
+        "Exclusao de conta deve viver aqui, em contexto proprio, nunca em menu rapido.",
+      deleteButtonLabel: "Excluir minha conta",
+      confirmationTitle: "Confirmar exclusao",
+      willDeleteTitle: "O que sera excluido",
+      willKeepTitle: "O que nao sera excluido",
+      supportTitle: "Como esta exclusao funciona hoje",
     },
   },
   links: {
