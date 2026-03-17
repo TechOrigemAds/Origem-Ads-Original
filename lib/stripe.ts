@@ -79,10 +79,11 @@ export function resolvePlanAndBucketFromStripePriceId(priceId: string): {
     [CommercialBucket, typeof BILLING_BUCKET_CONFIG[CommercialBucket]]
   >) {
     for (const plan of ["protecao", "lucro"] as const) {
-      const resolvedPriceId = resolveStripePriceId({ bucket, plan });
+      const envName = STRIPE_PRICE_ENV[bucket][plan];
+      const envValue = process.env[envName]?.trim();
       const configuredAlias = config.plans[plan].priceId;
 
-      if (priceId === resolvedPriceId || priceId === configuredAlias) {
+      if (priceId === envValue || priceId === configuredAlias) {
         return { bucket, plan };
       }
     }
