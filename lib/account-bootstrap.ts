@@ -17,6 +17,19 @@ export type AccountBootstrapResult = {
   repaired: string[];
 };
 
+export type AccountBootstrapInspection = {
+  userId: string;
+  email: string | null;
+  tenantId: string | null;
+  hasTenant: boolean;
+  hasUsersProfile: boolean;
+  hasTenantMember: boolean;
+  hasLegacyUserTenant: boolean;
+  hasPublicUser: boolean;
+  issues: string[];
+  isOrphaned: boolean;
+};
+
 function buildApiKey() {
   return `${crypto.randomUUID().replace(/-/g, "")}${crypto.randomUUID().replace(/-/g, "")}`;
 }
@@ -84,8 +97,88 @@ async function resolveTenantId(admin: SupabaseClient, userId: string) {
   return legacyRow?.tenant_id ?? null;
 }
 
-export async function ensureUserAccountBootstrap(user: User): Promise<AccountBootstrapResult> {
-  const admin = getSupabaseAdminClient();
+async function inspectAccountState(admin: SupabaseClient, userId: string, email: string | null) {
+  const [{ data: profileRow }, { data: memberRow }, { data: ownerRow }, { data: legacyRow }, { data: productUserRow }] =
+    await Promise.all([
+      admin.from("users_profile").select("tenant_id").eq("user_id", userId).maybeSingle<TenantCandidate>(),
+      admin
+        .from("tenant_members")
+        .select("tenant_id")
+        .eq("user_id", userId)
+        .limit(1)
+        .maybeSingle<TenantCandidate>(),
+      admin.from("tenants").select("id").eq("owner_id", userId).limit(1).maybeSingle<TenantCandidate>(),
+      admin
+        .from("user_tenants")
+        .select("tenant_id")
+        .eq("user_id", userId)
+        .limit(1)
+        .maybeSingle<TenantCandidate>(),
+      admin.from("users").select("tenant_id").eq("id", userId).maybeSingle<TenantCandidate>(),
+    ]);
+
+  const tenantId =
+    profileRow?.tenant_id ??
+    memberRow?.tenant_id ??
+    ownerRow?.id ??
+    legacyRow?.tenant_id ??
+    productUserRow?.tenant_id ??
+    null;
+
+  const issues: string[] = [];
+
+  if (!tenantId) {
+    issues.push("missing_tenant");
+  }
+
+  if (!profileRow?.tenant_id) {
+    issues.push("missing_users_profile");
+  }
+
+  if (!memberRow?.tenant_id) {
+    issues.push("missing_tenant_members");
+  }
+
+  if (!legacyRow?.tenant_id) {
+    issues.push("missing_user_tenants");
+  }
+
+  if (!productUserRow?.tenant_id) {
+    issues.push("missing_public_users");
+  }
+
+  return {
+    userId,
+    email,
+    tenantId,
+    hasTenant: Boolean(tenantId),
+    hasUsersProfile: Boolean(profileRow?.tenant_id),
+    hasTenantMember: Boolean(memberRow?.tenant_id),
+    hasLegacyUserTenant: Boolean(legacyRow?.tenant_id),
+    hasPublicUser: Boolean(productUserRow?.tenant_id),
+    issues,
+    isOrphaned: issues.length > 0,
+  } satisfies AccountBootstrapInspection;
+}
+
+export async function inspectUserAccountBootstrap(
+  user: Pick<User, "id" | "email">,
+  adminOverride?: SupabaseClient,
+): Promise<AccountBootstrapInspection> {
+  const admin = adminOverride ?? getSupabaseAdminClient();
+
+  if (!admin) {
+    throw new Error("Supabase admin client is not configured.");
+  }
+
+  return inspectAccountState(admin, user.id, user.email ?? null);
+}
+
+export async function ensureUserAccountBootstrap(
+  user: User,
+  adminOverride?: SupabaseClient,
+): Promise<AccountBootstrapResult> {
+  const admin = adminOverride ?? getSupabaseAdminClient();
 
   if (!admin) {
     throw new Error("Supabase admin client is not configured.");
@@ -173,3 +266,10 @@ export async function ensureUserAccountBootstrap(user: User): Promise<AccountBoo
     repaired: [...repaired],
   };
 }
+
+const accountBootstrap = {
+  inspectUserAccountBootstrap,
+  ensureUserAccountBootstrap,
+};
+
+export default accountBootstrap;
