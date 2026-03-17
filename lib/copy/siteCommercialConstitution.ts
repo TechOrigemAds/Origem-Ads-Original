@@ -24,34 +24,34 @@ export const siteCommercialConstitution = {
   publishedTruthByRegion: {
     br: {
       diagnostico: {
-        label: "Diagnostico guiado",
+        label: "Diagnóstico guiado",
         publicPrice: "R$297",
         role: "entrada orientada a valor",
       },
       protecao: {
-        label: "Protecao",
-        publicPrice: "R$197/mes",
+        label: "Proteção",
+        publicPrice: "R$197/mês",
         role: "continuidade para proteger verba",
       },
       lucro: {
         label: "Lucro",
-        publicPrice: "R$397/mes",
+        publicPrice: "R$397/mês",
         role: "plano principal para decidir melhor",
       },
       scale: {
         label: "Scale",
         publicPrice: "Sob consulta",
-        role: "ancora comercial e captura de cliente maior",
+        role: "âncora comercial e captura de cliente maior",
       },
     },
     emerging: {
       diagnostico: {
-        label: "Diagnostico guiado",
+        label: "Diagnóstico guiado",
         publicPrice: "$59",
         role: "entrada orientada a valor",
       },
       protecao: {
-        label: "Protecao",
+        label: "Proteção",
         publicPrice: "$39/mo",
         role: "continuidade para proteger verba",
       },
@@ -63,17 +63,17 @@ export const siteCommercialConstitution = {
       scale: {
         label: "Scale",
         publicPrice: "Contact sales",
-        role: "ancora comercial e captura de cliente maior",
+        role: "âncora comercial e captura de cliente maior",
       },
     },
     us: {
       diagnostico: {
-        label: "Diagnostico guiado",
+        label: "Diagnóstico guiado",
         publicPrice: "$79",
         role: "entrada orientada a valor",
       },
       protecao: {
-        label: "Protecao",
+        label: "Proteção",
         publicPrice: "$59/mo",
         role: "continuidade para proteger verba",
       },
@@ -85,17 +85,17 @@ export const siteCommercialConstitution = {
       scale: {
         label: "Scale",
         publicPrice: "Contact sales",
-        role: "ancora comercial e captura de cliente maior",
+        role: "âncora comercial e captura de cliente maior",
       },
     },
     eu: {
       diagnostico: {
-        label: "Diagnostico guiado",
+        label: "Diagnóstico guiado",
         publicPrice: "EUR79",
         role: "entrada orientada a valor",
       },
       protecao: {
-        label: "Protecao",
+        label: "Proteção",
         publicPrice: "EUR55/mo",
         role: "continuidade para proteger verba",
       },
@@ -107,7 +107,7 @@ export const siteCommercialConstitution = {
       scale: {
         label: "Scale",
         publicPrice: "Falar com a equipe",
-        role: "ancora comercial e captura de cliente maior",
+        role: "âncora comercial e captura de cliente maior",
       },
     },
   } satisfies Record<
@@ -117,9 +117,9 @@ export const siteCommercialConstitution = {
   pricingGuardrails: {
     internationalFloorVsBRL: ">=20%",
     notes: [
-      "guardrail interno, nao publicar como copy",
+      "guardrail interno, não publicar como copy",
       "mesma arquitetura comercial em todos os mercados",
-      "o que muda por regiao e moeda, numero final e nuance linguistica",
+      "o que muda por região e moeda, número final e nuance linguística",
     ],
   },
   framing: {
@@ -140,7 +140,7 @@ export const siteCommercialConstitution = {
     ],
   },
   ctaRules: {
-    dominantPublicCta: "Comecar diagnostico guiado",
+    dominantPublicCta: "Começar diagnóstico guiado",
     allowedSecondaryCtas: ["Falar com a equipe"],
     forbiddenPrimaryCtas: [
       "Quero mais clareza",

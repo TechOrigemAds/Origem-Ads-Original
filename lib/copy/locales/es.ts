@@ -649,7 +649,7 @@ export const journeyCopy = {
     primaryCtaLabel: "Ver primera señal",
     secondaryCtaLabel: "Volver a conexiones",
   },
-  publicCtaReference: "Comecar diagnostico guiado",
+  publicCtaReference: "Começar diagnóstico guiado",
 } as const;
 
 export const previewCopy = {
@@ -672,7 +672,7 @@ export const previewCopy = {
   ],
   primaryCtaLabel: "Continuar para proteger presupuesto",
   secondaryCtaLabel: "Volver a conexiones",
-  publicCtaReference: "Comecar diagnostico guiado",
+  publicCtaReference: "Começar diagnóstico guiado",
 } as const;
 
 export const paywallCopy = {
@@ -694,7 +694,7 @@ export const paywallCopy = {
   ],
   primaryCtaLabel: "Seguir para proteger presupuesto y buscar lucro",
   secondaryCtaLabel: "Volver a la primera señal",
-  publicCtaReference: "Comecar diagnostico guiado",
+  publicCtaReference: "Começar diagnóstico guiado",
 } as const;
 
 export const helpCopy = {
