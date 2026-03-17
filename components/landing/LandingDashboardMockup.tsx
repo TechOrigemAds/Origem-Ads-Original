@@ -60,7 +60,7 @@ export default function LandingDashboardMockup() {
             ))}
           </ul>
           <div className="mt-6 rounded-2xl border border-dashed border-[var(--oa-border-strong)] bg-[var(--oa-surface-muted)] px-4 py-4 text-sm text-[var(--oa-muted)]">
-            Abra sua primeira leitura para ver essa comparação completa.
+            {mockup.footerNote}
           </div>
         </aside>
       </div>

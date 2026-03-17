@@ -56,7 +56,7 @@ export default function HeroSection({
 
             <Reveal delayMs={260}>
               <p className="mt-4 text-sm text-[var(--oa-muted-soft)]">
-                Primeira leitura em poucos minutos. Sem depender de relatório técnico.
+                {hero.supportingNote}
               </p>
             </Reveal>
           </div>

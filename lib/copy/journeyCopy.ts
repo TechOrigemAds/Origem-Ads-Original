@@ -1,13 +1,15 @@
-﻿export const journeyCopy = {
+import { siteCommercialConstitution } from "@/lib/copy/siteCommercialConstitution";
+
+export const journeyCopy = {
   setup: {
     eyebrow: "Passo 1 de 3",
-    title: "Vamos começar pelo básico.",
+    title: "Vamos preparar o primeiro sinal.",
     subtitle:
-      "Você não precisa configurar tudo agora. Basta abrir o caminho para a sua primeira leitura.",
+      "Voce nao precisa configurar tudo agora. Basta abrir o caminho para um diagnostico util e para a primeira decisao com mais seguranca.",
     points: [
-      "Sem configuração longa.",
-      "No próximo passo, você conecta suas campanhas.",
-      "Depois disso, já faz sentido abrir a primeira leitura.",
+      "Sem configuracao longa.",
+      "No proximo passo, voce conecta suas campanhas.",
+      "Depois disso, ja faz sentido ver o que pede acao.",
     ],
     primaryCtaLabel: "Conectar campanhas",
     secondaryCtaLabel: "Voltar para a landing",
@@ -16,7 +18,7 @@
     eyebrow: "Passo 2 de 3",
     title: "Conecte suas campanhas",
     subtitle:
-      "Uma conexão real já basta para abrir sua primeira leitura com contexto.",
+      "Uma conexao real ja basta para abrir um primeiro diagnostico util e mostrar o que merece atencao.",
     providers: {
       meta: {
         title: "Conectar Meta",
@@ -26,70 +28,71 @@
       google: {
         title: "Conectar Google",
         description:
-          "Em breve. Por enquanto, abra sua primeira leitura conectando Meta.",
+          "Em breve. Por enquanto, abra seu primeiro diagnostico conectando Meta.",
         connectedDescription:
-          "Google já aparece como fonte conectada nesta conta.",
+          "Google ja aparece como fonte conectada nesta conta.",
         unavailableLabel: "Em breve",
         unavailableBody:
-          "Ainda não existe conexão real de Google Ads neste fluxo. Quando estiver pronta, ela aparece aqui.",
+          "Ainda nao existe conexao real de Google Ads neste fluxo. Quando estiver pronta, ela aparece aqui.",
       },
     },
-    readyEyebrow: "Conexão confirmada",
-    readyTitle: "Já dá para seguir",
+    readyEyebrow: "Conexao confirmada",
+    readyTitle: "Ja da para seguir",
     readyBody:
-      "Pelo menos uma fonte já está conectada de verdade. Agora sua primeira leitura já pode abrir.",
+      "Pelo menos uma fonte ja esta conectada de verdade. Agora ja faz sentido ver o primeiro sinal da conta.",
     pendingEyebrow: "Antes de seguir",
-    pendingTitle: "Confirme uma conexão real",
+    pendingTitle: "Confirme uma conexao real",
     pendingBody:
-      "Sem uma conexão de verdade, a próxima leitura vira chute. Conecte Meta primeiro.",
+      "Sem uma conexao de verdade, a proxima decisao vira chute. Conecte Meta primeiro.",
     pendingSteps: [
       "Conecte Meta.",
       "Confirme a conta conectada.",
-      "Depois siga para a primeira leitura.",
+      "Depois siga para ver o primeiro sinal.",
     ],
-    connectedProvidersLabel: "Fontes já confirmadas",
-    successMessage: "Conexão confirmada. Agora já dá para abrir a leitura.",
-    primaryCtaLabel: "Abrir primeira leitura",
+    connectedProvidersLabel: "Fontes ja confirmadas",
+    successMessage: "Conexao confirmada. Agora ja da para ver o primeiro sinal.",
+    primaryCtaLabel: "Ver primeiro sinal",
     secondaryCtaLabel: "Preciso de ajuda",
     errors: {
       tenant_not_found:
-        "Não foi possível identificar sua conta. Faça login de novo e tente mais uma vez.",
+        "Nao foi possivel identificar sua conta. Faca login de novo e tente mais uma vez.",
       ad_accounts_missing:
-        "A conexão ainda não está pronta deste lado. Tente novamente em instantes.",
+        "A conexao ainda nao esta pronta deste lado. Tente novamente em instantes.",
       save_failed:
-        "Não conseguimos guardar a conexão agora. Tente novamente em instantes.",
+        "Nao conseguimos guardar a conexao agora. Tente novamente em instantes.",
       invalid_state:
-        "A conexão voltou sem confirmação suficiente. Tente iniciar de novo.",
+        "A conexao voltou sem confirmacao suficiente. Tente iniciar de novo.",
       oauth_denied:
-        "A conexão foi cancelada antes de terminar.",
+        "A conexao foi cancelada antes de terminar.",
       token_exchange_failed:
-        "Não foi possível concluir a conexão agora. Tente novamente em instantes.",
+        "Nao foi possivel concluir a conexao agora. Tente novamente em instantes.",
       token_validation_failed:
-        "A conexão foi recebida, mas ainda não ficou pronta para seguir.",
+        "A conexao foi recebida, mas ainda nao ficou pronta para seguir.",
       meta_env_missing:
-        "A conexão Meta ainda não está pronta neste ambiente.",
+        "A conexao Meta ainda nao esta pronta neste ambiente.",
       google_unavailable:
-        "A conexão de Google Ads ainda não está disponível neste fluxo.",
-      fallback: "Não foi possível concluir a conexão agora. Tente novamente.",
+        "A conexao de Google Ads ainda nao esta disponivel neste fluxo.",
+      fallback: "Nao foi possivel concluir a conexao agora. Tente novamente.",
     },
   },
   analyzing: {
     eyebrow: "Passo 3 de 3",
-    title: "Sua leitura já está quase pronta.",
+    title: "Seu primeiro sinal ja esta chegando.",
     subtitle:
-      "Sem espera encenada. Se quiser, você já pode seguir para ver o primeiro sinal.",
+      "Sem espera encenada. Se quiser, voce ja pode seguir para ver o que pede atencao agora.",
     steps: [
       "Campanhas recebidas",
       "Primeiros sinais organizados",
-      "Leitura pronta",
+      "Diagnostico pronto",
     ],
-    readyTitle: "Já dá para abrir",
+    readyTitle: "Ja da para abrir",
     readyBody:
-      "Já existe sinal suficiente para mostrar o que merece atenção primeiro.",
+      "Ja existe sinal suficiente para mostrar onde pode haver desperdicio ou oportunidade.",
     waitingTitle: "Ainda estamos recebendo os primeiros sinais",
     waitingBody:
-      "Sua leitura inicial pode levar um pouco mais para ficar clara. Mesmo assim, você já pode abrir e ver o primeiro sinal.",
-    primaryCtaLabel: "Abrir primeira leitura",
-    secondaryCtaLabel: "Voltar para conexões",
+      "Os sinais iniciais podem levar um pouco mais para firmar. Mesmo assim, voce ja pode abrir e ver o que pede acao agora.",
+    primaryCtaLabel: "Ver primeiro sinal",
+    secondaryCtaLabel: "Voltar para conexoes",
   },
+  publicCtaReference: siteCommercialConstitution.ctaRules.dominantPublicCta,
 } as const;
