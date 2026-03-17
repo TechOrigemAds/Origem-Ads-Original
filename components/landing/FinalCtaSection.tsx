@@ -1,16 +1,18 @@
 import Link from "next/link";
 import Reveal from "@/components/landing/Reveal";
-import { landingCopy } from "@/lib/copy/landingCopy";
+import type { LandingCopy } from "@/lib/copy/landingCopy";
 import { sharedCopy } from "@/lib/copy/sharedCopy";
 
 type FinalCtaSectionProps = {
   isAuthenticated?: boolean;
+  copy: LandingCopy;
 };
 
 export default function FinalCtaSection({
   isAuthenticated = false,
+  copy,
 }: FinalCtaSectionProps) {
-  const finalCta = landingCopy.finalCta;
+  const finalCta = copy.finalCta;
   const primaryHref = isAuthenticated ? "/dashboard" : "/?auth=signup";
   const primaryLabel = isAuthenticated ? sharedCopy.actions.openDashboard : finalCta.primaryCtaLabel;
 

@@ -1,8 +1,12 @@
 import Reveal from "@/components/landing/Reveal";
-import { landingCopy } from "@/lib/copy/landingCopy";
+import type { LandingCopy } from "@/lib/copy/landingCopy";
 
-export default function ValueProofSection() {
-  const section = landingCopy.valueProof;
+type ValueProofSectionProps = {
+  copy: LandingCopy;
+};
+
+export default function ValueProofSection({ copy }: ValueProofSectionProps) {
+  const section = copy.valueProof;
 
   return (
     <section className="relative z-10 px-6 py-24">

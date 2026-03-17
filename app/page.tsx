@@ -1,4 +1,5 @@
 import { DM_Sans, Syne } from "next/font/google";
+import { cookies } from "next/headers";
 import FinalCtaSection from "@/components/landing/FinalCtaSection";
 import LandingAuthModal from "@/components/landing/LandingAuthModal";
 import HeroSection from "@/components/landing/HeroSection";
@@ -8,6 +9,8 @@ import PainSection from "@/components/landing/PainSection";
 import PricingSection from "@/components/landing/PricingSection";
 import ValueProofSection from "@/components/landing/ValueProofSection";
 import MarketingShell from "@/components/shells/MarketingShell";
+import { getLandingCopy } from "@/lib/copy/landingCopy";
+import { resolveLocaleFromCookies } from "@/lib/locale";
 import { createClient } from "@/lib/supabase/server";
 
 const dmSans = DM_Sans({
@@ -24,6 +27,9 @@ const syne = Syne({
 });
 
 export default async function Home() {
+  const cookieStore = await cookies();
+  const locale = resolveLocaleFromCookies(cookieStore);
+  const landingCopy = getLandingCopy(locale);
   const supabase = await createClient();
   const {
     data: { user },
@@ -34,15 +40,16 @@ export default async function Home() {
     <MarketingShell
       authMode="modal"
       isAuthenticated={isAuthenticated}
+      landingNavbarCopy={landingCopy.navbar}
       contentClassName={`${dmSans.variable} ${syne.variable} font-[var(--font-landing-body)]`}
     >
       <div className="relative z-10">
-        <HeroSection isAuthenticated={isAuthenticated} />
-        <PainSection />
-        <ValueProofSection />
-        <HowItWorksSection />
-        <PricingSection variant="landing" isAuthenticated={isAuthenticated} />
-        <FinalCtaSection isAuthenticated={isAuthenticated} />
+        <HeroSection isAuthenticated={isAuthenticated} copy={landingCopy} />
+        <PainSection copy={landingCopy} />
+        <ValueProofSection copy={landingCopy} />
+        <HowItWorksSection copy={landingCopy} />
+        <PricingSection variant="landing" isAuthenticated={isAuthenticated} locale={locale} />
+        <FinalCtaSection isAuthenticated={isAuthenticated} copy={landingCopy} />
         <LandingFooter isAuthenticated={isAuthenticated} />
       </div>
 

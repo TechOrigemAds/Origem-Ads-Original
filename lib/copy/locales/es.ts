@@ -183,7 +183,7 @@ export const landingCopy = {
       { href: "#precos", label: "Planes" },
     ],
     loginLabel: "Entrar",
-    signupLabel: "Ver mi diagnóstico",
+    signupLabel: "Empezar diagnóstico guiado",
   },
   hero: {
     eyebrow: "Para quien anuncia y vende por WhatsApp",
@@ -194,31 +194,63 @@ export const landingCopy = {
     ],
     subtitle:
       "En pocos minutos, entiende dónde invertir más, dónde parar y qué ajustar primero.",
-    primaryCtaLabel: "Ver mi diagnóstico",
-    secondaryCtaLabel: "Cómo funciona",
+    primaryCtaLabel: "Empezar diagnóstico guiado",
+    supportingNote: "Primera señal en pocos minutos. Sin depender de reportes técnicos.",
   },
   product: {
-    eyebrow: "No necesitas mirar todo",
-    titleLines: ["Necesitas saber qué", "merece atención ahora."],
+    eyebrow: "El problema no es falta de datos",
+    titleLines: ["Clic no es cliente.", "Conversación no es lucro."],
     subtitle:
-      "Origem Ads transforma señales de la cuenta en una lectura simple para mostrar qué funciona, dónde puede haber desperdicio y qué hacer ahora.",
+      "Lo que importa es saber qué anuncios realmente traen clientes y cuáles solo parecen buenos en el reporte.",
     cards: [
       {
         id: "clientes",
-        title: "Lo que parece funcionar",
-        description: "Ve qué campañas muestran la señal más fuerte.",
+        title: "Volumen no es respuesta",
+        description: "Una campaña puede llamar atención y aun así no traer clientes.",
       },
       {
         id: "desperdicio",
-        title: "Donde puede haber desperdicio",
-        description: "Descubre qué merece revisión antes de gastar más.",
+        title: "Meta Ads no muestra todo por sí sola",
+        description: "Clic, conversación y venta no cuentan la misma historia.",
       },
       {
         id: "revisao",
-        title: "Qué hacer ahora",
-        description: "Recibe una direccion clara sin entrar en lenguaje técnico.",
+        title: "Decidir bien empieza por la señal correcta",
+        description: "Necesitas ver dónde parar, ajustar, aumentar o solo observar.",
       },
     ],
+  },
+  valueProof: {
+    eyebrow: "Demostración de valor",
+    title: "Una señal útil cambia la decisión.",
+    subtitle:
+      "No siempre el anuncio que más aparece es el que más ayuda a vender.",
+    leadingCard: {
+      eyebrow: "Parece bueno",
+      title: "Llama atención, pero casi no se convierte en conversación.",
+      body: "Cuando el anuncio trae clics, pero no acerca al cliente, el dinero empieza a escapar sin parecer obvio.",
+      metricLabel: "Señal visible",
+      metricValue: "Muchos clics",
+      footnote: "Parece volumen. No entrega respuesta.",
+    },
+    supportingCard: {
+      eyebrow: "Merece más atención",
+      title: "Recibe menos clics, pero trae conversación calificada.",
+      body: "A veces el anuncio menos llamativo es el que más acerca la venta real.",
+      metricLabel: "Señal útil",
+      metricValue: "Más conversación correcta",
+      footnote: "Menos vanidad. Más dirección.",
+    },
+    decisions: {
+      eyebrow: "Qué hacer ahora",
+      title: "El sistema muestra la próxima acción sin rodeos.",
+      items: [
+        { label: "Parar", description: "cuando el anuncio solo consume presupuesto" },
+        { label: "Ajustar", description: "cuando hay señal, pero todavía falta respuesta" },
+        { label: "Aumentar", description: "cuando el anuncio realmente trae clientes" },
+        { label: "Observar", description: "cuando conviene mirar un poco más antes de mover" },
+      ],
+    },
   },
   howItWorks: {
     eyebrow: "Cómo funciona",
@@ -228,44 +260,45 @@ export const landingCopy = {
         id: "step1",
         num: "01",
         title: "Conecta tus campañas",
-        desc: "Conecta lo básico para abrir tu primera lectura.",
+        desc: "Conecta lo básico para abrir un primer diagnóstico útil.",
       },
       {
         id: "step2",
         num: "02",
-        title: "Recibe tu primera lectura",
-        desc: "Ve una primera señal de lo que merece tu atención.",
+        title: "Recibe la primera señal",
+        desc: "Ve qué está ayudando y qué pide revisión.",
       },
       {
         id: "step3",
         num: "03",
-        title: "Desbloquea la visión completa",
-        desc: "Sigue si quieres acompañar campañas, desperdicio y proximos pasos.",
+        title: "Ve dónde actuar primero",
+        desc: "Entiende qué parar, ajustar, aumentar o solo acompañar.",
       },
     ],
   },
   finalCta: {
-    titleLines: ["Deja de invertir a ciegas.", "Abre tu primera lectura."],
+    titleLines: ["Ve qué anuncios realmente", "traen clientes por WhatsApp."],
     subtitle:
-      "Ve lo que merece atención en tus campañas y decide el siguiente paso con más claridad.",
-    primaryCtaLabel: "Ver mi diagnóstico",
-    note: "Primera lectura antes de la visión completa.",
+      "Empieza por el diagnóstico guiado y entiende dónde invertir más, dónde parar y qué ajustar primero.",
+    primaryCtaLabel: "Empezar diagnóstico guiado",
+    note: "Primera señal antes de poner más dinero en riesgo.",
   },
   mockup: {
-    eyebrow: "Tu primera lectura está lista",
-    title: "Encontramos un patron en tus campañas.",
+    eyebrow: "Tu primera señal está lista",
+    title: "Encontramos un patrón en tus campañas.",
     insight:
       'El anuncio "Promo Maio - Criativo 1" llama mucha atención, pero casi no genera conversación.',
     highLabel: "Clics",
     lowLabel: "Conversaciones",
     interpretation: "Esto puede indicar curiosidad sin intención de compra.",
-    question: "Entonces, qué anuncio realmente trae clientes?",
+    question: "Entonces, ¿qué anuncio realmente trae clientes?",
     lockedItems: [
       "qué anuncio realmente genera conversación",
       "dónde puede haber desperdicio",
-      "que merece más inversion",
+      "qué merece más inversión",
     ],
-    ctaLabel: "Ver diagnóstico completo",
+    ctaLabel: "Empezar diagnóstico guiado",
+    footerNote: "Empieza por el diagnóstico guiado para ver esta comparación completa.",
   },
 } as const;
 
@@ -374,7 +407,7 @@ export const pricingRegionMap: Record<PricingRegion, RegionPricing> = {
   br: {
     label: BILLING_BUCKET_CONFIG.br.label,
     prices: {
-      diagnóstico: BILLING_BUCKET_CONFIG.br.plans.diagnóstico.displayPrice,
+      diagnostico: BILLING_BUCKET_CONFIG.br.plans.diagnostico.displayPrice,
       protecao: BILLING_BUCKET_CONFIG.br.plans.protecao.displayPrice,
       lucro: BILLING_BUCKET_CONFIG.br.plans.lucro.displayPrice,
     },
@@ -382,7 +415,7 @@ export const pricingRegionMap: Record<PricingRegion, RegionPricing> = {
   emerging: {
     label: BILLING_BUCKET_CONFIG.emerging.label,
     prices: {
-      diagnóstico: BILLING_BUCKET_CONFIG.emerging.plans.diagnóstico.displayPrice,
+      diagnostico: BILLING_BUCKET_CONFIG.emerging.plans.diagnostico.displayPrice,
       protecao: BILLING_BUCKET_CONFIG.emerging.plans.protecao.displayPrice,
       lucro: BILLING_BUCKET_CONFIG.emerging.plans.lucro.displayPrice,
     },
@@ -390,7 +423,7 @@ export const pricingRegionMap: Record<PricingRegion, RegionPricing> = {
   us: {
     label: BILLING_BUCKET_CONFIG.us.label,
     prices: {
-      diagnóstico: BILLING_BUCKET_CONFIG.us.plans.diagnóstico.displayPrice,
+      diagnostico: BILLING_BUCKET_CONFIG.us.plans.diagnostico.displayPrice,
       protecao: BILLING_BUCKET_CONFIG.us.plans.protecao.displayPrice,
       lucro: BILLING_BUCKET_CONFIG.us.plans.lucro.displayPrice,
     },
@@ -398,7 +431,7 @@ export const pricingRegionMap: Record<PricingRegion, RegionPricing> = {
   eu: {
     label: BILLING_BUCKET_CONFIG.eu.label,
     prices: {
-      diagnóstico: BILLING_BUCKET_CONFIG.eu.plans.diagnóstico.displayPrice,
+      diagnostico: BILLING_BUCKET_CONFIG.eu.plans.diagnostico.displayPrice,
       protecao: BILLING_BUCKET_CONFIG.eu.plans.protecao.displayPrice,
       lucro: BILLING_BUCKET_CONFIG.eu.plans.lucro.displayPrice,
     },

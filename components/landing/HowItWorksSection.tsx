@@ -1,5 +1,5 @@
 import Reveal from "@/components/landing/Reveal";
-import { landingCopy } from "@/lib/copy/landingCopy";
+import type { LandingCopy } from "@/lib/copy/landingCopy";
 
 type Step = {
   id: string;
@@ -8,8 +8,12 @@ type Step = {
   desc: string;
 };
 
-export default function HowItWorksSection() {
-  const section = landingCopy.howItWorks;
+type HowItWorksSectionProps = {
+  copy: LandingCopy;
+};
+
+export default function HowItWorksSection({ copy }: HowItWorksSectionProps) {
+  const section = copy.howItWorks;
   const steps: Step[] = section.steps.map((step) => ({
     id: step.id,
     num: step.num,

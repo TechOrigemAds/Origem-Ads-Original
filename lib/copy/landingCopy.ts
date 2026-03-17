@@ -1,3 +1,7 @@
+import { landingCopy as enLandingCopy } from "@/lib/copy/locales/en";
+import { landingCopy as esLandingCopy } from "@/lib/copy/locales/es";
+import type { SiteLocale } from "@/lib/locale";
+import { normalizeLocale } from "@/lib/locale";
 import { siteCommercialConstitution } from "@/lib/copy/siteCommercialConstitution";
 
 const dominantPublicCta = siteCommercialConstitution.ctaRules.dominantPublicCta;
@@ -127,3 +131,15 @@ export const landingCopy = {
     footerNote: "Comece pelo diagnostico guiado para ver essa comparacao completa.",
   },
 } as const;
+
+export type LandingCopy = typeof landingCopy;
+
+const landingCopyByLocale: Record<SiteLocale, LandingCopy> = {
+  "pt-BR": landingCopy,
+  en: enLandingCopy,
+  es: esLandingCopy,
+};
+
+export function getLandingCopy(locale: SiteLocale | string | null | undefined): LandingCopy {
+  return landingCopyByLocale[normalizeLocale(locale)];
+}

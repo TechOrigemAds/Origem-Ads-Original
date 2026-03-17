@@ -183,7 +183,7 @@ export const landingCopy = {
       { href: "#precos", label: "Plans" },
     ],
     loginLabel: "Sign in",
-    signupLabel: "See my diagnosis",
+    signupLabel: "Start guided diagnosis",
   },
   hero: {
     eyebrow: "For people who advertise and sell on WhatsApp",
@@ -194,31 +194,63 @@ export const landingCopy = {
     ],
     subtitle:
       "In a few minutes, understand where to invest more, where to stop, and what to adjust first.",
-    primaryCtaLabel: "See my diagnosis",
-    secondaryCtaLabel: "How it works",
+    primaryCtaLabel: "Start guided diagnosis",
+    supportingNote: "A first signal in minutes. No technical report required.",
   },
   product: {
-    eyebrow: "You do not need to look at everything",
-    titleLines: ["You need to know what", "deserves attention now."],
+    eyebrow: "The problem is not a lack of data",
+    titleLines: ["A click is not a customer.", "A chat is not profit."],
     subtitle:
-      "Origem Ads turns account signals into a simple reading to show what works, where there may be waste, and what to do now.",
+      "What matters is knowing which ads actually bring customers and which only look good in the report.",
     cards: [
       {
         id: "clientes",
-        title: "What seems to work",
-        description: "See which campaigns show the strongest signal.",
+        title: "Volume is not the answer",
+        description: "A campaign can attract attention and still fail to bring customers.",
       },
       {
         id: "desperdicio",
-        title: "Where there may be waste",
-        description: "Find what deserves review before spending more.",
+        title: "Meta Ads does not show the whole picture alone",
+        description: "Clicks, chats, and sales do not tell the same story.",
       },
       {
         id: "revisao",
-        title: "What to do now",
-        description: "Get clear direction without technical language.",
+        title: "Good decisions start with the right signal",
+        description: "You need to see where to stop, adjust, increase, or simply watch.",
       },
     ],
+  },
+  valueProof: {
+    eyebrow: "Value proof",
+    title: "A useful signal changes the decision.",
+    subtitle:
+      "The ad that gets the most attention is not always the one that helps you sell.",
+    leadingCard: {
+      eyebrow: "Looks good",
+      title: "It gets attention, but barely turns into conversation.",
+      body: "When an ad pulls clicks but does not move the customer closer, money starts to leak without looking obvious.",
+      metricLabel: "Visible signal",
+      metricValue: "Many clicks",
+      footnote: "Looks busy. Does not bring an answer.",
+    },
+    supportingCard: {
+      eyebrow: "Worth more attention",
+      title: "It gets fewer clicks, but brings qualified conversation.",
+      body: "Sometimes the less flashy ad is the one that moves real sales closer.",
+      metricLabel: "Useful signal",
+      metricValue: "More right conversations",
+      footnote: "Less vanity. More direction.",
+    },
+    decisions: {
+      eyebrow: "What to do now",
+      title: "The system shows the next move without drag.",
+      items: [
+        { label: "Stop", description: "when the ad only burns budget" },
+        { label: "Adjust", description: "when there is a signal but the response is still weak" },
+        { label: "Increase", description: "when the ad really brings customers" },
+        { label: "Watch", description: "when it is worth monitoring before changing anything" },
+      ],
+    },
   },
   howItWorks: {
     eyebrow: "How it works",
@@ -228,31 +260,31 @@ export const landingCopy = {
         id: "step1",
         num: "01",
         title: "Connect your campaigns",
-        desc: "Connect the basics to open your first reading.",
+        desc: "Connect the basics to open a useful first diagnosis.",
       },
       {
         id: "step2",
         num: "02",
-        title: "Get your first reading",
-        desc: "See a first signal of what deserves your attention.",
+        title: "Get the first signal",
+        desc: "See what is helping and what deserves review.",
       },
       {
         id: "step3",
         num: "03",
-        title: "Unlock the full view",
-        desc: "Keep going if you want to follow campaigns, waste, and next steps.",
+        title: "See where to act first",
+        desc: "Understand what to stop, adjust, increase, or simply watch.",
       },
     ],
   },
   finalCta: {
-    titleLines: ["Stop investing in the dark.", "Open your first reading."],
+    titleLines: ["See which ads really", "bring customers on WhatsApp."],
     subtitle:
-      "See what deserves attention in your campaigns and decide the next step with more clarity.",
-    primaryCtaLabel: "See my diagnosis",
-    note: "First reading before the full view.",
+      "Start guided diagnosis and understand where to invest more, where to stop, and what to adjust first.",
+    primaryCtaLabel: "Start guided diagnosis",
+    note: "See the first signal before putting more money at risk.",
   },
   mockup: {
-    eyebrow: "Your first reading is ready",
+    eyebrow: "Your first signal is ready",
     title: "We found a pattern in your campaigns.",
     insight:
       'The ad "Promo Maio - Criativo 1" gets a lot of attention, but almost no conversation.',
@@ -265,7 +297,8 @@ export const landingCopy = {
       "where there may be waste",
       "what deserves more investment",
     ],
-    ctaLabel: "See full diagnosis",
+    ctaLabel: "Start guided diagnosis",
+    footerNote: "Start guided diagnosis to see this full comparison.",
   },
 } as const;
 

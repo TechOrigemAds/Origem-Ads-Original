@@ -1,17 +1,19 @@
 import Link from "next/link";
 import LandingDashboardMockup from "@/components/landing/LandingDashboardMockup";
 import Reveal from "@/components/landing/Reveal";
-import { landingCopy } from "@/lib/copy/landingCopy";
+import type { LandingCopy } from "@/lib/copy/landingCopy";
 import { sharedCopy } from "@/lib/copy/sharedCopy";
 
 type HeroSectionProps = {
   isAuthenticated?: boolean;
+  copy: LandingCopy;
 };
 
 export default function HeroSection({
   isAuthenticated = false,
+  copy,
 }: HeroSectionProps) {
-  const hero = landingCopy.hero;
+  const hero = copy.hero;
   const primaryHref = isAuthenticated ? "/dashboard" : "/?auth=signup";
   const primaryLabel = isAuthenticated ? sharedCopy.actions.openDashboard : hero.primaryCtaLabel;
 
@@ -63,7 +65,7 @@ export default function HeroSection({
 
           <Reveal delayMs={180} className="w-full">
             <div className="mx-auto flex w-full max-w-[760px] justify-center lg:mr-0 lg:max-w-[720px] lg:justify-end xl:max-w-[780px]">
-              <LandingDashboardMockup />
+              <LandingDashboardMockup copy={copy} />
             </div>
           </Reveal>
         </div>

@@ -1,8 +1,12 @@
 import Reveal from "@/components/landing/Reveal";
-import { landingCopy } from "@/lib/copy/landingCopy";
+import type { LandingCopy } from "@/lib/copy/landingCopy";
 
-export default function PainSection() {
-  const section = landingCopy.product;
+type PainSectionProps = {
+  copy: LandingCopy;
+};
+
+export default function PainSection({ copy }: PainSectionProps) {
+  const section = copy.product;
 
   return (
     <section id="produto" className="relative z-10 scroll-mt-24 px-6 py-24">

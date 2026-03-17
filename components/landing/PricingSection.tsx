@@ -7,11 +7,13 @@ import {
   type PricingPlanView,
   type PricingScaleView,
 } from "@/lib/copy/pricingCopy";
+import type { SiteLocale } from "@/lib/locale";
 import { sharedCopy } from "@/lib/copy/sharedCopy";
 
 type PricingSectionProps = {
   variant?: "landing" | "full";
   isAuthenticated?: boolean;
+  locale?: SiteLocale;
 };
 
 function getPlanSurface(plan: PricingPlanView) {
@@ -47,10 +49,14 @@ function getScaleSurface(scale: PricingScaleView) {
 export default async function PricingSection({
   variant = "full",
   isAuthenticated = false,
+  locale,
 }: PricingSectionProps) {
   const requestHeaders = await headers();
   const pricing = getPricingPresentation(
-    getCommercialRequestContext(requestHeaders)
+    {
+      ...getCommercialRequestContext(requestHeaders),
+      locale,
+    }
   );
   const protecaoPlan = pricing.plans.find((plan) => plan.id === "protecao");
   const lucroPlan = pricing.plans.find((plan) => plan.id === "lucro");

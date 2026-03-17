@@ -1,7 +1,11 @@
-import { landingCopy } from "@/lib/copy/landingCopy";
+import type { LandingCopy } from "@/lib/copy/landingCopy";
 
-export default function LandingDashboardMockup() {
-  const mockup = landingCopy.mockup;
+type LandingDashboardMockupProps = {
+  copy: LandingCopy;
+};
+
+export default function LandingDashboardMockup({ copy }: LandingDashboardMockupProps) {
+  const mockup = copy.mockup;
 
   return (
     <div className="w-full max-w-[780px] overflow-hidden rounded-[28px] border border-[var(--oa-border)] bg-[rgba(255,255,255,0.92)] shadow-[0_34px_80px_rgba(15,23,40,0.14)]">
