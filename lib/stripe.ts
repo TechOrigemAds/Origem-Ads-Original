@@ -55,6 +55,20 @@ export function resolveStripePriceId(params: {
   bucket: CommercialBucket;
   plan: PaidCommercialPlan;
 }): string {
+  if (params.plan === "protecao") {
+    const unified = process.env.STRIPE_PRICE_PROTECAO?.trim();
+    if (unified) {
+      return unified;
+    }
+  }
+
+  if (params.plan === "lucro") {
+    const unified = process.env.STRIPE_PRICE_LUCRO?.trim();
+    if (unified) {
+      return unified;
+    }
+  }
+
   const envName = STRIPE_PRICE_ENV[params.bucket][params.plan];
   const envValue = process.env[envName]?.trim();
 
@@ -75,6 +89,16 @@ export function resolvePlanAndBucketFromStripePriceId(priceId: string): {
   bucket: CommercialBucket;
   plan: PaidCommercialPlan;
 } | null {
+  const unifiedProtecao = process.env.STRIPE_PRICE_PROTECAO?.trim();
+  if (unifiedProtecao && priceId === unifiedProtecao) {
+    return { bucket: "br", plan: "protecao" };
+  }
+
+  const unifiedLucro = process.env.STRIPE_PRICE_LUCRO?.trim();
+  if (unifiedLucro && priceId === unifiedLucro) {
+    return { bucket: "br", plan: "lucro" };
+  }
+
   for (const [bucket, config] of Object.entries(BILLING_BUCKET_CONFIG) as Array<
     [CommercialBucket, typeof BILLING_BUCKET_CONFIG[CommercialBucket]]
   >) {

@@ -5,14 +5,15 @@ Esta checklist liga o núcleo de billing já implementado: checkout, webhook, po
 ## Variáveis obrigatórias
 - `STRIPE_SECRET_KEY`: chave secret da conta Stripe (modo correspondente ao ambiente).
 - `STRIPE_WEBHOOK_SECRET`: secret do endpoint de webhook criado no Stripe.
-- `STRIPE_PRICE_BR_PROTECAO`
-- `STRIPE_PRICE_BR_LUCRO`
-- `STRIPE_PRICE_EMERGING_PROTECAO`
-- `STRIPE_PRICE_EMERGING_LUCRO`
-- `STRIPE_PRICE_US_PROTECAO`
-- `STRIPE_PRICE_US_LUCRO`
-- `STRIPE_PRICE_EU_PROTECAO`
-- `STRIPE_PRICE_EU_LUCRO`
+- Preço por plano (escolha **uma** das opções):
+  - Opção 1 (recomendada, price multi-moeda único por plano):
+    - `STRIPE_PRICE_PROTECAO`
+    - `STRIPE_PRICE_LUCRO`
+  - Opção 2 (fallback por bucket):
+    - `STRIPE_PRICE_BR_PROTECAO`, `STRIPE_PRICE_BR_LUCRO`
+    - `STRIPE_PRICE_EMERGING_PROTECAO`, `STRIPE_PRICE_EMERGING_LUCRO`
+    - `STRIPE_PRICE_US_PROTECAO`, `STRIPE_PRICE_US_LUCRO`
+    - `STRIPE_PRICE_EU_PROTECAO`, `STRIPE_PRICE_EU_LUCRO`
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
