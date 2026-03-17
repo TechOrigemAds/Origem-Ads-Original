@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navigationCopy } from "@/lib/copy/navigationCopy";
 import BrandMark from "@/components/shells/BrandMark";
+import LocaleSwitcher from "@/components/shells/LocaleSwitcher";
 import {
   productPrimaryNav,
   productSecondaryNav,
@@ -48,7 +49,8 @@ export default function ProductNav() {
           })}
         </nav>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <LocaleSwitcher />
           {productSecondaryNav.map((item) => {
             const active = isActive(pathname, item);
 

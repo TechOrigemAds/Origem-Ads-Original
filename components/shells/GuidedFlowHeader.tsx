@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import BrandMark from "@/components/shells/BrandMark";
+import LocaleSwitcher from "@/components/shells/LocaleSwitcher";
 
 type GuidedFlowHeaderProps = {
   eyebrow: string;
@@ -31,6 +32,7 @@ export default function GuidedFlowHeader({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <LocaleSwitcher />
           <Link href={backHref} className="oa-button-secondary px-4 py-2 text-sm">
             Voltar
           </Link>

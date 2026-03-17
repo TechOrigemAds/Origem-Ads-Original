@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { landingCopy } from "@/lib/copy/landingCopy";
 import { sharedCopy } from "@/lib/copy/sharedCopy";
 import BrandMark from "@/components/shells/BrandMark";
+import LocaleSwitcher from "@/components/shells/LocaleSwitcher";
 
 type MarketingHeaderProps = {
   authMode?: "modal" | "route";
@@ -60,14 +61,17 @@ export default function MarketingHeader({
           </Link>
         </div>
 
-        <Link
-          href={signupHref}
-          data-auth-open={!isAuthenticated && authMode === "modal" ? "signup" : undefined}
-          data-auth-source={!isAuthenticated && authMode === "modal" ? "marketing-header-signup" : undefined}
-          className="oa-button-primary min-w-[170px] text-sm"
-        >
-          {isAuthenticated ? sharedCopy.actions.openDashboard : landingCopy.navbar.signupLabel}
-        </Link>
+        <div className="flex items-center gap-3">
+          <LocaleSwitcher />
+          <Link
+            href={signupHref}
+            data-auth-open={!isAuthenticated && authMode === "modal" ? "signup" : undefined}
+            data-auth-source={!isAuthenticated && authMode === "modal" ? "marketing-header-signup" : undefined}
+            className="oa-button-primary min-w-[170px] text-sm"
+          >
+            {isAuthenticated ? sharedCopy.actions.openDashboard : landingCopy.navbar.signupLabel}
+          </Link>
+        </div>
       </nav>
     </header>
   );
