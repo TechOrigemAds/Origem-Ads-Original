@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import GuidedFlowShell from "@/components/shells/GuidedFlowShell";
+import PublicPageInstrumentation from "@/components/tracking/PublicPageInstrumentation";
 import { getPreviewCopy } from "@/lib/copy/previewCopy";
 import { resolveLocaleFromCookies } from "@/lib/locale";
 import { getInsightContext } from "@/lib/onboarding/insight-context";
 
 export default async function PreviewPage() {
   const cookieStore = await cookies();
-  const copy = getPreviewCopy(resolveLocaleFromCookies(cookieStore));
+  const locale = resolveLocaleFromCookies(cookieStore);
+  const copy = getPreviewCopy(locale);
   const context = await getInsightContext();
   const primaryDecision = context.decisions[0] ?? null;
 
@@ -18,6 +20,7 @@ export default async function PreviewPage() {
       backHref="/analyzing"
       contentClassName="px-4 py-8 sm:px-6 lg:px-8"
     >
+      <PublicPageInstrumentation page="/preview" section="preview" locale={locale} />
       <div className="oa-container-guided">
         <section className="oa-panel px-8 py-10">
           <p className="oa-eyebrow">{copy.hero.eyebrow}</p>
@@ -70,12 +73,20 @@ export default async function PreviewPage() {
               <div className="mt-6 flex flex-col gap-3">
                 <Link
                   href="/paywall?entry=preview"
+                  data-track-events="cta_clicked"
+                  data-track-section="preview-primary"
+                  data-track-cta-name={copy.primaryCtaLabel}
+                  data-track-target-path="/paywall?entry=preview"
                   className="oa-button-primary rounded-2xl px-4 py-3 text-center text-sm"
                 >
                   {copy.primaryCtaLabel}
                 </Link>
                 <Link
                   href="/connect-ads"
+                  data-track-events="cta_clicked"
+                  data-track-section="preview-secondary"
+                  data-track-cta-name={copy.secondaryCtaLabel}
+                  data-track-target-path="/connect-ads"
                   className="text-center text-sm text-[var(--oa-muted)] underline-offset-4 hover:text-[var(--oa-ink-strong)] hover:underline"
                 >
                   {copy.secondaryCtaLabel}

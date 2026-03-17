@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import GuidedFlowShell from "@/components/shells/GuidedFlowShell";
+import PublicPageInstrumentation from "@/components/tracking/PublicPageInstrumentation";
 import { getJourneyCopy } from "@/lib/copy/journeyCopy";
 import { resolveLocaleFromCookies } from "@/lib/locale";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -83,7 +84,8 @@ export default async function ConnectAdsPage({
   searchParams: SearchParams;
 }) {
   const cookieStore = await cookies();
-  const copy = getJourneyCopy(resolveLocaleFromCookies(cookieStore)).connectAds;
+  const locale = resolveLocaleFromCookies(cookieStore);
+  const copy = getJourneyCopy(locale).connectAds;
   const params = await searchParams;
   const errorCode = toSingle(params.error);
   const connectedCode = toSingle(params.connected);
@@ -126,6 +128,12 @@ export default async function ConnectAdsPage({
       backHref="/setup"
       contentClassName="px-4 py-8 sm:px-6 lg:px-8"
     >
+      <PublicPageInstrumentation
+        page="/connect-ads"
+        section="guided-flow"
+        locale={locale}
+        guidedStep={{ name: "connect-ads", order: 2 }}
+      />
       <div className="oa-container-guided">
         <section className="oa-panel px-8 py-10">
           <div className="max-w-3xl">
@@ -141,6 +149,10 @@ export default async function ConnectAdsPage({
               <form action="/api/connect/meta/auth" method="get">
                 <button
                   type="submit"
+                  data-track-events="cta_clicked"
+                  data-track-section="connect-ads-provider"
+                  data-track-cta-name={copy.providers.meta.title}
+                  data-track-target-path="/api/connect/meta/auth"
                   className="block w-full rounded-3xl border border-[rgba(34,91,216,0.16)] bg-[rgba(34,91,216,0.08)] px-5 py-5 text-left text-sm font-semibold text-[var(--oa-accent-strong)] transition-colors hover:bg-[rgba(34,91,216,0.12)]"
                 >
                   <span className="block text-base text-[var(--oa-ink-strong)]">
@@ -244,6 +256,10 @@ export default async function ConnectAdsPage({
                 {hasConnectedProvider ? (
                   <Link
                     href="/analyzing"
+                    data-track-events="cta_clicked"
+                    data-track-section="connect-ads-primary"
+                    data-track-cta-name={copy.primaryCtaLabel}
+                    data-track-target-path="/analyzing"
                     className="oa-button-primary px-4 py-2 text-center text-sm"
                   >
                     {copy.primaryCtaLabel}
@@ -251,6 +267,10 @@ export default async function ConnectAdsPage({
                 ) : null}
                 <Link
                   href="/help"
+                  data-track-events="cta_clicked"
+                  data-track-section="connect-ads-secondary"
+                  data-track-cta-name={copy.secondaryCtaLabel}
+                  data-track-target-path="/help"
                   className="text-center text-sm text-[var(--oa-muted)] underline-offset-4 hover:text-[var(--oa-ink-strong)] hover:underline"
                 >
                   {copy.secondaryCtaLabel}

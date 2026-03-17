@@ -9,6 +9,7 @@ import {
   SUPPORTED_LOCALES,
   type SiteLocale,
 } from "@/lib/locale";
+import { trackPublicSiteEvent } from "@/lib/public-site-tracking";
 
 type LocaleSwitcherProps = {
   currentLocale?: SiteLocale;
@@ -35,6 +36,15 @@ export default function LocaleSwitcher({
     if (nextLocale === activeLocale) {
       return;
     }
+
+    trackPublicSiteEvent("locale_changed", {
+      page: typeof window === "undefined" ? "/" : window.location.pathname,
+      section: "locale-switcher",
+      locale: activeLocale,
+      previous_locale: activeLocale,
+      next_locale: nextLocale,
+      targetPath: typeof window === "undefined" ? "/" : window.location.pathname,
+    });
 
     persistLocale(nextLocale);
     setActiveLocale(nextLocale);

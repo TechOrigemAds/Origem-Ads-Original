@@ -9,6 +9,7 @@ import PainSection from "@/components/landing/PainSection";
 import PricingSection from "@/components/landing/PricingSection";
 import ValueProofSection from "@/components/landing/ValueProofSection";
 import MarketingShell from "@/components/shells/MarketingShell";
+import PublicPageInstrumentation from "@/components/tracking/PublicPageInstrumentation";
 import { getLandingCopy } from "@/lib/copy/landingCopy";
 import { getFooterCopy } from "@/lib/copy/footerCopy";
 import { getSharedCopy } from "@/lib/copy/sharedCopy";
@@ -48,6 +49,12 @@ export default async function Home() {
       publicSharedCopy={publicSharedCopy}
       contentClassName={`${dmSans.variable} ${syne.variable} font-[var(--font-landing-body)]`}
     >
+      <PublicPageInstrumentation
+        page="/"
+        section="landing"
+        locale={locale}
+        isAuthenticated={isAuthenticated}
+      />
       <div className="relative z-10">
         <HeroSection isAuthenticated={isAuthenticated} copy={landingCopy} />
         <PainSection copy={landingCopy} />

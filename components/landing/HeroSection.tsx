@@ -48,6 +48,14 @@ export default function HeroSection({
                   href={primaryHref}
                   data-auth-open={!isAuthenticated ? "signup" : undefined}
                   data-auth-source={!isAuthenticated ? "hero-primary" : undefined}
+                  data-track-events={
+                    isAuthenticated ? "cta_clicked" : "cta_clicked,guided_diagnosis_started"
+                  }
+                  data-track-section="hero"
+                  data-track-cta-name={hero.primaryCtaLabel}
+                  data-track-entry-point="hero-primary"
+                  data-track-source-section="hero"
+                  data-track-target-path={primaryHref}
                   className="oa-button-primary px-7 py-3.5 text-base"
                 >
                   {primaryLabel}

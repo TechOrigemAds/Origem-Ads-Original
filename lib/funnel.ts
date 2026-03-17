@@ -10,7 +10,13 @@ type FunnelEventName =
   | "auth_google_started"
   | "onboarding_started"
   | "first_insight_seen"
-  | "upsell_seen";
+  | "upsell_seen"
+  | "page_viewed"
+  | "cta_clicked"
+  | "plan_clicked"
+  | "locale_changed"
+  | "guided_diagnosis_started"
+  | "guided_flow_step_viewed";
 
 const TRIAL_STARTED_AT_KEY = "origem.trialStartedAt";
 const SELECTED_PLAN_KEY = "origem.selectedPlan";

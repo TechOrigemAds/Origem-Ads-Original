@@ -145,6 +145,16 @@ export default async function PricingSection({
                   data-auth-source={
                     !isAuthenticated ? `pricing-guided-${variant}` : undefined
                   }
+                  data-track-events={
+                    isAuthenticated ? "cta_clicked,plan_clicked" : "cta_clicked,plan_clicked,guided_diagnosis_started"
+                  }
+                  data-track-section="pricing-entry"
+                  data-track-cta-name={guidedCtaLabel}
+                  data-track-plan-id={pricing.entry.planId}
+                  data-track-plan-label={pricing.entry.title}
+                  data-track-entry-point={`pricing-guided-${variant}`}
+                  data-track-source-section="pricing-entry"
+                  data-track-target-path={guidedCtaHref}
                   className="oa-button-primary mt-5 inline-flex w-full items-center justify-center px-5 py-3 text-sm"
                 >
                   {guidedCtaLabel}
@@ -214,6 +224,15 @@ export default async function PricingSection({
                     data-auth-open={!isAuthenticated ? "signup" : undefined}
                     data-auth-plan={!isAuthenticated ? plan.id : undefined}
                     data-auth-source={!isAuthenticated ? `pricing-${plan.id}` : undefined}
+                    data-track-events={
+                      isAuthenticated ? "plan_clicked" : "plan_clicked,guided_diagnosis_started"
+                    }
+                    data-track-section="pricing-grid"
+                    data-track-plan-id={plan.id}
+                    data-track-plan-label={plan.name}
+                    data-track-entry-point={`pricing-${plan.id}`}
+                    data-track-source-section="pricing-grid"
+                    data-track-target-path={isAuthenticated ? "/dashboard" : `/?auth=signup&plan=${plan.id}`}
                     className={`mt-7 inline-flex w-full items-center justify-center rounded-full px-4 py-3 text-sm font-semibold ${surface.buttonClassName}`}
                   >
                     {isAuthenticated ? sharedCopy.actions.openDashboard : plan.ctaLabel}
@@ -256,6 +275,11 @@ export default async function PricingSection({
 
               <Link
                 href={pricing.scale.href}
+                data-track-events="plan_clicked"
+                data-track-section="pricing-scale"
+                data-track-plan-id="scale"
+                data-track-plan-label={pricing.scale.title}
+                data-track-target-path={pricing.scale.href}
                 className={`mt-7 inline-flex w-full items-center justify-center rounded-full px-4 py-3 text-sm font-semibold ${scaleSurface.buttonClassName}`}
               >
                 {pricing.scale.ctaLabel}

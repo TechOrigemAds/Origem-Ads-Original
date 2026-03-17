@@ -4,6 +4,7 @@ import LandingAuthModal from "@/components/landing/LandingAuthModal";
 import LandingFooter from "@/components/landing/LandingFooter";
 import PricingSection from "@/components/landing/PricingSection";
 import MarketingShell from "@/components/shells/MarketingShell";
+import PublicPageInstrumentation from "@/components/tracking/PublicPageInstrumentation";
 import { getFooterCopy } from "@/lib/copy/footerCopy";
 import { getLandingCopy } from "@/lib/copy/landingCopy";
 import { getSharedCopy } from "@/lib/copy/sharedCopy";
@@ -43,6 +44,12 @@ export default async function PricingPage() {
       publicSharedCopy={publicSharedCopy}
       contentClassName={`${dmSans.variable} ${syne.variable} font-[var(--font-landing-body)]`}
     >
+      <PublicPageInstrumentation
+        page="/pricing"
+        section="pricing"
+        locale={locale}
+        isAuthenticated={isAuthenticated}
+      />
       <div className="relative z-10 pt-6">
         <PricingSection
           variant="full"

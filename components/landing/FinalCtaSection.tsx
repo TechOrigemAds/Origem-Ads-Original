@@ -34,6 +34,14 @@ export default function FinalCtaSection({
               href={primaryHref}
               data-auth-open={!isAuthenticated ? "signup" : undefined}
               data-auth-source={!isAuthenticated ? "final-cta" : undefined}
+              data-track-events={
+                isAuthenticated ? "cta_clicked" : "cta_clicked,guided_diagnosis_started"
+              }
+              data-track-section="final-cta"
+              data-track-cta-name={finalCta.primaryCtaLabel}
+              data-track-entry-point="final-cta"
+              data-track-source-section="final-cta"
+              data-track-target-path={primaryHref}
               className="oa-button-primary mt-8 px-8 py-3.5 text-base"
             >
               {primaryLabel}
