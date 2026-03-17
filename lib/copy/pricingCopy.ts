@@ -1,6 +1,9 @@
 import { detectCommercialBucket, type CommercialBucket, type CommercialPlan } from "@/lib/billingConfig";
 import { sharedCopy } from "@/lib/copy/sharedCopy";
-import { siteCommercialConstitution } from "@/lib/copy/siteCommercialConstitution";
+import {
+  getPublishedCommercialTruth,
+  siteCommercialConstitution,
+} from "@/lib/copy/siteCommercialConstitution";
 
 export type PricingRegion = CommercialBucket;
 export type PricingPlanId = CommercialPlan;
@@ -80,76 +83,13 @@ const dominantPublicCta = siteCommercialConstitution.ctaRules.dominantPublicCta;
 const allowedSecondaryCta =
   siteCommercialConstitution.ctaRules.allowedSecondaryCtas[0];
 
-const publishedOffers = Object.fromEntries(
-  siteCommercialConstitution.publishedTruth.offers.map((offer) => [offer.id, offer])
-) as Record<
-  "diagnostico" | "protecao" | "lucro" | "scale",
-  (typeof siteCommercialConstitution.publishedTruth.offers)[number]
->;
+function getScaleCtaByRegion(region: PricingRegion) {
+  if (region === "us" || region === "emerging") {
+    return "Contact sales";
+  }
 
-const planDefinitions: Array<{
-  id: PricingPlanId;
-  name: string;
-  role: string;
-  description: string;
-  gain: string;
-  badge?: string;
-  featured?: boolean;
-  features: string[];
-  ctaLabel: string;
-  href: string;
-  className: string;
-}> = [
-  {
-    id: "diagnostico",
-    name: publishedOffers.diagnostico.label,
-    role: "Entrada",
-    description: "Abre o primeiro passo com direcao.",
-    gain: "Mostra por onde comecar antes de mexer em verba.",
-    badge: "Entrada",
-    features: [
-      "Primeiro sinal do que pede decisao",
-      "Entrada simples para a conta",
-      "Convite para agir com menos chute",
-    ],
-    ctaLabel: dominantPublicCta,
-    href: "/signup?plan=diagnostico",
-    className: "border-white/10 bg-white/[0.03]",
-  },
-  {
-    id: "protecao",
-    name: publishedOffers.protecao.label,
-    role: "Protege a verba",
-    description: "Corta desperdicio antes que ele cresca.",
-    gain: "Mostra onde parar ou ajustar com mais seguranca.",
-    badge: "Base recorrente",
-    features: [
-      "Sinais de desperdicio mais cedo",
-      "Parar, ajustar ou aumentar sem ruido",
-      "Acompanhamento do essencial",
-    ],
-    ctaLabel: dominantPublicCta,
-    href: "/signup?plan=protecao",
-    className: "border-cyan-400/40 bg-gradient-to-br from-cyan-500/12 to-blue-500/10",
-  },
-  {
-    id: "lucro",
-    name: publishedOffers.lucro.label,
-    role: "Plano principal",
-    description: "Decide melhor onde aumentar, ajustar ou parar.",
-    gain: "Mostra onde o dinheiro funciona e onde ele escapa.",
-    badge: "Plano principal",
-    featured: true,
-    features: [
-      "Tudo do plano Protecao",
-      "Mais espaco para aumentar com seguranca",
-      "Mais base para investir melhor",
-    ],
-    ctaLabel: dominantPublicCta,
-    href: "/signup?plan=lucro",
-    className: "border-white/10 bg-white/[0.03]",
-  },
-];
+  return allowedSecondaryCta;
+}
 
 export function getPricingPresentation(params?: {
   countryCode?: string | null;
@@ -159,6 +99,47 @@ export function getPricingPresentation(params?: {
     countryCode: params?.countryCode,
     acceptLanguage: params?.acceptLanguage,
   });
+  const publishedTruth = getPublishedCommercialTruth(region);
+
+  const plans: PricingPlanView[] = [
+    {
+      id: "protecao",
+      name: publishedTruth.protecao.label,
+      role: "Protege a verba",
+      description: "Corta desperdicio antes que ele cresca.",
+      gain: "Mostra onde parar ou ajustar com mais seguranca.",
+      price: publishedTruth.protecao.publicPrice,
+      period: "",
+      badge: "Base recorrente",
+      features: [
+        "Sinais de desperdicio mais cedo",
+        "Parar, ajustar ou aumentar sem ruido",
+        "Acompanhamento do essencial",
+      ],
+      href: "/signup?plan=protecao",
+      ctaLabel: dominantPublicCta,
+      className: "border-cyan-400/40 bg-gradient-to-br from-cyan-500/12 to-blue-500/10",
+    },
+    {
+      id: "lucro",
+      name: publishedTruth.lucro.label,
+      role: "Plano principal",
+      description: "Decide melhor onde aumentar, ajustar ou parar.",
+      gain: "Mostra onde o dinheiro funciona e onde ele escapa.",
+      price: publishedTruth.lucro.publicPrice,
+      period: "",
+      badge: "Plano principal",
+      featured: true,
+      features: [
+        "Tudo do plano Protecao",
+        "Mais espaco para aumentar com seguranca",
+        "Mais base para investir melhor",
+      ],
+      href: "/signup?plan=lucro",
+      ctaLabel: dominantPublicCta,
+      className: "border-white/10 bg-white/[0.03]",
+    },
+  ];
 
   return {
     hero: {
@@ -173,44 +154,40 @@ export function getPricingPresentation(params?: {
       title: "Entre pelo diagnostico. Continue pelo lucro.",
       subtitle:
         "Primeiro, entenda o que pede acao. Depois escolha o caminho certo para defender verba ou crescer com mais seguranca.",
-      cardTitle: publishedOffers.lucro.label,
+      cardTitle: publishedTruth.lucro.label,
       cardSubtitle: "Plano principal para decidir melhor onde investir",
       bullets: [
-        `${publishedOffers.diagnostico.label} por ${publishedOffers.diagnostico.publicPrice}`,
-        `${publishedOffers.protecao.label} por ${publishedOffers.protecao.publicPrice}`,
-        `${publishedOffers.lucro.label} por ${publishedOffers.lucro.publicPrice}`,
+        `${publishedTruth.diagnostico.label} por ${publishedTruth.diagnostico.publicPrice}`,
+        `${publishedTruth.protecao.label} por ${publishedTruth.protecao.publicPrice}`,
+        `${publishedTruth.lucro.label} por ${publishedTruth.lucro.publicPrice}`,
       ],
       ctaLabel: dominantPublicCta,
     },
     entry: {
-      eyebrow: "Diagnostico guiado",
+      eyebrow: publishedTruth.diagnostico.label,
       title: "Comece pelo primeiro passo certo.",
       subtitle:
         "Veja o que pede acao agora. Depois avance para Protecao ou Lucro quando a conta pedir defesa de verba ou mais decisao.",
-      price: publishedOffers.diagnostico.publicPrice,
+      price: publishedTruth.diagnostico.publicPrice,
       chips: ["Primeiro passo", "Acao mais cedo"],
       desktopChip: "No computador, compare os caminhos com mais calma",
-      supportTitle: `${publishedOffers.diagnostico.label} — ${publishedOffers.diagnostico.publicPrice}`,
+      supportTitle: `${publishedTruth.diagnostico.label} - ${publishedTruth.diagnostico.publicPrice}`,
       supportSubtitle:
         "Entrada orientada a valor para parar desperdicio cedo e abrir a proxima decisao com mais seguranca.",
       planId: "diagnostico",
       landingCtaLabel: dominantPublicCta,
       fullCtaLabel: dominantPublicCta,
     },
-    plans: planDefinitions.map((plan) => ({
-      ...plan,
-      price: publishedOffers[plan.id].publicPrice,
-      period: "",
-    })),
+    plans,
     scale: {
-      eyebrow: publishedOffers.scale.label,
+      eyebrow: publishedTruth.scale.label,
       title: "Para contas com mais dinheiro em jogo.",
       description:
         "Quando a verba sobe, um ajuste bom vale mais. Scale entra como ancora para operacoes maiores e conversa comercial sob medida.",
       gain: "Ancora a comparacao e abre a captura de cliente maior.",
-      priceLabel: publishedOffers.scale.publicPrice,
+      priceLabel: publishedTruth.scale.publicPrice,
       badge: "Captura maior",
-      ctaLabel: allowedSecondaryCta,
+      ctaLabel: getScaleCtaByRegion(region),
       href: "/help",
     },
     shortcuts: {
