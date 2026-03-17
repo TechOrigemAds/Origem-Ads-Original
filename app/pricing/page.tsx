@@ -1,8 +1,13 @@
 import { DM_Sans, Syne } from "next/font/google";
+import { cookies } from "next/headers";
 import LandingAuthModal from "@/components/landing/LandingAuthModal";
 import LandingFooter from "@/components/landing/LandingFooter";
 import PricingSection from "@/components/landing/PricingSection";
 import MarketingShell from "@/components/shells/MarketingShell";
+import { getFooterCopy } from "@/lib/copy/footerCopy";
+import { getLandingCopy } from "@/lib/copy/landingCopy";
+import { getSharedCopy } from "@/lib/copy/sharedCopy";
+import { resolveLocaleFromCookies } from "@/lib/locale";
 import { createClient } from "@/lib/supabase/server";
 
 const dmSans = DM_Sans({
@@ -19,6 +24,11 @@ const syne = Syne({
 });
 
 export default async function PricingPage() {
+  const cookieStore = await cookies();
+  const locale = resolveLocaleFromCookies(cookieStore);
+  const landingCopy = getLandingCopy(locale);
+  const publicSharedCopy = getSharedCopy(locale);
+  const publicFooterCopy = getFooterCopy(locale);
   const supabase = await createClient();
   const {
     data: { user },
@@ -29,11 +39,21 @@ export default async function PricingPage() {
     <MarketingShell
       authMode="modal"
       isAuthenticated={isAuthenticated}
+      landingNavbarCopy={landingCopy.navbar}
+      publicSharedCopy={publicSharedCopy}
       contentClassName={`${dmSans.variable} ${syne.variable} font-[var(--font-landing-body)]`}
     >
       <div className="relative z-10 pt-6">
-        <PricingSection variant="full" isAuthenticated={isAuthenticated} />
-        <LandingFooter isAuthenticated={isAuthenticated} />
+        <PricingSection
+          variant="full"
+          isAuthenticated={isAuthenticated}
+          locale={locale}
+        />
+        <LandingFooter
+          isAuthenticated={isAuthenticated}
+          publicSharedCopy={publicSharedCopy}
+          publicFooterCopy={publicFooterCopy}
+        />
       </div>
 
       {!isAuthenticated ? <LandingAuthModal /> : null}

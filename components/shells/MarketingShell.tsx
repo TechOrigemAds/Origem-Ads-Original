@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { LandingCopy } from "@/lib/copy/landingCopy";
+import type { SharedCopy } from "@/lib/copy/sharedCopy";
 import MarketingHeader from "@/components/shells/MarketingHeader";
 
 type MarketingShellProps = {
@@ -10,6 +11,7 @@ type MarketingShellProps = {
   contentClassName?: string;
   isAuthenticated?: boolean;
   landingNavbarCopy?: LandingCopy["navbar"];
+  publicSharedCopy?: SharedCopy;
 };
 
 export default function MarketingShell({
@@ -18,6 +20,7 @@ export default function MarketingShell({
   contentClassName = "",
   isAuthenticated = false,
   landingNavbarCopy,
+  publicSharedCopy,
 }: MarketingShellProps) {
   return (
     <main className="oa-shell oa-shell-marketing overflow-x-clip">
@@ -27,6 +30,7 @@ export default function MarketingShell({
           authMode={authMode}
           isAuthenticated={isAuthenticated}
           landingNavbarCopy={landingNavbarCopy}
+          publicSharedCopy={publicSharedCopy}
         />
         <div className={contentClassName}>{children}</div>
       </div>

@@ -6,12 +6,14 @@ import { sharedCopy } from "@/lib/copy/sharedCopy";
 type BrandMarkProps = {
   href?: string;
   compact?: boolean;
+  name?: string;
   subtitle?: string;
 };
 
 export default function BrandMark({
   href = "/",
   compact = false,
+  name = sharedCopy.brand.name,
   subtitle = sharedCopy.brand.subtitle,
 }: BrandMarkProps) {
   return (
@@ -21,7 +23,7 @@ export default function BrandMark({
       </span>
       <span className="min-w-0">
         <span className="block text-sm font-semibold tracking-[-0.02em]">
-          {sharedCopy.brand.name}
+          {name}
         </span>
         {!compact ? (
           <span className="block text-xs text-[var(--oa-muted)]">{subtitle}</span>

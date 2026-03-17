@@ -10,6 +10,8 @@ import PricingSection from "@/components/landing/PricingSection";
 import ValueProofSection from "@/components/landing/ValueProofSection";
 import MarketingShell from "@/components/shells/MarketingShell";
 import { getLandingCopy } from "@/lib/copy/landingCopy";
+import { getFooterCopy } from "@/lib/copy/footerCopy";
+import { getSharedCopy } from "@/lib/copy/sharedCopy";
 import { resolveLocaleFromCookies } from "@/lib/locale";
 import { createClient } from "@/lib/supabase/server";
 
@@ -30,6 +32,8 @@ export default async function Home() {
   const cookieStore = await cookies();
   const locale = resolveLocaleFromCookies(cookieStore);
   const landingCopy = getLandingCopy(locale);
+  const publicSharedCopy = getSharedCopy(locale);
+  const publicFooterCopy = getFooterCopy(locale);
   const supabase = await createClient();
   const {
     data: { user },
@@ -41,6 +45,7 @@ export default async function Home() {
       authMode="modal"
       isAuthenticated={isAuthenticated}
       landingNavbarCopy={landingCopy.navbar}
+      publicSharedCopy={publicSharedCopy}
       contentClassName={`${dmSans.variable} ${syne.variable} font-[var(--font-landing-body)]`}
     >
       <div className="relative z-10">
@@ -50,7 +55,11 @@ export default async function Home() {
         <HowItWorksSection copy={landingCopy} />
         <PricingSection variant="landing" isAuthenticated={isAuthenticated} locale={locale} />
         <FinalCtaSection isAuthenticated={isAuthenticated} copy={landingCopy} />
-        <LandingFooter isAuthenticated={isAuthenticated} />
+        <LandingFooter
+          isAuthenticated={isAuthenticated}
+          publicSharedCopy={publicSharedCopy}
+          publicFooterCopy={publicFooterCopy}
+        />
       </div>
 
       {!isAuthenticated ? <LandingAuthModal /> : null}

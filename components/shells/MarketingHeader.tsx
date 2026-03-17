@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LandingCopy } from "@/lib/copy/landingCopy";
+import type { SharedCopy } from "@/lib/copy/sharedCopy";
 import { sharedCopy } from "@/lib/copy/sharedCopy";
 import BrandMark from "@/components/shells/BrandMark";
 import LocaleSwitcher from "@/components/shells/LocaleSwitcher";
@@ -11,6 +12,7 @@ type MarketingHeaderProps = {
   authMode?: "modal" | "route";
   isAuthenticated?: boolean;
   landingNavbarCopy?: LandingCopy["navbar"];
+  publicSharedCopy?: SharedCopy;
 };
 
 function resolveAuthHref(mode: "modal" | "route", intent: "login" | "signup"): string {
@@ -31,6 +33,7 @@ export default function MarketingHeader({
   authMode = "modal",
   isAuthenticated = false,
   landingNavbarCopy,
+  publicSharedCopy = sharedCopy,
 }: MarketingHeaderProps) {
   const pathname = usePathname();
   const navbarCopy = landingNavbarCopy;
@@ -42,7 +45,10 @@ export default function MarketingHeader({
   return (
     <header className="oa-header-shell">
       <nav className="oa-container-marketing flex min-h-[76px] items-center justify-between gap-4 py-4">
-        <BrandMark />
+        <BrandMark
+          name={publicSharedCopy.brand.name}
+          subtitle={publicSharedCopy.brand.subtitle}
+        />
 
         <div className="hidden items-center gap-7 text-sm md:flex">
           <a href={productHref} className={navClassName(pathname === "/")}>
@@ -52,7 +58,7 @@ export default function MarketingHeader({
             href={plansHref}
             className={navClassName(pathname === "/pricing")}
           >
-            {navbarCopy?.links[1]?.label ?? sharedCopy.navigation.plans}
+            {navbarCopy?.links[1]?.label ?? publicSharedCopy.navigation.plans}
           </Link>
           <Link
             href={loginHref}
@@ -60,7 +66,9 @@ export default function MarketingHeader({
             data-auth-source={!isAuthenticated && authMode === "modal" ? "marketing-header-login" : undefined}
             className={navClassName(isAuthenticated ? pathname.startsWith("/dashboard") : pathname === "/login")}
           >
-            {isAuthenticated ? sharedCopy.navigation.dashboard : navbarCopy?.loginLabel ?? "Entrar"}
+            {isAuthenticated
+              ? publicSharedCopy.navigation.dashboard
+              : navbarCopy?.loginLabel ?? "Entrar"}
           </Link>
         </div>
 
@@ -70,10 +78,10 @@ export default function MarketingHeader({
             href={signupHref}
             data-auth-open={!isAuthenticated && authMode === "modal" ? "signup" : undefined}
             data-auth-source={!isAuthenticated && authMode === "modal" ? "marketing-header-signup" : undefined}
-          className="oa-button-primary min-w-[170px] text-sm"
-        >
+            className="oa-button-primary min-w-[170px] text-sm"
+          >
             {isAuthenticated
-              ? sharedCopy.actions.openDashboard
+              ? publicSharedCopy.actions.openDashboard
               : navbarCopy?.signupLabel ?? "Comecar diagnostico guiado"}
           </Link>
         </div>
