@@ -16,6 +16,7 @@ export const sharedCopy = {
     radar: "Leituras",
     help: "Ajuda",
     plans: "Planos",
+    account: "Conta",
   },
   actions: {
     connect: "Conectar",

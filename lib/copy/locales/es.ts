@@ -83,9 +83,11 @@ export const sharedCopy = {
     dashboard: "Dashboard",
     activation: "Activación",
     integrations: "Integraciones",
+    whatsappLinks: "WhatsApp Links",
     radar: "Lecturas",
     help: "Ayuda",
     plans: "Planes",
+    account: "Cuenta",
   },
   actions: {
     connect: "Conectar",

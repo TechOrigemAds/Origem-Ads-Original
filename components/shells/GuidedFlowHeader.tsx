@@ -3,6 +3,7 @@
 import Link from "next/link";
 import BrandMark from "@/components/shells/BrandMark";
 import LocaleSwitcher from "@/components/shells/LocaleSwitcher";
+import { sharedCopy } from "@/lib/copy/sharedCopy";
 
 type GuidedFlowHeaderProps = {
   eyebrow: string;
@@ -37,7 +38,7 @@ export default function GuidedFlowHeader({
             Voltar
           </Link>
           <Link href={exitHref} className="oa-button-secondary px-4 py-2 text-sm">
-            Sair
+            {sharedCopy.actions.openDashboard}
           </Link>
         </div>
       </div>

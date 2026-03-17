@@ -12,6 +12,7 @@ export const navigationCopy = {
   },
   secondaryNav: {
     plans: sharedCopy.navigation.plans,
+    account: sharedCopy.navigation.account,
   },
   helpQuickLinks: {
     dashboard: {

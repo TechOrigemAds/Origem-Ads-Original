@@ -49,6 +49,10 @@ export const productSecondaryNav: SiteNavItem[] = [
     href: "/pricing",
     label: navigationCopy.secondaryNav.plans,
   },
+  {
+    href: "/dashboard/account",
+    label: navigationCopy.secondaryNav.account,
+  },
 ];
 
 export const helpQuickLinks: SiteQuickLink[] = [
