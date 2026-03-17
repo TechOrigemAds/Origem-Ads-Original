@@ -1,12 +1,15 @@
+import type { Metadata } from "next";
 import "./globals.css";
 import { cookies } from "next/headers";
-import { landingCopy } from "@/lib/copy/landingCopy";
+import { buildPublicMetadata } from "@/lib/public-metadata";
 import { resolveLocaleFromCookies } from "@/lib/locale";
 
-export const metadata = {
-  title: "Origem Ads",
-  description: landingCopy.hero.titleLines.join(" "),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cookieStore = await cookies();
+  const locale = resolveLocaleFromCookies(cookieStore);
+
+  return buildPublicMetadata(locale);
+}
 
 export default async function RootLayout({
   children,
