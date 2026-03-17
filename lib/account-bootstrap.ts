@@ -54,7 +54,7 @@ function readUserMetadata(user: User) {
   };
 }
 
-async function resolveTenantId(admin: SupabaseClient, userId: string) {
+export async function resolveTenantIdForUserAccount(admin: SupabaseClient, userId: string) {
   const { data: profileRow } = await admin
     .from("users_profile")
     .select("tenant_id")
@@ -201,7 +201,7 @@ export async function ensureUserAccountBootstrap(
   let tenantId = typeof createdTenantId === "string" ? createdTenantId : null;
 
   if (!tenantId) {
-    tenantId = await resolveTenantId(admin, user.id);
+    tenantId = await resolveTenantIdForUserAccount(admin, user.id);
   }
 
   if (!tenantId) {

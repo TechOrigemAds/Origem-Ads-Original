@@ -22,9 +22,7 @@ export default function UpsellProCard({ daysOnTrial }: UpsellProCardProps) {
         </span>
       </div>
       <Link
-        href="/?auth=signup&plan=lucro"
-        data-auth-open="signup"
-        data-auth-plan="lucro"
+        href="/billing/checkout?plan=lucro&source=upsell-pro-card"
         className="mt-5 inline-flex rounded-lg bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-300"
       >
         Escolher Lucro

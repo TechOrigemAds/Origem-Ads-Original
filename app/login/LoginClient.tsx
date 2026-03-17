@@ -8,10 +8,12 @@ import MarketingHeader from "@/components/shells/MarketingHeader";
 import { authCopy, getAuthErrorMessage, getAuthNoticeMessage } from "@/lib/copy/authCopy";
 import { persistTrialContext, trackFunnelEvent } from "@/lib/funnel";
 import {
+  buildCheckoutRedirect,
   buildLegalAcceptanceMetadata,
   buildOAuthCallbackUrl,
   DEFAULT_POST_AUTH_REDIRECT,
   getSignupRedirect,
+  isPaidSurfacePlan,
   sanitizeRelativeRedirect,
   type SurfacePlan,
 } from "@/lib/auth-redirect";
@@ -124,10 +126,15 @@ export default function LoginClient({
       persistTrialContext(selectedPlan);
     }
 
+    const checkoutNextTarget =
+      selectedPlan && isPaidSurfacePlan(selectedPlan)
+        ? buildCheckoutRedirect(selectedPlan, "auth-google")
+        : postAuthTarget;
+
     const redirectTo = buildOAuthCallbackUrl({
       origin: window.location.origin,
       intent: mode,
-      next: postAuthTarget,
+      next: checkoutNextTarget,
       plan: selectedPlan,
       legalAccepted,
     });
@@ -196,7 +203,11 @@ export default function LoginClient({
 
       setSubmitting(false);
       trackFunnelEvent("auth_login_success", { surface: "login_page" });
-      const safeNext = sanitizeRelativeRedirect(postAuthTarget);
+      const checkoutTarget =
+        selectedPlan && isPaidSurfacePlan(selectedPlan)
+          ? buildCheckoutRedirect(selectedPlan, "auth-login")
+          : null;
+      const safeNext = sanitizeRelativeRedirect(checkoutTarget ?? postAuthTarget);
 
       if (safeNext?.startsWith("/")) {
         router.push(safeNext);

@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import AuthLegalConsent from "@/components/auth/AuthLegalConsent";
 import { authCopy } from "@/lib/copy/authCopy";
 import {
+  buildCheckoutRedirect,
   buildLegalAcceptanceMetadata,
   buildOAuthCallbackUrl,
   DEFAULT_POST_AUTH_REDIRECT,
   getSignupRedirect,
+  isPaidSurfacePlan,
   normalizePlan,
   type SurfacePlan,
 } from "@/lib/auth-redirect";
@@ -216,7 +218,11 @@ export default function LandingAuthModal() {
       setIsOpen(false);
       setSubmitting(false);
       trackFunnelEvent("auth_login_success", { surface: "landing_modal" });
-      router.push(DEFAULT_POST_AUTH_REDIRECT);
+      router.push(
+        selectedPlan && isPaidSurfacePlan(selectedPlan)
+          ? buildCheckoutRedirect(selectedPlan, "auth-login-modal")
+          : DEFAULT_POST_AUTH_REDIRECT
+      );
       router.refresh();
       return;
     }
@@ -274,10 +280,15 @@ export default function LandingAuthModal() {
       persistTrialContext(selectedPlan);
     }
 
+    const nextTarget =
+      selectedPlan && isPaidSurfacePlan(selectedPlan)
+        ? buildCheckoutRedirect(selectedPlan, "auth-google-modal")
+        : DEFAULT_POST_AUTH_REDIRECT;
+
     const redirectTo = buildOAuthCallbackUrl({
       origin: window.location.origin,
       intent: mode,
-      next: DEFAULT_POST_AUTH_REDIRECT,
+      next: nextTarget,
       plan: selectedPlan,
       legalAccepted,
     });

@@ -87,15 +87,15 @@ export const BILLING_BUCKET_CONFIG: Record<CommercialBucket, BillingBucketConfig
     label: "Brasil",
     plans: {
       diagnostico: {
-        displayPrice: "Grátis",
+        displayPrice: "R$297",
         priceId: null,
       },
       protecao: {
-        displayPrice: "R$197",
+        displayPrice: "R$197/mês",
         priceId: "br_protecao",
       },
       lucro: {
-        displayPrice: "R$397",
+        displayPrice: "R$397/mês",
         priceId: "br_lucro",
       },
     },
@@ -104,15 +104,15 @@ export const BILLING_BUCKET_CONFIG: Record<CommercialBucket, BillingBucketConfig
     label: "Países emergentes",
     plans: {
       diagnostico: {
-        displayPrice: "Grátis",
+        displayPrice: "$59",
         priceId: null,
       },
       protecao: {
-        displayPrice: "$39",
+        displayPrice: "$39/mo",
         priceId: "emerging_protecao",
       },
       lucro: {
-        displayPrice: "$69",
+        displayPrice: "$69/mo",
         priceId: "emerging_lucro",
       },
     },
@@ -121,15 +121,15 @@ export const BILLING_BUCKET_CONFIG: Record<CommercialBucket, BillingBucketConfig
     label: "Estados Unidos",
     plans: {
       diagnostico: {
-        displayPrice: "Grátis",
+        displayPrice: "$79",
         priceId: null,
       },
       protecao: {
-        displayPrice: "$59",
+        displayPrice: "$59/mo",
         priceId: "us_protecao",
       },
       lucro: {
-        displayPrice: "$119",
+        displayPrice: "$119/mo",
         priceId: "us_lucro",
       },
     },
@@ -138,15 +138,15 @@ export const BILLING_BUCKET_CONFIG: Record<CommercialBucket, BillingBucketConfig
     label: "Europa",
     plans: {
       diagnostico: {
-        displayPrice: "Grátis",
+        displayPrice: "EUR79",
         priceId: null,
       },
       protecao: {
-        displayPrice: "€55",
+        displayPrice: "EUR55/mo",
         priceId: "eu_protecao",
       },
       lucro: {
-        displayPrice: "€109",
+        displayPrice: "EUR109/mo",
         priceId: "eu_lucro",
       },
     },

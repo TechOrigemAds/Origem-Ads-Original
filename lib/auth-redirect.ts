@@ -8,6 +8,7 @@ export type AuthIntent = "login" | "signup";
 export type AuthMethod = "email" | "google" | "phone";
 export type SupportedPlan = "starter" | "pro";
 export type SurfacePlan = "diagnostico" | "protecao" | "lucro";
+export type PaidSurfacePlan = Exclude<SurfacePlan, "diagnostico">;
 
 const LEGACY_TO_SURFACE_PLAN: Record<SupportedPlan, SurfacePlan> = {
   starter: "protecao",
@@ -46,6 +47,12 @@ export function normalizePlan(value: string | null | undefined): SurfacePlan | n
   return null;
 }
 
+export function isPaidSurfacePlan(
+  plan: SurfacePlan | null | undefined
+): plan is PaidSurfacePlan {
+  return plan === "protecao" || plan === "lucro";
+}
+
 export function getLegacyPlan(value: string | null | undefined): SupportedPlan | null {
   const surfacePlan = normalizePlan(value);
 
@@ -66,10 +73,23 @@ export function getPlanLabel(value: string | null | undefined): string | null {
   return SURFACE_PLAN_LABELS[surfacePlan];
 }
 
+export function buildCheckoutRedirect(plan: PaidSurfacePlan, source = "pricing"): string {
+  const params = new URLSearchParams({
+    plan,
+    source,
+  });
+
+  return `/billing/checkout?${params.toString()}`;
+}
+
 export function getSignupRedirect(plan: string | null | undefined): string {
   const normalizedPlan = normalizePlan(plan);
 
   if (normalizedPlan) {
+    if (isPaidSurfacePlan(normalizedPlan)) {
+      return buildCheckoutRedirect(normalizedPlan, "auth-signup");
+    }
+
     return `${DEFAULT_POST_SIGNUP_REDIRECT}?plan=${normalizedPlan}`;
   }
 

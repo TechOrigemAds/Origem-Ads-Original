@@ -222,7 +222,11 @@ export default async function PricingSection({
                   </ul>
 
                   <Link
-                    href={isAuthenticated ? "/dashboard" : `/?auth=signup&plan=${plan.id}`}
+                    href={
+                      isAuthenticated
+                        ? `/billing/checkout?plan=${plan.id}&source=pricing-${variant}`
+                        : `/?auth=signup&plan=${plan.id}`
+                    }
                     data-auth-open={!isAuthenticated ? "signup" : undefined}
                     data-auth-plan={!isAuthenticated ? plan.id : undefined}
                     data-auth-source={!isAuthenticated ? `pricing-${plan.id}` : undefined}
@@ -234,10 +238,14 @@ export default async function PricingSection({
                     data-track-plan-label={plan.name}
                     data-track-entry-point={`pricing-${plan.id}`}
                     data-track-source-section="pricing-grid"
-                    data-track-target-path={isAuthenticated ? "/dashboard" : `/?auth=signup&plan=${plan.id}`}
+                    data-track-target-path={
+                      isAuthenticated
+                        ? `/billing/checkout?plan=${plan.id}&source=pricing-${variant}`
+                        : `/?auth=signup&plan=${plan.id}`
+                    }
                     className={`mt-7 inline-flex w-full items-center justify-center rounded-full px-4 py-3 text-sm font-semibold ${surface.buttonClassName}`}
                   >
-                    {isAuthenticated ? sharedCopy.actions.openDashboard : plan.ctaLabel}
+                    {plan.ctaLabel}
                   </Link>
                 </article>
               </Reveal>
