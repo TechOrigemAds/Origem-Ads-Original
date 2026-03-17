@@ -123,6 +123,9 @@ export default async function PricingSection({
               </div>
 
               <div className="rounded-[24px] border border-[rgba(15,23,40,0.08)] bg-white/85 p-5 shadow-[0_18px_44px_rgba(15,23,40,0.06)]">
+                <p className="text-xs uppercase tracking-[0.16em] text-[var(--oa-muted-soft)]">
+                  {pricing.entry.price}
+                </p>
                 <p className="text-sm font-medium text-[var(--oa-ink)]">
                   {pricing.entry.supportTitle}
                 </p>
