@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { ensureUserAccountBootstrap } from "@/lib/account-bootstrap";
 import { createClient } from "@/lib/supabase/server";
 import {
   buildLegalAcceptanceMetadata,
@@ -50,6 +51,16 @@ export async function GET(request: NextRequest) {
   }
 
   const oauthUser = data.user ?? null;
+
+  if (oauthUser) {
+    try {
+      await ensureUserAccountBootstrap(oauthUser);
+    } catch {
+      await supabase.auth.signOut();
+      return buildErrorRedirect(origin, "/login", "oauth_account_bootstrap_failed", plan);
+    }
+  }
+
   const redirectTarget = resolveOAuthRedirect({
     user: oauthUser,
     next: nextTarget,

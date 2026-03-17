@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
+import { ensureUserAccountBootstrap } from "@/lib/account-bootstrap";
 import { DEFAULT_POST_AUTH_REDIRECT } from "@/lib/auth-redirect";
 
 const RATE_LIMIT_PREFIX = "origem-ads-";
@@ -144,6 +145,18 @@ export async function proxy(request: NextRequest) {
     redirectUrl.pathname = DEFAULT_POST_AUTH_REDIRECT;
     redirectUrl.search = "";
     return NextResponse.redirect(redirectUrl);
+  }
+
+  if (user && !isPublic) {
+    try {
+      await ensureUserAccountBootstrap(user);
+    } catch {
+      const fallbackUrl = request.nextUrl.clone();
+      fallbackUrl.pathname = "/login";
+      fallbackUrl.search = "";
+      fallbackUrl.searchParams.set("error", "account_bootstrap_failed");
+      return NextResponse.redirect(fallbackUrl);
+    }
   }
 
   return response;

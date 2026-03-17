@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SupabaseClient, User } from "@supabase/supabase-js";
+import { ensureUserAccountBootstrap } from "@/lib/account-bootstrap";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
 type AuthContext = {
@@ -150,6 +151,23 @@ export async function requireTenantContext(request: NextRequest): Promise<AuthRe
     return {
       ok: false,
       response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
+  }
+
+  try {
+    await ensureUserAccountBootstrap(user);
+  } catch (bootstrapError) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error:
+            bootstrapError instanceof Error
+              ? bootstrapError.message
+              : "Failed to bootstrap authenticated account.",
+        },
+        { status: 500 }
+      ),
     };
   }
 
