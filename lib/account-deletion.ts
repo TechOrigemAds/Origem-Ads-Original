@@ -5,9 +5,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 export const ACCOUNT_DELETION_CONFIRMATION = "EXCLUIR MINHA CONTA";
 
 export type AccountDeletionMode =
-  | "full_workspace_delete"
-  | "user_only_delete"
-  | "blocked_shared_workspace_owner"
+  | "account_delete"
   | "unavailable";
 
 export type AccountDeletionPlan = {
@@ -15,8 +13,6 @@ export type AccountDeletionPlan = {
   mode: AccountDeletionMode;
   userId: string;
   tenantId: string | null;
-  memberCount: number;
-  ownerUserId: string | null;
   willDelete: string[];
   willKeep: string[];
   irreversibleNotice: string;
@@ -26,11 +22,6 @@ export type AccountDeletionPlan = {
 
 type TenantProfileRow = {
   tenant_id?: string | null;
-};
-
-type TenantRow = {
-  id?: string | null;
-  owner_id?: string | null;
 };
 
 async function resolveTenantId(admin: ReturnType<typeof getSupabaseAdminClient>, userId: string) {
@@ -78,8 +69,6 @@ export async function buildAccountDeletionPlan(userId: string): Promise<AccountD
       mode: "unavailable",
       userId,
       tenantId: null,
-      memberCount: 0,
-      ownerUserId: null,
       willDelete: ["Sua sessao atual nao pode ser encerrada com exclusao segura agora."],
       willKeep: ["Nenhuma alteracao sera executada enquanto o backend nao estiver pronto."],
       irreversibleNotice: "A exclusao permanece indisponivel neste ambiente.",
@@ -93,101 +82,40 @@ export async function buildAccountDeletionPlan(userId: string): Promise<AccountD
   if (!tenantId) {
     return {
       supported: true,
-      mode: "user_only_delete",
+      mode: "account_delete",
       userId,
       tenantId: null,
-      memberCount: 0,
-      ownerUserId: null,
       willDelete: [
         "Sua conta de acesso.",
         "Seu perfil vinculado ao login.",
         "Sua sessao atual.",
       ],
-      willKeep: ["Nao existe workspace vinculado para apagar junto com a conta."],
-      irreversibleNotice: "A exclusao da conta e irreversivel.",
-      supportMessage: "A exclusao vai remover apenas a sua conta de acesso.",
-      confirmationPhrase: ACCOUNT_DELETION_CONFIRMATION,
-    };
-  }
-
-  const [{ data: tenantRow }, { count: memberCount }] = await Promise.all([
-    admin
-      .from("tenants")
-      .select("id, owner_id")
-      .eq("id", tenantId)
-      .maybeSingle<TenantRow>(),
-    admin
-      .from("tenant_members")
-      .select("user_id", { count: "exact", head: true })
-      .eq("tenant_id", tenantId),
-  ]);
-
-  const ownerUserId = tenantRow?.owner_id ?? null;
-  const resolvedMemberCount = memberCount ?? 0;
-  const isOwner = ownerUserId === userId;
-
-  if (isOwner && resolvedMemberCount > 1) {
-    return {
-      supported: false,
-      mode: "blocked_shared_workspace_owner",
-      userId,
-      tenantId,
-      memberCount: resolvedMemberCount,
-      ownerUserId,
-      willDelete: ["Nenhuma exclusao automatica sera executada enquanto este workspace ainda depender da sua titularidade."],
       willKeep: [
-        "O workspace e os dados do time permanecem intactos por enquanto.",
-        "Sua conta ainda nao sera excluida automaticamente.",
+        "Recursos externos fora do banco local, se existirem, podem exigir encerramento operacional separado.",
       ],
-      irreversibleNotice: "A exclusao fica bloqueada enquanto voce ainda for owner de um workspace com outras pessoas.",
-      supportMessage:
-        "Transfira a titularidade desse workspace antes de excluir a conta. Sem isso, a exclusao automatica seria insegura.",
-      confirmationPhrase: ACCOUNT_DELETION_CONFIRMATION,
-    };
-  }
-
-  if (isOwner) {
-    return {
-      supported: true,
-      mode: "full_workspace_delete",
-      userId,
-      tenantId,
-      memberCount: resolvedMemberCount,
-      ownerUserId,
-      willDelete: [
-        "Sua conta de acesso.",
-        "Seu workspace atual.",
-        "Links, eventos, conexoes, vendas e demais dados ligados a esse workspace.",
-        "Sua sessao atual.",
-      ],
-      willKeep: ["Nenhum dado desse workspace sera mantido."],
-      irreversibleNotice: "A exclusao da conta e do workspace e irreversivel.",
-      supportMessage:
-        "Como este workspace esta vinculado apenas a voce, a exclusao segura inclui a conta e todo o workspace.",
+      irreversibleNotice: "A exclusao da conta e irreversivel.",
+      supportMessage: "A exclusao vai remover a sua conta e limpar o que estiver vinculado localmente a ela.",
       confirmationPhrase: ACCOUNT_DELETION_CONFIRMATION,
     };
   }
 
   return {
     supported: true,
-    mode: "user_only_delete",
+    mode: "account_delete",
     userId,
     tenantId,
-    memberCount: resolvedMemberCount,
-    ownerUserId,
     willDelete: [
       "Sua conta de acesso.",
-      "Seu perfil vinculado ao login.",
-      "Seu acesso ao workspace atual.",
-      "Sua sessao atual.",
+      "Seu perfil, vinculos e sessao atuais.",
+      "Os dados locais da sua conta, incluindo assinatura local, links, eventos, conexoes, sinais e historico vinculados a ela.",
+      "O tenant tecnico vinculado a essa conta.",
     ],
     willKeep: [
-      "O workspace e os dados compartilhados do time permanecem.",
-      "Conexoes e historico do workspace nao serao apagados por esta acao.",
+      "Recursos externos fora do banco local, se existirem, podem exigir encerramento operacional separado.",
     ],
     irreversibleNotice: "A exclusao da conta e irreversivel.",
     supportMessage:
-      "Como voce nao e o owner unico do workspace, a exclusao vai remover apenas a sua conta e o seu acesso.",
+      "A exclusao vai remover a conta inteira no banco local e encerrar sua sessao.",
     confirmationPhrase: ACCOUNT_DELETION_CONFIRMATION,
   };
 }
@@ -203,11 +131,11 @@ export async function executeAccountDeletionPlan(plan: AccountDeletionPlan) {
     throw new Error("A exclusao automatica da conta nao esta disponivel no servidor agora.");
   }
 
-  if (plan.mode === "full_workspace_delete" && plan.tenantId) {
+  if (plan.tenantId) {
     const { error: tenantError } = await admin.from("tenants").delete().eq("id", plan.tenantId);
 
     if (tenantError) {
-      throw new Error("Nao foi possivel excluir o workspace vinculado a esta conta.");
+      throw new Error("Nao foi possivel excluir os dados locais vinculados a esta conta.");
     }
   }
 

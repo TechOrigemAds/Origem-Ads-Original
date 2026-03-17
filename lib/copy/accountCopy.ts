@@ -3,14 +3,14 @@ export const accountCopy = {
     eyebrow: "Conta",
     title: "Conta e sessao",
     subtitle:
-      "Use esta area para revisar sua sessao, abrir configuracoes de conta e localizar a area de risco sem misturar isso com operacao diaria.",
+      "Use esta area para revisar sua sessao e localizar a area de risco sem misturar isso com a operacao diaria.",
   },
   sections: {
     profile: {
       eyebrow: "Minha conta",
       title: "Dados basicos",
       body:
-        "Este e o lugar previsivel para ver o email ativo, voltar ao dashboard e concentrar ajustes de conta.",
+        "Este e o lugar previsivel para ver o email ativo, voltar ao dashboard e concentrar o que pertence a sua conta.",
     },
     session: {
       eyebrow: "Sessao",
@@ -21,9 +21,9 @@ export const accountCopy = {
     },
     risk: {
       eyebrow: "Area de risco",
-      title: "Acoes destrutivas ficam separadas",
+      title: "Excluir minha conta",
       body:
-        "Exclusao de conta deve viver aqui, em contexto proprio, nunca em menu rapido.",
+        "Exclusao de conta vive aqui, em contexto proprio, com explicacao clara do que sera apagado e do que pode permanecer fora do banco local.",
       deleteButtonLabel: "Excluir minha conta",
       confirmationTitle: "Confirmar exclusao",
       willDeleteTitle: "O que sera excluido",
