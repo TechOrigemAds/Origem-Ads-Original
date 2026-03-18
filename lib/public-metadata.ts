@@ -16,7 +16,7 @@ function getOpenGraphLocale(locale: SiteLocale) {
 
 export function buildPublicMetadata(locale: SiteLocale): Metadata {
   const landingCopy = getLandingCopy(locale);
-  const description = landingCopy.hero.titleLines.join(" ");
+  const description = `${landingCopy.hero.title} ${landingCopy.hero.subtitle}`;
 
   return {
     title: "Origem Ads",

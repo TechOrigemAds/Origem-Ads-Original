@@ -1,13 +1,11 @@
 import { DM_Sans, Syne } from "next/font/google";
 import { cookies } from "next/headers";
-import FinalCtaSection from "@/components/landing/FinalCtaSection";
 import LandingAuthModal from "@/components/landing/LandingAuthModal";
 import HeroSection from "@/components/landing/HeroSection";
 import HowItWorksSection from "@/components/landing/HowItWorksSection";
 import LandingFooter from "@/components/landing/LandingFooter";
-import PainSection from "@/components/landing/PainSection";
-import PricingSection from "@/components/landing/PricingSection";
-import ValueProofSection from "@/components/landing/ValueProofSection";
+import PlansSection from "@/components/landing/PlansSection";
+import ProofSection from "@/components/landing/ProofSection";
 import MarketingShell from "@/components/shells/MarketingShell";
 import PublicPageInstrumentation from "@/components/tracking/PublicPageInstrumentation";
 import { getLandingCopy } from "@/lib/copy/landingCopy";
@@ -62,15 +60,9 @@ export default async function Home() {
           copy={landingCopy}
           publicSharedCopy={publicSharedCopy}
         />
-        <PainSection copy={landingCopy} />
-        <ValueProofSection copy={landingCopy} />
+        <ProofSection copy={landingCopy} />
         <HowItWorksSection copy={landingCopy} />
-        <PricingSection variant="landing" isAuthenticated={isAuthenticated} locale={locale} />
-        <FinalCtaSection
-          isAuthenticated={isAuthenticated}
-          copy={landingCopy}
-          publicSharedCopy={publicSharedCopy}
-        />
+        <PlansSection copy={landingCopy} locale={locale} isAuthenticated={isAuthenticated} />
         <LandingFooter
           isAuthenticated={isAuthenticated}
           publicSharedCopy={publicSharedCopy}

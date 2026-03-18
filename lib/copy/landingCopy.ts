@@ -3,386 +3,285 @@ import type { SiteLocale } from "@/lib/locale";
 import { normalizeLocale } from "@/lib/locale";
 
 const dominantPublicCta = siteCommercialConstitution.ctaRules.dominantPublicCta;
+const secondaryCta = siteCommercialConstitution.ctaRules.allowedSecondaryCtas[0];
 
-export const landingCopy = {
+export type LandingCopy = {
+  navbar: {
+    links: Array<{ href: string; label: string }>;
+    loginLabel: string;
+    signupLabel: string;
+  };
+  hero: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    primaryCtaLabel: string;
+    microcopy: string;
+    previewItems: Array<{ label: string; value: string; description: string }>;
+  };
+  proof: {
+    title: string;
+    subtitle: string;
+    items: Array<{
+      kind: "best" | "waste" | "action";
+      title: string;
+      body: string;
+    }>;
+    ctaLabel: string;
+  };
+  howItWorks: {
+    title: string;
+    steps: Array<{ number: string; title: string }>;
+  };
+  plans: {
+    title: string;
+    subtitle: string;
+    items: Array<{
+      kind: "diagnostico" | "protecao" | "lucro";
+      title: string;
+      description: string;
+      ctaLabel: string;
+      href: string;
+      featured?: boolean;
+    }>;
+    scaleText: string;
+    scaleHref: string;
+  };
+  // legacy/unused fields kept optional for compatibility with other components
+  pain?: unknown;
+  product?: unknown;
+  valueProof?: unknown;
+  finalCta?: unknown;
+  mockup?: unknown;
+};
+
+const landingCopy: LandingCopy = {
   navbar: {
     links: [
       { href: "#como-funciona", label: "Como funciona" },
-      { href: "#precos", label: "Planos" },
+      { href: "#planos", label: "Planos" },
     ],
     loginLabel: "Entrar",
     signupLabel: dominantPublicCta,
   },
   hero: {
     eyebrow: "Para quem anuncia e vende pelo WhatsApp",
-    titleLines: [
-      "Veja quais anúncios",
-      "realmente trazem clientes",
-      "no WhatsApp.",
-    ],
-    subtitle:
-      "Em poucos minutos, entenda onde investir mais, onde parar e o que ajustar primeiro.",
+    title: "Descubra o que traz cliente. Corte o desperdício.",
+    subtitle: "O Origem Ads mostra quais anúncios pedem pausa, ajuste ou aumento.",
     primaryCtaLabel: dominantPublicCta,
-    supportingNote: "Primeiro sinal em poucos minutos. Sem depender de relatório técnico.",
-  },
-  product: {
-    eyebrow: "O problema não é falta de dado",
-    titleLines: ["Clique não é cliente.", "Conversa não é lucro."],
-    subtitle:
-      "O que importa é saber quais anúncios realmente trazem cliente e quais só parecem bons no relatório.",
-    cards: [
+    microcopy: "Primeiro sinal em poucos minutos.",
+    previewItems: [
       {
-        id: "clientes",
-        title: "Volume não é resposta",
-        description: "Uma campanha pode chamar atenção e ainda assim não trazer cliente.",
+        label: "Melhor sinal",
+        value: "Promo Maio",
+        description: "Mais conversa qualificada",
       },
       {
-        id: "desperdicio",
-        title: "Meta Ads não mostra tudo sozinha",
-        description: "Clique, conversa e venda não contam a mesma história.",
+        label: "Maior desperdício",
+        value: "Criativo 1",
+        description: "Muito clique, pouca conversa",
       },
       {
-        id: "revisao",
-        title: "Decidir bem começa pelo sinal certo",
-        description: "Você precisa ver onde parar, ajustar, aumentar ou só observar.",
+        label: "Ação sugerida",
+        value: "Ajustar Criativo 1",
+        description: "Antes de aumentar verba",
       },
     ],
   },
-  valueProof: {
-    eyebrow: "Demonstração de valor",
-    title: "Um sinal útil muda a decisão.",
-    subtitle:
-      "Nem sempre o anúncio que mais aparece é o que mais ajuda a vender.",
-    leadingCard: {
-      eyebrow: "Parece boa",
-      title: "Chama atenção, mas quase não vira conversa.",
-      body: "Quando o anúncio puxa clique, mas não aproxima o cliente, o dinheiro começa a escapar sem parecer óbvio.",
-      metricLabel: "Sinal visível",
-      metricValue: "Muitos cliques",
-      footnote: "Aparenta volume. Não entrega resposta.",
-    },
-    supportingCard: {
-      eyebrow: "Vale mais atenção",
-      title: "Recebe menos clique, mas traz conversa qualificada.",
-      body: "Às vezes o anúncio menos chamativo é o que mais aproxima venda de verdade.",
-      metricLabel: "Sinal útil",
-      metricValue: "Mais conversa certa",
-      footnote: "Menos vaidade. Mais direção.",
-    },
-    decisions: {
-      eyebrow: "O que fazer agora",
-      title: "O sistema mostra a próxima ação sem enrolar.",
-      items: [
-        { label: "Parar", description: "quando o anúncio só consome verba" },
-        { label: "Ajustar", description: "quando existe sinal, mas ainda falta resposta" },
-        { label: "Aumentar", description: "quando o anúncio realmente traz cliente" },
-        { label: "Observar", description: "quando vale acompanhar antes de mexer" },
-      ],
-    },
+  proof: {
+    title: "Seu primeiro sinal",
+    subtitle: "Veja o que merece atenção antes de investir mais.",
+    items: [
+      { kind: "best", title: "Melhor sinal", body: "Promo Maio trouxe mais conversa qualificada." },
+      { kind: "waste", title: "Maior desperdício", body: "Criativo 1 chamou clique, mas quase não virou conversa." },
+      { kind: "action", title: "O que fazer agora", body: "Ajuste Criativo 1 antes de aumentar verba." },
+    ],
+    ctaLabel: "Ver análise completa",
   },
   howItWorks: {
-    eyebrow: "Como funciona",
-    titleLines: ["Conecte. Veja.", "Decida."],
+    title: "Conecte. Veja. Decida.",
     steps: [
-      {
-        id: "step1",
-        num: "01",
-        title: "Conecte suas campanhas",
-        desc: "Conecte o básico para abrir um primeiro diagnóstico útil.",
-      },
-      {
-        id: "step2",
-        num: "02",
-        title: "Receba o primeiro sinal",
-        desc: "Veja o que está ajudando e o que pede revisão.",
-      },
-      {
-        id: "step3",
-        num: "03",
-        title: "Veja onde agir primeiro",
-        desc: "Entenda o que parar, ajustar, aumentar ou só acompanhar.",
-      },
+      { number: "1", title: "Conecte suas campanhas" },
+      { number: "2", title: "Veja o primeiro sinal" },
+      { number: "3", title: "Decida onde pausar, ajustar ou aumentar" },
     ],
   },
-  finalCta: {
-    titleLines: ["Veja quais anúncios realmente", "trazem clientes no WhatsApp."],
+  plans: {
+    title: "Comece pelo diagnóstico. Continue com clareza.",
     subtitle:
-      "Comece pelo diagnóstico guiado e entenda onde investir mais, onde parar e o que ajustar primeiro.",
-    primaryCtaLabel: dominantPublicCta,
-    note: "Primeiro sinal antes de colocar mais dinheiro em risco.",
-  },
-  mockup: {
-    eyebrow: "Seu primeiro sinal está pronto",
-    title: "Encontramos um padrão nas suas campanhas.",
-    insight:
-      "O anúncio “Promo Maio - Criativo 1” chama muita atenção, mas quase não gera conversa.",
-    highLabel: "Cliques",
-    lowLabel: "Conversas",
-    interpretation: "Isso pode indicar curiosidade sem intenção de compra.",
-    question: "Então qual anúncio realmente traz clientes?",
-    lockedItems: [
-      "qual anúncio realmente gera conversa",
-      "onde pode haver desperdício",
-      "o que merece mais investimento",
+      "Primeiro veja o sinal. Depois escolha o caminho certo para proteger verba ou buscar mais lucro.",
+    items: [
+      {
+        kind: "diagnostico",
+        title: "Diagnóstico guiado",
+        description: "Entrada para ver o que pede ação agora.",
+        ctaLabel: dominantPublicCta,
+        href: "/signup?plan=diagnostico",
+      },
+      {
+        kind: "protecao",
+        title: "Proteção",
+        description: "Para cortar desperdício antes que ele cresça.",
+        ctaLabel: "Escolher Proteção",
+        href: "/signup?plan=protecao",
+      },
+      {
+        kind: "lucro",
+        title: "Lucro",
+        description: "Para decidir melhor onde aumentar, ajustar ou parar.",
+        ctaLabel: "Escolher Lucro",
+        href: "/signup?plan=lucro",
+        featured: true,
+      },
     ],
-    ctaLabel: dominantPublicCta,
-    footerNote: "Comece pelo diagnóstico guiado para ver essa comparação completa.",
+    scaleText: "Para operações maiores, fale com a equipe.",
+    scaleHref: "/contact",
   },
-} as const;
+};
 
-const enLandingCopy = {
+const enLandingCopy: LandingCopy = {
   navbar: {
     links: [
       { href: "#como-funciona", label: "How it works" },
-      { href: "#precos", label: "Plans" },
+      { href: "#planos", label: "Plans" },
     ],
     loginLabel: "Sign in",
     signupLabel: "Start guided diagnosis",
   },
   hero: {
-    eyebrow: "For people who advertise and sell on WhatsApp",
-    titleLines: [
-      "See which ads",
-      "actually bring customers",
-      "on WhatsApp.",
-    ],
-    subtitle:
-      "In a few minutes, understand where to invest more, where to stop, and what to adjust first.",
+    eyebrow: "For teams that sell on WhatsApp",
+    title: "See what brings customers. Cut waste fast.",
+    subtitle: "Origem Ads shows which ads to pause, adjust, or scale.",
     primaryCtaLabel: "Start guided diagnosis",
-    supportingNote: "A first signal in minutes. No technical report required.",
-  },
-  product: {
-    eyebrow: "The problem is not a lack of data",
-    titleLines: ["A click is not a customer.", "A chat is not profit."],
-    subtitle:
-      "What matters is knowing which ads actually bring customers and which only look good in the report.",
-    cards: [
-      {
-        id: "clientes",
-        title: "Volume is not the answer",
-        description: "A campaign can attract attention and still fail to bring customers.",
-      },
-      {
-        id: "desperdicio",
-        title: "Meta Ads does not show the whole picture alone",
-        description: "Clicks, chats, and sales do not tell the same story.",
-      },
-      {
-        id: "revisao",
-        title: "Good decisions start with the right signal",
-        description: "You need to see where to stop, adjust, increase, or simply watch.",
-      },
+    microcopy: "First signal in minutes.",
+    previewItems: [
+      { label: "Best signal", value: "May Promo", description: "More qualified chats" },
+      { label: "Biggest waste", value: "Creative 1", description: "Many clicks, few chats" },
+      { label: "Suggested action", value: "Adjust Creative 1", description: "Before adding budget" },
     ],
   },
-  valueProof: {
-    eyebrow: "Value proof",
-    title: "A useful signal changes the decision.",
-    subtitle:
-      "The ad that gets the most attention is not always the one that helps you sell.",
-    leadingCard: {
-      eyebrow: "Looks good",
-      title: "It gets attention, but barely turns into conversation.",
-      body: "When an ad pulls clicks but does not move the customer closer, money starts to leak without looking obvious.",
-      metricLabel: "Visible signal",
-      metricValue: "Many clicks",
-      footnote: "Looks busy. Does not bring an answer.",
-    },
-    supportingCard: {
-      eyebrow: "Worth more attention",
-      title: "It gets fewer clicks, but brings qualified conversation.",
-      body: "Sometimes the less flashy ad is the one that moves real sales closer.",
-      metricLabel: "Useful signal",
-      metricValue: "More right conversations",
-      footnote: "Less vanity. More direction.",
-    },
-    decisions: {
-      eyebrow: "What to do now",
-      title: "The system shows the next move without drag.",
-      items: [
-        { label: "Stop", description: "when the ad only burns budget" },
-        { label: "Adjust", description: "when there is a signal but the response is still weak" },
-        { label: "Increase", description: "when the ad really brings customers" },
-        { label: "Watch", description: "when it is worth monitoring before changing anything" },
-      ],
-    },
+  proof: {
+    title: "Your first signal",
+    subtitle: "See what needs attention before you spend more.",
+    items: [
+      { kind: "best", title: "Best signal", body: "May Promo drives more qualified chats." },
+      { kind: "waste", title: "Biggest waste", body: "Creative 1 attracts clicks but barely turns into chats." },
+      { kind: "action", title: "Do this now", body: "Adjust Creative 1 before increasing spend." },
+    ],
+    ctaLabel: "See full analysis",
   },
   howItWorks: {
-    eyebrow: "How it works",
-    titleLines: ["Connect. See.", "Decide."],
+    title: "Connect. See. Decide.",
     steps: [
-      {
-        id: "step1",
-        num: "01",
-        title: "Connect your campaigns",
-        desc: "Connect the basics to open a useful first diagnosis.",
-      },
-      {
-        id: "step2",
-        num: "02",
-        title: "Get the first signal",
-        desc: "See what is helping and what deserves review.",
-      },
-      {
-        id: "step3",
-        num: "03",
-        title: "See where to act first",
-        desc: "Understand what to stop, adjust, increase, or simply watch.",
-      },
+      { number: "1", title: "Connect your campaigns" },
+      { number: "2", title: "See the first signal" },
+      { number: "3", title: "Decide to pause, adjust, or scale" },
     ],
   },
-  finalCta: {
-    titleLines: ["See which ads really", "bring customers on WhatsApp."],
+  plans: {
+    title: "Start with the diagnosis. Continue with clarity.",
     subtitle:
-      "Start guided diagnosis and understand where to invest more, where to stop, and what to adjust first.",
-    primaryCtaLabel: "Start guided diagnosis",
-    note: "See the first signal before putting more money at risk.",
-  },
-  mockup: {
-    eyebrow: "Your first signal is ready",
-    title: "We found a pattern in your campaigns.",
-    insight:
-      'The ad "Promo Maio - Criativo 1" gets a lot of attention, but almost no conversation.',
-    highLabel: "Clicks",
-    lowLabel: "Conversations",
-    interpretation: "This may suggest curiosity without buying intent.",
-    question: "So which ad actually brings customers?",
-    lockedItems: [
-      "which ad really generates conversation",
-      "where there may be waste",
-      "what deserves more investment",
+      "First see the signal. Then choose the path to protect budget or pursue more profit.",
+    items: [
+      {
+        kind: "diagnostico",
+        title: "Guided diagnosis",
+        description: "Entry to see what needs action now.",
+        ctaLabel: "Start guided diagnosis",
+        href: "/signup?plan=diagnostico",
+      },
+      {
+        kind: "protecao",
+        title: "Protection",
+        description: "To cut waste before it grows.",
+        ctaLabel: "Choose Protection",
+        href: "/signup?plan=protecao",
+      },
+      {
+        kind: "lucro",
+        title: "Profit",
+        description: "To decide better where to scale, adjust, or stop.",
+        ctaLabel: "Choose Profit",
+        href: "/signup?plan=lucro",
+        featured: true,
+      },
     ],
-    ctaLabel: "Start guided diagnosis",
-    footerNote: "Start guided diagnosis to see this full comparison.",
+    scaleText: "For larger operations, talk to the team.",
+    scaleHref: "/contact",
   },
-} as const;
+};
 
-const esLandingCopy = {
+const esLandingCopy: LandingCopy = {
   navbar: {
     links: [
       { href: "#como-funciona", label: "Cómo funciona" },
-      { href: "#precos", label: "Planes" },
+      { href: "#planos", label: "Planes" },
     ],
     loginLabel: "Entrar",
     signupLabel: "Empezar diagnóstico guiado",
   },
   hero: {
-    eyebrow: "Para quien anuncia y vende por WhatsApp",
-    titleLines: [
-      "Ve qué anuncios",
-      "realmente traen clientes",
-      "por WhatsApp.",
-    ],
-    subtitle:
-      "En pocos minutos, entiende dónde invertir más, dónde parar y qué ajustar primero.",
+    eyebrow: "Para quien vende por WhatsApp",
+    title: "Descubre qué trae clientes. Corta el desperdicio.",
+    subtitle: "Origem Ads muestra qué anuncios pausar, ajustar o escalar.",
     primaryCtaLabel: "Empezar diagnóstico guiado",
-    supportingNote: "Primera señal en pocos minutos. Sin depender de reportes técnicos.",
-  },
-  product: {
-    eyebrow: "El problema no es falta de datos",
-    titleLines: ["Clic no es cliente.", "Conversación no es lucro."],
-    subtitle:
-      "Lo que importa es saber qué anuncios realmente traen clientes y cuáles solo parecen buenos en el reporte.",
-    cards: [
-      {
-        id: "clientes",
-        title: "Volumen no es respuesta",
-        description: "Una campaña puede llamar atención y aun así no traer clientes.",
-      },
-      {
-        id: "desperdicio",
-        title: "Meta Ads no muestra todo por sí sola",
-        description: "Clic, conversación y venta no cuentan la misma historia.",
-      },
-      {
-        id: "revisao",
-        title: "Decidir bien empieza por la señal correcta",
-        description: "Necesitas ver dónde parar, ajustar, aumentar o solo observar.",
-      },
+    microcopy: "Primera señal en minutos.",
+    previewItems: [
+      { label: "Mejor señal", value: "Promo Mayo", description: "Más conversación calificada" },
+      { label: "Mayor desperdicio", value: "Creativo 1", description: "Mucho clic, poca conversación" },
+      { label: "Acción sugerida", value: "Ajustar Creativo 1", description: "Antes de subir inversión" },
     ],
   },
-  valueProof: {
-    eyebrow: "Demostración de valor",
-    title: "Una señal útil cambia la decisión.",
-    subtitle:
-      "No siempre el anuncio que más aparece es el que más ayuda a vender.",
-    leadingCard: {
-      eyebrow: "Parece bueno",
-      title: "Llama atención, pero casi no se convierte en conversación.",
-      body: "Cuando el anuncio trae clics, pero no acerca al cliente, el dinero empieza a escapar sin parecer obvio.",
-      metricLabel: "Señal visible",
-      metricValue: "Muchos clics",
-      footnote: "Parece volumen. No entrega respuesta.",
-    },
-    supportingCard: {
-      eyebrow: "Merece más atención",
-      title: "Recibe menos clics, pero trae conversación calificada.",
-      body: "A veces el anuncio menos llamativo es el que más acerca la venta real.",
-      metricLabel: "Señal útil",
-      metricValue: "Más conversación correcta",
-      footnote: "Menos vanidad. Más dirección.",
-    },
-    decisions: {
-      eyebrow: "Qué hacer ahora",
-      title: "El sistema muestra la próxima acción sin rodeos.",
-      items: [
-        { label: "Parar", description: "cuando el anuncio solo consume presupuesto" },
-        { label: "Ajustar", description: "cuando hay señal, pero todavía falta respuesta" },
-        { label: "Aumentar", description: "cuando el anuncio realmente trae clientes" },
-        { label: "Observar", description: "cuando conviene mirar antes de mover" },
-      ],
-    },
+  proof: {
+    title: "Tu primera señal",
+    subtitle: "Ve qué merece atención antes de invertir más.",
+    items: [
+      { kind: "best", title: "Mejor señal", body: "Promo Mayo trajo más conversación calificada." },
+      { kind: "waste", title: "Mayor desperdicio", body: "Creativo 1 atrajo clic, pero casi no viró conversación." },
+      { kind: "action", title: "Qué hacer ahora", body: "Ajusta Creativo 1 antes de subir inversión." },
+    ],
+    ctaLabel: "Ver análisis completo",
   },
   howItWorks: {
-    eyebrow: "Cómo funciona",
-    titleLines: ["Conecta. Mira.", "Decide."],
+    title: "Conecta. Mira. Decide.",
     steps: [
-      {
-        id: "step1",
-        num: "01",
-        title: "Conecta tus campañas",
-        desc: "Conecta lo básico para abrir un primer diagnóstico útil.",
-      },
-      {
-        id: "step2",
-        num: "02",
-        title: "Recibe la primera señal",
-        desc: "Ve qué está ayudando y qué pide revisión.",
-      },
-      {
-        id: "step3",
-        num: "03",
-        title: "Ve dónde actuar primero",
-        desc: "Entiende qué parar, ajustar, aumentar o solo acompañar.",
-      },
+      { number: "1", title: "Conecta tus campañas" },
+      { number: "2", title: "Ve la primera señal" },
+      { number: "3", title: "Decide dónde pausar, ajustar o aumentar" },
     ],
   },
-  finalCta: {
-    titleLines: ["Ve qué anuncios realmente", "traen clientes por WhatsApp."],
+  plans: {
+    title: "Empieza por el diagnóstico. Sigue con claridad.",
     subtitle:
-      "Empieza por el diagnóstico guiado y entiende dónde invertir más, dónde parar y qué ajustar primero.",
-    primaryCtaLabel: "Empezar diagnóstico guiado",
-    note: "Primera señal antes de poner más dinero en riesgo.",
-  },
-  mockup: {
-    eyebrow: "Tu primera señal está lista",
-    title: "Encontramos un patrón en tus campañas.",
-    insight:
-      'El anuncio "Promo Maio - Criativo 1" llama mucha atención, pero casi no genera conversación.',
-    highLabel: "Clics",
-    lowLabel: "Conversaciones",
-    interpretation: "Esto puede indicar curiosidad sin intención de compra.",
-    question: "Entonces, ¿qué anuncio realmente trae clientes?",
-    lockedItems: [
-      "qué anuncio realmente genera conversación",
-      "dónde puede haber desperdicio",
-      "qué merece más inversión",
+      "Primero ve la señal. Luego elige el camino para proteger presupuesto o buscar más lucro.",
+    items: [
+      {
+        kind: "diagnostico",
+        title: "Diagnóstico guiado",
+        description: "Entrada para ver qué pide acción ahora.",
+        ctaLabel: "Empezar diagnóstico guiado",
+        href: "/signup?plan=diagnostico",
+      },
+      {
+        kind: "protecao",
+        title: "Protección",
+        description: "Para cortar desperdicio antes de que crezca.",
+        ctaLabel: "Elegir Protección",
+        href: "/signup?plan=protecao",
+      },
+      {
+        kind: "lucro",
+        title: "Lucro",
+        description: "Para decidir mejor dónde aumentar, ajustar o parar.",
+        ctaLabel: "Elegir Lucro",
+        href: "/signup?plan=lucro",
+        featured: true,
+      },
     ],
-    ctaLabel: "Empezar diagnóstico guiado",
-    footerNote: "Empieza por el diagnóstico guiado para ver esta comparación completa.",
+    scaleText: "Para operaciones mayores, habla con el equipo.",
+    scaleHref: "/contact",
   },
-} as const;
-
-export type LandingCopy = typeof landingCopy;
+};
 
 const landingCopyByLocale: Record<SiteLocale, LandingCopy> = {
   "pt-BR": landingCopy,
