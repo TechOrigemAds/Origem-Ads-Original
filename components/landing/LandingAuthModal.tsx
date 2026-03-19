@@ -71,6 +71,18 @@ export default function LandingAuthModal() {
     window.history.replaceState(null, "", nextPath);
   }
 
+  function closeModal() {
+    setIsOpen(false);
+    setForm(initialForm);
+    setSubmitting(false);
+    setOauthSubmitting(false);
+    setSelectedPlan(null);
+    setLegalAccepted(false);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    syncUrlState(null, null);
+  }
+
   useEffect(() => {
     function handleDocumentClick(event: MouseEvent) {
       const target = event.target as HTMLElement | null;
@@ -166,9 +178,7 @@ export default function LandingAuthModal() {
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setIsOpen(false);
-        setSubmitting(false);
-        setOauthSubmitting(false);
+        closeModal();
       }
     }
 
@@ -207,7 +217,10 @@ export default function LandingAuthModal() {
     setSuccessMessage(null);
 
     if (mode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
       if (error) {
         setErrorMessage(error.message);
@@ -331,21 +344,12 @@ export default function LandingAuthModal() {
     syncUrlState(nextMode, selectedPlan);
   }
 
-  function closeModal() {
-    setIsOpen(false);
-    setForm(initialForm);
-    setSubmitting(false);
-    setOauthSubmitting(false);
-    setLegalAccepted(false);
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    syncUrlState(null, null);
-  }
-
   return (
     <div
       className={`fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[rgba(15,23,40,0.28)] px-4 py-4 backdrop-blur-md transition-all duration-300 sm:px-5 sm:py-6 md:items-center md:py-10 ${
-        isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+        isOpen
+          ? "pointer-events-auto opacity-100"
+          : "pointer-events-none opacity-0"
       }`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
@@ -375,9 +379,15 @@ export default function LandingAuthModal() {
         <h2 className="pr-8 font-[var(--font-landing-display)] text-[1.9rem] font-bold leading-tight text-[var(--oa-ink-strong)] sm:text-3xl">
           {modeCopy.modalHeading}
         </h2>
-        <p className="mt-2 text-sm text-[var(--oa-muted)]">{modeCopy.modalBody}</p>
+        <p className="mt-2 text-sm text-[var(--oa-muted)]">
+          {modeCopy.modalBody}
+        </p>
 
-        {modeCopy.helper ? <p className="mt-2 text-xs text-[var(--oa-accent-strong)]">{modeCopy.helper}</p> : null}
+        {modeCopy.helper ? (
+          <p className="mt-2 text-xs text-[var(--oa-accent-strong)]">
+            {modeCopy.helper}
+          </p>
+        ) : null}
 
         {mode === "signup" && selectedPlan ? (
           <p className="mt-3 rounded-2xl border border-[rgba(34,91,216,0.14)] bg-[rgba(34,91,216,0.08)] px-3 py-2 text-xs text-[var(--oa-accent-strong)]">
@@ -399,7 +409,9 @@ export default function LandingAuthModal() {
           disabled={submitting || oauthSubmitting}
           className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--oa-border)] bg-white px-4 py-3 text-sm font-semibold text-[var(--oa-ink-strong)] shadow-[0_12px_24px_rgba(15,23,40,0.05)] hover:border-[rgba(34,91,216,0.16)] hover:text-[var(--oa-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {oauthSubmitting ? googleButtonCopy.pendingLabel : googleButtonCopy.label}
+          {oauthSubmitting
+            ? googleButtonCopy.pendingLabel
+            : googleButtonCopy.label}
         </button>
 
         <div className="mt-4 flex items-center gap-3 text-xs text-[var(--oa-muted-soft)]">
@@ -448,8 +460,12 @@ export default function LandingAuthModal() {
               placeholder={authCopy.common.passwordPlaceholder}
               className="w-full rounded-2xl border border-[var(--oa-border)] bg-[var(--oa-surface-muted)] px-4 py-3 text-sm text-[var(--oa-ink-strong)] outline-none placeholder:text-[var(--oa-muted-soft)] focus:border-[rgba(34,91,216,0.22)]"
               value={form.password}
-              onChange={(event) => updateField("password", event.target.value)}
-              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              onChange={(event) =>
+                updateField("password", event.target.value)
+              }
+              autoComplete={
+                mode === "signup" ? "new-password" : "current-password"
+              }
             />
           </div>
 
@@ -483,7 +499,9 @@ export default function LandingAuthModal() {
             disabled={submitting || oauthSubmitting}
             className="oa-button-primary mt-1 w-full rounded-2xl px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {submitting ? authCopy.common.processingLabel : modeCopy.submitLabel}
+            {submitting
+              ? authCopy.common.processingLabel
+              : modeCopy.submitLabel}
           </button>
         </form>
 
