@@ -129,19 +129,19 @@ export const landingCopy: LandingCopy = {
 
     cards: [
       {
-        id: "continuar",
+        id: "clientes",
         title: "Onde continuar",
         description:
           "Veja onde já existe sinal real de cliente e onde faz sentido investir mais.",
       },
       {
-        id: "ajustar",
+        id: "desperdicio",
         title: "Onde ajustar",
         description:
           "Entenda o que pede correção antes de colocar mais dinheiro.",
       },
       {
-        id: "parar",
+        id: "revisao",
         title: "Onde parar",
         description:
           "Descubra o que está consumindo investimento sem retorno claro.",
