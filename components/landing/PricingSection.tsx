@@ -9,12 +9,12 @@ export default function PricingSection() {
 
         {/* Title */}
         <h2 className="text-3xl font-semibold text-white sm:text-4xl">
-          {plans.title}
+          {plans.title ?? ""}
         </h2>
 
         {/* Subtitle */}
         <p className="mt-4 text-slate-400 max-w-2xl mx-auto">
-          {plans.subtitle}
+          {plans.subtitle ?? ""}
         </p>
 
         {/* Cards */}
@@ -23,18 +23,17 @@ export default function PricingSection() {
           {/* PROTEÇÃO */}
           <div className="rounded-xl border border-white/10 bg-white/5 p-6 text-left">
             <p className="text-xs uppercase tracking-wide text-slate-400">
-              {plans.protecaoTitle}
+              {plans.protecaoTitle ?? ""}
             </p>
 
             <p className="mt-3 text-lg font-medium text-white">
-              {plans.protecaoDescription}
+              {plans.protecaoDescription ?? ""}
             </p>
 
             <ul className="mt-5 space-y-2 text-sm text-slate-300">
-              <li>Primeiro sinal das campanhas</li>
-              <li>Melhor e pior origem identificadas</li>
-              <li>O que parar, ajustar ou aumentar</li>
-              <li>Acompanhamento contínuo do essencial</li>
+              {(plans.protecaoBullets ?? []).map((item) => (
+                <li key={item}>{item ?? ""}</li>
+              ))}
             </ul>
 
             <button
@@ -44,29 +43,28 @@ export default function PricingSection() {
               data-auth-source="pricing_protecao"
               className="mt-6 w-full rounded-lg bg-white text-slate-900 py-3 text-sm font-semibold hover:bg-slate-200 transition"
             >
-              {plans.protecaoCtaLabel}
+              {plans.protecaoCtaLabel ?? ""}
             </button>
 
             <p className="mt-3 text-xs text-slate-500">
-              {plans.protecaoFinePrint}
+              {plans.protecaoFinePrint ?? ""}
             </p>
           </div>
 
           {/* LUCRO */}
           <div className="rounded-xl border border-cyan-400/30 bg-gradient-to-br from-cyan-500/10 to-blue-500/10 p-6 text-left">
             <p className="text-xs uppercase tracking-wide text-cyan-300">
-              {plans.lucroTitle}
+              {plans.lucroTitle ?? ""}
             </p>
 
             <p className="mt-3 text-lg font-medium text-white">
-              {plans.lucroDescription}
+              {plans.lucroDescription ?? ""}
             </p>
 
             <ul className="mt-5 space-y-2 text-sm text-slate-200">
-              <li>Tudo do Proteção</li>
-              <li>Mais sinais para decidir com segurança</li>
-              <li>Relatórios automáticos no WhatsApp</li>
-              <li>Leak detector (perda de dinheiro invisível)</li>
+              {(plans.lucroBullets ?? []).map((item) => (
+                <li key={item}>{item ?? ""}</li>
+              ))}
             </ul>
 
             <button
@@ -76,11 +74,11 @@ export default function PricingSection() {
               data-auth-source="pricing_lucro"
               className="mt-6 w-full rounded-lg bg-cyan-400 py-3 text-sm font-semibold text-slate-950 hover:bg-cyan-300 transition"
             >
-              {plans.lucroCtaLabel}
+              {plans.lucroCtaLabel ?? ""}
             </button>
 
             <p className="mt-3 text-xs text-slate-400">
-              {plans.lucroFinePrint}
+              {plans.lucroFinePrint ?? ""}
             </p>
           </div>
         </div>

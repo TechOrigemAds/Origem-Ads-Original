@@ -10,21 +10,21 @@ export default function HeroSection() {
 
         {/* Eyebrow */}
         <p className="text-xs uppercase tracking-[0.2em] text-slate-400">
-          {hero.eyebrow}
+          {hero.eyebrow ?? ""}
         </p>
 
         {/* Title */}
         <h1 className="mt-4 text-4xl font-semibold leading-tight text-white sm:text-5xl lg:text-6xl">
           {(hero.titleLines ?? []).map((line, i) => (
             <span key={i} className="block">
-              {line}
+              {line ?? ""}
             </span>
           ))}
         </h1>
 
         {/* Subtitle */}
         <p className="mx-auto mt-6 max-w-2xl text-base text-slate-300 sm:text-lg">
-          {hero.subtitle}
+          {hero.subtitle ?? ""}
         </p>
 
         {/* CTA */}
@@ -37,20 +37,20 @@ export default function HeroSection() {
             data-auth-source="hero"
             className="rounded-lg bg-cyan-400 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300"
           >
-            {hero.primaryCtaLabel}
+            {hero.primaryCtaLabel ?? ""}
           </button>
 
           <Link
             href="#como-funciona"
             className="text-sm font-medium text-slate-300 underline-offset-4 hover:underline"
           >
-            {hero.secondaryCtaLabel}
+            {hero.secondaryCtaLabel ?? ""}
           </Link>
         </div>
 
         {/* Microcopy */}
         <p className="mt-4 text-xs text-slate-500 max-w-md mx-auto">
-          {hero.microcopy}
+          {hero.microcopy ?? ""}
         </p>
 
         {/* Preview */}
@@ -60,12 +60,12 @@ export default function HeroSection() {
               key={i}
               className="rounded-lg border border-white/10 bg-white/5 p-4"
             >
-              <p className="text-xs text-slate-400">{item.label}</p>
+              <p className="text-xs text-slate-400">{item?.label ?? ""}</p>
               <p className="mt-1 text-lg font-semibold text-white">
-                {item.value}
+                {item?.value ?? ""}
               </p>
               <p className="mt-1 text-xs text-slate-400">
-                {item.description}
+                {item?.description ?? ""}
               </p>
             </div>
           ))}
