@@ -10,7 +10,8 @@ type Step = {
 
 export default function HowItWorksSection() {
   const section = landingCopy.howItWorks;
-  const steps: Step[] = section.steps.map((step) => ({
+
+  const steps: Step[] = (section.steps ?? []).map((step) => ({
     id: step.id,
     num: step.num,
     title: step.title,
@@ -26,9 +27,9 @@ export default function HowItWorksSection() {
               {section.eyebrow}
             </span>
             <h2 className="mt-4 font-[var(--font-landing-display)] text-4xl font-extrabold leading-[1.1] tracking-[-0.03em] text-slate-100 md:text-6xl">
-              {section.titleLines[0]}
+              {(section.titleLines ?? [])[0]}
               <br />
-              {section.titleLines[1]}
+              {(section.titleLines ?? [])[1]}
             </h2>
           </div>
         </Reveal>
@@ -40,8 +41,12 @@ export default function HowItWorksSection() {
                 <p className="font-[var(--font-landing-display)] text-6xl font-extrabold leading-none text-transparent [background-image:linear-gradient(135deg,rgba(59,130,246,0.45),rgba(6,214,160,0.3))] [background-clip:text]">
                   {step.num}
                 </p>
-                <h3 className="mt-4 text-2xl font-bold text-slate-100">{step.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-slate-300">{step.desc}</p>
+                <h3 className="mt-4 text-2xl font-bold text-slate-100">
+                  {step.title}
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                  {step.desc}
+                </p>
               </article>
             </Reveal>
           ))}

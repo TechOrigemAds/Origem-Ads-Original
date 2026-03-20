@@ -15,7 +15,7 @@ export default function HeroSection() {
 
         {/* Title */}
         <h1 className="mt-4 text-4xl font-semibold leading-tight text-white sm:text-5xl lg:text-6xl">
-          {hero.titleLines.map((line, i) => (
+          {(hero.titleLines ?? []).map((line, i) => (
             <span key={i} className="block">
               {line}
             </span>
@@ -30,7 +30,6 @@ export default function HeroSection() {
         {/* CTA */}
         <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
 
-          {/* Primary CTA */}
           <button
             type="button"
             data-auth-open="signup"
@@ -41,7 +40,6 @@ export default function HeroSection() {
             {hero.primaryCtaLabel}
           </button>
 
-          {/* Secondary CTA */}
           <Link
             href="#como-funciona"
             className="text-sm font-medium text-slate-300 underline-offset-4 hover:underline"
@@ -55,9 +53,9 @@ export default function HeroSection() {
           {hero.microcopy}
         </p>
 
-        {/* Preview (Semáforo leve, sem exagero) */}
+        {/* Preview */}
         <div className="mt-12 grid gap-4 sm:grid-cols-3 text-left">
-          {hero.previewItems.map((item, i) => (
+          {(hero.previewItems ?? []).map((item, i) => (
             <div
               key={i}
               className="rounded-lg border border-white/10 bg-white/5 p-4"
