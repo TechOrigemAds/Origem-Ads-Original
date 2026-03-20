@@ -1,12 +1,12 @@
-﻿import { dashboardCopy } from "@/lib/copy/dashboardCopy";
+import RadarPanel from "@/components/radar/RadarPanel";
+import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 import type { DashboardViewModel } from "@/lib/dashboard/view-model";
 
-const ZONE_COLORS: Record<string, string> = {
-  money_leak: "border-rose-500/40 bg-rose-500/12 text-rose-100",
-  losing_money: "border-amber-500/40 bg-amber-500/12 text-amber-100",
-  keep_watching: "border-slate-500/40 bg-slate-500/12 text-slate-100",
-  scale_opportunity: "border-emerald-500/40 bg-emerald-500/12 text-emerald-100",
-};
+type RadarZoneKey =
+  | "money_leak"
+  | "losing_money"
+  | "keep_watching"
+  | "scale_opportunity";
 
 type Props = {
   radar: DashboardViewModel["radar"];
@@ -15,40 +15,41 @@ type Props = {
 
 export default function DecisionRadar({ radar, onSelect }: Props) {
   const { zones, selectedZone } = radar;
+  const orderedZones: RadarZoneKey[] = [
+    "money_leak",
+    "losing_money",
+    "keep_watching",
+    "scale_opportunity",
+  ];
+
+  const zoneItems = orderedZones.map((zoneKey) => ({
+    key: zoneKey,
+    label:
+      dashboardCopy.radarZoneLabels[
+        zoneKey as keyof typeof dashboardCopy.radarZoneLabels
+      ] ?? zoneKey,
+    count: zones[zoneKey] ?? 0,
+    actionLabel:
+      dashboardCopy.decisionLabels[
+        zoneKey === "money_leak"
+          ? "PAUSE"
+          : zoneKey === "losing_money"
+            ? "ADJUST"
+            : zoneKey === "keep_watching"
+              ? "OBSERVE"
+              : "SCALE"
+      ] ?? "",
+  }));
 
   return (
-    <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
-      {Object.entries(zones).map(([zone, count]) => (
-        <button
-          key={zone}
-          type="button"
-          className={`flex min-h-[120px] flex-col justify-between rounded-2xl border p-4 text-left transition focus:outline-none ${ZONE_COLORS[zone]} ${selectedZone === zone ? "ring-2 ring-white/70" : "hover:border-white/20"}`}
-          onClick={() =>
-            onSelect ? onSelect(zone === selectedZone ? null : zone) : undefined
-          }
-        >
-          <span className="text-xs uppercase tracking-[0.14em] text-white/70">
-            {dashboardCopy.sections.radar.eyebrow}
-          </span>
-          <div>
-            <span className="text-3xl font-semibold text-white">{count}</span>
-            <span className="mt-2 block text-sm text-white/80">
-              {dashboardCopy.radarZoneLabels[
-                zone as keyof typeof dashboardCopy.radarZoneLabels
-              ]}
-            </span>
-          </div>
-        </button>
-      ))}
-      {onSelect ? (
-        <button
-          type="button"
-          className="rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm text-slate-300 hover:bg-slate-800"
-          onClick={() => onSelect(null)}
-        >
-          {dashboardCopy.sections.radar.clearFilterLabel}
-        </button>
-      ) : null}
-    </div>
+    <RadarPanel
+      eyebrow={dashboardCopy.sections.radar.eyebrow}
+      title={dashboardCopy.sections.radar.title}
+      hint={dashboardCopy.sections.radar.hint}
+      zones={zoneItems}
+      selectedZone={selectedZone as RadarZoneKey | null}
+      onSelectZone={onSelect as ((zone: RadarZoneKey | null) => void) | undefined}
+      clearFilterLabel={dashboardCopy.sections.radar.clearFilterLabel}
+    />
   );
 }

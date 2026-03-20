@@ -18,9 +18,8 @@ export type LandingCopy = {
     }>;
   };
   product: {
-    eyebrow: string;
-    titleLines: string[];
-    subtitle: string;
+    statement: string;
+    statementSupport: string;
     cards: Array<{
       id: string;
       title: string;
@@ -58,15 +57,32 @@ export type LandingCopy = {
     note: string;
   };
   mockup?: {
-    eyebrow: string;
     title: string;
-    insight: string;
-    highLabel: string;
-    lowLabel: string;
-    interpretation: string;
-    question: string;
-    lockedItems: string[];
-    ctaLabel: string;
+    zones: Array<{
+      key: "money_leak" | "losing_money" | "keep_watching" | "scale_opportunity";
+      count: number;
+    }>;
+    kpis: Array<{
+      id: string;
+      label: string;
+      value: string;
+      note: string;
+    }>;
+    alertsTitle: string;
+    alerts: Array<{
+      id: string;
+      zone: "money_leak" | "losing_money" | "keep_watching" | "scale_opportunity";
+      text: string;
+    }>;
+  };
+  faq: {
+    title: string;
+    subtitle: string;
+    items: Array<{
+      id: string;
+      question: string;
+      answer: string;
+    }>;
   };
 };
 
@@ -117,15 +133,10 @@ export const landingCopy: LandingCopy = {
   },
 
   product: {
-    eyebrow: "Você não precisa analisar tudo",
-
-    titleLines: [
-      "Precisa saber",
-      "o que fazer agora.",
-    ],
-
-    subtitle:
-      "O Origem Ads transforma sinais das campanhas em direção clara para mostrar onde continuar, ajustar ou parar.",
+    statement:
+      "Origem Ads é um sistema de decisão para empresários que mostra, com rapidez, quais anúncios estão trazendo clientes e quais estão desperdiçando investimento.",
+    statementSupport:
+      "Outros mostram números. O Origem Ads mostra o que fazer.",
 
     cards: [
       {
@@ -227,20 +238,67 @@ export const landingCopy: LandingCopy = {
   },
 
   mockup: {
-    eyebrow: "Sistema de decisão para pequenos anunciantes",
-    title: "Radar com semáforo de anúncios",
-    insight:
-      "O Origem Ads mostra rapidamente o que está trazendo clientes e o que está desperdiçando investimento.",
-    highLabel: "Escalar",
-    lowLabel: "Pausar",
-    interpretation:
-      "Quando o sinal aparece com clareza, a decisão deixa de ser achismo: continuar, ajustar ou parar.",
-    question: "O que merece mais investimento hoje?",
-    lockedItems: [
-      "Origem com sinal real de cliente",
-      "Criativo pedindo ajuste",
-      "Campanha com desperdício claro",
+    title: "Semáforo de Anúncios",
+    zones: [
+      { key: "money_leak", count: 1 },
+      { key: "losing_money", count: 1 },
+      { key: "keep_watching", count: 1 },
+      { key: "scale_opportunity", count: 2 },
     ],
-    ctaLabel: "Ver minha primeira análise",
+    kpis: [
+      { id: "investido", label: "Investido", value: "R$ 12.480", note: "Últimos 30 dias" },
+      { id: "vendas", label: "Vendas encontradas", value: "84", note: "Conversas qualificadas" },
+      { id: "lucro", label: "Lucro estimado", value: "R$ 8.940", note: "Após custos de mídia" },
+      { id: "retorno", label: "Retorno médio", value: "3,4x", note: "ROAS médio atual" },
+    ],
+    alertsTitle: "Alertas do Radar",
+    alerts: [
+      {
+        id: "alert-1",
+        zone: "scale_opportunity",
+        text: "WhatsApp Direto mostra bom sinal e pode receber aumento gradual.",
+      },
+      {
+        id: "alert-2",
+        zone: "losing_money",
+        text: "Criativo 1 pede ajuste antes de aumentar investimento.",
+      },
+      {
+        id: "alert-3",
+        zone: "money_leak",
+        text: "Campanha X pode estar gerando desperdício de verba.",
+      },
+    ],
+  },
+
+  faq: {
+    title: "Perguntas frequentes",
+    subtitle: "Respostas curtas para decidir com segurança.",
+    items: [
+      {
+        id: "faq-1",
+        question: "Eu preciso saber marketing técnico para usar?",
+        answer:
+          "Não. O Origem Ads foi feito para mostrar decisão prática: pausar, ajustar ou escalar.",
+      },
+      {
+        id: "faq-2",
+        question: "Quando eu vejo a primeira leitura?",
+        answer:
+          "Depois de conectar o básico, você já começa a ver sinais iniciais para decidir com mais clareza.",
+      },
+      {
+        id: "faq-3",
+        question: "O plano Proteção tem teste?",
+        answer:
+          "Sim. O Proteção mantém 7 dias para testar com seus dados. Cancele antes de 7 dias e não será cobrado.",
+      },
+      {
+        id: "faq-4",
+        question: "O plano Lucro tem período gratuito?",
+        answer:
+          "Não. O Lucro continua sem período gratuito, com acesso completo desde o início.",
+      },
+    ],
   },
 };

@@ -1,5 +1,6 @@
 import { DM_Sans, Syne } from "next/font/google";
 import FinalCtaSection from "@/components/landing/FinalCtaSection";
+import FAQSection from "@/components/landing/FAQSection";
 import LandingAuthModal from "@/components/landing/LandingAuthModal";
 import HeroSection from "@/components/landing/HeroSection";
 import HowItWorksSection from "@/components/landing/HowItWorksSection";
@@ -48,8 +49,9 @@ export default function Home() {
       <div className="relative z-10">
         <HeroSection />
         <PainSection />
-        <HowItWorksSection />
         <PricingSection />
+        <FAQSection />
+        <HowItWorksSection />
         <FinalCtaSection />
         <LandingFooter />
       </div>

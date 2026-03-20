@@ -344,19 +344,6 @@ export default function DashboardClient({
             <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.95fr)]">
               <div className="space-y-6">
                 <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-5 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
-                  <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.14em] text-slate-400">
-                        {dashboardCopy.sections.radar.eyebrow}
-                      </p>
-                      <h2 className="mt-1 text-xl font-semibold text-white">
-                        {dashboardCopy.sections.radar.title}
-                      </h2>
-                    </div>
-                    <p className="text-sm text-slate-400">
-                      {dashboardCopy.sections.radar.hint}
-                    </p>
-                  </div>
                   <DecisionRadar
                     radar={viewModel.radar}
                     onSelect={setSelectedZone}
