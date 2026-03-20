@@ -142,7 +142,7 @@ export function getAuthNoticeMessage(
 ): string | null {
   if (!notice) return null;
 
-  return (
+  return ( 
     authCopy.common.authNotices[
       notice as keyof typeof authCopy.common.authNotices
     ] ?? notice
