@@ -49,7 +49,7 @@ export default function Home() {
         <HeroSection />
         <PainSection />
         <HowItWorksSection />
-        <PricingSection variant="landing" />
+        <PricingSection />
         <FinalCtaSection />
         <LandingFooter />
       </div>

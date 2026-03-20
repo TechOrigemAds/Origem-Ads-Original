@@ -17,7 +17,7 @@ export default function LandingNavbar() {
         </Link>
 
         <ul className="hidden items-center gap-7 text-sm md:flex">
-          {landingCopy.navbar.links.map((item) => (
+         {(landingCopy.navbar.links ?? []).map((item) => (
             <li key={item.href}>
               <a href={item.href} className="text-slate-300 transition-colors hover:text-white">
                 {item.label}
