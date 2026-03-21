@@ -5,14 +5,18 @@ export default function PainSection() {
   const section = landingCopy.product;
 
   return (
-    <section id="produto" className="relative z-10 scroll-mt-24 px-6 py-18 lg:py-22">
-      <div className="mx-auto max-w-[1140px]">
+    <section
+      id="produto"
+      className="relative z-10 scroll-mt-24 px-6 py-14 lg:py-18"
+    >
+      <div className="mx-auto max-w-[980px]">
         <Reveal>
-          <div className="mx-auto max-w-5xl rounded-3xl border border-white/10 bg-white/[0.03] px-6 py-10 text-center sm:px-10">
-            <h2 className="font-[var(--font-landing-display)] text-3xl font-extrabold leading-[1.16] tracking-[-0.02em] text-slate-100 sm:text-4xl lg:text-5xl">
+          <div className="rounded-[28px] border border-white/7 bg-white/[0.025] px-6 py-9 text-center shadow-[0_18px_50px_rgba(2,8,23,0.18)] sm:px-10">
+            <h2 className="mx-auto max-w-4xl font-[var(--font-landing-display)] text-[1.35rem] font-semibold leading-[1.5] tracking-[-0.015em] text-slate-200 sm:text-[1.55rem] lg:text-[1.7rem]">
               {section.statement ?? ""}
             </h2>
-            <p className="mx-auto mt-4 max-w-3xl text-base text-slate-300 sm:text-lg">
+
+            <p className="mx-auto mt-5 max-w-2xl text-sm font-medium leading-relaxed text-slate-400 sm:text-[0.98rem]">
               {section.statementSupport ?? ""}
             </p>
           </div>

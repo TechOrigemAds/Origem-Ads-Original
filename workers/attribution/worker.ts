@@ -181,6 +181,12 @@ export async function run_attribution_pipeline(params?: {
   const limit = getSafeLimit(params?.limit);
   const startedAt = Date.now();
 
+  console.info("attribution_pipeline_start", {
+    tenantId,
+    limit,
+    revenue_source: "orders",
+  });
+
   const resolved = await resolve_identity_edges({
     supabase,
     tenantId,
@@ -208,6 +214,11 @@ export async function run_attribution_pipeline(params?: {
     const refreshResult = await refresh_ad_performance_mv({ supabase });
     refreshed = refreshResult.refreshed;
     refreshError = refreshResult.error;
+    console.info("attribution_refresh_result", {
+      tenantId,
+      refreshed,
+      refreshError,
+    });
   }
 
   await log_pipeline_run({

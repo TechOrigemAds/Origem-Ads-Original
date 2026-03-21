@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import { requireTenantContext } from "@/lib/api-auth";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 type SalePayload = {
   tracking_id?: string;
@@ -18,6 +19,65 @@ type SalePayload = {
   closed_at?: string;
   metadata?: Record<string, unknown> | null;
 };
+
+async function insertCanonicalOrder(params: {
+  supabase: SupabaseClient;
+  tenantId: string;
+  trackingId: string;
+  revenue: number;
+  uniqueExternalId: string | null;
+}): Promise<{ orderKey: string; error: string | null }> {
+  const { supabase, tenantId, trackingId, revenue, uniqueExternalId } = params;
+  const nowIso = new Date().toISOString();
+  const orderKey = uniqueExternalId || `trk:${trackingId}`;
+
+  const payloadAttempts: Array<Record<string, unknown>> = [
+    {
+      tenant_id: tenantId,
+      order_id: orderKey,
+      external_order_id: uniqueExternalId ?? orderKey,
+      revenue,
+      order_value: revenue,
+      created_at: nowIso,
+      timestamp: nowIso,
+      updated_at: nowIso,
+    },
+    {
+      tenant_id: tenantId,
+      order_id: orderKey,
+      revenue,
+      order_value: revenue,
+      created_at: nowIso,
+      timestamp: nowIso,
+      updated_at: nowIso,
+    },
+    {
+      tenant_id: tenantId,
+      order_id: orderKey,
+      revenue,
+      created_at: nowIso,
+      timestamp: nowIso,
+      updated_at: nowIso,
+    },
+  ];
+
+  let lastError = "orders insert failed";
+
+  for (const payload of payloadAttempts) {
+    const { error } = await supabase.from("orders").insert(payload);
+    if (!error) {
+      return { orderKey, error: null };
+    }
+
+    if (error.code === "23505") {
+      return { orderKey, error: null };
+    }
+
+    lastError = error.message;
+  }
+
+  return { orderKey, error: lastError };
+}
 
 export async function POST(request: NextRequest) {
   const auth = await requireTenantContext(request);
@@ -124,6 +184,35 @@ export async function POST(request: NextRequest) {
   const effectiveConverted = converted ?? true;
   const effectiveSaleValue = saleValue ?? revenue;
   const effectiveClosedAt = closedAt || nowIso;
+
+  const canonicalOrder = await insertCanonicalOrder({
+    supabase,
+    tenantId,
+    trackingId,
+    revenue,
+    uniqueExternalId,
+  });
+
+  if (canonicalOrder.error) {
+    console.error("[sale] canonical_order_insert_failed", {
+      tenant_id: tenantId,
+      tracking_id: trackingId,
+      order_key: canonicalOrder.orderKey,
+      error: canonicalOrder.error,
+    });
+
+    return NextResponse.json(
+      { error: "Failed to persist canonical order.", details: canonicalOrder.error },
+      { status: 500 }
+    );
+  }
+
+  console.info("[sale] canonical_order_persisted", {
+    tenant_id: tenantId,
+    tracking_id: trackingId,
+    order_key: canonicalOrder.orderKey,
+    revenue,
+  });
 
   const { error } = await supabase.from("sales").insert({
     id: uuidv4(),

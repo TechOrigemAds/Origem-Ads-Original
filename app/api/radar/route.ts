@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireTenantContext } from "@/lib/api-auth";
+import { fetchServingRadarRows } from "@/lib/radar-serving";
 
 export const runtime = "nodejs";
 
 const LIMIT = 100;
 
 function isValidUuid(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
+function toNumber(value: number | string | null | undefined): number {
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 export async function GET(request: NextRequest) {
@@ -32,34 +38,28 @@ export async function GET(request: NextRequest) {
   }
 
   const { supabase, tenantId } = auth.context;
+  const radar = await fetchServingRadarRows({
+    supabase,
+    tenantId,
+    limit: LIMIT,
+  });
 
-  const { data: ads, error: adsError } = await supabase
-    .from("ad_profit_radar_v2")
-    .select("external_ad_id,campaign_id,spend,revenue:revenue_attributed,profit:profit_7d,roas")
-    .eq("tenant_id", tenantId)
-    .order("spend", { ascending: false })
-    .limit(LIMIT);
-
-  if (adsError) {
-    return NextResponse.json({ error: adsError.message }, { status: 500 });
+  if (radar.error) {
+    return NextResponse.json({ error: radar.error }, { status: 500 });
   }
 
-  const { data: insights, error: insightsError } = await supabase
-    .from("money_leak_detector_v2")
-    .select("external_ad_id,radar_zone,decision,reason,confidence_score")
-    .eq("tenant_id", tenantId);
+  const insightRows = radar.rows.map((row) => ({
+    external_ad_id: row.adId,
+    radar_zone: row.radarZone,
+    decision: row.decision.toUpperCase(),
+    reason: row.reason,
+    confidence_score: row.source === "attribution_results" ? 0.6 : 1,
+  }));
 
-  if (insightsError) {
-    return NextResponse.json({ error: insightsError.message }, { status: 500 });
-  }
-
-  const adsRows = ads ?? [];
-  const insightRows = insights ?? [];
-
-  const total_spend = adsRows.reduce((sum, ad) => sum + Number(ad.spend || 0), 0);
-  const total_revenue = adsRows.reduce((sum, ad) => sum + Number(ad.revenue || 0), 0);
-  const total_profit = adsRows.reduce((sum, ad) => sum + Number(ad.profit || 0), 0);
-  const avg_roas = adsRows.length > 0 ? total_revenue / (total_spend || 1) : 0;
+  const total_spend = radar.rows.reduce((sum, row) => sum + toNumber(row.spend), 0);
+  const total_revenue = radar.rows.reduce((sum, row) => sum + toNumber(row.revenue), 0);
+  const total_profit = radar.rows.reduce((sum, row) => sum + toNumber(row.profit), 0);
+  const avg_roas = radar.rows.length > 0 ? total_revenue / (total_spend || 1) : 0;
 
   const zones = {
     money_leak: 0,
@@ -79,17 +79,17 @@ export async function GET(request: NextRequest) {
   let estimated_impact: number | null = null;
 
   if (zones.money_leak > 0) {
-    primary = `${zones.money_leak} anúncio${zones.money_leak > 1 ? "s" : ""} estão queimando dinheiro`;
+    primary = `${zones.money_leak} anuncio${zones.money_leak > 1 ? "s" : ""} estao queimando dinheiro`;
     estimated_impact = insightRows
       .filter((row) => row.radar_zone === "money_leak")
       .reduce((sum, row) => {
-        const ad = adsRows.find((a) => a.external_ad_id === row.external_ad_id);
-        return sum + (ad && Number(ad.profit) < 0 ? Number(ad.profit) : 0);
+        const ad = radar.rows.find((current) => current.adId === row.external_ad_id);
+        return sum + (ad && toNumber(ad.profit) < 0 ? toNumber(ad.profit) : 0);
       }, 0);
   }
 
   if (zones.scale_opportunity > 0) {
-    secondary = `${zones.scale_opportunity} anúncio${zones.scale_opportunity > 1 ? "s" : ""} podem escalar`;
+    secondary = `${zones.scale_opportunity} anuncio${zones.scale_opportunity > 1 ? "s" : ""} podem escalar`;
   }
 
   if (estimated_impact === 0) {
@@ -103,13 +103,13 @@ export async function GET(request: NextRequest) {
       total_profit,
       avg_roas,
     },
-    ads: adsRows.map((ad) => ({
-      ad_id: ad.external_ad_id,
-      campaign_id: ad.campaign_id,
-      spend: Number(ad.spend || 0),
-      revenue: Number(ad.revenue || 0),
-      profit: Number(ad.profit || 0),
-      roas: Number(ad.roas || 0),
+    ads: radar.rows.map((ad) => ({
+      ad_id: ad.adId,
+      campaign_id: ad.campaignId,
+      spend: toNumber(ad.spend),
+      revenue: toNumber(ad.revenue),
+      profit: toNumber(ad.profit),
+      roas: toNumber(ad.roas),
     })),
     insights: insightRows.map((row) => ({
       ad_id: row.external_ad_id,
@@ -123,6 +123,10 @@ export async function GET(request: NextRequest) {
       primary,
       secondary,
       estimated_impact,
+    },
+    serving: {
+      mode: radar.mode,
+      warning: radar.warning,
     },
   });
 }
