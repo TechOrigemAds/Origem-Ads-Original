@@ -2,9 +2,7 @@
 -- Auditado: tenants existem
 
 begin;
-
 create extension if not exists pgcrypto;
-
 do $$
 begin
   if to_regclass('public.tenants') is null then
@@ -12,7 +10,6 @@ begin
   end if;
 end
 $$;
-
 create table if not exists public.system_growth_metrics (
   id uuid primary key default gen_random_uuid(),
   metric_date date not null default current_date,
@@ -24,13 +21,10 @@ create table if not exists public.system_growth_metrics (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
 create unique index if not exists uq_system_growth_metrics_metric_date
   on public.system_growth_metrics (metric_date);
-
 alter table public.system_growth_metrics enable row level security;
 alter table public.system_growth_metrics force row level security;
-
 drop policy if exists system_growth_metrics_service_role_all on public.system_growth_metrics;
 create policy system_growth_metrics_service_role_all
   on public.system_growth_metrics
@@ -38,12 +32,10 @@ create policy system_growth_metrics_service_role_all
   to service_role
   using (true)
   with check (true);
-
 revoke all on table public.system_growth_metrics from public;
 revoke all on table public.system_growth_metrics from anon;
 revoke all on table public.system_growth_metrics from authenticated;
 grant select, insert, update, delete on table public.system_growth_metrics to service_role;
-
 create or replace function public.sync_growth_metrics()
 returns void
 language plpgsql
@@ -143,18 +135,14 @@ begin
     updated_at = excluded.updated_at;
 end;
 $$;
-
 revoke all on function public.sync_growth_metrics() from public;
 grant execute on function public.sync_growth_metrics() to service_role;
-
 do $$
 begin
   perform public.sync_growth_metrics();
 end
 $$;
-
 commit;
-
 -- Validacao manual:
 -- select public.sync_growth_metrics();
--- select * from public.system_growth_metrics order by metric_date desc limit 3;
+-- select * from public.system_growth_metrics order by metric_date desc limit 3;;

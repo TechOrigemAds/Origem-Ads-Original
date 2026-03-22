@@ -1,5 +1,4 @@
 begin;
-
 do $$
 begin
   if exists (
@@ -16,5 +15,4 @@ begin
   end if;
 end
 $$;
-
 commit;

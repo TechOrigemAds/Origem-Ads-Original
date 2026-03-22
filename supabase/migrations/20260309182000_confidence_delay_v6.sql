@@ -3,7 +3,6 @@
 -- Safe and idempotent rollout using derived views and a materialized view.
 
 begin;
-
 create or replace view public.confidence_scores
 with (security_invoker = true)
 as
@@ -49,7 +48,6 @@ where
     nullif(current_setting('request.jwt.claim.tenantid', true), ''),
     nullif(current_setting('request.jwt.claim.tenant_id', true), '')
   );
-
 -- Build conversion delay distribution using the best available identity join key.
 do $$
 declare
@@ -139,10 +137,8 @@ begin
   end if;
 end
 $$;
-
 create unique index if not exists idx_conversion_delay_distribution_tenant_bucket
   on public.conversion_delay_distribution (tenantid, delay_bucket);
-
 create or replace function public.refresh_delay_dist()
 returns void
 language plpgsql
@@ -157,7 +153,6 @@ begin
   refresh materialized view public.conversion_delay_distribution;
 end;
 $$;
-
 create or replace view public.delayed_revenue_projection
 with (security_invoker = true)
 as
@@ -199,12 +194,9 @@ where
     nullif(current_setting('request.jwt.claim.tenant_id', true), '')
   )
 group by ade.tenantid, ade.externaladid;
-
 revoke all on function public.refresh_delay_dist() from public;
 grant execute on function public.refresh_delay_dist() to service_role;
-
 grant select on public.confidence_scores to authenticated, service_role;
 grant select on public.conversion_delay_distribution to authenticated, service_role;
 grant select on public.delayed_revenue_projection to authenticated, service_role;
-
 commit;

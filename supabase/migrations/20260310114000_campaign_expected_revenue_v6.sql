@@ -2,9 +2,7 @@
 -- Auditado: campaign_features/adprofitradar/model_predictions
 
 begin;
-
 create extension if not exists pgcrypto;
-
 do $$
 begin
   if to_regclass('public.campaign_features') is null then
@@ -20,7 +18,6 @@ begin
   end if;
 end
 $$;
-
 create or replace function public.compute_campaign_expected_revenue(p_tenant_id uuid)
 returns table(campaign_id text, expected_revenue numeric, conversion_rate numeric)
 language plpgsql
@@ -65,10 +62,8 @@ begin
   where ar.tenantid = p_tenant_id;
 end;
 $$;
-
 revoke all on function public.compute_campaign_expected_revenue(uuid) from public;
 grant execute on function public.compute_campaign_expected_revenue(uuid) to authenticated, service_role;
-
 do $$
 declare
   v_tenant_id constant uuid := 'cb429752-11d2-49c2-82e9-2659e79d7479'::uuid;
@@ -101,9 +96,7 @@ begin
   end if;
 end
 $$;
-
 commit;
-
 -- Validacao manual:
 -- select * from public.compute_campaign_expected_revenue('cb429752-11d2-49c2-82e9-2659e79d7479'::uuid);
--- select campaign_id, expected_revenue from public.campaign_features where tenant_id = 'cb429752-11d2-49c2-82e9-2659e79d7479'::uuid;
+-- select campaign_id, expected_revenue from public.campaign_features where tenant_id = 'cb429752-11d2-49c2-82e9-2659e79d7479'::uuid;;

@@ -1,7 +1,5 @@
 begin;
-
 create extension if not exists pgcrypto;
-
 create schema if not exists raw;
 create schema if not exists norm;
 create schema if not exists feat;
@@ -10,7 +8,6 @@ create schema if not exists audit;
 create schema if not exists raw_archive;
 create schema if not exists norm_archive;
 create schema if not exists feat_archive;
-
 create or replace function serve.window_to_interval(p_window text)
 returns interval
 language plpgsql
@@ -37,7 +34,6 @@ begin
   return interval '24 hours';
 end;
 $$;
-
 create or replace function raw.compute_event_id(
   p_tenant_id uuid,
   p_source text,
@@ -63,7 +59,6 @@ as $$
     'hex'
   );
 $$;
-
 create or replace function serve.compute_decision_id(
   p_tenant_id uuid,
   p_entity_type text,
@@ -91,5 +86,4 @@ as $$
     'hex'
   );
 $$;
-
 commit;

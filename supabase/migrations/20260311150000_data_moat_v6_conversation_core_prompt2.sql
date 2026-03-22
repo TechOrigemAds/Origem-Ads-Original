@@ -1,17 +1,14 @@
 begin;
-
 create table if not exists norm.pipeline_defaults (
   key text primary key,
   value jsonb not null,
   updated_at timestamptz not null default now()
 );
-
 insert into norm.pipeline_defaults (key, value)
 values ('classifier_min_confidence', to_jsonb(0.65::numeric))
 on conflict (key) do update
 set value = excluded.value,
     updated_at = now();
-
 create or replace function norm.classifier_min_confidence_v1()
 returns numeric
 language sql
@@ -24,7 +21,6 @@ as $$
   select 0.65
   limit 1;
 $$;
-
 create or replace function norm.normalize_message_text_v1(p_text text)
 returns text
 language plpgsql
@@ -40,7 +36,6 @@ begin
   return v_text;
 end;
 $$;
-
 create or replace function norm.message_hash_v1(p_text text)
 returns text
 language sql
@@ -48,7 +43,6 @@ immutable
 as $$
   select encode(extensions.digest(norm.normalize_message_text_v1(p_text), 'sha256'), 'hex');
 $$;
-
 create table if not exists norm.message_classification_cache (
   tenant_id uuid not null references public.tenants(id) on delete cascade,
   normalized_hash text not null,
@@ -69,10 +63,8 @@ create table if not exists norm.message_classification_cache (
   constraint message_cache_stage_check check (stage in ('new', 'considering', 'negotiating', 'closing', 'won', 'lost')),
   constraint message_cache_confidence_check check (confidence >= 0 and confidence <= 1)
 );
-
 create index if not exists idx_norm_message_cache_tenant_last_seen
   on norm.message_classification_cache (tenant_id, last_seen_at desc);
-
 create table if not exists norm.processed_conversation_events (
   tenant_id uuid not null references public.tenants(id) on delete cascade,
   conversation_event_id uuid not null references public.conversation_events(id) on delete cascade,
@@ -84,10 +76,8 @@ create table if not exists norm.processed_conversation_events (
   metadata jsonb not null default '{}'::jsonb,
   primary key (tenant_id, conversation_event_id)
 );
-
 create index if not exists idx_norm_processed_conversation_events_processed_at
   on norm.processed_conversation_events (processed_at desc);
-
 create table if not exists norm.conversation_state (
   tenant_id uuid not null references public.tenants(id) on delete cascade,
   conversation_id text not null,
@@ -107,13 +97,10 @@ create table if not exists norm.conversation_state (
   constraint conversation_state_intent_check check (last_intent in ('price', 'delivery', 'availability', 'purchase', 'discount', 'comparison', 'other')),
   constraint conversation_state_objection_check check (last_objection in ('price_resistance', 'delivery_friction', 'availability_friction', 'trust', 'timing', 'none'))
 );
-
 create index if not exists idx_norm_conversation_state_tenant_updated
   on norm.conversation_state (tenant_id, updated_at desc);
-
 create unique index if not exists idx_conv_features_tenant_conversation
   on public.conversation_features (tenant_id, conversation_id);
-
 alter table public.conversation_features
   add column if not exists current_stage text,
   add column if not exists last_intent text,
@@ -123,7 +110,6 @@ alter table public.conversation_features
   add column if not exists sale_value numeric(14,2),
   add column if not exists low_confidence_count int,
   add column if not exists purchase_signal_count int;
-
 update public.conversation_features
 set
   current_stage = coalesce(current_stage, 'new'),
@@ -138,7 +124,6 @@ where current_stage is null
    or converted is null
    or low_confidence_count is null
    or purchase_signal_count is null;
-
 alter table public.conversation_features
   alter column current_stage set default 'new',
   alter column last_intent set default 'other',
@@ -146,7 +131,6 @@ alter table public.conversation_features
   alter column converted set default false,
   alter column low_confidence_count set default 0,
   alter column purchase_signal_count set default 0;
-
 create or replace function serve.conversation_stage_rank_v1(p_stage text)
 returns int
 language sql
@@ -162,7 +146,6 @@ as $$
     else 1
   end;
 $$;
-
 create or replace function serve.resolve_next_stage_v1(
   p_current_stage text,
   p_candidate_stage text,
@@ -207,7 +190,6 @@ begin
   return v_current;
 end;
 $$;
-
 create or replace function serve.classify_message_sql_v1(p_normalized_text text)
 returns table (
   intent text,
@@ -294,7 +276,6 @@ begin
   select v_intent, v_objection, v_stage, least(greatest(v_confidence, 0), 1), v_strong;
 end;
 $$;
-
 create or replace function serve.resolve_conversation_id_v1(p_event public.conversation_events)
 returns text
 language sql
@@ -307,7 +288,6 @@ as $$
     p_event.id::text
   );
 $$;
-
 create or replace function serve.process_conversation_event_v1(p_event_id uuid)
 returns jsonb
 language plpgsql
@@ -601,7 +581,6 @@ begin
   );
 end;
 $$;
-
 create or replace function serve.process_conversation_batch_v1(p_limit int default 200)
 returns jsonb
 language plpgsql
@@ -644,47 +623,40 @@ begin
   );
 end;
 $$;
-
 create or replace function public.normalize_message_text_v1(p_text text)
 returns text
 language sql
 immutable
 as $$ select norm.normalize_message_text_v1(p_text); $$;
-
 create or replace function public.message_hash_v1(p_text text)
 returns text
 language sql
 immutable
 as $$ select norm.message_hash_v1(p_text); $$;
-
 create or replace function public.process_conversation_event_v1(p_event_id uuid)
 returns jsonb
 language sql
 security definer
 set search_path = serve, public
 as $$ select serve.process_conversation_event_v1(p_event_id); $$;
-
 create or replace function public.process_conversation_batch_v1(p_limit int default 200)
 returns jsonb
 language sql
 security definer
 set search_path = serve, public
 as $$ select serve.process_conversation_batch_v1(p_limit); $$;
-
 alter table norm.message_classification_cache enable row level security;
 alter table norm.message_classification_cache force row level security;
 alter table norm.processed_conversation_events enable row level security;
 alter table norm.processed_conversation_events force row level security;
 alter table norm.conversation_state enable row level security;
 alter table norm.conversation_state force row level security;
-
 drop policy if exists norm_message_cache_tenant_access on norm.message_classification_cache;
 create policy norm_message_cache_tenant_access
 on norm.message_classification_cache
 for select
 to authenticated
 using (public.is_tenant_member(tenant_id));
-
 drop policy if exists norm_message_cache_service_role_all on norm.message_classification_cache;
 create policy norm_message_cache_service_role_all
 on norm.message_classification_cache
@@ -692,14 +664,12 @@ for all
 to service_role
 using (true)
 with check (true);
-
 drop policy if exists norm_processed_events_tenant_access on norm.processed_conversation_events;
 create policy norm_processed_events_tenant_access
 on norm.processed_conversation_events
 for select
 to authenticated
 using (public.is_tenant_member(tenant_id));
-
 drop policy if exists norm_processed_events_service_role_all on norm.processed_conversation_events;
 create policy norm_processed_events_service_role_all
 on norm.processed_conversation_events
@@ -707,7 +677,6 @@ for all
 to service_role
 using (true)
 with check (true);
-
 drop policy if exists norm_conversation_state_tenant_access on norm.conversation_state;
 create policy norm_conversation_state_tenant_access
 on norm.conversation_state
@@ -715,7 +684,6 @@ for all
 to authenticated
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists norm_conversation_state_service_role_all on norm.conversation_state;
 create policy norm_conversation_state_service_role_all
 on norm.conversation_state
@@ -723,7 +691,6 @@ for all
 to service_role
 using (true)
 with check (true);
-
 grant select on norm.message_classification_cache, norm.processed_conversation_events, norm.conversation_state to authenticated;
 grant select, insert, update, delete on norm.message_classification_cache, norm.processed_conversation_events, norm.conversation_state to service_role;
 grant execute on function norm.classifier_min_confidence_v1() to service_role;
@@ -737,6 +704,4 @@ grant execute on function public.normalize_message_text_v1(text) to authenticate
 grant execute on function public.message_hash_v1(text) to authenticated, service_role;
 grant execute on function public.process_conversation_event_v1(uuid) to service_role;
 grant execute on function public.process_conversation_batch_v1(int) to service_role;
-
 commit;
-

@@ -2,7 +2,6 @@
 -- Consolidate scale insight typing without changing ad_decision_engine contract.
 
 begin;
-
 create or replace view public.ad_insight_feed as
 with base as (
   select
@@ -201,5 +200,4 @@ union all
 select * from scale_insights
 union all
 select * from decision_insights;
-
 commit;

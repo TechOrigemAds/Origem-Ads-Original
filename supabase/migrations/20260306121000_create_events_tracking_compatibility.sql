@@ -2,7 +2,6 @@
 -- Lightweight compatibility layer: expose public.events from public.tracking_events.
 
 begin;
-
 do $$
 declare
   v_events_kind "char";
@@ -34,5 +33,4 @@ begin
   raise notice 'public.events exists as physical relation (relkind=%), skipping compatibility view.', v_events_kind;
 end
 $$;
-
 commit;

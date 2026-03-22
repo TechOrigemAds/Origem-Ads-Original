@@ -1,5 +1,4 @@
 begin;
-
 create table if not exists public.onboarding_insights (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -15,7 +14,6 @@ create table if not exists public.onboarding_insights (
   updated_at timestamptz not null default now(),
   unique (tenant_id)
 );
-
 alter table public.onboarding_insights
   add column if not exists tenant_id uuid,
   add column if not exists headline text,
@@ -28,7 +26,6 @@ alter table public.onboarding_insights
   add column if not exists sync_status_snapshot text,
   add column if not exists created_at timestamptz default now(),
   add column if not exists updated_at timestamptz default now();
-
 update public.onboarding_insights
 set
   headline = coalesce(nullif(headline, ''), 'Origem Ads preparou sua leitura inicial.'),
@@ -48,7 +45,6 @@ where
   or confidence_level = ''
   or created_at is null
   or updated_at is null;
-
 alter table public.onboarding_insights
   alter column tenant_id set not null,
   alter column headline set not null,
@@ -60,10 +56,8 @@ alter table public.onboarding_insights
   alter column created_at set default now(),
   alter column updated_at set not null,
   alter column updated_at set default now();
-
 create index if not exists idx_onboarding_insights_tenant
   on public.onboarding_insights(tenant_id);
-
 do $$
 begin
   if not exists (
@@ -78,7 +72,6 @@ begin
   end if;
 end
 $$;
-
 create or replace function public.tg_onboarding_insights_set_updated_at_v1()
 returns trigger
 language plpgsql
@@ -88,18 +81,14 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_onboarding_insights_set_updated_at_v1
   on public.onboarding_insights;
-
 create trigger trg_onboarding_insights_set_updated_at_v1
 before update on public.onboarding_insights
 for each row
 execute function public.tg_onboarding_insights_set_updated_at_v1();
-
 alter table public.onboarding_insights enable row level security;
 alter table public.onboarding_insights force row level security;
-
 drop policy if exists onboarding_insights_tenant_select
   on public.onboarding_insights;
 create policy onboarding_insights_tenant_select
@@ -107,7 +96,6 @@ create policy onboarding_insights_tenant_select
   for select
   to authenticated
   using (public.is_tenant_member(tenant_id));
-
 drop policy if exists onboarding_insights_tenant_insert
   on public.onboarding_insights;
 create policy onboarding_insights_tenant_insert
@@ -115,7 +103,6 @@ create policy onboarding_insights_tenant_insert
   for insert
   to authenticated
   with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists onboarding_insights_tenant_update
   on public.onboarding_insights;
 create policy onboarding_insights_tenant_update
@@ -124,7 +111,6 @@ create policy onboarding_insights_tenant_update
   to authenticated
   using (public.is_tenant_member(tenant_id))
   with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists onboarding_insights_service_role_all
   on public.onboarding_insights;
 create policy onboarding_insights_service_role_all
@@ -133,7 +119,6 @@ create policy onboarding_insights_service_role_all
   to service_role
   using (true)
   with check (true);
-
 create or replace function public.save_onboarding_insight(
   p_headline text,
   p_summary text,
@@ -202,13 +187,9 @@ begin
     updated_at = now();
 end;
 $$;
-
 revoke all on function public.save_onboarding_insight(text, text, text, text, text, text, text, text) from public;
 grant execute on function public.save_onboarding_insight(text, text, text, text, text, text, text, text) to authenticated, service_role;
-
 grant select on public.onboarding_insights to authenticated;
 grant select, insert, update, delete on public.onboarding_insights to service_role;
-
 grant execute on function public.tg_onboarding_insights_set_updated_at_v1() to service_role;
-
 commit;

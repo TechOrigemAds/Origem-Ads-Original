@@ -3,7 +3,6 @@
 -- Incremental and backward-compatible rollout for radar insights.
 
 begin;
-
 create or replace function public.refresh_ads_analytics_engine_after_metrics()
 returns trigger
 language plpgsql
@@ -28,13 +27,11 @@ begin
   return null;
 end;
 $$;
-
 drop trigger if exists trg_refresh_ads_analytics_engine_after_metrics on public.ad_metrics_daily;
 create trigger trg_refresh_ads_analytics_engine_after_metrics
 after insert or update or delete on public.ad_metrics_daily
 for each statement
 execute function public.refresh_ads_analytics_engine_after_metrics();
-
 create or replace view public.ad_insight_feed
 with (security_invoker = true)
 as
@@ -255,7 +252,6 @@ decision_insights as (
 select * from auto_insights_enriched
 union all
 select * from decision_insights;
-
 create or replace view public.adinsightfeed
 with (security_invoker = true)
 as
@@ -280,7 +276,6 @@ where
     nullif(current_setting('request.jwt.claim.tenantid', true), ''),
     nullif(current_setting('request.jwt.claim.tenant_id', true), '')
   );
-
 create or replace view public.adprofitradar
 with (security_invoker = true)
 as
@@ -303,13 +298,10 @@ select
   coalesce(nullif(to_jsonb(apr) ->> 'conversions_7d', '')::int, 0) as conversions_7d,
   coalesce(nullif(to_jsonb(apr) ->> 'latest_metric_date', '')::date, current_date) as date
 from public.ad_profit_radar apr;
-
 revoke all on function public.refresh_ads_analytics_engine_after_metrics() from public;
 grant execute on function public.refresh_ads_analytics_engine_after_metrics() to service_role;
-
 revoke all on public.adinsightfeed from public;
 revoke all on public.adprofitradar from public;
 grant select on public.adinsightfeed to authenticated, service_role;
 grant select on public.adprofitradar to authenticated, service_role;
-
 commit;

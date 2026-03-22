@@ -1,5 +1,4 @@
 begin;
-
 create table if not exists public.onboarding_sync_runs (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -13,7 +12,6 @@ create table if not exists public.onboarding_sync_runs (
   updated_at timestamptz not null default now(),
   unique (tenant_id)
 );
-
 alter table public.onboarding_sync_runs
   add column if not exists tenant_id uuid,
   add column if not exists sync_mode text default 'assisted',
@@ -24,7 +22,6 @@ alter table public.onboarding_sync_runs
   add column if not exists completed_at timestamptz,
   add column if not exists created_at timestamptz default now(),
   add column if not exists updated_at timestamptz default now();
-
 update public.onboarding_sync_runs
 set
   sync_mode = coalesce(nullif(sync_mode, ''), 'assisted'),
@@ -43,7 +40,6 @@ where
   or sync_summary is null
   or created_at is null
   or updated_at is null;
-
 alter table public.onboarding_sync_runs
   alter column tenant_id set not null,
   alter column sync_mode set not null,
@@ -58,10 +54,8 @@ alter table public.onboarding_sync_runs
   alter column created_at set default now(),
   alter column updated_at set not null,
   alter column updated_at set default now();
-
 create index if not exists idx_onboarding_sync_runs_tenant
   on public.onboarding_sync_runs(tenant_id);
-
 do $$
 begin
   if not exists (
@@ -98,7 +92,6 @@ begin
   end if;
 end
 $$;
-
 create or replace function public.tg_onboarding_sync_runs_set_updated_at_v1()
 returns trigger
 language plpgsql
@@ -108,18 +101,14 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_onboarding_sync_runs_set_updated_at_v1
   on public.onboarding_sync_runs;
-
 create trigger trg_onboarding_sync_runs_set_updated_at_v1
 before update on public.onboarding_sync_runs
 for each row
 execute function public.tg_onboarding_sync_runs_set_updated_at_v1();
-
 alter table public.onboarding_sync_runs enable row level security;
 alter table public.onboarding_sync_runs force row level security;
-
 drop policy if exists onboarding_sync_runs_tenant_select
   on public.onboarding_sync_runs;
 create policy onboarding_sync_runs_tenant_select
@@ -127,7 +116,6 @@ create policy onboarding_sync_runs_tenant_select
   for select
   to authenticated
   using (public.is_tenant_member(tenant_id));
-
 drop policy if exists onboarding_sync_runs_tenant_insert
   on public.onboarding_sync_runs;
 create policy onboarding_sync_runs_tenant_insert
@@ -135,7 +123,6 @@ create policy onboarding_sync_runs_tenant_insert
   for insert
   to authenticated
   with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists onboarding_sync_runs_tenant_update
   on public.onboarding_sync_runs;
 create policy onboarding_sync_runs_tenant_update
@@ -144,7 +131,6 @@ create policy onboarding_sync_runs_tenant_update
   to authenticated
   using (public.is_tenant_member(tenant_id))
   with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists onboarding_sync_runs_service_role_all
   on public.onboarding_sync_runs;
 create policy onboarding_sync_runs_service_role_all
@@ -153,7 +139,6 @@ create policy onboarding_sync_runs_service_role_all
   to service_role
   using (true)
   with check (true);
-
 create or replace function public.start_onboarding_sync(
   p_sync_mode text,
   p_confidence_level text,
@@ -217,13 +202,9 @@ begin
     updated_at = now();
 end;
 $$;
-
 revoke all on function public.start_onboarding_sync(text, text, jsonb) from public;
 grant execute on function public.start_onboarding_sync(text, text, jsonb) to authenticated, service_role;
-
 grant select on public.onboarding_sync_runs to authenticated;
 grant select, insert, update, delete on public.onboarding_sync_runs to service_role;
-
 grant execute on function public.tg_onboarding_sync_runs_set_updated_at_v1() to service_role;
-
 commit;

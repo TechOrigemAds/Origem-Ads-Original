@@ -2,7 +2,6 @@
 -- Auditoria: confirma event_stream existente antes de criar a funcao.
 
 begin;
-
 do $$
 begin
   if to_regclass('public.event_stream') is null then
@@ -12,7 +11,6 @@ begin
   raise notice '[event_ingestion_emit_event] event_stream: ok';
 end
 $$;
-
 create or replace function public.emit_event(
   p_tenant_id uuid,
   p_identity_key text default null,
@@ -68,9 +66,7 @@ begin
   return v_event_id;
 end;
 $$;
-
 revoke all on function public.emit_event(uuid, text, text, text, text, jsonb) from public;
 grant execute on function public.emit_event(uuid, text, text, text, text, jsonb)
   to authenticated, service_role;
-
 commit;

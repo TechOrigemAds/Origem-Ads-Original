@@ -1,5 +1,4 @@
 begin;
-
 create table if not exists public.decision_outcome_evaluations (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -17,7 +16,6 @@ create table if not exists public.decision_outcome_evaluations (
   source text default 'outcome_evaluator',
   created_at timestamptz default now()
 );
-
 alter table public.decision_outcome_evaluations
   add column if not exists tenant_id uuid references public.tenants(id) on delete cascade,
   add column if not exists decision_outcome_id uuid references public.decision_outcomes(id) on delete set null,
@@ -33,19 +31,14 @@ alter table public.decision_outcome_evaluations
   add column if not exists evaluation_window text,
   add column if not exists source text default 'outcome_evaluator',
   add column if not exists created_at timestamptz default now();
-
 create index if not exists idx_outcome_eval_tenant
   on public.decision_outcome_evaluations(tenant_id);
-
 create index if not exists idx_outcome_eval_action
   on public.decision_outcome_evaluations(action_type);
-
 create unique index if not exists idx_outcome_eval_unique_window
   on public.decision_outcome_evaluations(decision_outcome_id, evaluation_window);
-
 alter table public.decision_outcome_evaluations enable row level security;
 alter table public.decision_outcome_evaluations force row level security;
-
 drop policy if exists decision_outcome_evaluations_select
   on public.decision_outcome_evaluations;
 create policy decision_outcome_evaluations_select
@@ -53,7 +46,6 @@ create policy decision_outcome_evaluations_select
   for select
   to authenticated
   using (public.is_tenant_member(tenant_id));
-
 drop policy if exists decision_outcome_evaluations_insert
   on public.decision_outcome_evaluations;
 create policy decision_outcome_evaluations_insert
@@ -61,7 +53,6 @@ create policy decision_outcome_evaluations_insert
   for insert
   to authenticated
   with check (public.is_tenant_member(tenant_id));
-
 create or replace function public.evaluate_decision_outcomes()
 returns integer
 language plpgsql
@@ -159,7 +150,6 @@ begin
   return v_evaluated;
 end;
 $$;
-
 create or replace function public.run_decision_outcome_evaluation()
 returns integer
 language plpgsql
@@ -170,14 +160,10 @@ begin
   return public.evaluate_decision_outcomes();
 end;
 $$;
-
 revoke all on function public.evaluate_decision_outcomes() from public;
 grant execute on function public.evaluate_decision_outcomes() to authenticated, service_role;
-
 revoke all on function public.run_decision_outcome_evaluation() from public;
 grant execute on function public.run_decision_outcome_evaluation() to authenticated, service_role;
-
 grant select on public.decision_outcome_evaluations to authenticated;
 grant select, insert, update, delete on public.decision_outcome_evaluations to service_role;
-
 commit;

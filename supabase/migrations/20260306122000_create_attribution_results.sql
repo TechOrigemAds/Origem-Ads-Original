@@ -2,9 +2,7 @@
 -- Tenant-scoped attribution outcomes with minimal governance and read isolation.
 
 begin;
-
 create extension if not exists pgcrypto;
-
 create table if not exists public.attribution_results (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null,
@@ -17,7 +15,6 @@ create table if not exists public.attribution_results (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
 alter table public.attribution_results
   add column if not exists id uuid default gen_random_uuid(),
   add column if not exists tenant_id uuid,
@@ -29,7 +26,6 @@ alter table public.attribution_results
   add column if not exists metadata jsonb,
   add column if not exists created_at timestamptz,
   add column if not exists updated_at timestamptz;
-
 update public.attribution_results
 set
   credit = coalesce(credit, 0),
@@ -40,7 +36,6 @@ where credit is null
    or metadata is null
    or created_at is null
    or updated_at is null;
-
 alter table public.attribution_results
   alter column credit set default 0,
   alter column credit set not null,
@@ -50,7 +45,6 @@ alter table public.attribution_results
   alter column created_at set not null,
   alter column updated_at set default now(),
   alter column updated_at set not null;
-
 do $$
 begin
   if to_regclass('public.tenants') is not null
@@ -68,7 +62,6 @@ begin
   end if;
 end
 $$;
-
 do $$
 begin
   if to_regclass('public.orders') is not null
@@ -86,7 +79,6 @@ begin
   end if;
 end
 $$;
-
 do $$
 begin
   if not exists (
@@ -115,18 +107,13 @@ begin
   end if;
 end
 $$;
-
 create index if not exists idx_attribution_results_tenant_id
   on public.attribution_results (tenant_id);
-
 create index if not exists idx_attribution_results_tenant_engine_type
   on public.attribution_results (tenant_id, engine_type);
-
 create index if not exists idx_attribution_results_external_ad_id
   on public.attribution_results (external_ad_id);
-
 alter table public.attribution_results enable row level security;
-
 do $$
 begin
   if to_regclass('public.tenant_members') is not null
@@ -152,5 +139,4 @@ begin
   end if;
 end
 $$;
-
 commit;

@@ -1,18 +1,15 @@
 begin;
-
 create table if not exists raw.event_dedupe_registry (
   event_id text primary key,
   source_table text not null,
   first_seen_at timestamptz not null default now()
 );
-
 create table if not exists raw.action_dedupe_registry (
   decision_id text primary key,
   event_id text not null,
   source_table text not null,
   first_seen_at timestamptz not null default now()
 );
-
 create table if not exists raw.event_stream (
   event_id text not null,
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -25,7 +22,6 @@ create table if not exists raw.event_stream (
   ingested_at timestamptz not null default now(),
   primary key (created_at, event_id)
 ) partition by range (created_at);
-
 create table if not exists raw.action_events (
   action_id uuid not null default gen_random_uuid(),
   event_id text not null,
@@ -41,7 +37,6 @@ create table if not exists raw.action_events (
   ingested_at timestamptz not null default now(),
   primary key (created_at, action_id)
 ) partition by range (created_at);
-
 create index if not exists idx_raw_event_stream_event_id on raw.event_stream (event_id);
 create index if not exists idx_raw_event_stream_tenant_created_at on raw.event_stream (tenant_id, created_at desc);
 create index if not exists idx_raw_event_stream_brin_created_at on raw.event_stream using brin (created_at);
@@ -49,7 +44,6 @@ create index if not exists idx_raw_action_events_event_id on raw.action_events (
 create index if not exists idx_raw_action_events_decision_id on raw.action_events (decision_id);
 create index if not exists idx_raw_action_events_tenant_created_at on raw.action_events (tenant_id, created_at desc);
 create index if not exists idx_raw_action_events_brin_created_at on raw.action_events using brin (created_at);
-
 create table if not exists raw.click_events (
   event_id text primary key,
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -62,7 +56,6 @@ create table if not exists raw.click_events (
   payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
-
 create table if not exists raw.conversation_events (
   event_id text primary key,
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -74,7 +67,6 @@ create table if not exists raw.conversation_events (
   payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
-
 create table if not exists raw.orders (
   event_id text primary key,
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -88,7 +80,6 @@ create table if not exists raw.orders (
   payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
-
 create table if not exists raw.page_views (
   event_id text primary key,
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -100,7 +91,6 @@ create table if not exists raw.page_views (
   payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
-
 create table if not exists raw.refund_events (
   event_id text primary key,
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -113,13 +103,11 @@ create table if not exists raw.refund_events (
   payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
-
 create index if not exists idx_raw_click_events_brin_created_at on raw.click_events using brin (created_at);
 create index if not exists idx_raw_conversation_events_brin_created_at on raw.conversation_events using brin (created_at);
 create index if not exists idx_raw_orders_brin_created_at on raw.orders using brin (created_at);
 create index if not exists idx_raw_page_views_brin_created_at on raw.page_views using brin (created_at);
 create index if not exists idx_raw_refund_events_brin_created_at on raw.refund_events using brin (created_at);
-
 create or replace function raw.tg_append_only_guard()
 returns trigger
 language plpgsql
@@ -131,7 +119,6 @@ begin
   return coalesce(new, old);
 end;
 $$;
-
 create or replace function raw.tg_set_event_stream_defaults()
 returns trigger
 language plpgsql
@@ -146,7 +133,6 @@ begin
   return new;
 end;
 $$;
-
 create or replace function raw.tg_set_action_defaults()
 returns trigger
 language plpgsql
@@ -161,7 +147,6 @@ begin
   return new;
 end;
 $$;
-
 create or replace function raw.tg_set_generic_event_defaults()
 returns trigger
 language plpgsql
@@ -178,7 +163,6 @@ begin
   return new;
 end;
 $$;
-
 create or replace function raw.tg_register_event_id()
 returns trigger
 language plpgsql
@@ -193,7 +177,6 @@ begin
   return new;
 end;
 $$;
-
 create or replace function raw.tg_register_action_dedupe()
 returns trigger
 language plpgsql
@@ -208,7 +191,6 @@ begin
   return new;
 end;
 $$;
-
 create or replace function raw.tg_emit_action_to_event_stream()
 returns trigger
 language plpgsql
@@ -240,7 +222,6 @@ begin
   return new;
 end;
 $$;
-
 create trigger trg_raw_event_stream_defaults before insert on raw.event_stream for each row execute function raw.tg_set_event_stream_defaults();
 create trigger trg_raw_event_stream_dedupe before insert on raw.event_stream for each row execute function raw.tg_register_event_id();
 create trigger trg_raw_event_stream_append_only before update or delete on raw.event_stream for each row execute function raw.tg_append_only_guard();
@@ -249,7 +230,6 @@ create trigger trg_raw_action_dedupe before insert on raw.action_events for each
 create trigger trg_raw_action_decision_dedupe before insert on raw.action_events for each row execute function raw.tg_register_action_dedupe();
 create trigger trg_raw_action_append_only before update or delete on raw.action_events for each row execute function raw.tg_append_only_guard();
 create trigger trg_raw_action_to_stream after insert on raw.action_events for each row execute function raw.tg_emit_action_to_event_stream();
-
 create trigger trg_raw_click_defaults before insert on raw.click_events for each row execute function raw.tg_set_generic_event_defaults('click');
 create trigger trg_raw_click_dedupe before insert on raw.click_events for each row execute function raw.tg_register_event_id();
 create trigger trg_raw_click_append_only before update or delete on raw.click_events for each row execute function raw.tg_append_only_guard();
@@ -265,7 +245,6 @@ create trigger trg_raw_views_append_only before update or delete on raw.page_vie
 create trigger trg_raw_refund_defaults before insert on raw.refund_events for each row execute function raw.tg_set_generic_event_defaults('refund');
 create trigger trg_raw_refund_dedupe before insert on raw.refund_events for each row execute function raw.tg_register_event_id();
 create trigger trg_raw_refund_append_only before update or delete on raw.refund_events for each row execute function raw.tg_append_only_guard();
-
 create or replace function raw.ensure_partition_for_day(p_table_name text, p_day date)
 returns void
 language plpgsql
@@ -286,7 +265,6 @@ begin
   end if;
 end;
 $$;
-
 create or replace function raw.ensure_daily_partitions(p_days_back int default 2, p_days_ahead int default 14)
 returns void
 language plpgsql
@@ -302,7 +280,5 @@ begin
   end loop;
 end;
 $$;
-
 select raw.ensure_daily_partitions(2, 14);
-
 commit;

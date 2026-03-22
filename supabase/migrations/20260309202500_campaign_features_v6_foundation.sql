@@ -2,9 +2,7 @@
 -- Auditoria: adprofitradar/conversation_features OK.
 
 begin;
-
 create extension if not exists pgcrypto;
-
 do $$
 begin
   if to_regclass('public.adprofitradar') is null then
@@ -18,7 +16,6 @@ begin
   raise notice '[campaign_features] auditoria: ok';
 end
 $$;
-
 create table if not exists public.campaign_features (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -31,7 +28,6 @@ create table if not exists public.campaign_features (
   conversion_rate numeric(6, 4) not null default 0,
   computed_at timestamptz not null default now()
 );
-
 alter table public.campaign_features
   add column if not exists tenant_id uuid,
   add column if not exists campaign_id text,
@@ -42,7 +38,6 @@ alter table public.campaign_features
   add column if not exists expected_revenue numeric(12, 2),
   add column if not exists conversion_rate numeric(6, 4),
   add column if not exists computed_at timestamptz;
-
 do $$
 declare
   v_check record;
@@ -224,7 +219,6 @@ begin
   end if;
 end
 $$;
-
 update public.campaign_features
 set
   clicks = coalesce(clicks, 0),
@@ -244,7 +238,6 @@ where clicks is null
    or campaign_id is null
    or campaign_id = ''
    or computed_at is null;
-
 do $$
 begin
   if to_regclass('public.tenants') is not null then
@@ -272,7 +265,6 @@ begin
   end if;
 end
 $$;
-
 alter table public.campaign_features
   alter column campaign_id set not null,
   alter column clicks set default 0,
@@ -289,16 +281,12 @@ alter table public.campaign_features
   alter column conversion_rate set not null,
   alter column computed_at set default now(),
   alter column computed_at set not null;
-
 create unique index if not exists idx_campaign_features_tenant_campaign
   on public.campaign_features (tenant_id, campaign_id);
-
 create index if not exists idx_campaign_features_time
   on public.campaign_features (tenant_id, computed_at desc);
-
 alter table public.campaign_features enable row level security;
 alter table public.campaign_features force row level security;
-
 drop policy if exists campaign_features_tenant_access on public.campaign_features;
 create policy campaign_features_tenant_access
   on public.campaign_features
@@ -306,7 +294,6 @@ create policy campaign_features_tenant_access
   to authenticated
   using (public.is_tenant_member(tenant_id))
   with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists campaign_features_service_role_all on public.campaign_features;
 create policy campaign_features_service_role_all
   on public.campaign_features
@@ -314,13 +301,11 @@ create policy campaign_features_service_role_all
   to service_role
   using (true)
   with check (true);
-
 revoke all on table public.campaign_features from public;
 revoke all on table public.campaign_features from anon;
 revoke all on table public.campaign_features from authenticated;
 grant select, insert, update, delete on table public.campaign_features to authenticated;
 grant select, insert, update, delete on table public.campaign_features to service_role;
-
 -- Populate inicial tenant demo (de adprofitradar) com fallback de colunas legadas.
 insert into public.campaign_features (
   tenant_id,
@@ -397,5 +382,4 @@ set
   conversion_rate = excluded.conversion_rate,
   expected_revenue = excluded.expected_revenue,
   computed_at = now();
-
 commit;

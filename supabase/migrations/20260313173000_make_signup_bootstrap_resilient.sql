@@ -1,5 +1,4 @@
 begin;
-
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -55,10 +54,8 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.handle_new_user() from public;
 grant execute on function public.handle_new_user() to service_role;
-
 create or replace function public.get_user_tenant()
 returns uuid
 language plpgsql
@@ -143,8 +140,6 @@ begin
   return v_tenant_id;
 end;
 $$;
-
 revoke all on function public.get_user_tenant() from public;
 grant execute on function public.get_user_tenant() to authenticated, service_role;
-
 commit;

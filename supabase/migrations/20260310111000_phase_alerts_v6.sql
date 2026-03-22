@@ -2,9 +2,7 @@
 -- Phase transition alerts based on system-level growth metrics.
 
 begin;
-
 create extension if not exists pgcrypto;
-
 create table if not exists public.system_phase_alerts (
   id uuid primary key default gen_random_uuid(),
   metric_name text not null,
@@ -22,16 +20,12 @@ create table if not exists public.system_phase_alerts (
   constraint system_phase_alerts_threshold_positive
     check (threshold_value > 0)
 );
-
 create unique index if not exists uq_system_phase_alerts_metric_threshold_phase
   on public.system_phase_alerts (metric_name, threshold_value, phase_target);
-
 create index if not exists idx_phase_alerts_metric
   on public.system_phase_alerts (metric_name, phase_target);
-
 alter table public.system_phase_alerts enable row level security;
 alter table public.system_phase_alerts force row level security;
-
 drop policy if exists system_phase_alerts_service_role_all on public.system_phase_alerts;
 create policy system_phase_alerts_service_role_all
   on public.system_phase_alerts
@@ -39,12 +33,10 @@ create policy system_phase_alerts_service_role_all
   to service_role
   using (true)
   with check (true);
-
 revoke all on table public.system_phase_alerts from public;
 revoke all on table public.system_phase_alerts from anon;
 revoke all on table public.system_phase_alerts from authenticated;
 grant select, insert, update, delete on table public.system_phase_alerts to service_role;
-
 insert into public.system_phase_alerts (
   metric_name,
   threshold_value,
@@ -56,7 +48,6 @@ values
   ('tenants_count', 1000, 'V8_Market_Intelligence')
 on conflict (metric_name, threshold_value, phase_target)
 do nothing;
-
 do $$
 begin
   if to_regclass('public.system_growth_metrics') is not null then
@@ -80,8 +71,6 @@ begin
   end if;
 end
 $$;
-
 commit;
-
 -- Validacao manual:
--- select * from public.system_phase_alerts order by threshold_value;
+-- select * from public.system_phase_alerts order by threshold_value;;

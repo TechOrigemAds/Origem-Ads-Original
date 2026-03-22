@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-nocheck
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -244,3 +245,5 @@ Deno.serve(async (request) => {
 
   return jsonResponse({ status: "WORKER_LIVE", ...result.data }, 200);
 });
+
+

@@ -1,5 +1,4 @@
 begin;
-
 create table if not exists public.decision_outcomes (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -16,7 +15,6 @@ create table if not exists public.decision_outcomes (
   source text not null default 'activation_card',
   created_at timestamptz not null default now()
 );
-
 alter table public.decision_outcomes
   add column if not exists tenant_id uuid references public.tenants(id) on delete cascade,
   add column if not exists ad_id text,
@@ -31,16 +29,12 @@ alter table public.decision_outcomes
   add column if not exists profit_snapshot numeric,
   add column if not exists source text default 'activation_card',
   add column if not exists created_at timestamptz default now();
-
 create index if not exists idx_decision_outcomes_tenant
   on public.decision_outcomes(tenant_id);
-
 create index if not exists idx_decision_outcomes_action
   on public.decision_outcomes(action_type);
-
 alter table public.decision_outcomes enable row level security;
 alter table public.decision_outcomes force row level security;
-
 drop policy if exists decision_outcomes_select
   on public.decision_outcomes;
 create policy decision_outcomes_select
@@ -48,7 +42,6 @@ create policy decision_outcomes_select
   for select
   to authenticated
   using (public.is_tenant_member(tenant_id));
-
 drop policy if exists decision_outcomes_insert
   on public.decision_outcomes;
 create policy decision_outcomes_insert
@@ -56,7 +49,6 @@ create policy decision_outcomes_insert
   for insert
   to authenticated
   with check (public.is_tenant_member(tenant_id));
-
 create or replace function public.record_decision_outcome(
   p_ad_id text,
   p_campaign_id text,
@@ -114,11 +106,8 @@ begin
   );
 end;
 $$;
-
 revoke all on function public.record_decision_outcome(text, text, text, text, text, text, numeric, numeric, numeric, numeric, text) from public;
 grant execute on function public.record_decision_outcome(text, text, text, text, text, text, numeric, numeric, numeric, numeric, text) to authenticated, service_role;
-
 grant select on public.decision_outcomes to authenticated;
 grant select, insert, update, delete on public.decision_outcomes to service_role;
-
 commit;

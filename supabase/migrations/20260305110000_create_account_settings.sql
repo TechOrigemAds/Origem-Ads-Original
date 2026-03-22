@@ -2,7 +2,6 @@
 -- Create account_settings table for account-level analytics configuration.
 
 begin;
-
 create table if not exists public.account_settings (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null,
@@ -22,11 +21,8 @@ create table if not exists public.account_settings (
   constraint account_settings_tenant_platform_ad_account_unique
     unique (tenant_id, platform, ad_account_id)
 );
-
 create index if not exists idx_account_settings_tenant_id
   on public.account_settings (tenant_id);
-
 create index if not exists idx_account_settings_tenant_platform
   on public.account_settings (tenant_id, platform);
-
 commit;

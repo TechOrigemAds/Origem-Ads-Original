@@ -1,5 +1,4 @@
 begin;
-
 create or replace function public.resolve_identity_edges(
   p_tenant_id uuid default null,
   p_limit integer default 1000
@@ -165,5 +164,4 @@ begin
   limit v_limit;
 end;
 $$;
-
 commit;

@@ -1,5 +1,4 @@
 begin;
-
 create table if not exists public.integration_readiness (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -13,7 +12,6 @@ create table if not exists public.integration_readiness (
   updated_at timestamptz not null default now(),
   unique (tenant_id)
 );
-
 alter table public.integration_readiness
   add column if not exists tenant_id uuid,
   add column if not exists has_ad_account boolean default false,
@@ -24,7 +22,6 @@ alter table public.integration_readiness
   add column if not exists integration_status text default 'not_ready',
   add column if not exists created_at timestamptz default now(),
   add column if not exists updated_at timestamptz default now();
-
 update public.integration_readiness
 set
   has_ad_account = coalesce(has_ad_account, false),
@@ -44,7 +41,6 @@ where has_ad_account is null
    or integration_status = ''
    or created_at is null
    or updated_at is null;
-
 alter table public.integration_readiness
   alter column tenant_id set not null,
   alter column has_ad_account set not null,
@@ -63,10 +59,8 @@ alter table public.integration_readiness
   alter column created_at set default now(),
   alter column updated_at set not null,
   alter column updated_at set default now();
-
 create index if not exists idx_integration_readiness_tenant
   on public.integration_readiness(tenant_id);
-
 do $$
 begin
   if not exists (
@@ -81,7 +75,6 @@ begin
   end if;
 end
 $$;
-
 create or replace function public.tg_integration_readiness_set_updated_at_v1()
 returns trigger
 language plpgsql
@@ -91,18 +84,14 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_integration_readiness_set_updated_at_v1
   on public.integration_readiness;
-
 create trigger trg_integration_readiness_set_updated_at_v1
 before update on public.integration_readiness
 for each row
 execute function public.tg_integration_readiness_set_updated_at_v1();
-
 alter table public.integration_readiness enable row level security;
 alter table public.integration_readiness force row level security;
-
 drop policy if exists integration_readiness_tenant_select
   on public.integration_readiness;
 create policy integration_readiness_tenant_select
@@ -110,7 +99,6 @@ create policy integration_readiness_tenant_select
   for select
   to authenticated
   using (public.is_tenant_member(tenant_id));
-
 drop policy if exists integration_readiness_tenant_insert
   on public.integration_readiness;
 create policy integration_readiness_tenant_insert
@@ -118,7 +106,6 @@ create policy integration_readiness_tenant_insert
   for insert
   to authenticated
   with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists integration_readiness_tenant_update
   on public.integration_readiness;
 create policy integration_readiness_tenant_update
@@ -127,7 +114,6 @@ create policy integration_readiness_tenant_update
   to authenticated
   using (public.is_tenant_member(tenant_id))
   with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists integration_readiness_service_role_all
   on public.integration_readiness;
 create policy integration_readiness_service_role_all
@@ -136,7 +122,6 @@ create policy integration_readiness_service_role_all
   to service_role
   using (true)
   with check (true);
-
 create or replace function public.save_integration_readiness(
   p_has_ad_account boolean default false,
   p_has_pixel boolean default false,
@@ -208,13 +193,9 @@ begin
   return v_status;
 end;
 $$;
-
 revoke all on function public.save_integration_readiness(boolean, boolean, boolean, boolean, boolean) from public;
 grant execute on function public.save_integration_readiness(boolean, boolean, boolean, boolean, boolean) to authenticated, service_role;
-
 grant select on public.integration_readiness to authenticated;
 grant select, insert, update, delete on public.integration_readiness to service_role;
-
 grant execute on function public.tg_integration_readiness_set_updated_at_v1() to service_role;
-
 commit;

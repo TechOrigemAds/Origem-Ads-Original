@@ -1,7 +1,5 @@
 begin;
-
 create extension if not exists pgcrypto;
-
 -- ---------------------------------------------------------------------------
 -- Core tenant model
 -- ---------------------------------------------------------------------------
@@ -10,11 +8,9 @@ create table if not exists public.tenants (
   name text not null default 'workspace',
   created_at timestamptz not null default now()
 );
-
 alter table public.tenants
   add column if not exists name text,
   add column if not exists created_at timestamptz;
-
 update public.tenants
 set
   name = coalesce(nullif(name, ''), 'workspace'),
@@ -22,13 +18,11 @@ set
 where name is null
    or name = ''
    or created_at is null;
-
 alter table public.tenants
   alter column name set default 'workspace',
   alter column name set not null,
   alter column created_at set default now(),
   alter column created_at set not null;
-
 create table if not exists public.tenant_members (
   tenant_id uuid not null,
   user_id uuid not null,
@@ -37,18 +31,15 @@ create table if not exists public.tenant_members (
   created_at timestamptz not null default now(),
   primary key (tenant_id, user_id)
 );
-
 alter table public.tenant_members
   add column if not exists tenant_id uuid,
   add column if not exists user_id uuid,
   add column if not exists role text,
   add column if not exists is_default boolean,
   add column if not exists created_at timestamptz;
-
 delete from public.tenant_members
 where tenant_id is null
    or user_id is null;
-
 update public.tenant_members
 set
   role = case
@@ -62,7 +53,6 @@ where role is null
    or lower(role) not in ('owner', 'admin', 'member')
    or is_default is null
    or created_at is null;
-
 alter table public.tenant_members
   alter column tenant_id set not null,
   alter column user_id set not null,
@@ -72,7 +62,6 @@ alter table public.tenant_members
   alter column is_default set not null,
   alter column created_at set default now(),
   alter column created_at set not null;
-
 do $$
 begin
   if not exists (
@@ -113,7 +102,6 @@ begin
   end if;
 end
 $$;
-
 -- ---------------------------------------------------------------------------
 -- Legacy backfill (user_tenants -> tenant_members)
 -- ---------------------------------------------------------------------------
@@ -162,7 +150,6 @@ begin
   end if;
 end
 $$;
-
 with ranked as (
   select
     ctid,
@@ -177,14 +164,11 @@ set is_default = (ranked.rn = 1)
 from ranked
 where ranked.ctid = tm.ctid
   and tm.is_default is distinct from (ranked.rn = 1);
-
 create index if not exists idx_tenant_members_user_id
   on public.tenant_members (user_id);
-
 create unique index if not exists idx_tenant_members_user_default
   on public.tenant_members (user_id)
   where is_default = true;
-
 -- ---------------------------------------------------------------------------
 -- Tenant resolution function used by app
 -- ---------------------------------------------------------------------------
@@ -201,10 +185,8 @@ as $$
   order by tm.is_default desc, tm.created_at asc, tm.tenant_id asc
   limit 1;
 $$;
-
 revoke all on function public.get_user_tenant() from public;
 grant execute on function public.get_user_tenant() to authenticated, service_role;
-
 -- Keep tenant isolation helper aligned with tenant_members.
 create or replace function public.is_tenant_member(p_tenant_id uuid)
 returns boolean
@@ -239,10 +221,8 @@ begin
   return false;
 end;
 $$;
-
 revoke all on function public.is_tenant_member(uuid) from public;
 grant execute on function public.is_tenant_member(uuid) to authenticated, service_role;
-
 -- ---------------------------------------------------------------------------
 -- Signup bootstrap
 -- ---------------------------------------------------------------------------
@@ -312,10 +292,8 @@ begin
   return v_tenant_id;
 end;
 $$;
-
 revoke all on function public.create_tenant_for_user(uuid, text) from public;
 grant execute on function public.create_tenant_for_user(uuid, text) to authenticated, service_role;
-
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -327,10 +305,8 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.handle_new_user() from public;
 grant execute on function public.handle_new_user() to service_role;
-
 do $$
 begin
   if to_regclass('auth.users') is null then
@@ -355,7 +331,6 @@ exception
     raise notice 'auth.users not available, trigger bootstrap skipped';
 end
 $$;
-
 -- Backfill bootstrap for existing users without membership.
 do $$
 declare
@@ -378,7 +353,6 @@ begin
   end loop;
 end
 $$;
-
 -- ---------------------------------------------------------------------------
 -- Legacy sync bridge (tenant_members <-> user_tenants)
 -- ---------------------------------------------------------------------------
@@ -400,16 +374,13 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.sync_tenant_members_to_user_tenants() from public;
 grant execute on function public.sync_tenant_members_to_user_tenants() to service_role;
-
 drop trigger if exists trg_sync_tenant_members_to_user_tenants on public.tenant_members;
 create trigger trg_sync_tenant_members_to_user_tenants
 after insert on public.tenant_members
 for each row
 execute function public.sync_tenant_members_to_user_tenants();
-
 create or replace function public.sync_user_tenants_to_tenant_members()
 returns trigger
 language plpgsql
@@ -440,10 +411,8 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.sync_user_tenants_to_tenant_members() from public;
 grant execute on function public.sync_user_tenants_to_tenant_members() to service_role;
-
 do $$
 begin
   if to_regclass('public.user_tenants') is null then
@@ -454,20 +423,17 @@ begin
   execute 'create trigger trg_sync_user_tenants_to_tenant_members after insert on public.user_tenants for each row execute function public.sync_user_tenants_to_tenant_members()';
 end
 $$;
-
 -- ---------------------------------------------------------------------------
 -- Security and grants for tenant_members
 -- ---------------------------------------------------------------------------
 alter table public.tenant_members enable row level security;
 alter table public.tenant_members force row level security;
-
 drop policy if exists tenant_members_select_self on public.tenant_members;
 create policy tenant_members_select_self
 on public.tenant_members
 for select
 to authenticated
 using (user_id = auth.uid());
-
 drop policy if exists tenant_members_service_role_all on public.tenant_members;
 create policy tenant_members_service_role_all
 on public.tenant_members
@@ -475,11 +441,9 @@ for all
 to service_role
 using (true)
 with check (true);
-
 revoke all on table public.tenant_members from public;
 revoke all on table public.tenant_members from anon;
 revoke all on table public.tenant_members from authenticated;
 grant select on table public.tenant_members to authenticated;
 grant select, insert, update, delete on table public.tenant_members to service_role;
-
 commit;

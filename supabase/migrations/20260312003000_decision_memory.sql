@@ -1,5 +1,4 @@
 begin;
-
 create table if not exists public.decision_memory (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -12,16 +11,12 @@ create table if not exists public.decision_memory (
   context_snapshot jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
-
 create index if not exists idx_decision_memory_tenant
   on public.decision_memory(tenant_id);
-
 create index if not exists idx_decision_memory_action
   on public.decision_memory(action_type);
-
 alter table public.decision_memory enable row level security;
 alter table public.decision_memory force row level security;
-
 drop policy if exists decision_memory_select
   on public.decision_memory;
 create policy decision_memory_select
@@ -29,7 +24,6 @@ create policy decision_memory_select
   for select
   to authenticated
   using (public.is_tenant_member(tenant_id));
-
 drop policy if exists decision_memory_insert
   on public.decision_memory;
 create policy decision_memory_insert
@@ -37,7 +31,6 @@ create policy decision_memory_insert
   for insert
   to authenticated
   with check (public.is_tenant_member(tenant_id));
-
 create or replace function public.record_decision_memory(
   p_ad_id text,
   p_campaign_id text,
@@ -83,11 +76,8 @@ begin
   );
 end;
 $$;
-
 revoke all on function public.record_decision_memory(text, text, text, text, text, text, jsonb) from public;
 grant execute on function public.record_decision_memory(text, text, text, text, text, text, jsonb) to authenticated, service_role;
-
 grant select on public.decision_memory to authenticated;
 grant select, insert, update, delete on public.decision_memory to service_role;
-
 commit;

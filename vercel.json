@@ -7,7 +7,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(?<slug>[a-z0-9-]+)\\.origemads\\.com"
+          "value": "(?<slug>[a-z0-9-]+)\\.origemads\\.com\\.br"
         }
       ],
       "dest": "/dashboard"
@@ -17,7 +17,7 @@
       "has": [
         {
           "type": "host",
-          "value": "tenant\\.(?<slug>[a-z0-9-]+)\\.origemads\\.com"
+          "value": "tenant\\.(?<slug>[a-z0-9-]+)\\.origemads\\.com\\.br"
         }
       ],
       "dest": "/dashboard"

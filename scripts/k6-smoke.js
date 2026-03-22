@@ -1,7 +1,7 @@
 import http from "k6/http";
 import { check, sleep } from "k6";
 
-const BASE_URL = (__ENV.BASE_URL || "https://dashboard-e1c8dp9zm-decarliornitologia-7621s-projects.vercel.app").replace(/\/$/, "");
+const BASE_URL = (__ENV.BASE_URL || "https://origem-ads-original-u5ll.vercel.app/").replace(/\/$/, "");
 const TENANT_ID = __ENV.TENANT_ID || "";
 const BEARER_TOKEN = __ENV.BEARER_TOKEN || "";
 

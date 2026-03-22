@@ -7,7 +7,7 @@ function getRequiredEnv(
 ): string {
   const value = process.env[name];
 
-  if (value && value.trim().length > 0) {
+  if (typeof value === "string" && value.trim().length > 0) {
     return value;
   }
 
@@ -18,8 +18,8 @@ export async function createClient(): Promise<SupabaseClient> {
   const cookieStore = await cookies();
 
   return createServerClient(
-    getRequiredEnv("https://kyctmzaidgfcyxszgilp.supabase.co"),
-    getRequiredEnv("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt5Y3RtemFpZGdmY3l4c3pnaWxwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIzMTQ0MDEsImV4cCI6MjA4Nzg5MDQwMX0.XFuGDVgd7NC2FAkkvsYqanTay3FhGSUpJ5T5D-4qVjE"),
+    getRequiredEnv("NEXT_PUBLIC_SUPABASE_URL"),
+    getRequiredEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
     {
       cookies: {
         getAll() {
@@ -30,7 +30,7 @@ export async function createClient(): Promise<SupabaseClient> {
             try {
               cookieStore.set(name, value, options);
             } catch {
-              // Server Components may not always allow setting cookies in this phase.
+              // Server Components podem não permitir set de cookies nessa fase.
             }
           }
         },

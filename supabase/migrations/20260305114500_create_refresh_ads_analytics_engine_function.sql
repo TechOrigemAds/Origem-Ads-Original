@@ -2,7 +2,6 @@
 -- Periodic-safe refresh entrypoint for analytics materialized views.
 
 begin;
-
 create or replace function public.refresh_ads_analytics_engine()
 returns void
 language plpgsql
@@ -40,8 +39,6 @@ begin
   end if;
 end;
 $$;
-
 revoke all on function public.refresh_ads_analytics_engine() from public;
 grant execute on function public.refresh_ads_analytics_engine() to service_role;
-
 commit;

@@ -1,5 +1,4 @@
 begin;
-
 create or replace function public.sync_user_tenants_to_tenant_members()
 returns trigger
 language plpgsql
@@ -36,8 +35,6 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.sync_user_tenants_to_tenant_members() from public;
 grant execute on function public.sync_user_tenants_to_tenant_members() to service_role;
-
 commit;

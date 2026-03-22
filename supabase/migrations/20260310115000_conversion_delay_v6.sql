@@ -2,9 +2,7 @@
 -- Auditado: orders/click_events/conversation_events timestamps
 
 begin;
-
 create extension if not exists pgcrypto;
-
 do $$
 begin
   if to_regclass('public.campaign_features') is null then
@@ -54,24 +52,20 @@ begin
   end if;
 end
 $$;
-
 alter table public.campaign_features
   add column if not exists delay_median_hours int,
   add column if not exists delay_p90_hours int;
-
 update public.campaign_features
 set
   delay_median_hours = coalesce(delay_median_hours, 168),
   delay_p90_hours = coalesce(delay_p90_hours, 672)
 where delay_median_hours is null
    or delay_p90_hours is null;
-
 alter table public.campaign_features
   alter column delay_median_hours set default 168,
   alter column delay_median_hours set not null,
   alter column delay_p90_hours set default 672,
   alter column delay_p90_hours set not null;
-
 create or replace function public.compute_conversion_delay(p_tenant_id uuid)
 returns table(delay_p50 int, delay_p75 int, delay_p90 int)
 language plpgsql
@@ -144,10 +138,8 @@ begin
   from pct;
 end;
 $$;
-
 revoke all on function public.compute_conversion_delay(uuid) from public;
 grant execute on function public.compute_conversion_delay(uuid) to authenticated, service_role;
-
 do $$
 declare
   v_tenant_id constant uuid := 'cb429752-11d2-49c2-82e9-2659e79d7479'::uuid;
@@ -171,9 +163,7 @@ begin
   end if;
 end
 $$;
-
 commit;
-
 -- Validacao manual:
 -- select * from public.compute_conversion_delay('cb429752-11d2-49c2-82e9-2659e79d7479'::uuid);
--- select campaign_id, delay_median_hours, delay_p90_hours from public.campaign_features where tenant_id = 'cb429752-11d2-49c2-82e9-2659e79d7479'::uuid;
+-- select campaign_id, delay_median_hours, delay_p90_hours from public.campaign_features where tenant_id = 'cb429752-11d2-49c2-82e9-2659e79d7479'::uuid;;
