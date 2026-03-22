@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import ProductNav from "@/components/layout/ProductNav";
 import { integrationsCopy } from "@/lib/copy/integrationsCopy";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
@@ -24,33 +24,17 @@ type MetaAccountsResponse = {
 function statusLabel(status: string): string {
   const normalized = status.toLowerCase();
 
-  if (normalized === "active") {
-    return "Ativa";
-  }
-
-  if (normalized === "disabled") {
-    return "Desativada";
-  }
-
-  if (normalized === "pending_risk_review") {
-    return "Em revisao";
-  }
-
-  if (normalized === "closed") {
-    return "Fechada";
-  }
-
-  if (normalized === "unknown") {
-    return "Indefinida";
-  }
+  if (normalized === "active") return "Ativa";
+  if (normalized === "disabled") return "Desativada";
+  if (normalized === "pending_risk_review") return "Em revisao";
+  if (normalized === "closed") return "Fechada";
+  if (normalized === "unknown") return "Indefinida";
 
   return status;
 }
 
 function oauthErrorMessage(code: string | null, details: string | null): string | null {
-  if (!code) {
-    return null;
-  }
+  if (!code) return null;
 
   const knownMessages: Record<string, string> = {
     meta_env_missing: "Variaveis de ambiente Meta OAuth ausentes no servidor.",
@@ -63,17 +47,10 @@ function oauthErrorMessage(code: string | null, details: string | null): string 
   };
 
   const base = knownMessages[code] || `Erro OAuth: ${code}`;
-
-  if (details) {
-    return `${base} (${details})`;
-  }
-
-  return base;
+  return details ? `${base} (${details})` : base;
 }
 
 export default function DashboardAdsPage() {
-  const supabase = useMemo(() => getSupabaseBrowserClient(), []);
-
   const [loading, setLoading] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [accounts, setAccounts] = useState<MetaAccount[]>([]);
@@ -86,20 +63,22 @@ export default function DashboardAdsPage() {
     setErrorMessage(null);
     setSyncWarning(null);
 
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      setIsLoggedIn(false);
-      setAccounts([]);
-      setLoading(false);
-      return;
-    }
-
-    setIsLoggedIn(true);
-
     try {
+      const supabase = getSupabaseBrowserClient();
+
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        setIsLoggedIn(false);
+        setAccounts([]);
+        setLoading(false);
+        return;
+      }
+
+      setIsLoggedIn(true);
+
       const response = await fetch("/api/connect/meta/accounts", {
         method: "GET",
         cache: "no-store",
@@ -123,11 +102,12 @@ export default function DashboardAdsPage() {
       }
     } catch {
       setAccounts([]);
+      setIsLoggedIn(false);
       setErrorMessage("Erro de conexao ao consultar contas Meta.");
     } finally {
       setLoading(false);
     }
-  }, [supabase]);
+  }, []);
 
   useEffect(() => {
     loadAccounts();
@@ -162,10 +142,16 @@ export default function DashboardAdsPage() {
             <h1 className="text-2xl font-bold">{integrationsCopy.ads.unauth.title}</h1>
             <p className="mt-3 text-slate-300">{integrationsCopy.ads.unauth.subtitle}</p>
             <div className="mt-6 flex gap-3">
-              <Link href="/login?next=/dashboard/ads" className="rounded-lg bg-white px-4 py-2 font-medium text-slate-900">
+              <Link
+                href="/login?next=/dashboard/ads"
+                className="rounded-lg bg-white px-4 py-2 font-medium text-slate-900"
+              >
                 {integrationsCopy.ads.unauth.loginLabel}
               </Link>
-              <Link href="/dashboard" className="rounded-lg border border-slate-600 px-4 py-2 text-slate-200">
+              <Link
+                href="/dashboard"
+                className="rounded-lg border border-slate-600 px-4 py-2 text-slate-200"
+              >
                 {integrationsCopy.ads.unauth.backLabel}
               </Link>
             </div>
@@ -184,11 +170,16 @@ export default function DashboardAdsPage() {
 
         <div className="mb-8 flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.1em] text-slate-400">{integrationsCopy.ads.header.eyebrow}</p>
+            <p className="text-xs uppercase tracking-[0.1em] text-slate-400">
+              {integrationsCopy.ads.header.eyebrow}
+            </p>
             <h1 className="mt-1 text-3xl font-bold">{integrationsCopy.ads.header.title}</h1>
           </div>
           <div className="flex gap-2">
-            <Link href="/dashboard" className="rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200">
+            <Link
+              href="/dashboard"
+              className="rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200"
+            >
               {integrationsCopy.ads.header.backLabel}
             </Link>
             <button
@@ -229,7 +220,10 @@ export default function DashboardAdsPage() {
               >
                 {integrationsCopy.ads.empty.primaryCtaLabel}
               </a>
-              <Link href="/help" className="rounded-lg border border-slate-600 px-4 py-2 text-slate-200">
+              <Link
+                href="/help"
+                className="rounded-lg border border-slate-600 px-4 py-2 text-slate-200"
+              >
                 {integrationsCopy.ads.empty.secondaryCtaLabel}
               </Link>
             </div>
