@@ -236,7 +236,7 @@ async function fetchRadarBaseRows(params: {
       return { rows: [], error: error.message, mode: attempt.mode };
     }
 
-    const rows = ((data ?? []) as RawRow[])
+    const rows = ((data ?? []) as unknown as RawRow[])
       .map(toServingRow)
       .filter((row): row is ServingRadarRow => row !== null);
 
@@ -291,7 +291,7 @@ async function fetchAttributedRows(params: {
   }
 
   const ordersById = new Map<string, number>();
-  for (const rawOrder of (orders ?? []) as RawRow[]) {
+  for (const rawOrder of (orders ?? []) as unknown as RawRow[]) {
     const id = toText(rawOrder.id);
     if (!id) {
       continue;

@@ -56,7 +56,10 @@ function getSafeLimit(value: unknown): number {
 
 function isAuthorizedCronRequest(request: NextRequest): boolean {
   const expectedSecret =
-    process.env.CRON_SECRET?.trim() || process.env.VERCEL_CRON_SECRET?.trim() || "";
+    process.env.CRON_SECRET?.trim() ||
+    process.env.VERCEL_CRON_SECRET?.trim() ||
+    process.env.CONTROL_ROOM_SECRET?.trim() ||
+    "";
 
   if (!expectedSecret) {
     return process.env.NODE_ENV !== "production";
@@ -108,7 +111,10 @@ async function executeCron(request: NextRequest, payload?: TriggerPayload) {
   } catch (error) {
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Attribution pipeline failed.",
+        error:
+          error instanceof Error
+            ? error.message
+            : "Attribution pipeline failed.",
       },
       { status: 500 }
     );

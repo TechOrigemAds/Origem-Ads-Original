@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 const { createClient } = require("@supabase/supabase-js");
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -65,3 +66,5 @@ run().catch((error) => {
   console.error("[feature-worker] fatal:", error);
   process.exitCode = 1;
 });
+
+

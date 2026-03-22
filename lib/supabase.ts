@@ -21,8 +21,8 @@ function getRequiredEnv(name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE
 export function getSupabaseBrowserClient(): SupabaseClient {
   if (!browserClient) {
     browserClient = createBrowserClient(
-      getRequiredEnv("NEXT_PUBLIC_SUPABASE_URL"),
-      getRequiredEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+      getRequiredEnv("https://kyctmzaidgfcyxszgilp.supabase.co"),
+      getRequiredEnv("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt5Y3RtemFpZGdmY3l4c3pnaWxwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIzMTQ0MDEsImV4cCI6MjA4Nzg5MDQwMX0.XFuGDVgd7NC2FAkkvsYqanTay3FhGSUpJ5T5D-4qVjE")
     );
   }
 
