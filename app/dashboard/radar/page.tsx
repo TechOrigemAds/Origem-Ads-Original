@@ -1,12 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import ProductNav from "@/components/layout/ProductNav";
 import OpportunityBanner from "@/components/radar/OpportunityBanner";
 import ProfitRadar from "@/components/radar/ProfitRadar";
 import DecisionTable from "@/components/radar/DecisionTable";
 import InsightFeed from "@/components/radar/InsightFeed";
-import type { InsightItem, ProjectionItem, RadarItem } from "@/components/radar/types";
+import type {
+  InsightItem,
+  ProjectionItem,
+  RadarItem,
+} from "@/components/radar/types";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 type RadarApiPayload = {
@@ -17,14 +21,8 @@ type RadarApiPayload = {
 };
 
 function toArray<T>(value: unknown): T[] {
-  if (Array.isArray(value)) {
-    return value as T[];
-  }
-
-  if (value && typeof value === "object") {
-    return [value as T];
-  }
-
+  if (Array.isArray(value)) return value as T[];
+  if (value && typeof value === "object") return [value as T];
   return [];
 }
 
@@ -40,7 +38,6 @@ function getApiError(payload: unknown, fallback: string): string {
 }
 
 export default function DashboardRadarPage() {
-  const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [radar, setRadar] = useState<RadarItem[]>([]);
@@ -52,6 +49,8 @@ export default function DashboardRadarPage() {
     setError(null);
 
     try {
+      const supabase = getSupabaseBrowserClient();
+
       const {
         data: { session },
         error: sessionError,
@@ -61,7 +60,7 @@ export default function DashboardRadarPage() {
         setRadar([]);
         setProjection([]);
         setInsights([]);
-        setError("Sessao expirada. Faca login novamente para abrir o radar.");
+        setError("Sessão expirada. Faça login novamente para abrir o radar.");
         return;
       }
 
@@ -73,13 +72,19 @@ export default function DashboardRadarPage() {
         },
       });
 
-      const payload = (await response.json().catch(() => null)) as RadarApiPayload | null;
+      const payload =
+        (await response.json().catch(() => null)) as RadarApiPayload | null;
 
       if (!response.ok) {
         setRadar([]);
         setProjection([]);
         setInsights([]);
-        setError(getApiError(payload, "Falha ao carregar o radar."));
+        setError(
+          getApiError(
+            payload,
+            "Não foi possível carregar os dados do radar agora."
+          )
+        );
         return;
       }
 
@@ -90,75 +95,83 @@ export default function DashboardRadarPage() {
       setRadar([]);
       setProjection([]);
       setInsights([]);
-      setError("Nao foi possivel carregar o radar agora. Tente novamente.");
+      setError("Erro de conexão ao carregar o radar.");
     } finally {
       setLoading(false);
     }
-  }, [supabase]);
+  }, []);
 
   useEffect(() => {
-    void loadRadar();
+    loadRadar();
   }, [loadRadar]);
 
-  const isEmpty = radar.length === 0 && projection.length === 0 && insights.length === 0;
-
-  if (loading) {
-    return (
-      <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
-        <div className="mx-auto max-w-6xl">
-          <ProductNav />
-          <section className="rounded-xl border border-slate-700 bg-slate-900/70 p-6">
-            <h1 className="text-2xl font-semibold text-white">Radar de decisao</h1>
-            <p className="mt-3 text-sm text-slate-300">
-              Carregando os sinais mais recentes do seu radar.
-            </p>
-          </section>
-        </div>
-      </main>
-    );
-  }
-
-  if (error) {
-    return (
-      <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
-        <div className="mx-auto max-w-6xl">
-          <ProductNav />
-          <section className="rounded-xl border border-rose-400/40 bg-rose-500/10 p-6">
-            <h1 className="text-2xl font-semibold text-white">Radar indisponivel no momento</h1>
-            <p className="mt-3 text-sm text-rose-100">{error}</p>
-            <button
-              type="button"
-              onClick={() => {
-                void loadRadar();
-              }}
-              className="mt-5 rounded-lg border border-rose-200/50 px-4 py-2 text-sm font-medium text-rose-100 hover:bg-rose-500/20"
-            >
-              Tentar novamente
-            </button>
-          </section>
-        </div>
-      </main>
-    );
-  }
+  const hasRadar = radar.length > 0;
+  const hasInsights = insights.length > 0;
+  const hasProjection = projection.length > 0;
+  const hasData = hasRadar || hasInsights || hasProjection;
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900 p-8 text-white">
-      <div className="mx-auto max-w-6xl space-y-6">
+    <main className="min-h-screen bg-[#050b18] px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
         <ProductNav />
 
-        {isEmpty ? (
-          <section className="rounded-xl border border-slate-700 bg-slate-900/70 p-6">
-            <h1 className="text-2xl font-semibold text-white">Seu radar ainda esta vazio</h1>
-            <p className="mt-3 text-sm text-slate-300">
-              Assim que os primeiros cliques e vendas entrarem, voce vai ver aqui o que pausar, ajustar ou escalar.
-            </p>
-          </section>
-        ) : null}
+        <section className="mt-6 rounded-3xl border border-slate-800/80 bg-slate-950/70 p-6 shadow-[0_24px_80px_rgba(2,6,23,0.45)] sm:p-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs uppercase tracking-[0.2em] text-cyan-200">
+                Radar de lucro
+              </p>
+              <h1 className="mt-3 text-3xl font-semibold text-white sm:text-4xl">
+                Veja o que proteger, ajustar ou acelerar
+              </h1>
+              <p className="mt-3 max-w-2xl text-sm text-slate-300 sm:text-base">
+                O Origem Ads transforma sinais reais em direção prática para
+                suas campanhas.
+              </p>
+            </div>
 
-        <OpportunityBanner radar={radar} projection={projection} insights={insights} />
-        <ProfitRadar radar={radar} />
-        <DecisionTable radar={radar} projection={projection} />
-        <InsightFeed insights={insights} />
+            <button
+              onClick={loadRadar}
+              className="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-slate-100 transition hover:bg-white/10"
+            >
+              Atualizar radar
+            </button>
+          </div>
+
+          {loading ? (
+            <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-sm text-slate-300">
+              Carregando radar...
+            </div>
+          ) : error ? (
+            <div className="mt-8 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6">
+              <p className="text-sm font-medium text-rose-200">{error}</p>
+              <button
+                onClick={loadRadar}
+                className="mt-4 inline-flex items-center justify-center rounded-xl border border-rose-300/20 bg-rose-500/10 px-4 py-2 text-sm font-medium text-rose-100 transition hover:bg-rose-500/20"
+              >
+                Tentar novamente
+              </button>
+            </div>
+          ) : !hasData ? (
+            <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+              <p className="text-lg font-medium text-white">
+                Ainda não há dados suficientes para o radar.
+              </p>
+              <p className="mt-2 max-w-2xl text-sm text-slate-300">
+                Assim que seus links e campanhas começarem a alimentar o sistema,
+                esta tela vai mostrar com mais clareza onde parar, observar ou
+                aumentar investimento.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-8 space-y-6">
+              {hasProjection ? <OpportunityBanner projection={projection} /> : null}
+              {hasRadar ? <ProfitRadar items={radar} /> : null}
+              {hasRadar ? <DecisionTable items={radar} /> : null}
+              {hasInsights ? <InsightFeed items={insights} /> : null}
+            </div>
+          )}
+        </section>
       </div>
     </main>
   );
