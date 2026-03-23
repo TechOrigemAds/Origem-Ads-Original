@@ -1,0 +1,43 @@
+﻿import { dashboardCopy } from "@/lib/copy/dashboardCopy";
+import type { DashboardViewModel } from "@/lib/dashboard/view-model";
+
+type Props = {
+  insights: DashboardViewModel["insights"];
+};
+
+export default function InsightFeed({ insights }: Props) {
+  if (!insights.items.length) {
+    return (
+      <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/50 px-4 py-8 text-center text-sm text-slate-400">
+        {dashboardCopy.sections.insights.emptyLabel}
+      </div>
+    );
+  }
+
+  return (
+    <ul className="space-y-3">
+      {insights.items.map((insight, idx) => (
+        <li
+          key={insight.ad_id + idx}
+          className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4"
+        >
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-slate-900 px-2 py-1 text-xs text-zinc-300">
+              {dashboardCopy.radarZoneLabels[
+                insight.radar_zone as keyof typeof dashboardCopy.radarZoneLabels
+              ] || "-"}
+            </span>
+            <span className="rounded-full bg-slate-900 px-2 py-1 text-xs text-zinc-300">
+              {dashboardCopy.decisionLabels[
+                insight.decision as keyof typeof dashboardCopy.decisionLabels
+              ] || "-"}
+            </span>
+          </div>
+          <div className="mt-3 text-sm font-medium text-zinc-100">
+            {insight.reason}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}

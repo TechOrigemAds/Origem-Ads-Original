@@ -129,9 +129,52 @@ export async function GET(
     referrer,
   };
 
-  await supabase.from("tracking_sessions").insert(sessionData);
+  const { error: trackingSessionError, data: persistedSession } = await supabase
+    .from("tracking_sessions")
+    .insert(sessionData)
+    .select("id, created_at")
+    .maybeSingle();
 
-  await registerClickEvent({
+  if (trackingSessionError) {
+    console.error("tracking_session_not_persisted", {
+      tenant_id: tenantId,
+      ad_id: adId,
+      tracking_link_id: trackingLinkId,
+      tracking_id: trackingId,
+      error: trackingSessionError.message,
+    });
+
+    return NextResponse.json(
+      { error: "Falha ao registrar sessao de tracking." },
+      { status: 500 }
+    );
+  }
+
+  if (!persistedSession) {
+    console.warn("tracking_session_blocked", {
+      tenant_id: tenantId,
+      ad_id: adId,
+      tracking_link_id: trackingLinkId,
+      tracking_id: trackingId,
+      reason: "insert_returned_no_row_or_write_filtered",
+    });
+
+    return NextResponse.json(
+      { error: "Sessao de tracking bloqueada por validacao de seguranca." },
+      { status: 429 }
+    );
+  }
+
+  console.info("tracking_session_persisted", {
+    tenant_id: tenantId,
+    ad_id: adId,
+    tracking_link_id: trackingLinkId,
+    tracking_id: trackingId,
+    tracking_session_id: persistedSession.id,
+    created_at: persistedSession.created_at,
+  });
+
+  const clickEventResult = await registerClickEvent({
     supabase,
     tenant_id: tenantId,
     tracking_id: trackingId,
@@ -139,7 +182,22 @@ export async function GET(
     ad_id: adId,
     user_agent: userAgent,
     ip,
-  }).catch(() => null);
+  });
+
+  if (clickEventResult.error) {
+    console.error("click_event_not_persisted", {
+      tenant_id: tenantId,
+      ad_id: adId,
+      tracking_link_id: trackingLinkId,
+      tracking_id: trackingId,
+      error: clickEventResult.error.message,
+    });
+
+    return NextResponse.json(
+      { error: "Falha ao registrar clique." },
+      { status: 500 }
+    );
+  }
 
   if (destinationType === "whatsapp") {
     if (!phoneNumber) {

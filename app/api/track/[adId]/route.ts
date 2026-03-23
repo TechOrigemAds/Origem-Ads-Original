@@ -153,7 +153,7 @@ export async function GET(
   });
 
   if (clickEventResult.error) {
-    console.error("[track] click_event_insert_failed", {
+    console.error("click_event_not_persisted", {
       tenant_id: ad.tenant_id,
       ad_id: ad.id,
       tracking_link_id: trackingLinkResult.trackingLinkId,
@@ -187,10 +187,12 @@ export async function GET(
 
   const { error: trackingError } = await supabase
     .from("tracking_sessions")
-    .insert(sessionData);
+    .insert(sessionData)
+    .select("id, created_at")
+    .maybeSingle();
 
   if (trackingError) {
-    console.error("[track] tracking_session_insert_failed", {
+    console.error("tracking_session_not_persisted", {
       tenant_id: ad.tenant_id,
       ad_id: ad.id,
       tracking_id: trackingId,
@@ -202,6 +204,38 @@ export async function GET(
       { status: 500 }
     );
   }
+
+  const { data: persistedSession } = await supabase
+    .from("tracking_sessions")
+    .select("id, created_at")
+    .eq("tenant_id", ad.tenant_id)
+    .eq("ad_id", ad.id)
+    .eq("tracking_id", trackingId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (!persistedSession) {
+    console.warn("tracking_session_blocked", {
+      tenant_id: ad.tenant_id,
+      ad_id: ad.id,
+      tracking_id: trackingId,
+      reason: "insert_returned_no_row_or_write_filtered",
+    });
+
+    return NextResponse.json(
+      { error: "Sessao de tracking bloqueada por validacao de seguranca." },
+      { status: 429 }
+    );
+  }
+
+  console.info("tracking_session_persisted", {
+    tenant_id: ad.tenant_id,
+    ad_id: ad.id,
+    tracking_id: trackingId,
+    tracking_session_id: persistedSession.id,
+    created_at: persistedSession.created_at,
+  });
 
   if (!ad.destination_url) {
     return NextResponse.json(
