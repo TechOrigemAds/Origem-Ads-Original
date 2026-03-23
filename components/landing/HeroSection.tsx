@@ -25,10 +25,10 @@ export default function HeroSection() {
         zone.key === "money_leak"
           ? "PAUSE"
           : zone.key === "losing_money"
-            ? "ADJUST"
-            : zone.key === "keep_watching"
-              ? "OBSERVE"
-              : "SCALE"
+          ? "ADJUST"
+          : zone.key === "keep_watching"
+            ? "OBSERVE"
+            : "SCALE"
       ] ?? "",
   }));
 
@@ -45,11 +45,9 @@ export default function HeroSection() {
     text: alert.text,
   }));
 
-  const titleLines = hero.titleLines ?? [];
-
   return (
-    <section className="relative overflow-hidden px-6 pb-10 pt-12 lg:pb-14 lg:pt-14">
-      <div className="mx-auto max-w-[1140px]">
+    <section className="relative px-4 pb-6 pt-24 sm:px-6 lg:pb-10 lg:pt-28">
+      <div className="mx-auto max-w-[1100px]">
         <div className="mx-auto max-w-[920px] text-center">
           {hero.eyebrow ? (
             <p className="inline-flex rounded-full border border-cyan-300/15 bg-cyan-400/8 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-200/90">
@@ -58,10 +56,12 @@ export default function HeroSection() {
           ) : null}
 
           <h1 className="mt-5 font-[var(--font-landing-display)] text-3xl font-extrabold leading-[1.02] tracking-[-0.04em] text-slate-100 sm:text-4xl lg:text-5xl">
-            {titleLines.map((line, i) => {
+            {(hero.titleLines ?? []).map((line, i) => {
               const normalized = line.toLowerCase();
-              const isPositive = normalized.includes("trazem clientes");
-              const isNegative = normalized.includes("queimam seu dinheiro");
+              const isPositive = normalized.includes("traz");
+              const isNegative =
+                normalized.includes("queimam") ||
+                normalized.includes("perdendo");
 
               return (
                 <span
@@ -80,17 +80,17 @@ export default function HeroSection() {
             })}
           </h1>
 
-          <p className="mx-auto mt-5 max-w-2xl text-[15px] leading-relaxed text-slate-300 sm:text-lg">
+          <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base lg:text-lg">
             {hero.subtitle ?? ""}
           </p>
 
-          <div className="mt-6 flex flex-col items-center justify-center gap-4 sm:flex-row">
+          <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <button
               type="button"
               data-auth-open="signup"
               data-auth-plan="protecao"
               data-auth-source="hero"
-              className="rounded-xl bg-cyan-400 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:-translate-y-0.5 hover:bg-cyan-300 hover:shadow-[0_14px_30px_rgba(34,211,238,0.35)]"
+              className="w-full rounded-xl bg-cyan-400 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:-translate-y-0.5 hover:bg-cyan-300 hover:shadow-[0_14px_30px_rgba(34,211,238,0.35)] sm:w-auto"
             >
               {hero.primaryCtaLabel ?? ""}
             </button>
@@ -108,8 +108,8 @@ export default function HeroSection() {
           </p>
         </div>
 
-        <div className="mx-auto mt-8 max-w-[1080px] lg:mt-10">
-          <div className="rounded-[28px] border border-white/6 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.08),transparent_38%)] p-2 shadow-[0_28px_80px_rgba(2,8,23,0.48)]">
+        <div className="mx-auto mt-6 max-w-[1080px] lg:mt-8">
+          <div className="rounded-[28px] border border-white/8 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.08),transparent_38%)] p-2 shadow-[0_28px_80px_rgba(2,8,23,0.58)]">
             <RadarPanel
               title={mockup?.title ?? ""}
               zones={zoneItems}

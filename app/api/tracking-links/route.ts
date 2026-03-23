@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireTenantContext } from "@/lib/api-auth";
+import {
+  normalizeTenantCapabilities,
+  resolvePlanCode,
+  type CapabilityOverrides,
+} from "@/lib/plans/planCapabilities";
+import { assertCanCreateActiveTrackingLink } from "@/lib/plans/trackedLinksGuard";
 
 export const runtime = "nodejs";
 
 type TrackingLinkRow = Record<string, unknown>;
+type GenericRecord = Record<string, unknown>;
 
 function slugify(value: string): string {
   return value
@@ -32,8 +39,19 @@ function normalizePhone(value: unknown): string | null {
     return null;
   }
 
-  const digits = raw.replace(/\D/g, "");
-  return digits || null;
+  let digits = raw.replace(/\D/g, "");
+
+  // Brasil sem código do país
+  if (digits.length === 10 || digits.length === 11) {
+    digits = `55${digits}`;
+  }
+
+  // aceita apenas formato brasileiro simples do seu fluxo atual
+  if (digits.length < 12 || digits.length > 13) {
+    return null;
+  }
+
+  return digits;
 }
 
 function buildPublicTrackingUrl(origin: string, slug: string): string {
@@ -46,6 +64,161 @@ function toResponseItem(origin: string, row: TrackingLinkRow) {
   return {
     ...row,
     public_tracking_url: slug ? buildPublicTrackingUrl(origin, slug) : null,
+  };
+}
+
+function extractPlanCodeFromRow(row: GenericRecord | null): string | null {
+  if (!row) {
+    return null;
+  }
+
+  const candidates = [
+    row.plan_code,
+    row.plan,
+    row.subscription_plan,
+    row.current_plan,
+  ];
+
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) {
+      return candidate.trim();
+    }
+  }
+
+  return null;
+}
+
+function extractCapabilitiesFromRow(row: GenericRecord | null): CapabilityOverrides | null {
+  if (!row) {
+    return null;
+  }
+
+  const direct = row.capabilities;
+  if (direct && typeof direct === "object" && !Array.isArray(direct)) {
+    return direct as CapabilityOverrides;
+  }
+
+  const capabilityKeys = [
+    "trial_access",
+    "onboarding_minimal",
+    "tracking_links_enabled",
+    "tracking_table_enabled",
+    "campaign_link_registration_enabled",
+    "whatsapp_basic_tracking_enabled",
+    "basic_radar_enabled",
+    "best_worst_origin_enabled",
+    "basic_decision_signals_enabled",
+    "essential_monitoring_enabled",
+    "money_leak_enabled",
+    "expected_revenue_enabled",
+    "confidence_score_enabled",
+    "advanced_origin_reading_enabled",
+    "creative_comparison_enabled",
+    "whatsapp_alerts_enabled",
+    "continuous_recommendations_enabled",
+    "advanced_signal_density_enabled",
+    "max_tracked_links_active",
+  ] as const;
+
+  const extracted: CapabilityOverrides = {};
+  let hasAny = false;
+
+  for (const key of capabilityKeys) {
+    if (key in row) {
+      const value = row[key];
+      if (typeof value === "boolean") {
+        extracted[key] = value;
+        hasAny = true;
+      }
+      if (key === "max_tracked_links_active" && typeof value === "number") {
+        extracted.max_tracked_links_active = value;
+        hasAny = true;
+      }
+    }
+  }
+
+  return hasAny ? extracted : null;
+}
+
+async function resolveTenantPlanAndCapabilities(params: {
+  supabase: {
+    from: (table: string) => {
+      select: (columns: string) => {
+        eq: (column: string, value: string) => {
+          maybeSingle: () => Promise<{ data: GenericRecord | null; error: { message?: string } | null }>;
+        };
+      };
+    };
+  };
+  tenantId: string;
+}) {
+  const { supabase, tenantId } = params;
+
+  // 1) tenta tabela tenants
+  const tenantResult = await supabase
+    .from("tenants")
+    .select("plan_code, plan, subscription_plan, current_plan, capabilities")
+    .eq("id", tenantId)
+    .maybeSingle()
+    .catch(() => ({ data: null, error: null }));
+
+  const tenantRow = (tenantResult?.data ?? null) as GenericRecord | null;
+
+  const tenantPlanCode = extractPlanCodeFromRow(tenantRow);
+  const tenantCapabilities = extractCapabilitiesFromRow(tenantRow);
+
+  if (tenantPlanCode || tenantCapabilities) {
+    const resolvedPlanCode = resolvePlanCode(tenantPlanCode);
+    return {
+      planCode: resolvedPlanCode,
+      capabilities: normalizeTenantCapabilities(resolvedPlanCode, tenantCapabilities),
+    };
+  }
+
+  // 2) tenta tabela tenant_capabilities
+  const capabilitiesResult = await supabase
+    .from("tenant_capabilities")
+    .select(
+      [
+        "plan_code",
+        "plan",
+        "subscription_plan",
+        "current_plan",
+        "trial_access",
+        "onboarding_minimal",
+        "tracking_links_enabled",
+        "tracking_table_enabled",
+        "campaign_link_registration_enabled",
+        "whatsapp_basic_tracking_enabled",
+        "basic_radar_enabled",
+        "best_worst_origin_enabled",
+        "basic_decision_signals_enabled",
+        "essential_monitoring_enabled",
+        "money_leak_enabled",
+        "expected_revenue_enabled",
+        "confidence_score_enabled",
+        "advanced_origin_reading_enabled",
+        "creative_comparison_enabled",
+        "whatsapp_alerts_enabled",
+        "continuous_recommendations_enabled",
+        "advanced_signal_density_enabled",
+        "max_tracked_links_active",
+      ].join(",")
+    )
+    .eq("tenant_id", tenantId)
+    .maybeSingle()
+    .catch(() => ({ data: null, error: null }));
+
+  const capabilitiesRow = (capabilitiesResult?.data ?? null) as GenericRecord | null;
+
+  const rowPlanCode = extractPlanCodeFromRow(capabilitiesRow);
+  const rowCapabilities = extractCapabilitiesFromRow(capabilitiesRow);
+
+  const resolvedPlanCode = resolvePlanCode(rowPlanCode);
+
+  return {
+    planCode: resolvedPlanCode,
+    capabilities: normalizeTenantCapabilities(resolvedPlanCode, rowCapabilities),
   };
 }
 
@@ -75,7 +248,16 @@ export async function GET(request: NextRequest) {
     toResponseItem(request.nextUrl.origin, row as TrackingLinkRow)
   );
 
-  return NextResponse.json({ items });
+  const planState = await resolveTenantPlanAndCapabilities({
+    supabase,
+    tenantId,
+  });
+
+  return NextResponse.json({
+    items,
+    plan_code: planState.planCode,
+    capabilities: planState.capabilities,
+  });
 }
 
 export async function POST(request: NextRequest) {
@@ -89,6 +271,34 @@ export async function POST(request: NextRequest) {
 
   if (!body) {
     return NextResponse.json({ error: "Payload inválido." }, { status: 400 });
+  }
+
+  const { supabase, tenantId } = auth.context;
+
+  const planState = await resolveTenantPlanAndCapabilities({
+    supabase,
+    tenantId,
+  });
+
+  const limitCheck = await assertCanCreateActiveTrackingLink({
+    supabase,
+    tenantId,
+    maxTrackedLinksActive: planState.capabilities.max_tracked_links_active,
+  });
+
+  if (!limitCheck.ok) {
+    return NextResponse.json(
+      {
+        error: limitCheck.error,
+        code: "TRACKING_LINK_LIMIT_REACHED",
+        plan_code: planState.planCode,
+        limit: limitCheck.state.maxActive,
+        activeCount: limitCheck.state.activeCount,
+        remaining: limitCheck.state.remaining,
+        capabilities: planState.capabilities,
+      },
+      { status: 403 }
+    );
   }
 
   const name = sanitizeNullable(body.name);
@@ -118,7 +328,7 @@ export async function POST(request: NextRequest) {
   const slug = `${baseSlug || "origem"}-${Math.random().toString(36).slice(2, 7)}`;
 
   const payload = {
-    tenant_id: auth.context.tenantId,
+    tenant_id: tenantId,
     name,
     slug,
     active: body.active === false ? false : true,
@@ -137,7 +347,7 @@ export async function POST(request: NextRequest) {
     ad_id: sanitizeNullable(body.ad_id),
   };
 
-  const { data, error } = await auth.context.supabase
+  const { data, error } = await supabase
     .from("tracking_links")
     .insert(payload)
     .select("*")
@@ -152,5 +362,7 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({
     item: toResponseItem(request.nextUrl.origin, data as TrackingLinkRow),
+    plan_code: planState.planCode,
+    capabilities: planState.capabilities,
   });
 }

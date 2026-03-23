@@ -5,14 +5,16 @@ import { DM_Sans, Syne } from "next/font/google";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import AuthLegalConsent from "@/components/auth/AuthLegalConsent";
-import { authCopy, getAuthErrorMessage, getAuthNoticeMessage } from "@/lib/copy/authCopy";
+import {
+  authCopy,
+  getAuthErrorMessage,
+  getAuthNoticeMessage,
+} from "@/lib/copy/authCopy";
 import { sharedCopy } from "@/lib/copy/sharedCopy";
 import { persistTrialContext, trackFunnelEvent } from "@/lib/funnel";
 import {
   buildLegalAcceptanceMetadata,
   buildOAuthCallbackUrl,
-  DEFAULT_POST_AUTH_REDIRECT,
-  getSignupRedirect,
   sanitizeRelativeRedirect,
   type SurfacePlan,
 } from "@/lib/auth-redirect";
@@ -54,6 +56,9 @@ const initialForm: AuthForm = {
   password: "",
 };
 
+const DEFAULT_LOGIN_REDIRECT = "/dashboard";
+const DEFAULT_SIGNUP_REDIRECT = "/onboarding";
+
 export default function LoginClient({
   initialMode,
   initialPlan,
@@ -69,8 +74,12 @@ export default function LoginClient({
   const [oauthSubmitting, setOauthSubmitting] = useState(false);
   const [form, setForm] = useState<AuthForm>(initialForm);
   const [legalAccepted, setLegalAccepted] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(() => getAuthErrorMessage(initialError));
-  const [noticeMessage, setNoticeMessage] = useState<string | null>(() => getAuthNoticeMessage(initialNotice));
+  const [errorMessage, setErrorMessage] = useState<string | null>(() =>
+    getAuthErrorMessage(initialError)
+  );
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(() =>
+    getAuthNoticeMessage(initialNotice)
+  );
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const modeCopy = authCopy.modes[mode];
   const googleButtonCopy = authCopy.common.googleButtons[mode];
@@ -83,15 +92,19 @@ export default function LoginClient({
     }
 
     if (typeof window !== "undefined") {
-      const queryNext = sanitizeRelativeRedirect(new URLSearchParams(window.location.search).get("next"));
+      const queryNext = sanitizeRelativeRedirect(
+        new URLSearchParams(window.location.search).get("next")
+      );
 
       if (queryNext) {
         return queryNext;
       }
     }
 
-    return DEFAULT_POST_AUTH_REDIRECT;
-  }, [initialNext]);
+    return mode === "signup"
+      ? DEFAULT_SIGNUP_REDIRECT
+      : DEFAULT_LOGIN_REDIRECT;
+  }, [initialNext, mode]);
 
   function updateField(field: keyof AuthForm, value: string) {
     setForm((previous) => ({
@@ -187,7 +200,10 @@ export default function LoginClient({
     setSuccessMessage(null);
 
     if (mode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
       if (error) {
         setErrorMessage(error.message);
@@ -197,12 +213,13 @@ export default function LoginClient({
 
       setSubmitting(false);
       trackFunnelEvent("auth_login_success", { surface: "login_page" });
+
       const safeNext = sanitizeRelativeRedirect(postAuthTarget);
 
       if (safeNext?.startsWith("/")) {
         router.push(safeNext);
       } else {
-        router.push(DEFAULT_POST_AUTH_REDIRECT);
+        router.push(DEFAULT_LOGIN_REDIRECT);
       }
 
       router.refresh();
@@ -230,7 +247,7 @@ export default function LoginClient({
         surface: "login_page",
         plan: selectedPlan ?? "none",
       });
-      router.push(getSignupRedirect(selectedPlan));
+      router.push(DEFAULT_SIGNUP_REDIRECT);
       router.refresh();
       return;
     }
@@ -292,7 +309,9 @@ export default function LoginClient({
               type="button"
               onClick={() => switchMode("login")}
               className={`rounded-lg px-3 py-2 text-sm font-semibold transition-all ${
-                mode === "login" ? "bg-blue-500 text-white" : "text-slate-300 hover:bg-white/5"
+                mode === "login"
+                  ? "bg-blue-500 text-white"
+                  : "text-slate-300 hover:bg-white/5"
               }`}
             >
               {authCopy.modes.login.tabLabel}
@@ -301,7 +320,9 @@ export default function LoginClient({
               type="button"
               onClick={() => switchMode("signup")}
               className={`rounded-lg px-3 py-2 text-sm font-semibold transition-all ${
-                mode === "signup" ? "bg-blue-500 text-white" : "text-slate-300 hover:bg-white/5"
+                mode === "signup"
+                  ? "bg-blue-500 text-white"
+                  : "text-slate-300 hover:bg-white/5"
               }`}
             >
               {authCopy.modes.signup.tabLabel}
@@ -313,7 +334,9 @@ export default function LoginClient({
           </h2>
           <p className="mt-2 text-sm text-slate-300">{modeCopy.pageBody}</p>
 
-          {modeCopy.helper ? <p className="mt-2 text-xs text-cyan-200">{modeCopy.helper}</p> : null}
+          {modeCopy.helper ? (
+            <p className="mt-2 text-xs text-cyan-200">{modeCopy.helper}</p>
+          ) : null}
 
           {mode === "signup" && selectedPlan ? (
             <p className="mt-3 rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-200">
@@ -335,7 +358,9 @@ export default function LoginClient({
             disabled={submitting || oauthSubmitting}
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {oauthSubmitting ? googleButtonCopy.pendingLabel : googleButtonCopy.label}
+            {oauthSubmitting
+              ? googleButtonCopy.pendingLabel
+              : googleButtonCopy.label}
           </button>
 
           <div className="mt-4 flex items-center gap-3 text-xs text-slate-500">
@@ -399,7 +424,11 @@ export default function LoginClient({
                     setErrorMessage(null);
                   }
 
-                  if (checked && noticeMessage === authCopy.common.authNotices.legal_acceptance_required) {
+                  if (
+                    checked &&
+                    noticeMessage ===
+                      authCopy.common.authNotices.legal_acceptance_required
+                  ) {
                     setNoticeMessage(null);
                   }
                 }}
@@ -429,7 +458,9 @@ export default function LoginClient({
               disabled={submitting || oauthSubmitting}
               className="w-full rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 px-4 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_35px_rgba(59,130,246,0.45)] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting ? authCopy.common.processingLabel : modeCopy.submitLabel}
+              {submitting
+                ? authCopy.common.processingLabel
+                : modeCopy.submitLabel}
             </button>
           </form>
         </section>

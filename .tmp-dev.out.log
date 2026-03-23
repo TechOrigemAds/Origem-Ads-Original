@@ -137,3 +137,79 @@ attribution_pipeline_start {
  POST /grid/alpha-7e91c2-monitor/access 303 in 858ms (compile: 549ms, proxy.ts: 289ms, render: 20ms)
  GET /grid/alpha-7e91c2-monitor 200 in 1591ms (compile: 5ms, proxy.ts: 188ms, render: 1399ms)
 ✓ Compiled in 1890ms
+ GET / 200 in 15.3s (compile: 1325ms, proxy.ts: 12.6s, render: 1404ms)
+ GET / 200 in 392ms (compile: 7ms, proxy.ts: 255ms, render: 129ms)
+ GET /api/track/%3CAD_ID%3E?utm_source=lamborghini&utm_campaign=smoke 404 in 1274ms (compile: 393ms, proxy.ts: 25ms, render: 856ms)
+ GET / 200 in 736ms (compile: 98ms, proxy.ts: 137ms, render: 502ms)
+ GET /login?next=%2F.well-known%2Fappspecific%2Fcom.chrome.devtools.json 200 in 209ms (compile: 45ms, proxy.ts: 5ms, render: 160ms)
+✓ Compiled in 729ms
+○ Compiling /_not-found/page ...
+[track] click_event_created {
+  tenant_id: '83fcb67b-b9c3-436f-9200-74e8a49be342',
+  ad_id: 'c0ab4c1a-abba-4ea6-9597-5f22c1c1c228',
+  tracking_link_id: '9efa9ea6-a08e-45c3-b5d7-4af442bf48f6',
+  tracking_id: '46078d99-23b9-476a-8a7b-8af0daf79756'
+}
+tracking_session_persisted {
+  tenant_id: '83fcb67b-b9c3-436f-9200-74e8a49be342',
+  ad_id: 'c0ab4c1a-abba-4ea6-9597-5f22c1c1c228',
+  tracking_id: '46078d99-23b9-476a-8a7b-8af0daf79756',
+  tracking_session_id: '8dfd1953-810b-4c5b-8753-a45ded18b658',
+  created_at: '2026-03-23T13:48:56.164018'
+}
+ GET /api/track/c0ab4c1a-abba-4ea6-9597-5f22c1c1c228?utm_source=controlled&utm_campaign=spine 302 in 2.0s (compile: 55ms, proxy.ts: 9ms, render: 1947ms)
+ GET /api/health 404 in 1372ms (compile: 227ms, proxy.ts: 574ms, render: 571ms)
+ GET /api/radar 200 in 1880ms (compile: 94ms, proxy.ts: 6ms, render: 1781ms)
+ GET /api/cron/attribution?tenant_id=invalid-tenant&limit=1 401 in 551ms (compile: 183ms, proxy.ts: 246ms, render: 122ms)
+ GET /api/cron/attribution?tenant_id=invalid-tenant&limit=1 400 in 89ms (compile: 43ms, proxy.ts: 11ms, render: 34ms)
+ GET /api/track/=canonical&utm_campaign=full_system_test 404 in 1808ms (compile: 426ms, proxy.ts: 155ms, render: 1227ms)
+ GET / 200 in 1263ms (compile: 686ms, proxy.ts: 38ms, render: 539ms)
+[track] click_event_created {
+  tenant_id: '83fcb67b-b9c3-436f-9200-74e8a49be342',
+  ad_id: 'c0ab4c1a-abba-4ea6-9597-5f22c1c1c228',
+  tracking_link_id: '9efa9ea6-a08e-45c3-b5d7-4af442bf48f6',
+  tracking_id: 'ed6d24e4-5a93-40a5-8222-14c3e35677de'
+}
+tracking_session_persisted {
+  tenant_id: '83fcb67b-b9c3-436f-9200-74e8a49be342',
+  ad_id: 'c0ab4c1a-abba-4ea6-9597-5f22c1c1c228',
+  tracking_id: 'ed6d24e4-5a93-40a5-8222-14c3e35677de',
+  tracking_session_id: 'f16c2296-f06b-4f71-a425-393258e562bf',
+  created_at: '2026-03-23T15:12:17.928145'
+}
+ GET /api/track/c0ab4c1a-abba-4ea6-9597-5f22c1c1c228?utm_source=canonical&utm_campaign=full_system_test 302 in 1842ms (compile: 22ms, proxy.ts: 6ms, render: 1813ms)
+ GET /api/track/=canonical&utm_campaign=full_system_test 404 in 328ms (compile: 23ms, proxy.ts: 6ms, render: 299ms)
+[track] click_event_created {
+  tenant_id: '83fcb67b-b9c3-436f-9200-74e8a49be342',
+  ad_id: 'c0ab4c1a-abba-4ea6-9597-5f22c1c1c228',
+  tracking_link_id: '9efa9ea6-a08e-45c3-b5d7-4af442bf48f6',
+  tracking_id: 'cb3b0154-6c15-4b77-aaf1-3a57a2c43f0c'
+}
+tracking_session_persisted {
+  tenant_id: '83fcb67b-b9c3-436f-9200-74e8a49be342',
+  ad_id: 'c0ab4c1a-abba-4ea6-9597-5f22c1c1c228',
+  tracking_id: 'cb3b0154-6c15-4b77-aaf1-3a57a2c43f0c',
+  tracking_session_id: '0ba324ce-7179-46c3-9bc5-529ae412af8e',
+  created_at: '2026-03-23T15:12:46.171757'
+}
+ GET /api/track/c0ab4c1a-abba-4ea6-9597-5f22c1c1c228?utm_source=canonical&utm_campaign=full_system_test 302 in 1165ms (compile: 16ms, proxy.ts: 6ms, render: 1143ms)
+[sale] canonical_order_persisted {
+  tenant_id: '83fcb67b-b9c3-436f-9200-74e8a49be342',
+  tracking_id: 'cb3b0154-6c15-4b77-aaf1-3a57a2c43f0c',
+  order_key: 'trk:cb3b0154-6c15-4b77-aaf1-3a57a2c43f0c',
+  revenue: 199
+}
+ POST /api/sale 201 in 3.0s (compile: 250ms, proxy.ts: 216ms, render: 2.5s)
+attribution_pipeline_start { tenantId: null, limit: 1000, revenue_source: 'orders' }
+attribution_refresh_result { tenantId: null, refreshed: true, refreshError: null }
+ GET /api/cron/attribution 200 in 2.2s (compile: 184ms, proxy.ts: 195ms, render: 1792ms)
+ GET /api/radar 200 in 1444ms (compile: 124ms, proxy.ts: 216ms, render: 1104ms)
+ GET /api/radar 200 in 1010ms (compile: 40ms, proxy.ts: 42ms, render: 928ms)
+✓ Compiled in 3.6s
+✓ Compiled in 618ms
+○ Compiling /_error ...
+ GET /api/radar 500 in 6.8s (compile: 6.1s, proxy.ts: 138ms, render: 542ms)
+✓ Finished filesystem cache database compaction in 18.0s
+✓ Finished writing to filesystem cache in 11.1s
+✓ Compiled in 1538ms
+✓ Compiled in 2.1s

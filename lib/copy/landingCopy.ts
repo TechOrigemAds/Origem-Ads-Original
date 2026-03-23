@@ -5,7 +5,7 @@ export type LandingCopy = {
     signupLabel: string;
   };
   hero: {
-    eyebrow: string;
+    eyebrow?: string;
     titleLines: string[];
     subtitle: string;
     primaryCtaLabel: string;
@@ -97,8 +97,6 @@ export const landingCopy: LandingCopy = {
   },
 
   hero: {
-    eyebrow: "Para pequenos anunciantes que querem parar de investir no escuro",
-
     titleLines: [
       "Descubra quais anúncios trazem clientes",
       "e quais só queimam seu dinheiro.",
@@ -197,30 +195,42 @@ export const landingCopy: LandingCopy = {
       "Escolha o plano pela profundidade de decisão que você precisa.",
 
     protecaoTitle: "Proteção",
+
     protecaoDescription:
-      "Para ver cedo o que merece atenção e o que já está desperdiçando investimento.",
+      "Para ver cedo o que pede atenção e evitar continuar investindo no lugar errado. Ideal para até 10 anúncios ativos.",
+
     protecaoBullets: [
-      "Primeiro sinal das campanhas",
-      "Melhor e pior origem identificadas",
-      "O que pausar, ajustar ou escalar",
-      "Acompanhamento contínuo do essencial",
+      "Crie links para cada origem",
+      "Veja de onde vêm suas conversas no WhatsApp",
+      "Identifique sua melhor e pior origem",
+      "Descubra o que pausar, ajustar ou aumentar",
+      "Acompanhe o essencial sem complicação",
     ],
+
     protecaoCtaLabel: "Começar 7 dias grátis",
+
     protecaoFinePrint:
-      "Cartão necessário. Cancele antes de 7 dias e não será cobrado.",
+      "Cartão necessário. Cancele antes de 7 dias e não será cobrado. Até 10 anúncios ativos ao mesmo tempo.",
 
     lucroTitle: "Lucro",
+
     lucroDescription:
-      "Para acompanhar com mais profundidade o que realmente traz cliente e onde existe desperdício.",
+      "Inclui tudo do Proteção, com mais sinais e mais segurança para decidir onde aumentar investimento. Ideal para até 30 anúncios ativos.",
+
     lucroBullets: [
       "Tudo do Proteção",
-      "Mais sinais para decidir com segurança",
-      "Leitura mais profunda por origem",
-      "Acompanhamento contínuo do que mais impacta resultado",
+      "Identifique onde está perdendo dinheiro sem perceber",
+      "Veja a receita esperada antes de decidir",
+      "Entenda quais sinais merecem mais confiança",
+      "Compare origens e criativos com mais profundidade",
+      "Receba alertas no WhatsApp",
+      "Tenha recomendações contínuas para crescer com mais segurança",
     ],
+
     lucroCtaLabel: "Ver plano Lucro",
+
     lucroFinePrint:
-      "Sem período gratuito. Acesso completo desde o início.",
+      "Sem período gratuito. Acesso completo desde o início. Até 30 anúncios ativos ao mesmo tempo.",
   },
 
   finalCta: {

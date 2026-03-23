@@ -1,3 +1,7 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { DEFAULT_POST_AUTH_REDIRECT } from "@/lib/auth-redirect";
+
 import { DM_Sans, Syne } from "next/font/google";
 import FinalCtaSection from "@/components/landing/FinalCtaSection";
 import FAQSection from "@/components/landing/FAQSection";
@@ -22,36 +26,34 @@ const syne = Syne({
   weight: ["500", "600", "700", "800"],
 });
 
-export default function Home() {
+export default async function Home() {
+  // 🔐 CLIENT SERVER DO SUPABASE
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // 🚨 REDIRECT SE ESTIVER LOGADO
+  if (user) {
+    redirect(DEFAULT_POST_AUTH_REDIRECT);
+  }
+
+  // 🌐 LANDING NORMAL
   return (
     <main
-      className={`${dmSans.variable} ${syne.variable} relative min-h-screen overflow-x-clip bg-[#050b18] font-[var(--font-landing-body)] text-slate-100`}
+      className={`${dmSans.variable} ${syne.variable} relative isolate min-h-screen overflow-x-hidden bg-[#050b18] font-[var(--font-landing-body)] text-slate-100`}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 [background-image:linear-gradient(rgba(59,130,246,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(59,130,246,0.05)_1px,transparent_1px)] [background-size:60px_60px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -right-20 -top-40 z-0 h-[600px] w-[600px] rounded-full bg-blue-500/15 blur-[120px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -left-32 bottom-[18%] z-0 h-[520px] w-[520px] rounded-full bg-emerald-400/10 blur-[120px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed right-[12%] top-[48%] z-0 h-[420px] w-[420px] rounded-full bg-blue-400/10 blur-[120px]"
-      />
+      <div className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.08),transparent_28%),radial-gradient(circle_at_top_right,rgba(59,130,246,0.12),transparent_34%),linear-gradient(180deg,#050b18_0%,#07101f_100%)]" />
 
       <LandingNavbar />
 
       <div className="relative z-10">
         <HeroSection />
         <PainSection />
+        <HowItWorksSection />
         <PricingSection />
         <FAQSection />
-        <HowItWorksSection />
         <FinalCtaSection />
         <LandingFooter />
       </div>

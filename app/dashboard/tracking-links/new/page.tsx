@@ -1,17 +1,46 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
 import ProductNav from "@/components/layout/ProductNav";
+import UpgradeCard from "@/components/plans/UpgradeCard";
+import { usePlanCapabilities } from "@/hooks/usePlanCapabilities";
+import type { CapabilityOverrides } from "@/lib/plans/planCapabilities";
 
 type DestinationType = "whatsapp" | "url";
 
-type TrackingLinkResponse = {
+type TrackingLinkItem = {
+  id: string;
+  active: boolean | null;
+  public_tracking_url?: string | null;
+  slug?: string | null;
+};
+
+type TrackingLinksIndexResponse = {
+  items?: TrackingLinkItem[];
+  plan_code?: string | null;
+  capabilities?: CapabilityOverrides | null;
+  error?: string;
+};
+
+type TrackingLinkCreateResponse = {
   item?: {
     id: string;
     public_tracking_url?: string | null;
     slug?: string | null;
   };
+  plan_code?: string | null;
+  capabilities?: CapabilityOverrides | null;
+  code?: string;
+  limit?: number;
+  activeCount?: number;
+  remaining?: number;
   error?: string;
 };
 
@@ -28,7 +57,8 @@ function slugify(value: string): string {
 
 export default function NewTrackingLinkPage() {
   const [name, setName] = useState("");
-  const [destinationType, setDestinationType] = useState<DestinationType>("whatsapp");
+  const [destinationType, setDestinationType] =
+    useState<DestinationType>("whatsapp");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [destinationUrl, setDestinationUrl] = useState("");
   const [prefillMessage, setPrefillMessage] = useState(
@@ -41,9 +71,16 @@ export default function NewTrackingLinkPage() {
   const [utmTerm, setUtmTerm] = useState("");
   const [campaignId, setCampaignId] = useState("");
   const [adId, setAdId] = useState("");
+
   const [submitting, setSubmitting] = useState(false);
+  const [loadingPlanState, setLoadingPlanState] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
+
+  const [trackingItems, setTrackingItems] = useState<TrackingLinkItem[]>([]);
+  const [tenantPlanCode, setTenantPlanCode] = useState<string | null>(null);
+  const [tenantCapabilities, setTenantCapabilities] =
+    useState<CapabilityOverrides | null>(null);
 
   const previewSlug = useMemo(() => {
     const base = slugify(name);
@@ -51,12 +88,78 @@ export default function NewTrackingLinkPage() {
   }, [name]);
 
   const previewPublicUrl =
-    typeof window !== "undefined" ? `${window.location.origin}/r/${previewSlug}` : `/r/${previewSlug}`;
+    typeof window !== "undefined"
+      ? `${window.location.origin}/r/${previewSlug}`
+      : `/r/${previewSlug}`;
 
   const previewMessage = prefillMessage.replace(/\{ref\}/g, "ABC1234");
 
+  const activeTrackedLinksCount = useMemo(
+    () => trackingItems.filter((item) => item.active !== false).length,
+    [trackingItems]
+  );
+
+  const {
+    definition,
+    maxTrackedLinksActive,
+    isLucro,
+    isProtecao,
+  } = usePlanCapabilities({
+    planCode: tenantPlanCode,
+    capabilities: tenantCapabilities,
+  });
+
+  const isLimitReached =
+    activeTrackedLinksCount >= maxTrackedLinksActive &&
+    maxTrackedLinksActive > 0;
+
+  const planLimitLabel = isProtecao
+    ? "Proteção"
+    : isLucro
+    ? "Lucro"
+    : definition.label;
+
+  const loadTrackingLinksState = useCallback(async () => {
+    setLoadingPlanState(true);
+
+    try {
+      const response = await fetch("/api/tracking-links", {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      const payload =
+        (await response.json().catch(() => null)) as TrackingLinksIndexResponse | null;
+
+      if (!response.ok) {
+        setErrorMessage(payload?.error || "Não foi possível carregar o estado do plano.");
+        return;
+      }
+
+      setTrackingItems(Array.isArray(payload?.items) ? payload.items : []);
+      setTenantPlanCode(payload?.plan_code ?? null);
+      setTenantCapabilities(payload?.capabilities ?? null);
+    } catch {
+      setErrorMessage("Erro ao carregar o estado do plano e dos links.");
+    } finally {
+      setLoadingPlanState(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTrackingLinksState();
+  }, [loadTrackingLinksState]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (isLimitReached) {
+      setErrorMessage(
+        `Seu plano atual permite até ${maxTrackedLinksActive} links rastreáveis ativos.`
+      );
+      return;
+    }
+
     setSubmitting(true);
     setErrorMessage(null);
     setCreatedUrl(null);
@@ -83,14 +186,41 @@ export default function NewTrackingLinkPage() {
         }),
       });
 
-      const payload = (await response.json().catch(() => null)) as TrackingLinkResponse | null;
+      const payload =
+        (await response.json().catch(() => null)) as TrackingLinkCreateResponse | null;
 
       if (!response.ok) {
+        if (payload?.plan_code !== undefined) {
+          setTenantPlanCode(payload.plan_code ?? null);
+        }
+
+        if (payload?.capabilities !== undefined) {
+          setTenantCapabilities(payload.capabilities ?? null);
+        }
+
+        if (payload?.code === "TRACKING_LINK_LIMIT_REACHED") {
+          setErrorMessage(
+            payload.error ||
+              `Seu plano atual permite até ${payload?.limit ?? maxTrackedLinksActive} links rastreáveis ativos.`
+          );
+          await loadTrackingLinksState();
+          return;
+        }
+
         setErrorMessage(payload?.error || "Não foi possível criar o link.");
         return;
       }
 
+      if (payload?.plan_code !== undefined) {
+        setTenantPlanCode(payload.plan_code ?? null);
+      }
+
+      if (payload?.capabilities !== undefined) {
+        setTenantCapabilities(payload.capabilities ?? null);
+      }
+
       setCreatedUrl(payload?.item?.public_tracking_url || null);
+      await loadTrackingLinksState();
     } catch {
       setErrorMessage("Erro de conexão ao criar o link.");
     } finally {
@@ -122,11 +252,11 @@ export default function NewTrackingLinkPage() {
                 Novo Tracking Link
               </p>
               <h1 className="mt-3 text-3xl font-semibold text-white sm:text-4xl">
-                Crie sua primeira origem rastreável
+                Crie sua próxima origem rastreável
               </h1>
               <p className="mt-3 max-w-3xl text-sm text-slate-300 sm:text-base">
-                Use um link diferente para cada campanha. É assim que o Origem Ads entende de onde
-                vieram suas conversas e alimenta o radar com mais clareza.
+                Cada link é uma nova origem que alimenta o radar. Quanto melhor você separar
+                campanhas e criativos, mais clara fica a decisão do sistema.
               </p>
             </div>
 
@@ -140,15 +270,43 @@ export default function NewTrackingLinkPage() {
             </div>
           </div>
 
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200">
+              Plano: {definition.label}
+            </span>
+
+            {!loadingPlanState ? (
+              <span className="rounded-full border border-cyan-400/20 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-200">
+                Links ativos: {activeTrackedLinksCount}/{maxTrackedLinksActive}
+              </span>
+            ) : null}
+          </div>
+
           {errorMessage ? (
             <div className="mt-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">
               {errorMessage}
             </div>
           ) : null}
 
+          {isLimitReached ? (
+            <div className="mt-6">
+              <UpgradeCard
+                currentPlanLabel={planLimitLabel}
+                targetPlanLabel="Lucro"
+                currentUsage={activeTrackedLinksCount}
+                currentLimit={maxTrackedLinksActive}
+                description={`Seu plano atual chegou ao limite de ${maxTrackedLinksActive} links rastreáveis ativos. Faça upgrade para continuar expandindo o que o radar consegue acompanhar.`}
+                ctaHref="/pricing"
+                ctaLabel="Desbloquear mais links"
+              />
+            </div>
+          ) : null}
+
           {createdUrl ? (
             <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
-              <p className="text-sm font-semibold text-emerald-200">Seu link está pronto</p>
+              <p className="text-sm font-semibold text-emerald-200">
+                Seu link está pronto
+              </p>
               <p className="mt-2 break-all text-sm text-white">{createdUrl}</p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <button
@@ -168,10 +326,15 @@ export default function NewTrackingLinkPage() {
             </div>
           ) : null}
 
-          <form onSubmit={handleSubmit} className="mt-8 grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+          <form
+            onSubmit={handleSubmit}
+            className="mt-8 grid gap-8 lg:grid-cols-[1.05fr_0.95fr]"
+          >
             <div className="space-y-6">
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <p className="text-xs uppercase tracking-[0.16em] text-slate-400">Identificação</p>
+                <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                  Identificação
+                </p>
 
                 <label className="mt-4 block">
                   <span className="text-sm font-medium text-white">Nome do link</span>
@@ -189,7 +352,9 @@ export default function NewTrackingLinkPage() {
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <p className="text-xs uppercase tracking-[0.16em] text-slate-400">Destino</p>
+                <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                  Destino
+                </p>
 
                 <div className="mt-4 flex gap-3">
                   <button
@@ -218,7 +383,9 @@ export default function NewTrackingLinkPage() {
 
                 {destinationType === "whatsapp" ? (
                   <label className="mt-4 block">
-                    <span className="text-sm font-medium text-white">Número de WhatsApp</span>
+                    <span className="text-sm font-medium text-white">
+                      Número de WhatsApp
+                    </span>
                     <input
                       value={phoneNumber}
                       onChange={(event) => setPhoneNumber(event.target.value)}
@@ -232,7 +399,9 @@ export default function NewTrackingLinkPage() {
                   </label>
                 ) : (
                   <label className="mt-4 block">
-                    <span className="text-sm font-medium text-white">URL de destino</span>
+                    <span className="text-sm font-medium text-white">
+                      URL de destino
+                    </span>
                     <input
                       value={destinationUrl}
                       onChange={(event) => setDestinationUrl(event.target.value)}
@@ -244,7 +413,9 @@ export default function NewTrackingLinkPage() {
                 )}
 
                 <label className="mt-4 block">
-                  <span className="text-sm font-medium text-white">Mensagem pré-preenchida</span>
+                  <span className="text-sm font-medium text-white">
+                    Mensagem pré-preenchida
+                  </span>
                   <textarea
                     value={prefillMessage}
                     onChange={(event) => setPrefillMessage(event.target.value)}
@@ -258,7 +429,9 @@ export default function NewTrackingLinkPage() {
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <p className="text-xs uppercase tracking-[0.16em] text-slate-400">Campanha</p>
+                <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                  Campanha
+                </p>
 
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   <label className="block">
@@ -333,19 +506,29 @@ export default function NewTrackingLinkPage() {
 
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || loadingPlanState || isLimitReached}
                 className="rounded-xl bg-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 disabled:opacity-60"
               >
-                {submitting ? "Criando link..." : "Criar link"}
+                {submitting
+                  ? "Criando link..."
+                  : isLimitReached
+                  ? "Limite atingido"
+                  : "Criar link"}
               </button>
             </div>
 
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-400">Preview</p>
+              <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                Preview
+              </p>
 
               <div className="mt-4 rounded-2xl border border-cyan-400/20 bg-cyan-500/10 p-4">
-                <p className="text-sm font-semibold text-cyan-200">URL pública final</p>
-                <p className="mt-2 break-all text-sm text-white">{previewPublicUrl}</p>
+                <p className="text-sm font-semibold text-cyan-200">
+                  URL pública final
+                </p>
+                <p className="mt-2 break-all text-sm text-white">
+                  {previewPublicUrl}
+                </p>
               </div>
 
               <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/60 p-4">
@@ -358,18 +541,31 @@ export default function NewTrackingLinkPage() {
               </div>
 
               <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/60 p-4">
-                <p className="text-sm font-semibold text-white">Exemplo da mensagem</p>
+                <p className="text-sm font-semibold text-white">
+                  Exemplo da mensagem
+                </p>
                 <p className="mt-2 whitespace-pre-wrap text-sm text-slate-300">
                   {previewMessage}
                 </p>
               </div>
 
               <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/60 p-4">
-                <p className="text-sm font-semibold text-white">Como isso ajuda o radar</p>
+                <p className="text-sm font-semibold text-white">
+                  Como isso ajuda o radar
+                </p>
                 <ul className="mt-3 space-y-2 text-sm text-slate-300">
                   <li>• Cada link representa uma origem rastreável.</li>
                   <li>• O clique entra no tracking com referência única.</li>
                   <li>• A conversa começa a aparecer no radar com mais contexto.</li>
+                </ul>
+              </div>
+
+              <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                <p className="text-sm font-semibold text-white">Seu plano hoje</p>
+                <ul className="mt-3 space-y-2 text-sm text-slate-300">
+                  <li>• Plano atual: {definition.label}</li>
+                  <li>• Limite de links ativos: {maxTrackedLinksActive}</li>
+                  <li>• Links ativos no momento: {activeTrackedLinksCount}</li>
                 </ul>
               </div>
             </div>
