@@ -3,6 +3,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export const CONTROL_ROOM_COOKIE_NAME = "origem_control_room";
 const DEFAULT_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 8;
 
+const HARDCODED_CONTROL_ROOM_EMAIL = "admin@origemads.com.br";
+const HARDCODED_CONTROL_ROOM_PASSWORD = "Vertebr@t4";
+
 function normalizeEmail(value: string | null | undefined): string {
   return value?.trim().toLowerCase() ?? "";
 }
@@ -20,8 +23,11 @@ function getControlRoomSecret(): string {
 }
 
 export function getControlRoomConfig() {
-  const adminEmail = normalizeEmail(process.env.CONTROL_ROOM_ADMIN_EMAIL);
-  const adminPassword = process.env.CONTROL_ROOM_ADMIN_PASSWORD?.trim() ?? "";
+  const adminEmail = normalizeEmail(
+    process.env.CONTROL_ROOM_ADMIN_EMAIL || HARDCODED_CONTROL_ROOM_EMAIL
+  );
+  const adminPassword =
+    process.env.CONTROL_ROOM_ADMIN_PASSWORD?.trim() || HARDCODED_CONTROL_ROOM_PASSWORD;
   const secret = getControlRoomSecret();
 
   return {
@@ -47,7 +53,9 @@ export function createControlRoomSession(email: string): string | null {
   return `${normalizedEmail}.${signature}`;
 }
 
-export function verifyControlRoomSession(sessionValue: string | null | undefined): boolean {
+export function verifyControlRoomSession(
+  sessionValue: string | null | undefined
+): boolean {
   const { adminEmail, secret } = getControlRoomConfig();
 
   if (!sessionValue || !secret || !adminEmail) {

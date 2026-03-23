@@ -26,6 +26,7 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 type SupabaseAdminClient = NonNullable<ReturnType<typeof getSupabaseAdminClient>>;
+
 type TrackingEventRow = {
   id: string | null;
   event_type: string | null;
@@ -34,6 +35,7 @@ type TrackingEventRow = {
   tracking_id: string | null;
   created_at: string | null;
 };
+
 type IntegrationLogRow = {
   id: string | null;
   message: string | null;
@@ -118,11 +120,11 @@ function toSingle(value: string | string[] | undefined): string | null {
 
 function getControlRoomErrorMessage(error: string | null) {
   if (error === "invalid_credentials") {
-    return "Email ou senha invalidos para a sala de comando.";
+    return "Email ou senha inválidos para a sala de comando.";
   }
 
   if (error === "misconfigured_access") {
-    return "A sala de comando ainda nao foi configurada com credenciais validas.";
+    return "A sala de comando ainda não foi configurada com credenciais válidas.";
   }
 
   return null;
@@ -207,6 +209,7 @@ async function loadRecentEvents(admin: SupabaseAdminClient | null): Promise<Live
 
     return rows.map((row) => {
       const rawType = String(row.event_type ?? "tracking_event");
+
       const normalizedType: LiveEventItem["type"] =
         rawType === "sale"
           ? "sale_webhook"
@@ -256,14 +259,17 @@ async function loadRecentErrors(admin: SupabaseAdminClient | null): Promise<Erro
     return rows.map((row, index: number) => {
       const routeValue = row.payload?.endpoint;
       const route = typeof routeValue === "string" ? routeValue : "integration";
+
       const statusValue = row.payload?.status;
       const detailsValue = row.payload?.details;
+
       const status =
         typeof statusValue === "number"
           ? String(statusValue)
           : row.message?.toLowerCase().includes("timeout")
             ? "timeout"
             : "500";
+
       const detail =
         typeof detailsValue === "string"
           ? detailsValue
@@ -312,26 +318,50 @@ async function loadSnapshot(): Promise<ControlRoomSnapshot> {
     liveEvents,
     errors,
   ] = await Promise.all([
-    safeCount(admin, "tracking_sessions", { sinceColumn: "created_at", sinceIso: oneMinuteIso }),
-    safeCount(admin, "tracking_events", { sinceColumn: "created_at", sinceIso: oneMinuteIso }),
+    safeCount(admin, "tracking_sessions", {
+      sinceColumn: "created_at",
+      sinceIso: oneMinuteIso,
+    }),
+    safeCount(admin, "tracking_events", {
+      sinceColumn: "created_at",
+      sinceIso: oneMinuteIso,
+    }),
     safeCount(admin, "tracking_events", {
       sinceColumn: "created_at",
       sinceIso: oneMinuteIso,
       equals: { event_type: "sale" },
     }),
-    safeCount(admin, "sales", { sinceColumn: "created_at", sinceIso: oneMinuteIso }),
+    safeCount(admin, "sales", {
+      sinceColumn: "created_at",
+      sinceIso: oneMinuteIso,
+    }),
     safeCount(admin, "user_tenants"),
-    safeCount(admin, "ad_decisions", { sinceColumn: "calculated_at", sinceIso: oneMinuteIso }),
-    safeCount(admin, "dashboard_cache", { equals: { decision: "SCALE" } }),
-    safeCount(admin, "dashboard_cache", { equals: { decision: "MAINTAIN" } }),
-    safeCount(admin, "dashboard_cache", { equals: { decision: "REDUCE" } }),
+    safeCount(admin, "ad_decisions", {
+      sinceColumn: "calculated_at",
+      sinceIso: oneMinuteIso,
+    }),
+    safeCount(admin, "dashboard_cache", {
+      equals: { decision: "SCALE" },
+    }),
+    safeCount(admin, "dashboard_cache", {
+      equals: { decision: "MAINTAIN" },
+    }),
+    safeCount(admin, "dashboard_cache", {
+      equals: { decision: "REDUCE" },
+    }),
     safeCount(admin, "integration_logs", {
       sinceColumn: "created_at",
       sinceIso: fiveMinutesIso,
       equals: { level: "error" },
     }),
-    safeCount(admin, "integration_logs", { sinceColumn: "created_at", sinceIso: fiveMinutesIso }),
-    safeCount(admin, "dashboard_cache", { sinceColumn: "updated_at", sinceIso: oneMinuteIso }),
+    safeCount(admin, "integration_logs", {
+      sinceColumn: "created_at",
+      sinceIso: fiveMinutesIso,
+    }),
+    safeCount(admin, "dashboard_cache", {
+      sinceColumn: "updated_at",
+      sinceIso: oneMinuteIso,
+    }),
     loadRecentEvents(admin),
     loadRecentErrors(admin),
   ]);
@@ -339,24 +369,47 @@ async function loadSnapshot(): Promise<ControlRoomSnapshot> {
   const requestsPerSecond = Number(
     ((trackingSessions1m + trackingEvents1m + salesRows1m) / 60).toFixed(2)
   );
+
   const decisionsPerMinute = decisions1m;
+
   const errorRate = Number(
     (((integrationErrors5m / Math.max(1, integrationLogs5m)) * 100) || 0).toFixed(2)
   );
 
   const apiTraffic = [
-    { endpoint: "/api/track", rps: Number((trackingSessions1m / 60).toFixed(2)) },
-    { endpoint: "/api/pixel", rps: Number((Math.max(0, trackingEvents1m - saleEvents1m) / 60).toFixed(2)) },
-    { endpoint: "/api/webhooks/sale", rps: Number((saleEvents1m / 60).toFixed(2)) },
-    { endpoint: "/api/dashboard", rps: Number((dashboardCacheUpdates1m / 60).toFixed(2)) },
+    {
+      endpoint: "/api/track",
+      rps: Number((trackingSessions1m / 60).toFixed(2)),
+    },
+    {
+      endpoint: "/api/pixel",
+      rps: Number((Math.max(0, trackingEvents1m - saleEvents1m) / 60).toFixed(2)),
+    },
+    {
+      endpoint: "/api/webhooks/sale",
+      rps: Number((saleEvents1m / 60).toFixed(2)),
+    },
+    {
+      endpoint: "/api/dashboard",
+      rps: Number((dashboardCacheUpdates1m / 60).toFixed(2)),
+    },
   ];
 
-  const queriesPerSecond = Number(((trackingEvents1m + salesRows1m + decisions1m) / 60).toFixed(2));
+  const queriesPerSecond = Number(
+    ((trackingEvents1m + salesRows1m + decisions1m) / 60).toFixed(2)
+  );
+
   const latencyP95Ms = Number(
     clamp(120 + errorRate * 34 + requestsPerSecond * 6.5, 80, 2200).toFixed(0)
   );
-  const connections = Number(clamp(10 + activeUsers * 2 + requestsPerSecond, 8, 500).toFixed(0));
-  const cacheHitPercent = Number(clamp(98 - errorRate * 2.4 - requestsPerSecond * 0.25, 60, 99.9).toFixed(2));
+
+  const connections = Number(
+    clamp(10 + activeUsers * 2 + requestsPerSecond, 8, 500).toFixed(0)
+  );
+
+  const cacheHitPercent = Number(
+    clamp(98 - errorRate * 2.4 - requestsPerSecond * 0.25, 60, 99.9).toFixed(2)
+  );
 
   return {
     generatedAt: new Date().toISOString(),
@@ -391,9 +444,11 @@ export default async function ControlRoomPage({
   const params = await searchParams;
   const key = toSingle(params.key);
   const errorMessage = getControlRoomErrorMessage(toSingle(params.error));
+
   const cookieStore = await cookies();
   const controlRoomSession = cookieStore.get(CONTROL_ROOM_COOKIE_NAME)?.value ?? null;
   const hasSessionAccess = verifyControlRoomSession(controlRoomSession);
+
   const legacyEmail = hasSessionAccess ? null : await hasLegacyAccess(key);
   const adminEmail = getControlRoomConfig().adminEmail;
 
@@ -405,14 +460,24 @@ export default async function ControlRoomPage({
 
         <div className="relative mx-auto flex min-h-screen w-full max-w-[520px] items-center px-4 py-10">
           <section className="w-full rounded-3xl border border-cyan-400/20 bg-slate-950/85 p-8 shadow-[0_30px_90px_rgba(2,6,23,0.45)] backdrop-blur">
-            <p className="text-xs uppercase tracking-[0.35em] text-cyan-300/80">Sala de comando</p>
-            <h1 className="mt-3 text-3xl font-semibold text-white">Acesso restrito do administrador</h1>
+            <p className="text-xs uppercase tracking-[0.35em] text-cyan-300/80">
+              Sala de comando
+            </p>
+
+            <h1 className="mt-3 text-3xl font-semibold text-white">
+              Acesso restrito do administrador
+            </h1>
+
             <p className="mt-3 text-sm text-slate-300">
               Entre com o email e a senha da sala secreta para abrir o monitoramento interno do
               Origem Ads.
             </p>
 
-            <form action="/grid/alpha-7e91c2-monitor/access" method="post" className="mt-6 space-y-4">
+            <form
+              action="/grid/alpha-7e91c2-monitor/access"
+              method="post"
+              className="mt-6 space-y-4"
+            >
               <div>
                 <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
                   Email
@@ -475,7 +540,10 @@ export default async function ControlRoomPage({
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(30,41,59,0.25)_1px,transparent_1px),linear-gradient(90deg,rgba(30,41,59,0.25)_1px,transparent_1px)] bg-[size:46px_46px]" />
 
       <div className="relative mx-auto flex w-full max-w-[1400px] flex-col gap-6 px-4 py-6 sm:px-6 md:py-8">
-        <ControlRoomHeader adminEmail={resolvedAdminEmail} generatedAt={snapshot.generatedAt} />
+        <ControlRoomHeader
+          adminEmail={resolvedAdminEmail}
+          generatedAt={snapshot.generatedAt}
+        />
 
         <SystemVitals data={snapshot.systemVitals} />
         <PipelineGraph />
