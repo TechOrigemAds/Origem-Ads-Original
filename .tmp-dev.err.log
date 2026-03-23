@@ -6,3 +6,8 @@
    * C:\Users\João Bosco\Origem Ads MVP\dashboard\package-lock.json
 
 ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+⨯ No HTTP methods exported in '[project]/dashboard/app/grid/alpha-7e91c2-monitor/access/route.ts'. Export a named export for each HTTP method.
+The width(-1) and height(-1) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.

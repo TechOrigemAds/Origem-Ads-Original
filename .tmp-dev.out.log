@@ -127,3 +127,12 @@ attribution_pipeline_start {
   revenue_source: 'orders'
 }
  GET /api/cron/attribution?tenant_id=83fcb67b-b9c3-436f-9200-74e8a49be342&limit=1000 200 in 609ms (compile: 7ms, proxy.ts: 3ms, render: 599ms)
+○ Compiling /grid/alpha-7e91c2-monitor ...
+ GET /grid/alpha-7e91c2-monitor 200 in 8.1s (compile: 5.6s, proxy.ts: 2.0s, render: 512ms)
+ POST /grid/alpha-7e91c2-monitor/access 405 in 566ms (compile: 178ms, proxy.ts: 377ms, render: 11ms)
+ POST /grid/alpha-7e91c2-monitor/access 405 in 388ms (compile: 4ms, proxy.ts: 380ms, render: 4ms)
+ GET /grid/alpha-7e91c2-monitor 200 in 967ms (compile: 28ms, proxy.ts: 774ms, render: 165ms)
+ POST /grid/alpha-7e91c2-monitor/access 405 in 302ms (compile: 7ms, proxy.ts: 287ms, render: 8ms)
+ GET /grid/alpha-7e91c2-monitor 200 in 873ms (compile: 92ms, proxy.ts: 535ms, render: 246ms)
+ POST /grid/alpha-7e91c2-monitor/access 303 in 858ms (compile: 549ms, proxy.ts: 289ms, render: 20ms)
+ GET /grid/alpha-7e91c2-monitor 200 in 1591ms (compile: 5ms, proxy.ts: 188ms, render: 1399ms)
