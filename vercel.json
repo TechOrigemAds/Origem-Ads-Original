@@ -22,5 +22,11 @@
       ],
       "dest": "/dashboard"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/attribution",
+      "schedule": "*/10 * * * *"
+    }
   ]
 }
