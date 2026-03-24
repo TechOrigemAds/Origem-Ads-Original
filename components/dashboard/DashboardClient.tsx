@@ -220,7 +220,7 @@ export default function DashboardClient({
                 {dashboardCopy.header.eyebrow}
               </p>
               <h1 className="mt-2 text-3xl font-semibold text-white sm:text-4xl">
-                {dashboardCopy.header.title}
+                {dashboardCopy.header.summaryTitle}
               </h1>
               <p className="mt-3 max-w-3xl text-sm text-slate-300">
                 {dashboardCopy.header.subtitle}

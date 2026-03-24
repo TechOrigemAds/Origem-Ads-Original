@@ -17,15 +17,12 @@ export default function LandingNavbar() {
         </Link>
 
         <div className="hidden items-center gap-6 md:flex">
-          {(landingCopy.navbar.links ?? []).map((item) => (
-            <a
-              key={item?.href ?? ""}
-              href={item?.href ?? ""}
-              className="text-sm text-slate-300 transition-colors hover:text-white"
-            >
-              {item?.label ?? ""}
-            </a>
-          ))}
+          <a
+            href="#planos"
+            className="text-sm text-slate-300 transition-colors hover:text-white"
+          >
+            {landingCopy.navbar.links?.[0]?.label ?? "Planos"}
+          </a>
 
           <Link
             href="/?auth=login"
@@ -59,16 +56,13 @@ export default function LandingNavbar() {
       {open ? (
         <div className="border-t border-white/10 bg-[#050b18] px-4 py-4 md:hidden">
           <div className="flex flex-col gap-4">
-            {(landingCopy.navbar.links ?? []).map((item) => (
-              <a
-                key={item?.href ?? ""}
-                href={item?.href ?? ""}
-                className="text-sm text-slate-300 transition-colors hover:text-white"
-                onClick={() => setOpen(false)}
-              >
-                {item?.label ?? ""}
-              </a>
-            ))}
+            <a
+              href="#planos"
+              className="text-sm text-slate-300 transition-colors hover:text-white"
+              onClick={() => setOpen(false)}
+            >
+              {landingCopy.navbar.links?.[0]?.label ?? "Planos"}
+            </a>
 
             <Link
               href="/?auth=login"

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import RadarPanel from "@/components/radar/RadarPanel";
 import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 import { landingCopy } from "@/lib/copy/landingCopy";
@@ -25,10 +24,10 @@ export default function HeroSection() {
         zone.key === "money_leak"
           ? "PAUSE"
           : zone.key === "losing_money"
-          ? "ADJUST"
-          : zone.key === "keep_watching"
-            ? "OBSERVE"
-            : "SCALE"
+            ? "ADJUST"
+            : zone.key === "keep_watching"
+              ? "OBSERVE"
+              : "SCALE"
       ] ?? "",
   }));
 
@@ -46,16 +45,10 @@ export default function HeroSection() {
   }));
 
   return (
-    <section className="relative px-4 pb-6 pt-24 sm:px-6 lg:pb-10 lg:pt-28">
+    <section className="relative px-4 pb-8 pt-24 sm:px-6 lg:pb-12 lg:pt-28">
       <div className="mx-auto max-w-[1100px]">
-        <div className="mx-auto max-w-[920px] text-center">
-          {hero.eyebrow ? (
-            <p className="inline-flex rounded-full border border-cyan-300/15 bg-cyan-400/8 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-200/90">
-              {hero.eyebrow}
-            </p>
-          ) : null}
-
-          <h1 className="mt-5 font-[var(--font-landing-display)] text-3xl font-extrabold leading-[1.02] tracking-[-0.04em] text-slate-100 sm:text-4xl lg:text-5xl">
+        <div className="mx-auto max-w-[760px] text-center">
+          <h1 className="font-[var(--font-landing-display)] text-3xl font-extrabold leading-[1.02] tracking-[-0.05em] text-slate-100 sm:text-4xl lg:text-6xl">
             {(hero.titleLines ?? []).map((line, i) => {
               const normalized = line.toLowerCase();
               const isPositive = normalized.includes("traz");
@@ -84,7 +77,7 @@ export default function HeroSection() {
             {hero.subtitle ?? ""}
           </p>
 
-          <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="mt-7 flex justify-center">
             <button
               type="button"
               data-auth-open="signup"
@@ -94,21 +87,10 @@ export default function HeroSection() {
             >
               {hero.primaryCtaLabel ?? ""}
             </button>
-
-            <Link
-              href="#como-funciona"
-              className="text-sm font-medium text-slate-300 underline-offset-4 transition-colors hover:text-white hover:underline"
-            >
-              {hero.secondaryCtaLabel ?? ""}
-            </Link>
           </div>
-
-          <p className="mx-auto mt-4 max-w-xl text-xs leading-relaxed text-slate-500">
-            {hero.microcopy ?? ""}
-          </p>
         </div>
 
-        <div className="mx-auto mt-6 max-w-[1080px] lg:mt-8">
+        <div className="mx-auto mt-8 max-w-[1080px] lg:mt-10">
           <div className="rounded-[28px] border border-white/8 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.08),transparent_38%)] p-2 shadow-[0_28px_80px_rgba(2,8,23,0.58)]">
             <RadarPanel
               title={mockup?.title ?? ""}

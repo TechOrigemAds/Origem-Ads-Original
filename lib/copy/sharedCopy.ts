@@ -1,13 +1,12 @@
 ﻿export const sharedCopy = {
   brand: {
     name: "Origem Ads",
-    subtitle: "Veja o que merece atenção",
   },
   navigation: {
-    dashboard: "Dashboard",
+    dashboard: "Painel",
     activation: "Ativação",
     integrations: "Integrações",
-    radar: "Leituras",
+    radar: "Radar",
     help: "Ajuda",
     plans: "Planos",
   },
@@ -17,7 +16,7 @@
     back: "Voltar",
     nextStep: "Próximo passo",
     whatNow: "O que fazer agora",
-    openDashboard: "Abrir dashboard",
+    openDashboard: "Abrir Painel",
     openHelp: "Abrir ajuda",
     continueActivation: "Continuar ativação",
     openOnboarding: "Abrir primeira leitura",

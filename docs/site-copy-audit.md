@@ -588,8 +588,6 @@ Observação operacional:
 - continueButtonLabel: "Continuar"
 - entryEyebrow: "Primeira leitura"
 - entryTitle: "Vamos abrir seu primeiro diagnóstico"
-- entrySubtitle:
-  - "Responda o essencial agora para ver o que merece atenção nos seus anúncios sem cair em um setup longo."
 - entryPrimaryCtaLabel: "Ver meu diagnóstico"
 - entrySecondaryCtaLabel: "Abrir telas de apoio"
 
@@ -669,14 +667,14 @@ Observação operacional:
 - diagnosisLabel: "Seu primeiro diagnóstico"
 - headlineLabel: "O que encontramos"
 - summaryLabel: "O que isso pode significar"
-- decisionsLabel: "O que merece atenção"
+- decisionsLabel: "O que fazer agora"
 - nextActionLabel: "O que revisar agora"
 - confidenceLabel: "Nível de clareza"
 - trustLabel: "Por que esta leitura faz sentido"
 - followUpLabel: "O que fazer depois"
 - followUpItems:
-  - "Use este diagnóstico como ponto de partida para o que você viu hoje."
-  - "Abra o dashboard para revisar o que merece aumentar, ajustar, parar ou observar."
+  - "Use esta análise como ponto de partida para o que você viu hoje."
+  - "Abra o painel para revisar o que merece aumentar, ajustar, parar ou observar."
   - "Volte depois de novas vendas ou mudanças nas campanhas para comparar o que mudou."
 - submit: "Abrir dashboard"
 - pending: "Abrindo..."

@@ -11,6 +11,14 @@ export const runtime = "nodejs";
 
 type TrackingLinkRow = Record<string, unknown>;
 type GenericRecord = Record<string, unknown>;
+type SupabaseLike = {
+  from: (table: string) => any;
+};
+
+type PlanState = {
+  planCode: ReturnType<typeof resolvePlanCode>;
+  capabilities: CapabilityOverrides;
+};
 
 function slugify(value: string): string {
   return value
@@ -88,7 +96,9 @@ function extractPlanCodeFromRow(row: GenericRecord | null): string | null {
   return null;
 }
 
-function extractCapabilitiesFromRow(row: GenericRecord | null): CapabilityOverrides | null {
+function extractCapabilitiesFromRow(
+  row: GenericRecord | null
+): CapabilityOverrides | null {
   if (!row) {
     return null;
   }
@@ -98,7 +108,7 @@ function extractCapabilitiesFromRow(row: GenericRecord | null): CapabilityOverri
     return direct as CapabilityOverrides;
   }
 
-  const capabilityKeys = [
+  const booleanCapabilityKeys = [
     "trial_access",
     "onboarding_minimal",
     "tracking_links_enabled",
@@ -117,41 +127,37 @@ function extractCapabilitiesFromRow(row: GenericRecord | null): CapabilityOverri
     "whatsapp_alerts_enabled",
     "continuous_recommendations_enabled",
     "advanced_signal_density_enabled",
-    "max_tracked_links_active",
   ] as const;
 
-  const extracted: CapabilityOverrides = {};
+  type BooleanCapabilityKey = (typeof booleanCapabilityKeys)[number];
+
+  const extracted: Partial<Record<BooleanCapabilityKey, boolean>> & {
+    max_tracked_links_active?: number;
+  } = {};
+
   let hasAny = false;
 
-  for (const key of capabilityKeys) {
-    if (key in row) {
-      const value = row[key];
-      if (typeof value === "boolean") {
-        extracted[key] = value;
-        hasAny = true;
-      }
-      if (key === "max_tracked_links_active" && typeof value === "number") {
-        extracted.max_tracked_links_active = value;
-        hasAny = true;
-      }
+  for (const key of booleanCapabilityKeys) {
+    const value = row[key];
+    if (typeof value === "boolean") {
+      extracted[key] = value;
+      hasAny = true;
     }
   }
 
-  return hasAny ? extracted : null;
+  const maxTrackedLinks = row.max_tracked_links_active;
+  if (typeof maxTrackedLinks === "number") {
+    extracted.max_tracked_links_active = maxTrackedLinks;
+    hasAny = true;
+  }
+
+  return hasAny ? (extracted as CapabilityOverrides) : null;
 }
 
 async function resolveTenantPlanAndCapabilities(params: {
-  supabase: {
-    from: (table: string) => {
-      select: (columns: string) => {
-        eq: (column: string, value: string) => {
-          maybeSingle: () => Promise<{ data: GenericRecord | null; error: { message?: string } | null }>;
-        };
-      };
-    };
-  };
+  supabase: SupabaseLike;
   tenantId: string;
-}) {
+}): Promise<PlanState> {
   const { supabase, tenantId } = params;
 
   // 1) tenta tabela tenants
@@ -171,7 +177,10 @@ async function resolveTenantPlanAndCapabilities(params: {
     const resolvedPlanCode = resolvePlanCode(tenantPlanCode);
     return {
       planCode: resolvedPlanCode,
-      capabilities: normalizeTenantCapabilities(resolvedPlanCode, tenantCapabilities),
+      capabilities: normalizeTenantCapabilities(
+        resolvedPlanCode,
+        tenantCapabilities
+      ),
     };
   }
 
@@ -229,7 +238,8 @@ export async function GET(request: NextRequest) {
     return auth.response;
   }
 
-  const { supabase, tenantId } = auth.context;
+  const supabase = auth.context.supabase as any;
+  const tenantId = auth.context.tenantId;
 
   const { data, error } = await supabase
     .from("tracking_links")
@@ -244,8 +254,8 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const items = (data ?? []).map((row) =>
-    toResponseItem(request.nextUrl.origin, row as TrackingLinkRow)
+  const items = (data ?? []).map((row: TrackingLinkRow) =>
+    toResponseItem(request.nextUrl.origin, row)
   );
 
   const planState = await resolveTenantPlanAndCapabilities({
@@ -267,23 +277,30 @@ export async function POST(request: NextRequest) {
     return auth.response;
   }
 
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const body = (await request.json().catch(() => null)) as GenericRecord | null;
 
   if (!body) {
     return NextResponse.json({ error: "Payload inválido." }, { status: 400 });
   }
 
-  const { supabase, tenantId } = auth.context;
+  const supabase = auth.context.supabase as any;
+  const tenantId = auth.context.tenantId;
 
   const planState = await resolveTenantPlanAndCapabilities({
     supabase,
     tenantId,
   });
 
+  const maxTrackedLinksActive =
+    typeof planState.capabilities.max_tracked_links_active === "number" &&
+    Number.isFinite(planState.capabilities.max_tracked_links_active)
+     ? planState.capabilities.max_tracked_links_active
+     : Number.MAX_SAFE_INTEGER;
+
   const limitCheck = await assertCanCreateActiveTrackingLink({
-    supabase,
-    tenantId,
-    maxTrackedLinksActive: planState.capabilities.max_tracked_links_active,
+    supabase: supabase as any,
+     tenantId,
+    maxTrackedLinksActive,
   });
 
   if (!limitCheck.ok) {
@@ -307,7 +324,10 @@ export async function POST(request: NextRequest) {
   const destinationUrl = sanitizeNullable(body.destination_url);
 
   if (!name) {
-    return NextResponse.json({ error: "Nome do link é obrigatório." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Nome do link é obrigatório." },
+      { status: 400 }
+    );
   }
 
   if (destinationType === "whatsapp" && !phoneNumber) {

@@ -7,22 +7,22 @@ const OAUTH_NEW_USER_WINDOW_MS = 90 * 1000;
 export type AuthIntent = "login" | "signup";
 export type AuthMethod = "email" | "google" | "phone";
 export type SupportedPlan = "starter" | "pro";
-export type SurfacePlan = "diagnostico" | "protecao" | "lucro";
+export type SurfacePlan = "análise" | "proteção" | "lucro";
 
 const LEGACY_TO_SURFACE_PLAN: Record<SupportedPlan, SurfacePlan> = {
-  starter: "protecao",
+  starter: "proteção",
   pro: "lucro",
 };
 
 const SURFACE_TO_LEGACY_PLAN: Record<SurfacePlan, SupportedPlan | null> = {
-  diagnostico: null,
-  protecao: "starter",
+  análise: null,
+  proteção: "starter",
   lucro: "pro",
 };
 
 const SURFACE_PLAN_LABELS: Record<SurfacePlan, string> = {
-  diagnostico: "Diagnóstico",
-  protecao: "Proteção",
+  análise: "Diagnóstico",
+  proteção: "Proteção",
   lucro: "Lucro",
 };
 
@@ -35,7 +35,7 @@ export function normalizePlan(value: string | null | undefined): SurfacePlan | n
     return null;
   }
 
-  if (value === "diagnostico" || value === "protecao" || value === "lucro") {
+  if (value === "análise" || value === "proteção" || value === "lucro") {
     return value;
   }
 

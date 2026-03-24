@@ -1,15 +1,13 @@
-import { normalizePlan, type SupportedPlan, type SurfacePlan } from "@/lib/auth-redirect";
-
 export type CommercialBucket = "br" | "emerging" | "us" | "eu";
-export type CommercialPlan = SurfacePlan;
-export type PaidCommercialPlan = Exclude<CommercialPlan, "diagnostico">;
+export type CommercialPlan = "protecao" | "lucro";
+export type PaidCommercialPlan = CommercialPlan;
 
 type RequestHeadersLike = Pick<Headers, "get">;
 
 export type BillingPlanMeta = {
   id: CommercialPlan;
   label: string;
-  legacyPlanId: SupportedPlan | null;
+  legacyPlanId: string | null;
   isPaid: boolean;
 };
 
@@ -62,12 +60,6 @@ const REGION_COUNTRY_GROUPS: Record<Exclude<CommercialBucket, "emerging">, Set<s
 };
 
 export const BILLING_PLAN_META: Record<CommercialPlan, BillingPlanMeta> = {
-  diagnostico: {
-    id: "diagnostico",
-    label: "Diagnóstico",
-    legacyPlanId: null,
-    isPaid: false,
-  },
   protecao: {
     id: "protecao",
     label: "Proteção",
@@ -86,10 +78,6 @@ export const BILLING_BUCKET_CONFIG: Record<CommercialBucket, BillingBucketConfig
   br: {
     label: "Brasil",
     plans: {
-      diagnostico: {
-        displayPrice: "Grátis",
-        priceId: null,
-      },
       protecao: {
         displayPrice: "R$197",
         priceId: "br_protecao",
@@ -103,16 +91,12 @@ export const BILLING_BUCKET_CONFIG: Record<CommercialBucket, BillingBucketConfig
   emerging: {
     label: "Países emergentes",
     plans: {
-      diagnostico: {
-        displayPrice: "Grátis",
-        priceId: null,
-      },
       protecao: {
-        displayPrice: "$39",
+        displayPrice: "$49",
         priceId: "emerging_protecao",
       },
       lucro: {
-        displayPrice: "$69",
+        displayPrice: "$89",
         priceId: "emerging_lucro",
       },
     },
@@ -120,10 +104,6 @@ export const BILLING_BUCKET_CONFIG: Record<CommercialBucket, BillingBucketConfig
   us: {
     label: "Estados Unidos",
     plans: {
-      diagnostico: {
-        displayPrice: "Grátis",
-        priceId: null,
-      },
       protecao: {
         displayPrice: "$59",
         priceId: "us_protecao",
@@ -137,10 +117,6 @@ export const BILLING_BUCKET_CONFIG: Record<CommercialBucket, BillingBucketConfig
   eu: {
     label: "Europa",
     plans: {
-      diagnostico: {
-        displayPrice: "Grátis",
-        priceId: null,
-      },
       protecao: {
         displayPrice: "€55",
         priceId: "eu_protecao",
@@ -153,8 +129,28 @@ export const BILLING_BUCKET_CONFIG: Record<CommercialBucket, BillingBucketConfig
   },
 };
 
+function normalizeCommercialPlanRaw(value: string | null | undefined): CommercialPlan | null {
+  const normalized = value?.trim().toLowerCase();
+
+  switch (normalized) {
+    case "protecao":
+    case "proteção":
+    case "starter":
+    case "protection":
+      return "protecao";
+
+    case "lucro":
+    case "pro":
+    case "gain":
+      return "lucro";
+
+    default:
+      return null;
+  }
+}
+
 export function resolveCommercialPlan(value: string | null | undefined): CommercialPlan | null {
-  return normalizePlan(value);
+  return normalizeCommercialPlanRaw(value);
 }
 
 export function getBillingPlanMeta(value: string | null | undefined): BillingPlanMeta | null {
@@ -238,7 +234,9 @@ export function detectCommercialBucket(params: {
   return "br";
 }
 
-export function resolveCommercialBucketFromHeaders(requestHeaders: RequestHeadersLike): CommercialBucket {
+export function resolveCommercialBucketFromHeaders(
+  requestHeaders: RequestHeadersLike
+): CommercialBucket {
   return detectCommercialBucket(getCommercialRequestContext(requestHeaders));
 }
 

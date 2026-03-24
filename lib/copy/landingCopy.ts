@@ -88,163 +88,86 @@ export type LandingCopy = {
 
 export const landingCopy: LandingCopy = {
   navbar: {
-    links: [
-      { href: "#como-funciona", label: "Como funciona" },
-      { href: "#planos", label: "Preços" },
-    ],
+    links: [{ href: "#planos", label: "Planos" }],
     loginLabel: "Entrar",
-    signupLabel: "Ver minha primeira análise",
+    signupLabel: "Ver análise",
   },
 
   hero: {
     titleLines: [
-      "Descubra quais anúncios trazem clientes",
-      "e quais só queimam seu dinheiro.",
+      "Veja quais anúncios trazem clientes",
+      "e quais queimam dinheiro.",
     ],
-
     subtitle:
-      "Veja o que pausar, ajustar ou escalar com base em sinais reais, sem planilha e sem leitura técnica confusa.",
-
-    primaryCtaLabel: "Ver minha primeira análise",
-    secondaryCtaLabel: "Como funciona",
-
-    microcopy:
-      "Clareza para decidir com mais segurança. Sem planilha e sem leitura técnica confusa.",
-
-    previewItems: [
-      {
-        label: "Escalar",
-        value: "WhatsApp direto",
-        description: "Origem com sinal real de cliente",
-      },
-      {
-        label: "Ajustar",
-        value: "Criativo 1",
-        description: "Pede atenção antes de investir mais",
-      },
-      {
-        label: "Pausar",
-        value: "Campanha X",
-        description: "Investimento sem retorno claro",
-      },
-    ],
+      "Em segundos, veja o que pausar, ajustar ou escalar no WhatsApp.",
+    primaryCtaLabel: "Ver minha análise",
+    secondaryCtaLabel: "",
+    microcopy: "",
+    previewItems: [],
   },
 
   product: {
-    statement:
-      "Origem Ads é um sistema de decisão para empresários que mostra, com rapidez, quais anúncios estão trazendo clientes e quais estão desperdiçando investimento.",
-    statementSupport:
-      "Outros mostram números. O Origem Ads mostra o que fazer.",
-
-    cards: [
-      {
-        id: "clientes",
-        title: "Onde continuar",
-        description:
-          "Veja onde já existe sinal real de cliente e onde faz sentido investir mais.",
-      },
-      {
-        id: "desperdicio",
-        title: "Onde ajustar",
-        description:
-          "Entenda o que pede correção antes de colocar mais dinheiro.",
-      },
-      {
-        id: "revisao",
-        title: "Onde parar",
-        description:
-          "Descubra o que está consumindo investimento sem retorno claro.",
-      },
-    ],
+    statement: "",
+    statementSupport: "",
+    cards: [],
   },
 
   howItWorks: {
-    eyebrow: "Como funciona",
-
-    titleLines: [
-      "Conecte suas campanhas.",
-      "Receba a direção.",
-    ],
-
+    eyebrow: "",
+    titleLines: ["Conecte. Veja. Decida."],
     steps: [
       {
         id: "step1",
         num: "01",
-        title: "Conecte campanhas e fontes",
-        desc: "Organize os sinais das suas campanhas para começar a rastrear de onde vêm seus clientes.",
+        title: "Conecte suas campanhas",
+        desc: "Meta, Google e links organizados em um só lugar.",
       },
       {
         id: "step2",
         num: "02",
         title: "O sistema cruza os sinais",
-        desc: "O Origem Ads junta clique, conversa e venda para separar movimento de resultado real.",
+        desc: "Clique, conversa e venda viram leitura prática.",
       },
       {
         id: "step3",
         num: "03",
-        title: "Receba o semáforo",
-        desc: "Veja com clareza o que pausar, ajustar ou escalar sem depender de leitura técnica confusa.",
+        title: "Receba a direção",
+        desc: "Veja o que pausar, ajustar ou escalar.",
       },
     ],
   },
 
   plans: {
-    title: "Comece entendendo. Continue com segurança.",
-
-    subtitle:
-      "Escolha o plano pela profundidade de decisão que você precisa.",
-
+    title: "Escolha a profundidade da decisão.",
+    subtitle: "",
     protecaoTitle: "Proteção",
-
     protecaoDescription:
-      "Para ver cedo o que pede atenção e evitar continuar investindo no lugar errado. Ideal para até 10 anúncios ativos.",
-
+      "Para parar desperdício cedo e enxergar o essencial.",
     protecaoBullets: [
-      "Crie links para cada origem",
-      "Veja de onde vêm suas conversas no WhatsApp",
-      "Identifique sua melhor e pior origem",
-      "Descubra o que pausar, ajustar ou aumentar",
-      "Acompanhe o essencial sem complicação",
+      "Até 10 anúncios ativos",
+      "Leitura clara do que pede atenção",
+      "Decisão simples: pausar, ajustar ou aumentar",
     ],
-
     protecaoCtaLabel: "Começar 7 dias grátis",
-
     protecaoFinePrint:
-      "Cartão necessário. Cancele antes de 7 dias e não será cobrado. Até 10 anúncios ativos ao mesmo tempo.",
-
+      "Cartão necessário. Cancele antes de 7 dias e não será cobrado.",
     lucroTitle: "Lucro",
-
     lucroDescription:
-      "Inclui tudo do Proteção, com mais sinais e mais segurança para decidir onde aumentar investimento. Ideal para até 30 anúncios ativos.",
-
+      "Para decidir com mais contexto e crescer com mais segurança.",
     lucroBullets: [
+      "Até 30 anúncios ativos",
       "Tudo do Proteção",
-      "Identifique onde está perdendo dinheiro sem perceber",
-      "Veja a receita esperada antes de decidir",
-      "Entenda quais sinais merecem mais confiança",
-      "Compare origens e criativos com mais profundidade",
-      "Receba alertas no WhatsApp",
-      "Tenha recomendações contínuas para crescer com mais segurança",
+      "Mais sinais para aumentar com segurança",
     ],
-
     lucroCtaLabel: "Ver plano Lucro",
-
-    lucroFinePrint:
-      "Sem período gratuito. Acesso completo desde o início. Até 30 anúncios ativos ao mesmo tempo.",
+    lucroFinePrint: "Acesso completo desde o início.",
   },
 
   finalCta: {
-    titleLines: [
-      "Pare de investir",
-      "no escuro.",
-    ],
-
-    subtitle:
-      "Veja sua primeira análise, entenda o que pede atenção e decida com mais segurança.",
-
-    primaryCtaLabel: "Ver minha primeira análise",
-
-    note: "No Proteção, você testa por 7 dias com seus dados. Cartão necessário.",
+    titleLines: ["Pare de investir no escuro."],
+    subtitle: "",
+    primaryCtaLabel: "Ver minha análise",
+    note: "",
   },
 
   mockup: {
@@ -266,7 +189,7 @@ export const landingCopy: LandingCopy = {
       {
         id: "alert-1",
         zone: "scale_opportunity",
-        text: "WhatsApp Direto mostra bom sinal e pode receber aumento gradual.",
+        text: "WhatsApp Direto pode receber aumento gradual.",
       },
       {
         id: "alert-2",
@@ -276,39 +199,14 @@ export const landingCopy: LandingCopy = {
       {
         id: "alert-3",
         zone: "money_leak",
-        text: "Campanha X pode estar gerando desperdício de verba.",
+        text: "Campanha X pode estar desperdiçando verba.",
       },
     ],
   },
 
   faq: {
-    title: "Perguntas frequentes",
-    subtitle: "Respostas curtas para decidir com segurança.",
-    items: [
-      {
-        id: "faq-1",
-        question: "Eu preciso saber marketing técnico para usar?",
-        answer:
-          "Não. O Origem Ads foi feito para mostrar decisão prática: pausar, ajustar ou escalar.",
-      },
-      {
-        id: "faq-2",
-        question: "Quando eu vejo a primeira leitura?",
-        answer:
-          "Depois de conectar o básico, você já começa a ver sinais iniciais para decidir com mais clareza.",
-      },
-      {
-        id: "faq-3",
-        question: "O plano Proteção tem teste?",
-        answer:
-          "Sim. O Proteção mantém 7 dias para testar com seus dados. Cancele antes de 7 dias e não será cobrado.",
-      },
-      {
-        id: "faq-4",
-        question: "O plano Lucro tem período gratuito?",
-        answer:
-          "Não. O Lucro continua sem período gratuito, com acesso completo desde o início.",
-      },
-    ],
+    title: "",
+    subtitle: "",
+    items: [],
   },
 };

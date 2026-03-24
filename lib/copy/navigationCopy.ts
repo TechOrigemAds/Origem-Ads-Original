@@ -2,7 +2,7 @@
 
 export const navigationCopy = {
   brandLabel: sharedCopy.brand.name,
-  brandSubtitle: sharedCopy.brand.subtitle,
+  brandSubtitle: "",
   primaryNav: {
     dashboard: sharedCopy.navigation.dashboard,
     integrations: sharedCopy.navigation.integrations,
@@ -16,7 +16,7 @@ export const navigationCopy = {
     dashboard: {
       label: "Abrir dashboard",
       description:
-        "Volte para ver o que merece atenção, o que perdeu força e o que vale ajustar.",
+        "Volte para ver o resultado, o que perdeu força e o que vale ajustar.",
     },
     integrations: {
       label: "Abrir integrações",

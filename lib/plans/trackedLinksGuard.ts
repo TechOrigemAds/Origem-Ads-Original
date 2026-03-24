@@ -1,15 +1,22 @@
+export type TrackingLinksQueryResult = {
+  data?: unknown;
+  error?: { message?: string } | null;
+  count?: number | null;
+};
+
+export type TrackingLinksSelectBuilder = PromiseLike<TrackingLinksQueryResult> & {
+  eq: (
+    column: string,
+    value: string | boolean
+  ) => TrackingLinksSelectBuilder;
+};
+
 export type TrackingLinksReadableClient = {
   from: (table: string) => {
     select: (
       columns: string,
       options?: { count?: "exact"; head?: boolean }
-    ) => {
-      eq: (column: string, value: string | boolean) => Promise<{
-        data?: unknown;
-        error?: { message?: string } | null;
-        count?: number | null;
-      }>;
-    };
+    ) => TrackingLinksSelectBuilder;
   };
 };
 

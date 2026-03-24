@@ -6,18 +6,13 @@ export default function FinalCtaSection() {
   const finalCta = landingCopy.finalCta;
 
   return (
-    <section className="relative z-10 px-6 py-28">
-      <div className="mx-auto max-w-[1140px]">
+    <section className="relative z-10 px-6 py-22 lg:py-24">
+      <div className="mx-auto max-w-[980px]">
         <Reveal>
-          <div className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-blue-400/30 bg-gradient-to-br from-blue-500/15 to-emerald-500/10 px-8 py-14 text-center sm:px-14">
-            <h2 className="font-[var(--font-landing-display)] text-4xl font-extrabold leading-[1.1] tracking-[-0.03em] text-slate-100 md:text-5xl">
-              {(finalCta.titleLines ?? [])[0] ?? ""}
-              <br />
-              {(finalCta.titleLines ?? [])[1] ?? ""}
+          <div className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-blue-400/30 bg-gradient-to-br from-blue-500/15 to-emerald-500/10 px-8 py-12 text-center sm:px-14">
+            <h2 className="font-[var(--font-landing-display)] text-4xl font-extrabold leading-[1.02] tracking-[-0.04em] text-slate-100 md:text-5xl">
+              {finalCta.titleLines?.join(" ") ?? ""}
             </h2>
-            <p className="mx-auto mt-4 max-w-xl text-base text-slate-300">
-              {finalCta.subtitle ?? ""}
-            </p>
 
             <Link
               href="/?auth=signup"
@@ -28,10 +23,6 @@ export default function FinalCtaSection() {
               {finalCta.primaryCtaLabel ?? ""}
               <span aria-hidden="true">&rarr;</span>
             </Link>
-
-            <p className="mt-5 text-xs text-slate-400">
-              {finalCta.note ?? ""}
-            </p>
           </div>
         </Reveal>
       </div>

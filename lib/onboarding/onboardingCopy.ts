@@ -128,10 +128,10 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       scaffoldHint: "Se precisar, você pode revisar etapas extras depois da primeira leitura.",
       continueButtonLabel: "Continuar",
       entryEyebrow: "Primeira leitura",
-      entryTitle: "Vamos abrir seu primeiro diagnóstico",
+      entryTitle: "Seu diagnóstico começa aqui",
       entrySubtitle:
-        "Responda o essencial agora para ver o que merece atenção nos seus anúncios sem cair em um setup longo.",
-      entryPrimaryCtaLabel: "Ver meu diagnóstico",
+        "Responda só o essencial e abra sua primeira leitura sem ficar preso em setup longo.",
+      entryPrimaryCtaLabel: "Ver meu radar",
       entrySecondaryCtaLabel: "Revisar etapas extras",
       stepLabels: {
         legal: "Termos",
@@ -143,7 +143,7 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       },
     },
     goalForm: {
-      primaryGoalLabel: "O que você quer entender primeiro?",
+      primaryGoalLabel: "O que você quer ver primeiro?",
       primaryGoalOptions: {
         scale_profit: "Onde posso crescer",
         increase_sales: "Quais anúncios trazem clientes",
@@ -159,8 +159,8 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
     integrationForm: {
       title: "Fonte principal e contexto mínimo",
       description:
-        "Marque só o que ajuda o Origem Ads a montar um diagnóstico simples sem te prender em configuração pesada.",
-      checklistLabel: "Conte o mínimo necessário",
+        "Marque só o que já existe hoje para liberar um diagnóstico útil sem setup demorado.",
+      checklistLabel: "O que já está pronto na sua operação",
       hasAdAccountLabel: "Já tenho conta de anúncios pronta",
       hasPixelLabel: "Já uso pixel ou CAPI",
       hasWhatsappSalesLabel: "Vendo por WhatsApp",
@@ -175,7 +175,7 @@ export const onboardingCopyByLocale: Record<"pt" | "en" | "es", OnboardingCopy> 
       },
     },
     setupForm: {
-      diagnosisLabel: "Apoio para melhorar a leitura",
+      diagnosisLabel: "Apoio para melhorar a análise",
       recommendedModeLabel: "Modo recomendado",
       modes: {
         assisted: "Assistido",

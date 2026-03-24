@@ -213,3 +213,16 @@ attribution_refresh_result { tenantId: null, refreshed: true, refreshError: null
 ✓ Finished writing to filesystem cache in 11.1s
 ✓ Compiled in 1538ms
 ✓ Compiled in 2.1s
+ GET / 307 in 8.8s (compile: 2.4s, proxy.ts: 3.2s, render: 3.1s)
+ GET /dashboard 200 in 3.2s (compile: 1337ms, proxy.ts: 265ms, render: 1596ms)
+ GET /brand/origem-mark.png 404 in 396ms (compile: 194ms, proxy.ts: 6ms, render: 196ms)
+ GET /api/dashboard/overview 200 in 1256ms (compile: 59ms, proxy.ts: 7ms, render: 1190ms)
+ GET /dashboard 200 in 623ms (compile: 12ms, proxy.ts: 270ms, render: 340ms)
+ GET /help 200 in 2.9s (compile: 2.5s, proxy.ts: 317ms, render: 132ms)
+ GET /brand/origem-mark.png 404 in 80ms (compile: 17ms, proxy.ts: 4ms, render: 59ms)
+ GET /dashboard 200 in 816ms (compile: 9ms, proxy.ts: 331ms, render: 476ms)
+ GET /brand/origem-mark.png 404 in 88ms (compile: 20ms, proxy.ts: 6ms, render: 62ms)
+ GET /api/dashboard/overview 200 in 973ms (compile: 14ms, proxy.ts: 18ms, render: 942ms)
+ GET /api/dashboard/overview 200 in 976ms (compile: 22ms, proxy.ts: 9ms, render: 945ms)
+ GET / 200 in 606ms (compile: 8ms, proxy.ts: 10ms, render: 589ms)
+[?25h

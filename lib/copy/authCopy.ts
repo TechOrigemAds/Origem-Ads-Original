@@ -1,6 +1,7 @@
-﻿import type { SurfacePlan } from "@/lib/auth-redirect";
+import type { SurfacePlan } from "@/lib/auth-redirect";
 
 export type AuthModeKey = "login" | "signup";
+type AuthSurfacePlan = SurfacePlan | "diagnostico" | "protecao" | "lucro";
 
 type AuthModeCopy = {
   tabLabel: string;
@@ -16,10 +17,9 @@ type AuthModeCopy = {
 
 export const authCopy = {
   page: {
-    eyebrow: "Crie sua conta e veja o que fazer com seus anúncios",
-    title: "Receba sua primeira análise e pare de investir no escuro.",
-    subtitle:
-      "O Origem Ads mostra com clareza o que escalar, o que ajustar e o que cortar com base no que realmente traz clientes.",
+    eyebrow: "Crie sua conta",
+    title: "Veja sua primeira análise.",
+    subtitle: "Entenda o que pausar, ajustar ou escalar.",
   },
 
   common: {
@@ -60,7 +60,7 @@ export const authCopy = {
       "Aceite os Termos de Uso e a Política de Privacidade para continuar.",
 
     confirmationMessage:
-      "Conta criada. Verifique seu email e depois entre para ver sua primeira análise.",
+      "Conta criada. Verifique seu email e depois entre para ver sua análise.",
 
     authErrors: {
       missing_oauth_code:
@@ -81,11 +81,9 @@ export const authCopy = {
     login: {
       tabLabel: "Entrar",
       pageHeading: "Entre para continuar",
-      pageBody:
-        "Volte para sua análise e veja com clareza o que está funcionando, o que precisa de atenção e o que deve parar.",
+      pageBody: "Volte para sua análise.",
       modalHeading: "Entre para continuar",
-      modalBody:
-        "Volte para sua análise e veja com clareza o que está funcionando, o que precisa de atenção e o que deve parar.",
+      modalBody: "Volte para sua análise.",
       helper: null,
       footerPrompt: "Ainda não tem conta?",
       footerAction: "Criar conta",
@@ -95,29 +93,26 @@ export const authCopy = {
     signup: {
       tabLabel: "Criar conta",
       pageHeading: "Crie sua conta",
-      pageBody:
-        "Em poucos minutos você vê sua primeira análise e entende com clareza onde continuar, onde ajustar e o que já deveria parar.",
+      pageBody: "Veja sua primeira análise.",
       modalHeading: "Crie sua conta",
-      modalBody:
-        "Veja sua primeira análise e entenda com clareza o que escalar, ajustar ou cortar com base no que realmente traz clientes.",
-      helper:
-        "Crie sua conta, conecte o básico e veja rapidamente o que pede atenção.",
+      modalBody: "Veja sua primeira análise.",
+      helper: null,
       footerPrompt: "Já tem conta?",
       footerAction: "Entrar",
       submitLabel: "Continuar",
     },
   } satisfies Record<AuthModeKey, AuthModeCopy>,
 
-  planHint(plan: SurfacePlan) {
+  planHint(plan: AuthSurfacePlan | null) {
     switch (plan) {
       case "diagnostico":
         return "Continue para ver sua primeira análise.";
 
       case "protecao":
-        return "Plano Proteção selecionado. Você vê sua primeira análise agora. São 7 dias para testar com seus dados. Cartão necessário. Cancele antes do 7º dia e não há cobrança.";
+        return "7 dias para testar com seus dados. Cartão necessário. Cancele antes do 7º dia e não há cobrança.";
 
       case "lucro":
-        return "Plano Lucro selecionado. Você acompanha com mais frequência, recebe mais sinais para decidir e identifica com mais clareza onde vale aumentar investimento.";
+        return "Mais sinais para decidir onde aumentar investimento com segurança.";
 
       default:
         return null;
@@ -142,7 +137,7 @@ export function getAuthNoticeMessage(
 ): string | null {
   if (!notice) return null;
 
-  return ( 
+  return (
     authCopy.common.authNotices[
       notice as keyof typeof authCopy.common.authNotices
     ] ?? notice

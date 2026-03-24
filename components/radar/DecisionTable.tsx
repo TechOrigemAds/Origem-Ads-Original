@@ -13,8 +13,8 @@ function formatMoney(value: number): string {
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
   }).format(value);
 }
 
@@ -23,92 +23,81 @@ function formatRatio(value: number): string {
 }
 
 function decisionFromRoi(roi: number): string {
-  if (roi >= 3) {
-    return "SCALE";
-  }
-
-  if (roi >= 1.8) {
-    return "ADJUST";
-  }
-
-  return "PAUSE";
+  if (roi >= 3) return "ESCALAR";
+  if (roi >= 1.8) return "AJUSTAR";
+  return "PAUSAR";
 }
 
-function decisionClass(decision: string): string {
-  const normalized = decision.toUpperCase();
-
-  if (normalized === "SCALE") {
-    return "bg-emerald-500/20 text-emerald-300";
-  }
-
-  if (normalized === "ADJUST" || normalized === "MAINTAIN") {
-    return "bg-amber-500/20 text-amber-300";
-  }
-
-  return "bg-red-500/20 text-red-300";
+function badgeClass(decision: string): string {
+  if (decision === "ESCALAR") return "bg-emerald-500/15 text-emerald-300";
+  if (decision === "AJUSTAR") return "bg-amber-400/12 text-amber-300";
+  return "bg-rose-500/12 text-rose-300";
 }
 
 export default function DecisionTable({ radar, projection }: DecisionTableProps) {
   if (radar.length === 0) {
     return (
-      <section className="rounded-xl bg-slate-800/60 p-6 backdrop-blur">
-        <h2 className="text-lg font-semibold text-white">Decision Table</h2>
-        <p className="mt-4 rounded-lg border border-slate-700 bg-slate-900/70 p-4 text-sm text-slate-300">
-          Sem decisoes para exibir no momento.
-        </p>
+      <section className="rounded-[14px] border border-white/10 bg-white/[0.03] p-6">
+        <p className="text-sm text-slate-300">Sem decisões para exibir.</p>
       </section>
     );
   }
 
   const projectionByAccount = new Map<string, ProjectionItem>();
-
   for (const item of projection) {
     const key = String(item.ad_account_id ?? "");
-
-    if (key) {
-      projectionByAccount.set(key, item);
-    }
+    if (key) projectionByAccount.set(key, item);
   }
 
   return (
-    <section className="rounded-xl bg-slate-800/60 p-6 backdrop-blur">
-      <h2 className="text-lg font-semibold text-white">Decision Table</h2>
+    <section className="rounded-[14px] border border-white/10 bg-white/[0.03] p-5 sm:p-6">
+      <div className="mb-4">
+        <h2 className="text-base font-extrabold text-white">Tabela de decisão</h2>
+        <p className="mt-1 text-sm text-slate-400">Resumo rápido por conta.</p>
+      </div>
 
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-700 text-slate-400">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[700px] text-left text-sm">
+          <thead className="border-b border-white/10 text-[11px] uppercase tracking-[0.12em] text-slate-500">
             <tr>
-              <th className="py-3">Conta</th>
-              <th className="py-3">ROI</th>
-              <th className="py-3">Lucro 30d</th>
-              <th className="py-3">Decisao</th>
-              <th className="py-3">Proj. lucro 30d</th>
+              <th className="py-3 pr-4 font-semibold">Conta</th>
+              <th className="py-3 pr-4 font-semibold">ROI</th>
+              <th className="py-3 pr-4 font-semibold">Lucro</th>
+              <th className="py-3 pr-4 font-semibold">Ação</th>
+              <th className="py-3 font-semibold">Projeção</th>
             </tr>
           </thead>
-
           <tbody>
             {radar.map((row, index) => {
               const roi = toNumber(row.roi_30d);
-              const decision = (row.decision ?? decisionFromRoi(roi)).toUpperCase();
+              const normalized = String(row.decision ?? "").toUpperCase();
+              const decision =
+                normalized === "SCALE"
+                  ? "ESCALAR"
+                  : normalized === "ADJUST" || normalized === "MAINTAIN"
+                    ? "AJUSTAR"
+                    : normalized === "PAUSE"
+                      ? "PAUSAR"
+                      : decisionFromRoi(roi);
               const accountId = String(row.ad_account_id ?? "");
               const projectionRow = projectionByAccount.get(accountId);
 
               return (
-                <tr key={`${accountId}-${index}`} className="border-b border-slate-700/70">
-                  <td className="py-3">
-                    <p className="font-medium text-slate-100">
+                <tr key={`${accountId}-${index}`} className="border-b border-white/5 text-slate-300 last:border-0">
+                  <td className="py-4 pr-4">
+                    <p className="font-semibold text-white">
                       {row.account_name ?? `Conta ${accountId.slice(0, 8)}`}
                     </p>
-                    <p className="text-xs text-slate-400">{row.platform ?? "plataforma"}</p>
+                    <p className="mt-1 text-xs text-slate-500">{row.platform ?? "plataforma"}</p>
                   </td>
-                  <td className="py-3 text-slate-200">{formatRatio(roi)}</td>
-                  <td className="py-3 text-slate-200">{formatMoney(toNumber(row.profit_30d))}</td>
-                  <td className="py-3">
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${decisionClass(decision)}`}>
+                  <td className="py-4 pr-4 font-medium text-white">{formatRatio(roi)}</td>
+                  <td className="py-4 pr-4">{formatMoney(toNumber(row.profit_30d))}</td>
+                  <td className="py-4 pr-4">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${badgeClass(decision)}`}>
                       {decision}
                     </span>
                   </td>
-                  <td className="py-3 text-slate-200">
+                  <td className="py-4 font-medium text-white">
                     {formatMoney(toNumber(projectionRow?.projected_profit_30d))}
                   </td>
                 </tr>

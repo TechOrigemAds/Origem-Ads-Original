@@ -5,7 +5,7 @@ export const dashboardCopy = {
     eyebrow: sharedCopy.navigation.dashboard,
     title: "Montando sua leitura",
     subtitle:
-      "Buscando os sinais mais recentes para mostrar o que merece atenção agora.",
+      "Sinais mais recentes.",
   },
   error: {
     eyebrow: sharedCopy.navigation.dashboard,
@@ -22,16 +22,15 @@ export const dashboardCopy = {
   },
   header: {
     eyebrow: "Leitura completa",
-    title: "O que merece atenção agora",
     subtitle:
-      "Veja onde investir mais, onde parar e o que ajustar para ter mais clareza com suas campanhas.",
+      "Veja onde investir mais, onde parar e o que ajustar para ter mais clareza com seus anúncios.",
     monitoredAdsLabel: "Anúncios acompanhados",
     summaryEyebrow: "Leitura rápida",
     summaryTitle: "Comece por estas três respostas",
     summaryCards: [
       {
         title: "O que parece funcionar",
-        body: "Veja onde suas campanhas mostram o sinal mais forte agora.",
+        body: "Veja onde seus anúncios mostram o sinal mais forte agora.",
       },
       {
         title: "Onde pode haver desperdício",
@@ -94,7 +93,7 @@ export const dashboardCopy = {
     eyebrow: sharedCopy.actions.whatNow,
     title: "Sua leitura ainda precisa de mais sinais",
     description:
-      "Assim que suas campanhas começarem a trazer dados suficientes, mostramos o que merece atenção.",
+      "O sistema precisa de mais cliques no anúncio para fornecer uma leitura completa.",
     primaryCtaLabel: "Conectar anúncios",
     secondaryCtaLabel: sharedCopy.actions.continueActivation,
     followUpNote:

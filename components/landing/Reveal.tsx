@@ -19,17 +19,23 @@ export default function Reveal({ children, className = "", delayMs = 0 }: Reveal
       return;
     }
 
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReducedMotion) {
+      setVisible(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) {
+        entries.forEach((entry) => {
           if (entry.isIntersecting) {
             setVisible(true);
             observer.disconnect();
-            break;
           }
-        }
+        });
       },
-      { threshold: 0.14 }
+      { threshold: 0.1, rootMargin: "0px 0px -40px 0px" }
     );
 
     observer.observe(node);
@@ -40,8 +46,8 @@ export default function Reveal({ children, className = "", delayMs = 0 }: Reveal
   return (
     <div
       ref={ref}
-      className={`transform-gpu transition-all duration-700 ease-out ${
-        visible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
+      className={`transform-gpu transition-[opacity,transform] duration-[650ms] ease-out ${
+        visible ? "translate-y-0 opacity-100" : "translate-y-[28px] opacity-0"
       } ${className}`}
       style={{ transitionDelay: `${delayMs}ms` }}
     >

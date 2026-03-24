@@ -2,16 +2,20 @@ import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+function getRequiredEnv(
+  name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_ANON_KEY"
+): string {
+  const value = process.env[name];
 
-if (!supabaseUrl || supabaseUrl.trim().length === 0) {
-  throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL");
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new Error(`Missing ${name}`);
+  }
+
+  return value;
 }
 
-if (!supabaseAnonKey || supabaseAnonKey.trim().length === 0) {
-  throw new Error("Missing NEXT_PUBLIC_SUPABASE_ANON_KEY");
-}
+const supabaseUrl = getRequiredEnv("NEXT_PUBLIC_SUPABASE_URL");
+const supabaseAnonKey = getRequiredEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
 
 export async function createClient(): Promise<SupabaseClient> {
   const cookieStore = await cookies();
