@@ -3,6 +3,10 @@
   "framework": "nextjs",
   "routes": [
     {
+      "src": "/(.*)",
+      "dest": "/"
+    },
+    {
       "src": "^/$",
       "has": [
         {
