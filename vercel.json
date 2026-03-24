@@ -26,7 +26,7 @@
   "crons": [
     {
       "path": "/api/cron/attribution",
-      "schedule": "0 6 * * *"  // 6h UTC = 3h BRT, 1x por dia
+      "schedule": "0 6 * * *"
     }
   ]
 }
