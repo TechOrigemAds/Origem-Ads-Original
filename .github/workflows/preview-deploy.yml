@@ -85,7 +85,9 @@ jobs:
           echo "Preview URL: $DEPLOYMENT_URL"
 
       - name: Show deployed preview URL
-        run: echo "Using preview URL: ${{ steps.deploy_preview.outputs.deployment_url }}"
+        shell: bash
+        run: |
+          echo "Using preview URL: ${{ steps.deploy_preview.outputs.deployment_url }}"
 
       - name: Run smoke against deployed preview
         env:
