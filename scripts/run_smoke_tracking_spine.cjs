@@ -32,6 +32,11 @@ const CRON_SECRET =
   process.env.CONTROL_ROOM_SECRET ||
   "";
 const SMOKE_MODE = (process.env.SMOKE_MODE || "local").toLowerCase();
+const SMOKE_TRACK_VERSION = "with_vercel_bypass_debug_v1";
+const VERCEL_AUTOMATION_BYPASS_SECRET = (
+  process.env.VERCEL_AUTOMATION_BYPASS_SECRET || ""
+).trim();
+const BYPASS_HEADER_EXPECTED = Boolean(VERCEL_AUTOMATION_BYPASS_SECRET);
 
 function assertRequiredEnv() {
   const required = [
@@ -75,8 +80,20 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 30000) {
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
+    const mergedHeaders = new Headers();
+    if (VERCEL_AUTOMATION_BYPASS_SECRET) {
+      mergedHeaders.set("x-vercel-protection-bypass", VERCEL_AUTOMATION_BYPASS_SECRET);
+      mergedHeaders.set("x-vercel-set-bypass-cookie", "true");
+    }
+
+    if (options.headers) {
+      const optionHeaders = new Headers(options.headers);
+      optionHeaders.forEach((value, key) => mergedHeaders.set(key, value));
+    }
+
     return await fetch(url, {
       ...options,
+      headers: mergedHeaders,
       signal: controller.signal,
     });
   } finally {
@@ -284,8 +301,23 @@ function extractTrackingIdFromLocation(location) {
   }
 }
 
+function truncateText(value, maxChars = 300) {
+  if (!value) return null;
+  const normalized = String(value).replace(/\s+/g, " ").trim();
+  if (!normalized) return null;
+  return normalized.length <= maxChars ? normalized : `${normalized.slice(0, maxChars)}...`;
+}
+
 async function run() {
   assertRequiredEnv();
+  console.log(`SMOKE_TRACK_VERSION=${SMOKE_TRACK_VERSION}`);
+  console.log(`SMOKE_MODE=${SMOKE_MODE}`);
+  console.log(
+    `VERCEL_AUTOMATION_BYPASS_SECRET_PRESENT=${BYPASS_HEADER_EXPECTED ? "yes" : "no"}`
+  );
+  console.log(
+    `BYPASS_HEADER_ACTIVE_IN_FETCH_WITH_TIMEOUT=${BYPASS_HEADER_EXPECTED ? "yes" : "no"}`
+  );
 
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
   const anon = createClient(SUPABASE_URL, ANON_KEY);
@@ -304,8 +336,9 @@ async function run() {
   const checks = [];
 
   logGateHeader("STEP track");
+  const trackUrl = `${APP_URL}/api/track/${seed.adId}?utm_source=smoke&utm_campaign=spine`;
   const trackResponse = await fetchWithTimeout(
-    `${APP_URL}/api/track/${seed.adId}?utm_source=smoke&utm_campaign=spine`,
+    trackUrl,
     {
       method: "GET",
       redirect: "manual",
@@ -317,9 +350,55 @@ async function run() {
   const trackingId = extractTrackingIdFromLocation(redirectLocation || "");
 
   if (!trackingId) {
-    throw new Error(
-      `track failed: expected tracking_id in redirect location, got ${redirectLocation || "null"}`
-    );
+    const contentType = trackResponse.headers.get("content-type");
+    const bodyPreview = truncateText(await trackResponse.text(), 300);
+    const protectionHint =
+      /access denied|forbidden|cloudflare|captcha|verify you are human|just a moment|security check|attention required|vercel/i.test(
+        `${contentType || ""} ${bodyPreview || ""}`
+      ) || false;
+    const authRequiredHtmlHint =
+      trackResponse.status === 401 &&
+      Boolean(contentType && contentType.toLowerCase().includes("text/html")) &&
+      /authentication required|requires vercel authentication|deployment protection/i.test(
+        bodyPreview || ""
+      );
+    const statusHint = [401, 403, 404, 500].includes(trackResponse.status)
+      ? `status_${trackResponse.status}`
+      : null;
+
+    if (SMOKE_MODE !== "local" && authRequiredHtmlHint) {
+      fail(
+        "preview/homolog blocked by Vercel Deployment Protection: missing or invalid VERCEL_AUTOMATION_BYPASS_SECRET",
+        {
+          bypass_header_expected: BYPASS_HEADER_EXPECTED,
+          track_url: trackUrl,
+          smoke_mode: SMOKE_MODE,
+          status: trackResponse.status,
+          content_type: contentType || null,
+          body_preview_300: bodyPreview,
+          location_header: redirectLocation || null,
+        }
+      );
+    }
+
+    fail("track failed: expected tracking_id in redirect location", {
+      bypass_header_expected: BYPASS_HEADER_EXPECTED,
+      track_url: trackUrl,
+      ad_id: seed.adId,
+      seed_tracking_link_id: seed.trackingLinkId,
+      smoke_mode: SMOKE_MODE,
+      status: trackResponse.status,
+      response_url: trackResponse.url || null,
+      redirected_flag: trackResponse.redirected,
+      location_header: redirectLocation || null,
+      content_type: contentType || null,
+      body_preview_300: bodyPreview,
+      has_html_body: Boolean(contentType && contentType.toLowerCase().includes("text/html")),
+      protection_or_waf_hint: protectionHint,
+      http_status_hint: statusHint,
+      redirect_intermediate_detectable:
+        trackResponse.redirected || Boolean(redirectLocation),
+    });
   }
 
   const sessionLookup = await admin

@@ -146,6 +146,13 @@ jobs:
         shell: bash
         env:
           SMOKE_APP_URL_PREVIEW: ${{ steps.deploy_preview.outputs.deployment_url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
           cd "$PROJECT_DIR"
+          echo "SMOKE_TRACK_VERSION=with_vercel_bypass_debug_v1"
+          if [ -n "${VERCEL_AUTOMATION_BYPASS_SECRET:-}" ]; then
+            echo "VERCEL_AUTOMATION_BYPASS_SECRET_PRESENT=yes"
+          else
+            echo "VERCEL_AUTOMATION_BYPASS_SECRET_PRESENT=no"
+          fi
           npm run predeploy:preview
