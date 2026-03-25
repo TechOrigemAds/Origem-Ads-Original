@@ -2,25 +2,35 @@ import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-function getRequiredEnv(
-  name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_ANON_KEY"
-): string {
-  const value = process.env[name];
+function getSupabaseUrl(): string {
+  const value = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
 
-  if (typeof value !== "string" || value.trim().length === 0) {
-    throw new Error(`Missing ${name}`);
+  if (!value) {
+    throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL");
   }
 
   return value;
 }
 
-const supabaseUrl = getRequiredEnv("NEXT_PUBLIC_SUPABASE_URL");
-const supabaseAnonKey = getRequiredEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+function getSupabasePublicKey(): string {
+  const value =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    "";
+
+  if (!value) {
+    throw new Error(
+      "Missing NEXT_PUBLIC_SUPABASE_ANON_KEY or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+    );
+  }
+
+  return value;
+}
 
 export async function createClient(): Promise<SupabaseClient> {
   const cookieStore = await cookies();
 
-  return createServerClient(supabaseUrl, supabaseAnonKey, {
+  return createServerClient(getSupabaseUrl(), getSupabasePublicKey(), {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -35,5 +45,5 @@ export async function createClient(): Promise<SupabaseClient> {
         }
       },
     },
-  });
-} 
+  }); 
+}
