@@ -11,6 +11,7 @@ import {
 import ProductNav from "@/components/layout/ProductNav";
 import UpgradeCard from "@/components/plans/UpgradeCard";
 import { usePlanCapabilities } from "@/hooks/usePlanCapabilities";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
 import type { CapabilityOverrides } from "@/lib/plans/planCapabilities";
 
 type DestinationType = "whatsapp" | "url";
@@ -82,6 +83,8 @@ export default function NewTrackingLinkPage() {
   const [tenantCapabilities, setTenantCapabilities] =
     useState<CapabilityOverrides | null>(null);
 
+  const supabase = useMemo(() => getSupabaseBrowserClient(), []);
+
   const previewSlug = useMemo(() => {
     const base = slugify(name);
     return base || "novo-link";
@@ -121,18 +124,37 @@ export default function NewTrackingLinkPage() {
 
   const loadTrackingLinksState = useCallback(async () => {
     setLoadingPlanState(true);
+    setErrorMessage(null);
 
     try {
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
+      if (sessionError || !session?.access_token) {
+        setTrackingItems([]);
+        setTenantPlanCode(null);
+        setTenantCapabilities(null);
+        setErrorMessage("Sessão expirada. Faça login novamente.");
+        return;
+      }
+
       const response = await fetch("/api/tracking-links", {
         method: "GET",
         cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
       });
 
       const payload =
         (await response.json().catch(() => null)) as TrackingLinksIndexResponse | null;
 
       if (!response.ok) {
-        setErrorMessage(payload?.error || "Não foi possível carregar o estado do plano.");
+        setErrorMessage(
+          payload?.error || "Não foi possível carregar o estado do plano."
+        );
         return;
       }
 
@@ -144,7 +166,7 @@ export default function NewTrackingLinkPage() {
     } finally {
       setLoadingPlanState(false);
     }
-  }, []);
+  }, [supabase]);
 
   useEffect(() => {
     loadTrackingLinksState();
@@ -165,10 +187,21 @@ export default function NewTrackingLinkPage() {
     setCreatedUrl(null);
 
     try {
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
+      if (sessionError || !session?.access_token) {
+        setErrorMessage("Sessão expirada. Faça login novamente.");
+        return;
+      }
+
       const response = await fetch("/api/tracking-links", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
           name,
@@ -201,7 +234,9 @@ export default function NewTrackingLinkPage() {
         if (payload?.code === "TRACKING_LINK_LIMIT_REACHED") {
           setErrorMessage(
             payload.error ||
-              `Seu plano atual permite até ${payload?.limit ?? maxTrackedLinksActive} links rastreáveis ativos.`
+              `Seu plano atual permite até ${
+                payload?.limit ?? maxTrackedLinksActive
+              } links rastreáveis ativos.`
           );
           await loadTrackingLinksState();
           return;
