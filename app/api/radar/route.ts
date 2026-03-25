@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireTenantContext } from "@/lib/api-auth";
+import { fetchServingRadarRows } from "@/lib/radar-serving";
 
 export const runtime = "nodejs";
 
@@ -23,6 +24,31 @@ function sanitizeRequestForSessionTenant(request: NextRequest): NextRequest {
     method: request.method,
     headers,
   });
+}
+
+function toLegacyRadarRow(row: {
+  adId: string;
+  spend: number;
+  revenue: number;
+  profit: number;
+  roas: number;
+  decision: string;
+  source: "ad_profit_radar" | "attribution_results";
+}) {
+  return {
+    ad_account_id: row.adId,
+    account_ref: row.adId,
+    account_name: `Anuncio ${row.adId.slice(0, 8)}`,
+    platform: "meta",
+    status: "active",
+    investment_30d: row.spend,
+    revenue_30d: row.revenue,
+    conversions_30d: 0,
+    roi_30d: row.roas,
+    profit_30d: row.profit,
+    decision: row.decision.toUpperCase(),
+    confidence: row.source === "attribution_results" ? "low" : "medium",
+  };
 }
 
 export async function GET(request: NextRequest) {
@@ -90,9 +116,32 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  let radar = (radarResult.data ?? []) as Array<Record<string, unknown>>;
+  let radar_source = "ad_profit_radar";
+  let radar_warning: string | null = null;
+
+  if (radar.length === 0) {
+    const serving = await fetchServingRadarRows({
+      supabase,
+      tenantId,
+      limit: RADAR_LIMIT,
+    });
+
+    if (serving.error) {
+      radar_warning = serving.error;
+      radar_source = "empty";
+    } else {
+      radar = serving.rows.map(toLegacyRadarRow);
+      radar_source = `serving:${serving.mode}`;
+      radar_warning = serving.warning;
+    }
+  }
+
   return NextResponse.json({
-    radar: radarResult.data ?? [],
+    radar,
     projection: projectionResult.data ?? [],
     insights: insightResult.data ?? [],
+    radar_source,
+    radar_warning,
   });
 }

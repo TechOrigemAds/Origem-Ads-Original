@@ -29,13 +29,14 @@ async function insertCanonicalOrder(params: {
 }): Promise<{ orderKey: string; error: string | null }> {
   const { supabase, tenantId, trackingId, revenue, uniqueExternalId } = params;
   const nowIso = new Date().toISOString();
-  const orderKey = uniqueExternalId || `trk:${trackingId}`;
+  const trackingOrderKey = `trk:${trackingId}`;
+  const orderKey = uniqueExternalId || trackingOrderKey;
 
   const payloadAttempts: Array<Record<string, unknown>> = [
     {
       tenant_id: tenantId,
       order_id: orderKey,
-      external_order_id: uniqueExternalId ?? orderKey,
+      external_order_id: trackingOrderKey,
       revenue,
       order_value: revenue,
       created_at: nowIso,
@@ -184,6 +185,7 @@ export async function POST(request: NextRequest) {
   const effectiveConverted = converted ?? true;
   const effectiveSaleValue = saleValue ?? revenue;
   const effectiveClosedAt = closedAt || nowIso;
+  const trackingOrderKey = `trk:${trackingId}`;
 
   const canonicalOrder = await insertCanonicalOrder({
     supabase,
@@ -224,6 +226,7 @@ export async function POST(request: NextRequest) {
     status: "confirmed",
     confirmed_at: nowIso,
     revenue,
+    external_id: trackingOrderKey,
     unique_external_id: uniqueExternalId,
     conversation_id: conversationId,
     lead_id: leadId,

@@ -71,13 +71,14 @@ async function insertCanonicalOrder(
 ): Promise<{ orderKey: string; error: string | null }> {
   const { tenantId, trackingId, revenue, uniqueExternalId } = params;
   const nowIso = new Date().toISOString();
-  const orderKey = uniqueExternalId || `trk:${trackingId}`;
+  const trackingOrderKey = `trk:${trackingId}`;
+  const orderKey = uniqueExternalId || trackingOrderKey;
 
   const payloadAttempts: Array<Record<string, unknown>> = [
     {
       tenant_id: tenantId,
       order_id: orderKey,
-      external_order_id: uniqueExternalId ?? orderKey,
+      external_order_id: trackingOrderKey,
       revenue,
       order_value: revenue,
       created_at: nowIso,

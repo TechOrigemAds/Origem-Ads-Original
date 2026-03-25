@@ -34,3 +34,24 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Tracking Spine Gate
+
+Gate oficial de regressao e pre-deploy:
+
+```bash
+npm run gate:tracking-spine:local
+```
+
+```bash
+SMOKE_APP_URL=https://<url-homolog> npm run gate:tracking-spine:homolog
+```
+
+```bash
+SMOKE_APP_URL_PREVIEW=https://<preview-url> npm run predeploy:preview
+SMOKE_APP_URL_PROD=https://<prod-url> npm run predeploy:prod
+```
+
+Documentacao operacional:
+
+- `docs/tracking-spine-gate.md`

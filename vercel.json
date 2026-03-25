@@ -1,26 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs",
-  "rewrites": [
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "tenant\\.(?<slug>[a-z0-9-]+)\\.origemads\\.com\\.br"
-        }
-      ],
-      "destination": "/dashboard"
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "(?<slug>[a-z0-9-]+)\\.origemads\\.com\\.br"
-        }
-      ],
-      "destination": "/dashboard"
-    }
-  ]
+  "git": {
+    "deploymentEnabled": false
+  }
 }

@@ -11,6 +11,7 @@ export const runtime = "nodejs";
 
 type TrackingLinkRow = Record<string, unknown>;
 type GenericRecord = Record<string, unknown>;
+
 type SupabaseLike = {
   from: (table: string) => any;
 };
@@ -294,12 +295,12 @@ export async function POST(request: NextRequest) {
   const maxTrackedLinksActive =
     typeof planState.capabilities.max_tracked_links_active === "number" &&
     Number.isFinite(planState.capabilities.max_tracked_links_active)
-     ? planState.capabilities.max_tracked_links_active
-     : Number.MAX_SAFE_INTEGER;
+      ? planState.capabilities.max_tracked_links_active
+      : Number.MAX_SAFE_INTEGER;
 
   const limitCheck = await assertCanCreateActiveTrackingLink({
     supabase: supabase as any,
-     tenantId,
+    tenantId,
     maxTrackedLinksActive,
   });
 
@@ -345,7 +346,9 @@ export async function POST(request: NextRequest) {
   }
 
   const baseSlug = slugify(name);
-  const slug = `${baseSlug || "origem"}-${Math.random().toString(36).slice(2, 7)}`;
+  const slug = `${baseSlug || "origem"}-${Math.random()
+    .toString(36)
+    .slice(2, 7)}`;
 
   const payload = {
     tenant_id: tenantId,

@@ -142,35 +142,6 @@ export async function GET(
     );
   }
 
-  const clickEventResult = await registerClickEvent({
-    supabase,
-    tenant_id: ad.tenant_id,
-    tracking_link_id: trackingLinkResult.trackingLinkId,
-    tracking_id: trackingId,
-    ad_id: ad.id,
-    user_agent: userAgent,
-    ip,
-  });
-
-  if (clickEventResult.error) {
-    console.error("click_event_not_persisted", {
-      tenant_id: ad.tenant_id,
-      ad_id: ad.id,
-      tracking_link_id: trackingLinkResult.trackingLinkId,
-      tracking_id: trackingId,
-      error: clickEventResult.error.message,
-    });
-
-    return NextResponse.json({ error: "Falha ao registrar clique." }, { status: 500 });
-  }
-
-  console.info("[track] click_event_created", {
-    tenant_id: ad.tenant_id,
-    ad_id: ad.id,
-    tracking_link_id: trackingLinkResult.trackingLinkId,
-    tracking_id: trackingId,
-  });
-
   const sessionData = {
     id: uuidv4(),
     ad_id: ad.id,
@@ -235,6 +206,35 @@ export async function GET(
     tracking_id: trackingId,
     tracking_session_id: persistedSession.id,
     created_at: persistedSession.created_at,
+  });
+
+  const clickEventResult = await registerClickEvent({
+    supabase,
+    tenant_id: ad.tenant_id,
+    tracking_link_id: trackingLinkResult.trackingLinkId,
+    tracking_id: trackingId,
+    ad_id: ad.id,
+    user_agent: userAgent,
+    ip,
+  });
+
+  if (clickEventResult.error) {
+    console.error("click_event_not_persisted", {
+      tenant_id: ad.tenant_id,
+      ad_id: ad.id,
+      tracking_link_id: trackingLinkResult.trackingLinkId,
+      tracking_id: trackingId,
+      error: clickEventResult.error.message,
+    });
+
+    return NextResponse.json({ error: "Falha ao registrar clique." }, { status: 500 });
+  }
+
+  console.info("[track] click_event_created", {
+    tenant_id: ad.tenant_id,
+    ad_id: ad.id,
+    tracking_link_id: trackingLinkResult.trackingLinkId,
+    tracking_id: trackingId,
   });
 
   if (!ad.destination_url) {
