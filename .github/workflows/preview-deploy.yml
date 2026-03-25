@@ -102,11 +102,18 @@ jobs:
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
 
-      - name: Ensure clean Vercel link state
+      - name: Create Vercel project configuration
         shell: bash
         run: |
           cd "$PROJECT_DIR"
-          rm -rf .vercel
+          mkdir -p .vercel
+          cat > .vercel/project.json << EOF
+          {
+            "projectId": "${{ secrets.VERCEL_PROJECT_ID }}",
+            "orgId": "${{ secrets.VERCEL_ORG_ID }}"
+          }
+          EOF
+          cat .vercel/project.json
 
       - name: Pull Vercel project settings (preview)
         shell: bash
