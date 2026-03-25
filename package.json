@@ -8,14 +8,13 @@
     "build": "next build",
     "k6:smoke": "k6 run scripts/k6-smoke.js",
     "k6:load": "k6 run scripts/k6-load.js",
-    "deploy:preview": "yarn build && vercel",
-    "deploy:prod": "yarn build && vercel --prod",
+    "deploy:preview": "npm run build && vercel",
+    "deploy:prod": "npm run build && vercel --prod",
     "worker:decision": "node workers/decision-worker.js",
     "worker:feature": "node workers/feature-worker.js",
     "worker:retrain": "node workers/retrain-worker.js",
     "start": "next start",
-    "lint": "eslint",
-    "api": "node server.js"
+    "lint": "eslint"
   },
   "dependencies": {
     "@supabase/ssr": "^0.9.0",

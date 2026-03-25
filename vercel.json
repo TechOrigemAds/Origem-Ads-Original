@@ -1,36 +1,26 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "routes": [
+  "rewrites": [
     {
-      "src": "/(.*)",
-      "dest": "/"
-    },
-    {
-      "src": "^/$",
-      "has": [
-        {
-          "type": "host",
-          "value": "(?<slug>[a-z0-9-]+)\\.origemads\\.com\\.br"
-        }
-      ],
-      "dest": "/dashboard"
-    },
-    {
-      "src": "^/$",
+      "source": "/",
       "has": [
         {
           "type": "host",
           "value": "tenant\\.(?<slug>[a-z0-9-]+)\\.origemads\\.com\\.br"
         }
       ],
-      "dest": "/dashboard"
-    }
-  ],
-  "crons": [
+      "destination": "/dashboard"
+    },
     {
-      "path": "/api/cron/attribution",
-      "schedule": "0 6 * * *"
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?<slug>[a-z0-9-]+)\\.origemads\\.com\\.br"
+        }
+      ],
+      "destination": "/dashboard"
     }
   ]
 }
