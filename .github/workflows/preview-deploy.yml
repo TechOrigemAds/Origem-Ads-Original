@@ -77,12 +77,10 @@ jobs:
         shell: bash
         run: |
           DEPLOYMENT_URL=$(vercel deploy --prebuilt --scope johny-santos-projects-8162b3d5 --token "$VERCEL_TOKEN" | tail -n 1 | tr -d '\r')
-
           if [ -z "$DEPLOYMENT_URL" ]; then
             echo "Failed to capture preview deployment URL."
             exit 1
           fi
-
           echo "deployment_url=$DEPLOYMENT_URL" >> "$GITHUB_OUTPUT"
           echo "Preview URL: $DEPLOYMENT_URL"
 
