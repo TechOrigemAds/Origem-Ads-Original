@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from "uuid";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { registerClickEvent } from "@/lib/registerClickEvent";
 
-type TrackingLinkRow = { id: string };
+type TrackingLinkRow = { id: string; ref_code?: string | null; link_code?: string | null };
 
 function toSafeSlugPart(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 12) || "ad";
@@ -14,12 +14,16 @@ async function resolveTrackingLinkId(params: {
   tenantId: string;
   adId: string;
   destinationUrl: string;
-}): Promise<{ trackingLinkId: string | null; error: string | null }> {
+}): Promise<{
+  trackingLinkId: string | null;
+  trackingRefCode: string | null;
+  error: string | null;
+}> {
   const { supabase, tenantId, adId, destinationUrl } = params;
 
   const { data: existing, error: existingError } = await supabase
     .from("tracking_links")
-    .select("id")
+    .select("id, ref_code, link_code")
     .eq("tenant_id", tenantId)
     .eq("ad_id", adId)
     .order("created_at", { ascending: false })
@@ -29,7 +33,11 @@ async function resolveTrackingLinkId(params: {
   if (!existingError) {
     const row = existing as TrackingLinkRow | null;
     if (row?.id) {
-      return { trackingLinkId: row.id, error: null };
+      return {
+        trackingLinkId: row.id,
+        trackingRefCode: row.ref_code ?? row.link_code ?? null,
+        error: null,
+      };
     }
   }
 
@@ -78,13 +86,13 @@ async function resolveTrackingLinkId(params: {
   for (const payload of insertAttempts) {
     const { error } = await supabase.from("tracking_links").insert(payload);
     if (!error) {
-      return { trackingLinkId: linkId, error: null };
+      return { trackingLinkId: linkId, trackingRefCode: refCode, error: null };
     }
 
     lastErrorMessage = error.message;
   }
 
-  return { trackingLinkId: null, error: lastErrorMessage };
+  return { trackingLinkId: null, trackingRefCode: null, error: lastErrorMessage };
 }
 
 export async function GET(
@@ -212,6 +220,7 @@ export async function GET(
     supabase,
     tenant_id: ad.tenant_id,
     tracking_link_id: trackingLinkResult.trackingLinkId,
+    tracking_ref_code: trackingLinkResult.trackingRefCode,
     tracking_id: trackingId,
     ad_id: ad.id,
     user_agent: userAgent,

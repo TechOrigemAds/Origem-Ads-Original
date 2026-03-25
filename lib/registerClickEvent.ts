@@ -6,6 +6,7 @@ export async function registerClickEvent({
   tenant_id,
   tracking_id,
   tracking_link_id,
+  tracking_ref_code,
   ad_id,
   user_agent,
   ip,
@@ -14,6 +15,7 @@ export async function registerClickEvent({
   tenant_id: string;
   tracking_id: string;
   tracking_link_id: string;
+  tracking_ref_code?: string | null;
   ad_id: string;
   user_agent?: string | null;
   ip?: string | null;
@@ -46,6 +48,35 @@ export async function registerClickEvent({
     {
       tenant_id,
       tracking_link_id,
+      user_agent,
+      ip_hash,
+      clicked_at: nowIso,
+      created_at: nowIso,
+    },
+    {
+      tenant_id,
+      ref_code: tracking_ref_code ?? null,
+      ad_id,
+      user_agent,
+      ip_hash,
+      clicked_at: nowIso,
+      created_at: nowIso,
+      metadata: {
+        tracking_id,
+      },
+    },
+    {
+      tenant_id,
+      ref_code: tracking_ref_code ?? null,
+      ad_id,
+      user_agent,
+      ip_hash,
+      clicked_at: nowIso,
+      created_at: nowIso,
+    },
+    {
+      tenant_id,
+      ref_code: tracking_ref_code ?? null,
       user_agent,
       ip_hash,
       clicked_at: nowIso,
