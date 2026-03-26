@@ -98,6 +98,7 @@ jobs:
           fi
 
           [ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ] || { echo "Missing SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
+          [ -n "${VERCEL_AUTOMATION_BYPASS_SECRET:-}" ] || { echo "Missing VERCEL_AUTOMATION_BYPASS_SECRET for protected preview automation"; exit 1; }
 
       - name: Install Vercel CLI
         run: npm install --global vercel@latest

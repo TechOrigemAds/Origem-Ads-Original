@@ -21,6 +21,10 @@ function getCronSecret() {
   ).trim();
 }
 
+function getVercelAutomationBypassSecret() {
+  return (process.env.VERCEL_AUTOMATION_BYPASS_SECRET || "").trim();
+}
+
 function resolveSmokeUrl(target) {
   const generic = (process.env.SMOKE_APP_URL || "").trim();
   const preview = (process.env.SMOKE_APP_URL_PREVIEW || "").trim();
@@ -79,12 +83,19 @@ async function main() {
   const target = parseTarget();
   const smokeUrl = resolveSmokeUrl(target);
   const cronSecret = getCronSecret();
+  const bypassSecret = getVercelAutomationBypassSecret();
 
   ensureRemoteUrl(smokeUrl, target);
 
   if (!cronSecret) {
     throw new Error(
       "Missing cron secret. Set CRON_SECRET, VERCEL_CRON_SECRET, or CONTROL_ROOM_SECRET."
+    );
+  }
+
+  if (target === "preview" && !bypassSecret) {
+    throw new Error(
+      "Missing VERCEL_AUTOMATION_BYPASS_SECRET for preview. Protected previews require bypass secret for automation."
     );
   }
 
@@ -99,4 +110,3 @@ main().catch((error) => {
   console.error(`PREDEPLOY_TRACKING_GATE_ERROR: ${error.message}`);
   process.exit(1);
 });
-
