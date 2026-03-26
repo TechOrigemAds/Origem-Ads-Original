@@ -25,6 +25,7 @@ jobs:
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
       SMOKE_APP_URL_PROD: ${{ vars.SMOKE_APP_URL_PROD }}
+      SMOKE_APP_URL: ${{ vars.SMOKE_APP_URL }}
 
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
       VERCEL_CRON_SECRET: ${{ secrets.VERCEL_CRON_SECRET }}
@@ -97,7 +98,11 @@ jobs:
           fi
 
           [ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ] || { echo "Missing SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
-          [ -n "${SMOKE_APP_URL_PROD:-}" ] || { echo "Missing SMOKE_APP_URL_PROD"; exit 1; }
+
+          if [ -z "${SMOKE_APP_URL_PROD:-}" ] && [ -z "${SMOKE_APP_URL:-}" ]; then
+            echo "Missing production smoke URL. Set SMOKE_APP_URL_PROD or SMOKE_APP_URL"
+            exit 1
+          fi
 
       - name: Run production predeploy gate
         shell: bash
@@ -149,14 +154,14 @@ jobs:
       - name: Show production deployment URL
         shell: bash
         run: |
-          echo "Using production smoke URL: ${{ vars.SMOKE_APP_URL_PROD }}"
+          echo "Using production smoke URL: ${SMOKE_APP_URL_PROD:-$SMOKE_APP_URL}"
           echo "Deployment URL: ${{ steps.deploy_production.outputs.deployment_url }}"
 
       - name: Run production smoke after deploy
         shell: bash
         env:
-          SMOKE_APP_URL: ${{ vars.SMOKE_APP_URL_PROD }}
+          SMOKE_APP_URL: ${{ vars.SMOKE_APP_URL_PROD || vars.SMOKE_APP_URL }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
           cd "$PROJECT_DIR"
-          npm run gate:tracking-spine:prod
+          npm run gate:tracking-spine:prod 
