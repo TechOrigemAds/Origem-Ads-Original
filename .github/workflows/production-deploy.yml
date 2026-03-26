@@ -178,7 +178,7 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           echo "Running postdeploy smoke against deployment URL: $SMOKE_APP_URL"
-          npm run gate:tracking-spine:prod
+          npm run gate:tracking-spine:homolog
 
       - name: Run smoke against canonical production URL
         shell: bash
@@ -187,4 +187,4 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           echo "Running postdeploy smoke against canonical production URL: $SMOKE_APP_URL"
-          npm run gate:tracking-spine:prod
+          npm run gate:tracking-spine:homolog
