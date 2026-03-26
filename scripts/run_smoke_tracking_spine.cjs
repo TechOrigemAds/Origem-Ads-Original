@@ -83,7 +83,6 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 30000) {
     const mergedHeaders = new Headers();
     if (VERCEL_AUTOMATION_BYPASS_SECRET) {
       mergedHeaders.set("x-vercel-protection-bypass", VERCEL_AUTOMATION_BYPASS_SECRET);
-      mergedHeaders.set("x-vercel-set-bypass-cookie", "true");
     }
 
     if (options.headers) {
