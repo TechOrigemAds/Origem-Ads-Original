@@ -23,6 +23,7 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
 
       SMOKE_APP_URL_PROD: ${{ vars.SMOKE_APP_URL_PROD }}
       SMOKE_APP_URL: ${{ vars.SMOKE_APP_URL }}
@@ -104,11 +105,22 @@ jobs:
             exit 1
           fi
 
-      - name: Run production predeploy gate
+      - name: Run production canary against current site
+        id: current_prod_canary
+        continue-on-error: true
         shell: bash
+        env:
+          SMOKE_APP_URL: ${{ vars.SMOKE_APP_URL_PROD || vars.SMOKE_APP_URL }}
         run: |
           cd "$PROJECT_DIR"
+          echo "Running non-blocking canary against current production URL: $SMOKE_APP_URL"
           npm run predeploy:prod
+
+      - name: Report current production canary status
+        if: always()
+        shell: bash
+        run: |
+          echo "Current production canary outcome: ${{ steps.current_prod_canary.outcome }}"
 
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
@@ -143,25 +155,36 @@ jobs:
         shell: bash
         run: |
           cd "$PROJECT_DIR"
-          DEPLOYMENT_URL=$(vercel deploy --prebuilt --prod --token "$VERCEL_TOKEN" | tail -n 1 | tr -d '\r')
+          DEPLOYMENT_URL="$(vercel deploy --prebuilt --prod --token "$VERCEL_TOKEN" | tail -n 1 | tr -d '\r')"
+
           if [ -z "$DEPLOYMENT_URL" ]; then
             echo "Failed to capture production deployment URL."
             exit 1
           fi
+
           echo "deployment_url=$DEPLOYMENT_URL" >> "$GITHUB_OUTPUT"
           echo "Production deployment URL: $DEPLOYMENT_URL"
 
       - name: Show production deployment URL
         shell: bash
         run: |
-          echo "Using production smoke URL: ${SMOKE_APP_URL_PROD:-$SMOKE_APP_URL}"
+          echo "Canonical production smoke URL: ${SMOKE_APP_URL_PROD:-$SMOKE_APP_URL}"
           echo "Deployment URL: ${{ steps.deploy_production.outputs.deployment_url }}"
 
-      - name: Run production smoke after deploy
+      - name: Run smoke against deployed production artifact
+        shell: bash
+        env:
+          SMOKE_APP_URL: ${{ steps.deploy_production.outputs.deployment_url }}
+        run: |
+          cd "$PROJECT_DIR"
+          echo "Running postdeploy smoke against deployment URL: $SMOKE_APP_URL"
+          npm run gate:tracking-spine:prod
+
+      - name: Run smoke against canonical production URL
         shell: bash
         env:
           SMOKE_APP_URL: ${{ vars.SMOKE_APP_URL_PROD || vars.SMOKE_APP_URL }}
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
           cd "$PROJECT_DIR"
-          npm run gate:tracking-spine:prod 
+          echo "Running postdeploy smoke against canonical production URL: $SMOKE_APP_URL"
+          npm run gate:tracking-spine:prod
