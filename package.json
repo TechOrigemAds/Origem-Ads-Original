@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:stable": "node scripts/dev-stable.cjs",
     "clean": "node -e \"require('fs').rmSync('.next',{ recursive: true, force: true })\"",
     "build": "next build",
     "smoke:tracking-spine": "node scripts/run_smoke_tracking_spine.cjs",

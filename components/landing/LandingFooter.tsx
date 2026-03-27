@@ -22,13 +22,6 @@ export default function LandingFooter() {
               >
                 <span style={{ color: "var(--oa-amber)" }}>Origem</span> Ads
               </Link>
-
-              <p
-                className="mt-3 text-sm leading-relaxed"
-                style={{ color: "var(--oa-text-secondary)" }}
-              >
-                Veja quais anÃºncios trazem clientes â€” e quais estÃ£o queimando dinheiro.
-              </p>
             </div>
 
             <div className="grid gap-8 sm:grid-cols-3 sm:gap-10">

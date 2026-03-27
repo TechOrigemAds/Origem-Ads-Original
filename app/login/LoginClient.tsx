@@ -68,6 +68,7 @@ export default function LoginClient({
 }: LoginClientProps) {
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const router = useRouter();
+
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [selectedPlan] = useState<PlanType | null>(initialPlan);
   const [submitting, setSubmitting] = useState(false);
@@ -81,6 +82,7 @@ export default function LoginClient({
     getAuthNoticeMessage(initialNotice)
   );
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
   const modeCopy = authCopy.modes[mode];
   const googleButtonCopy = authCopy.common.googleButtons[mode];
 
@@ -115,10 +117,13 @@ export default function LoginClient({
 
   function switchMode(nextMode: AuthMode) {
     setMode(nextMode);
+    setForm(initialForm);
     setErrorMessage(null);
     setNoticeMessage(null);
     setSuccessMessage(null);
     setLegalAccepted(false);
+    setSubmitting(false);
+    setOauthSubmitting(false);
   }
 
   async function handleGoogleSignIn() {
@@ -243,45 +248,46 @@ export default function LoginClient({
     if (data.session) {
       setSubmitting(false);
       persistTrialContext(selectedPlan);
+
       trackFunnelEvent("auth_signup_success", {
         surface: "login_page",
         plan: selectedPlan ?? "none",
       });
+
       router.push(DEFAULT_SIGNUP_REDIRECT);
       router.refresh();
       return;
     }
 
     setSubmitting(false);
+
     trackFunnelEvent("auth_signup_success", {
       surface: "login_page",
       plan: selectedPlan ?? "none",
       email_confirmation_required: true,
     });
+
     setSuccessMessage(authCopy.common.confirmationMessage);
     setMode("login");
+    setForm(initialForm);
   }
 
   return (
     <main
-      className={`${dmSans.variable} ${syne.variable} relative min-h-screen overflow-hidden bg-[#050b18] px-6 py-10 font-[var(--font-landing-body)] text-slate-100`}
+      className={`${dmSans.variable} ${syne.variable} relative min-h-screen overflow-hidden bg-[#050b18] px-6 py-8 font-[var(--font-landing-body)] text-slate-100 sm:py-10`}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 [background-image:linear-gradient(rgba(59,130,246,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(59,130,246,0.05)_1px,transparent_1px)] [background-size:60px_60px]"
+        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.04),transparent_35%)]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed -right-16 -top-40 z-0 h-[520px] w-[520px] rounded-full bg-blue-500/20 blur-[120px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -left-24 bottom-[16%] z-0 h-[460px] w-[460px] rounded-full bg-emerald-400/10 blur-[120px]"
+        className="pointer-events-none fixed right-0 top-0 z-0 h-[320px] w-[320px] rounded-full bg-white/5 blur-[100px]"
       />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[1100px] items-start justify-between gap-6 pb-8">
+      <div className="relative z-10 mx-auto flex w-full max-w-[420px] items-center justify-start pb-6">
         <Link href="/" className="inline-flex items-center gap-3 text-white">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-emerald-400 text-sm font-bold text-slate-950">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white text-sm font-bold text-slate-950">
             OA
           </span>
           <span className="font-[var(--font-landing-display)] text-lg font-bold tracking-tight">
@@ -290,64 +296,31 @@ export default function LoginClient({
         </Link>
       </div>
 
-      <div className="relative z-10 mx-auto grid w-full max-w-[1100px] gap-10 md:grid-cols-[1fr_460px] md:items-center">
-        <section>
-          <p className="inline-block rounded-full border border-blue-400/30 bg-blue-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-blue-200">
-            {authCopy.page.eyebrow}
-          </p>
-          <h1 className="mt-4 font-[var(--font-landing-display)] text-5xl font-extrabold leading-[1.06] tracking-[-0.03em] text-slate-100 md:text-6xl">
-            {authCopy.page.title}
-          </h1>
-          <p className="mt-5 max-w-xl text-base text-slate-300 md:text-lg">
-            {authCopy.page.subtitle}
-          </p>
-        </section>
+      <div className="relative z-10 mx-auto flex w-full max-w-[420px] justify-center">
+        <section className="w-full rounded-[28px] border border-white/12 bg-[#0d1528] p-6 shadow-[0_30px_80px_rgba(0,0,0,0.45)] sm:p-7">
+          <div className="mb-4 flex items-center justify-between">
+            <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500">
+              {mode === "signup" ? "Criar conta" : "Entrar"}
+            </span>
 
-        <section className="rounded-3xl border border-white/15 bg-[#0d1528] p-8 shadow-[0_30px_80px_rgba(0,0,0,0.45)]">
-          <div className="mb-6 grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-1">
             <button
               type="button"
-              onClick={() => switchMode("login")}
-              className={`rounded-lg px-3 py-2 text-sm font-semibold transition-all ${
-                mode === "login"
-                  ? "bg-blue-500 text-white"
-                  : "text-slate-300 hover:bg-white/5"
-              }`}
+              onClick={() => switchMode(mode === "signup" ? "login" : "signup")}
+              className="text-xs text-slate-400 underline underline-offset-2 transition-colors hover:text-white"
             >
-              {authCopy.modes.login.tabLabel}
-            </button>
-            <button
-              type="button"
-              onClick={() => switchMode("signup")}
-              className={`rounded-lg px-3 py-2 text-sm font-semibold transition-all ${
-                mode === "signup"
-                  ? "bg-blue-500 text-white"
-                  : "text-slate-300 hover:bg-white/5"
-              }`}
-            >
-              {authCopy.modes.signup.tabLabel}
+              {mode === "signup" ? "Já tem conta?" : "Criar conta"}
             </button>
           </div>
 
-          <h2 className="font-[var(--font-landing-display)] text-3xl font-bold text-white">
+          <h1 className="font-[var(--font-landing-display)] text-3xl font-bold tracking-[-0.02em] text-white">
             {modeCopy.pageHeading}
-          </h2>
-          <p className="mt-2 text-sm text-slate-300">{modeCopy.pageBody}</p>
-
-          {modeCopy.helper ? (
-            <p className="mt-2 text-xs text-cyan-200">{modeCopy.helper}</p>
-          ) : null}
+          </h1>
+          <p className="mt-1 text-sm text-slate-400">{modeCopy.pageBody}</p>
 
           {mode === "signup" && selectedPlan ? (
-            <p className="mt-3 rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-200">
+            <div className="mt-3 inline-flex rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-slate-200">
               {authCopy.planHint(selectedPlan)}
-            </p>
-          ) : null}
-
-          {mode === "signup" ? (
-            <p className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-slate-300">
-              {authCopy.common.googleSignupHint}
-            </p>
+            </div>
           ) : null}
 
           <button
@@ -356,29 +329,29 @@ export default function LoginClient({
               void handleGoogleSignIn();
             }}
             disabled={submitting || oauthSubmitting}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-sm font-medium text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {oauthSubmitting
               ? googleButtonCopy.pendingLabel
               : googleButtonCopy.label}
           </button>
 
-          <div className="mt-4 flex items-center gap-3 text-xs text-slate-500">
+          <div className="mt-3 flex items-center gap-3 text-[11px] text-slate-500">
             <span className="h-px flex-1 bg-white/10" />
             {authCopy.common.dividerLabel}
             <span className="h-px flex-1 bg-white/10" />
           </div>
 
-          <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+          <form className="mt-4 space-y-3" onSubmit={handleSubmit}>
             {mode === "signup" ? (
               <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+                <label className="mb-1 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">
                   {authCopy.common.nameLabel}
                 </label>
                 <input
                   type="text"
                   placeholder={authCopy.common.namePlaceholder}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
+                  className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
                   value={form.name}
                   onChange={(event) => updateField("name", event.target.value)}
                   autoComplete="name"
@@ -387,13 +360,13 @@ export default function LoginClient({
             ) : null}
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+              <label className="mb-1 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">
                 {authCopy.common.emailLabel}
               </label>
               <input
                 type="email"
                 placeholder={authCopy.common.emailPlaceholder}
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
+                className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
                 value={form.email}
                 onChange={(event) => updateField("email", event.target.value)}
                 autoComplete="email"
@@ -401,13 +374,13 @@ export default function LoginClient({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+              <label className="mb-1 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">
                 {authCopy.common.passwordLabel}
               </label>
               <input
                 type="password"
                 placeholder={authCopy.common.passwordPlaceholder}
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
+                className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
                 value={form.password}
                 onChange={(event) => updateField("password", event.target.value)}
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
@@ -456,13 +429,24 @@ export default function LoginClient({
             <button
               type="submit"
               disabled={submitting || oauthSubmitting}
-              className="w-full rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 px-4 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_35px_rgba(59,130,246,0.45)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-xl bg-white px-4 py-3 text-sm font-semibold text-slate-950 transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting
                 ? authCopy.common.processingLabel
                 : modeCopy.submitLabel}
             </button>
           </form>
+
+          <div className="mt-4 text-center text-xs text-slate-500">
+            {modeCopy.footerPrompt}{" "}
+            <button
+              type="button"
+              onClick={() => switchMode(mode === "signup" ? "login" : "signup")}
+              className="text-slate-300 underline underline-offset-2 transition-colors hover:text-white"
+            >
+              {modeCopy.footerAction}
+            </button>
+          </div>
         </section>
       </div>
     </main>

@@ -92,28 +92,25 @@ export const landingCopy: LandingCopy = {
     loginLabel: "Entrar",
     signupLabel: "Ver primeira leitura",
   },
-
+product: {
+  statement: "Origem Ads não cria anúncios.",
+  statementSupport:
+    "Inteligência que antes era cara e complexa — agora em uma leitura simples para decidir melhor.",
+  cards: [],
+},
   hero: {
-    eyebrow: "Controle total de conversão",
-    titleLines: [
+        titleLines: [
       "Veja quais anúncios trazem clientes",
       "e quais estão queimando dinheiro.",
     ],
-    subtitle:
-      "Entenda o que pausar, ajustar ou escalar com base nas conversas e vendas que seus anúncios geram em tempo real.",
+    subtitle: "Configure uma vez. Depois o radar mostra o que pausar, ajustar ou escalar.",
     primaryCtaLabel: "Ver minha primeira leitura",
     secondaryCtaLabel: "Como funciona?",
     microcopy: "",
     previewItems: [],
   },
 
-  product: {
-    statement: "Origem Ads não cria anúncios.",
-    statementSupport:
-      "Ele mostra quais anúncios já trazem clientes e quais estão queimando dinheiro.",
-    cards: [],
-  },
-
+ 
   howItWorks: {
     eyebrow: "Em poucos minutos, você já enxerga onde está ganhando e onde está perdendo dinheiro.",
     titleLines: ["Veja o que fazer em 3 passos"],

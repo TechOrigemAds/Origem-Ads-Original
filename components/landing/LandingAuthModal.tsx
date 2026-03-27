@@ -47,17 +47,15 @@ function toCanonicalPlan(plan: PlanType | null): SurfacePlan | null {
   return plan as SurfacePlan | null;
 }
 
-function getPlanBadge(plan: PlanType | null) {
+function getPlanBadge(plan: PlanType | null): { label: string; body?: string } | null {
   switch (plan) {
     case "protecao":
       return {
         label: "Plano Proteção",
-        body: "Entre para ver cedo o que pede pausa, ajuste ou atenção no seu tráfego.",
       };
     case "lucro":
       return {
         label: "Plano Lucro",
-        body: "Entre para acompanhar com mais sinais, mais contexto e mais segurança de decisão.",
       };
     default:
       return null;
@@ -401,7 +399,6 @@ export default function LandingAuthModal() {
 
         <div className="pr-10">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-200/80">
-            {mode === "signup" ? "comece seu primeiro fluxo" : "volte para sua leitura"}
           </p>
           <h2 className="mt-3 font-[var(--font-landing-display)] text-3xl font-bold text-white">
             {modeCopy.modalHeading}
@@ -414,18 +411,13 @@ export default function LandingAuthModal() {
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-cyan-100">
               {planBadge.label}
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-slate-200">{planBadge.body}</p>
+            {planBadge.body ? (
+              <p className="mt-1 text-sm leading-relaxed text-slate-200">{planBadge.body}</p>
+            ) : null}
           </div>
         ) : null}
 
-        {mode === "signup" ? (
-          <div className="mt-4 grid gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-slate-300 sm:grid-cols-3">
-            <p>Conta criada em poucos passos</p>
-            <p>Entrada orientada ao primeiro valor</p>
-            <p>Sem leitura técnica pesada</p>
-          </div>
-        ) : null}
-
+        
         <button
           type="button"
           onClick={() => {

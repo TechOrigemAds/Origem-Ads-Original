@@ -13,8 +13,8 @@ export default function AuthLegalConsent({
   onChange,
 }: AuthLegalConsentProps) {
   return (
-    <label className="block rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-slate-300">
-      <span className="flex items-start gap-3">
+    <label className="block text-xs leading-relaxed text-slate-400">
+      <span className="flex items-start gap-2.5">
         <input
           type="checkbox"
           checked={checked}
@@ -23,11 +23,17 @@ export default function AuthLegalConsent({
         />
         <span>
           {authCopy.common.legalNoticePrefix}{" "}
-          <Link href="/legal/terms" className="text-blue-300 underline-offset-2 hover:underline">
+          <Link
+            href="/legal/terms"
+            className="text-slate-200 underline underline-offset-2 hover:text-white"
+          >
             {authCopy.common.termsLabel}
           </Link>{" "}
           {authCopy.common.legalNoticeConnector}{" "}
-          <Link href="/legal/privacy" className="text-blue-300 underline-offset-2 hover:underline">
+          <Link
+            href="/legal/privacy"
+            className="text-slate-200 underline underline-offset-2 hover:text-white"
+          >
             {authCopy.common.privacyLabel}
           </Link>
           .

@@ -17,9 +17,9 @@ type AuthModeCopy = {
 
 export const authCopy = {
   page: {
-    eyebrow: "Crie sua conta",
-    title: "Veja sua primeira análise.",
-    subtitle: "Entenda o que pausar, ajustar ou escalar.",
+    eyebrow: null,
+    title: "Crie sua conta",
+    subtitle: "Continue em poucos segundos.",
   },
 
   common: {
@@ -30,28 +30,25 @@ export const authCopy = {
     passwordLabel: "Senha",
     passwordPlaceholder: "Mínimo 8 caracteres",
 
-    dividerLabel: "ou use email e senha",
+    dividerLabel: "ou",
 
     googleButtons: {
       login: {
-        label: "Entrar com Google",
-        pendingLabel: "Entrando com Google...",
+        label: "Continuar com Google",
+        pendingLabel: "Entrando...",
       },
       signup: {
-        label: "Criar conta com Google",
-        pendingLabel: "Criando conta com Google...",
+        label: "Continuar com Google",
+        pendingLabel: "Criando conta...",
       },
     },
-
-    googleSignupHint:
-      "Para criar sua conta, aceite os Termos de Uso e a Política de Privacidade.",
 
     processingLabel: "Processando...",
 
     emptyCredentialsError: "Preencha os campos para continuar.",
     missingNameError: "Preencha seu nome para continuar.",
 
-    legalNoticePrefix: "Ao criar sua conta, você aceita os",
+    legalNoticePrefix: "Aceito os",
     termsLabel: "Termos de Uso",
     legalNoticeConnector: "e a",
     privacyLabel: "Política de Privacidade",
@@ -60,7 +57,7 @@ export const authCopy = {
       "Aceite os Termos de Uso e a Política de Privacidade para continuar.",
 
     confirmationMessage:
-      "Conta criada. Verifique seu email e depois entre para ver sua análise.",
+      "Conta criada. Verifique seu email e depois entre.",
 
     authErrors: {
       missing_oauth_code:
@@ -71,19 +68,19 @@ export const authCopy = {
 
     authNotices: {
       continue_google_signup:
-        "Sua conta ainda não estava criada. Revise o aceite e continue o cadastro.",
+        "Revise o aceite e continue o cadastro.",
       legal_acceptance_required:
-        "Revise o aceite dos Termos de Uso e da Política de Privacidade para continuar o cadastro.",
+        "Revise o aceite dos Termos de Uso e da Política de Privacidade.",
     },
   },
 
   modes: {
     login: {
       tabLabel: "Entrar",
-      pageHeading: "Entre para continuar",
-      pageBody: "Volte para sua análise.",
-      modalHeading: "Entre para continuar",
-      modalBody: "Volte para sua análise.",
+      pageHeading: "Entre",
+      pageBody: "Volte para sua conta.",
+      modalHeading: "Entre",
+      modalBody: "Volte para sua conta.",
       helper: null,
       footerPrompt: "Ainda não tem conta?",
       footerAction: "Criar conta",
@@ -93,9 +90,9 @@ export const authCopy = {
     signup: {
       tabLabel: "Criar conta",
       pageHeading: "Crie sua conta",
-      pageBody: "Veja sua primeira análise.",
+      pageBody: "Comece em poucos segundos.",
       modalHeading: "Crie sua conta",
-      modalBody: "Veja sua primeira análise.",
+      modalBody: "Comece em poucos segundos.",
       helper: null,
       footerPrompt: "Já tem conta?",
       footerAction: "Entrar",
@@ -106,13 +103,13 @@ export const authCopy = {
   planHint(plan: AuthSurfacePlan | null) {
     switch (plan) {
       case "diagnostico":
-        return "Continue para ver sua primeira análise.";
+        return "Plano Diagnóstico";
 
       case "protecao":
-        return "7 dias para testar com seus dados. Cartão necessário. Cancele antes do 7º dia e não há cobrança.";
+        return "Plano Proteção";
 
       case "lucro":
-        return "Mais sinais para decidir onde aumentar investimento com segurança.";
+        return "Plano Lucro";
 
       default:
         return null;
