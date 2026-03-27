@@ -2,51 +2,47 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { landingCopy } from "@/lib/copy/landingCopy";
 
 export default function LandingNavbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#050b18]/90 backdrop-blur-xl">
-      <nav className="mx-auto flex h-16 w-full max-w-[1100px] items-center justify-between px-4 sm:px-5 md:px-6">
-        <Link href="/" className="flex items-center gap-3 text-white">
-          <span className="font-[var(--font-landing-display)] text-lg font-bold tracking-tight">
-            <span className="text-blue-400">Origem</span> Ads
-          </span>
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/8 bg-[#030816]/88 backdrop-blur-xl">
+      <nav className="mx-auto flex h-16 w-full max-w-[1180px] items-center justify-between px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="font-[var(--font-landing-display)] text-lg font-bold tracking-tight text-white">
+          <span className="text-amber-400">Origem</span> Ads
         </Link>
 
-        <div className="hidden items-center gap-6 md:flex">
-          <a
-            href="#planos"
-            className="text-sm text-slate-300 transition-colors hover:text-white"
-          >
-            {landingCopy.navbar.links?.[0]?.label ?? "Planos"}
+        <div className="hidden items-center gap-7 md:flex">
+          <a href="#como-funciona" className="text-sm text-slate-300 transition-colors hover:text-white">
+            Como funciona
           </a>
-
+          <a href="#planos" className="text-sm text-slate-300 transition-colors hover:text-white">
+            Planos
+          </a>
           <Link
             href="/?auth=login"
             data-auth-open="login"
             data-auth-source="navbar-login"
             className="text-sm text-slate-300 transition-colors hover:text-white"
           >
-            {landingCopy.navbar?.loginLabel ?? ""}
+            Entrar
           </Link>
-
           <button
             type="button"
             data-auth-open="signup"
+            data-auth-plan="protecao"
             data-auth-source="navbar-signup"
-            className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-blue-600 hover:shadow-[0_10px_28px_rgba(59,130,246,0.4)]"
+            className="rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-slate-950 transition-all hover:-translate-y-0.5 hover:bg-amber-300"
           >
-            {landingCopy.navbar?.signupLabel ?? ""}
+            Ver primeira leitura
           </button>
         </div>
 
         <button
           type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-white md:hidden"
+          onClick={() => setOpen((value) => !value)}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-white md:hidden"
           aria-label="Abrir menu"
         >
           ☰
@@ -54,16 +50,22 @@ export default function LandingNavbar() {
       </nav>
 
       {open ? (
-        <div className="border-t border-white/10 bg-[#050b18] px-4 py-4 md:hidden">
+        <div className="border-t border-white/8 bg-[#030816] px-4 py-4 md:hidden">
           <div className="flex flex-col gap-4">
+            <a
+              href="#como-funciona"
+              className="text-sm text-slate-300 transition-colors hover:text-white"
+              onClick={() => setOpen(false)}
+            >
+              Como funciona
+            </a>
             <a
               href="#planos"
               className="text-sm text-slate-300 transition-colors hover:text-white"
               onClick={() => setOpen(false)}
             >
-              {landingCopy.navbar.links?.[0]?.label ?? "Planos"}
+              Planos
             </a>
-
             <Link
               href="/?auth=login"
               data-auth-open="login"
@@ -71,17 +73,17 @@ export default function LandingNavbar() {
               className="text-sm text-slate-300 transition-colors hover:text-white"
               onClick={() => setOpen(false)}
             >
-              {landingCopy.navbar?.loginLabel ?? ""}
+              Entrar
             </Link>
-
             <button
               type="button"
               data-auth-open="signup"
+              data-auth-plan="protecao"
               data-auth-source="navbar-signup"
-              className="w-full rounded-lg bg-blue-500 px-4 py-2.5 text-sm font-semibold text-white"
+              className="w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-slate-950"
               onClick={() => setOpen(false)}
             >
-              {landingCopy.navbar?.signupLabel ?? ""}
+              Ver primeira leitura
             </button>
           </div>
         </div>

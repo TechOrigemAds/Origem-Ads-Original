@@ -90,84 +90,84 @@ export const landingCopy: LandingCopy = {
   navbar: {
     links: [{ href: "#planos", label: "Planos" }],
     loginLabel: "Entrar",
-    signupLabel: "Ver análise",
+    signupLabel: "Ver primeira leitura",
   },
 
   hero: {
+    eyebrow: "Controle total de conversão",
     titleLines: [
       "Veja quais anúncios trazem clientes",
-      "e quais queimam dinheiro.",
+      "e quais estão queimando dinheiro.",
     ],
     subtitle:
-      "Em segundos, veja o que pausar, ajustar ou escalar no WhatsApp.",
-    primaryCtaLabel: "Ver minha análise",
-    secondaryCtaLabel: "",
+      "Entenda o que pausar, ajustar ou escalar com base nas conversas e vendas que seus anúncios geram em tempo real.",
+    primaryCtaLabel: "Ver minha primeira leitura",
+    secondaryCtaLabel: "Como funciona?",
     microcopy: "",
     previewItems: [],
   },
 
   product: {
-    statement: "",
-    statementSupport: "",
+    statement: "Origem Ads não cria anúncios.",
+    statementSupport:
+      "Ele mostra quais anúncios já trazem clientes e quais estão queimando dinheiro.",
     cards: [],
   },
 
   howItWorks: {
-    eyebrow: "",
-    titleLines: ["Conecte. Veja. Decida."],
+    eyebrow: "Três passos simples para tirar a venda dos seus olhos e dominar seu investimento.",
+    titleLines: ["Comece a ver a verdade hoje"],
     steps: [
       {
         id: "step1",
         num: "01",
-        title: "Conecte suas campanhas",
-        desc: "Meta, Google e links organizados em um só lugar.",
+        title: "Conecte",
+        desc: "Integre suas contas de anúncios e CRM em segundos sem configurações complexas.",
       },
       {
         id: "step2",
         num: "02",
-        title: "O sistema cruza os sinais",
-        desc: "Clique, conversa e venda viram leitura prática.",
+        title: "Veja",
+        desc: "Nosso motor de decisão processa as conversas e identifica quais anúncios realmente geram valor.",
       },
       {
         id: "step3",
         num: "03",
-        title: "Receba a direção",
-        desc: "Veja o que pausar, ajustar ou escalar.",
+        title: "Decida",
+        desc: "Tome ações imediatas: escale o que funciona e pare de perder dinheiro agora.",
       },
     ],
   },
 
   plans: {
-    title: "Escolha a profundidade da decisão.",
-    subtitle: "",
+    title: "Planos que se pagam sozinhos",
+    subtitle: "Recupere seu investimento apenas pausando o anúncio errado no primeiro dia.",
     protecaoTitle: "Proteção",
-    protecaoDescription:
-      "Para parar desperdício cedo e enxergar o essencial.",
+    protecaoDescription: "Para quem quer parar de queimar dinheiro hoje.",
     protecaoBullets: [
-      "Até 10 anúncios ativos",
-      "Leitura clara do que pede atenção",
-      "Decisão simples: pausar, ajustar ou aumentar",
+      "Até 10 campanhas",
+      "Alertas de desperdício",
+      "Decisão simples",
     ],
-    protecaoCtaLabel: "Começar 7 dias grátis",
-    protecaoFinePrint:
-      "Cartão necessário. Cancele antes de 7 dias e não será cobrado.",
+    protecaoCtaLabel: "Começar Proteção",
+    protecaoFinePrint: "",
     lucroTitle: "Lucro",
-    lucroDescription:
-      "Para decidir com mais contexto e crescer com mais segurança.",
+    lucroDescription: "Para operações que buscam escala agressiva e automação.",
     lucroBullets: [
-      "Até 30 anúncios ativos",
-      "Tudo do Proteção",
-      "Mais sinais para aumentar com segurança",
+      "Campanhas ilimitadas",
+      "Alertas via WhatsApp e CRM",
+      "Motor de decisão completo IA",
+      "Suporte VIP Prioritário",
     ],
-    lucroCtaLabel: "Ver plano Lucro",
-    lucroFinePrint: "Acesso completo desde o início.",
+    lucroCtaLabel: "Escalar agora",
+    lucroFinePrint: "2 meses grátis no plano anual",
   },
 
   finalCta: {
-    titleLines: ["Pare de investir no escuro."],
-    subtitle: "",
-    primaryCtaLabel: "Ver minha análise",
-    note: "",
+    titleLines: ["Quanto você vai perder esse mês sem", "saber o porquê?"],
+    subtitle: "Pare de adivinhar. Comece a lucrar com a precisão que seu negócio merece.",
+    primaryCtaLabel: "Quero parar de queimar dinheiro",
+    note: "Sem fidelidade. Cancele quando quiser.",
   },
 
   mockup: {
@@ -205,8 +205,27 @@ export const landingCopy: LandingCopy = {
   },
 
   faq: {
-    title: "",
+    title: "Perguntas Frequentes",
     subtitle: "",
-    items: [],
+    items: [
+      {
+        id: "faq-1",
+        question: "É seguro conectar minhas contas?",
+        answer:
+          "Sim. O Origem Ads trabalha com autenticação e permissões controladas para leitura operacional, sem expor seu negócio em uma interface improvisada.",
+      },
+      {
+        id: "faq-2",
+        question: "Preciso de um CRM complexo?",
+        answer:
+          "Não. A proposta da landing é justamente reduzir fricção. Você conecta o mínimo necessário para o sistema começar a identificar desperdício, ajuste e oportunidade.",
+      },
+      {
+        id: "faq-3",
+        question: "Em quanto tempo vejo resultados?",
+        answer:
+          "A primeira leitura aparece rápido. O ganho real vem quando você usa as recomendações para pausar o que sangra verba e escalar o que já demonstra retorno.",
+      },
+    ],
   },
 };
