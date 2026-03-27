@@ -7,10 +7,11 @@ export default function LandingFooter() {
         <div
           className="overflow-hidden rounded-[28px] border px-5 py-8 sm:px-8 sm:py-10"
           style={{
-            borderColor: "rgba(255,255,255,0.08)",
+            borderColor: "color-mix(in srgb, var(--oa-outline-variant) 62%, transparent)",
             background:
-              "linear-gradient(180deg, rgba(24,24,27,0.94) 0%, rgba(9,9,11,0.98) 100%)",
-            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.03)",
+              "linear-gradient(180deg, var(--oa-surface) 0%, var(--oa-surface-lowest) 100%)",
+            boxShadow:
+              "0 18px 42px rgba(0,0,0,0.26), inset 0 1px 0 color-mix(in srgb, var(--oa-spotlight) 34%, transparent)",
           }}
         >
           <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
@@ -26,8 +27,7 @@ export default function LandingFooter() {
                 className="mt-3 text-sm leading-relaxed"
                 style={{ color: "var(--oa-text-secondary)" }}
               >
-                Veja quais anúncios trazem clientes — e quais estão queimando
-                dinheiro.
+                Veja quais anÃºncios trazem clientes â€” e quais estÃ£o queimando dinheiro.
               </p>
             </div>
 
@@ -90,7 +90,7 @@ export default function LandingFooter() {
                     data-auth-plan="protecao"
                     data-auth-source="footer-signup"
                     className="w-fit text-left text-sm font-semibold transition-colors hover:text-[var(--oa-text-primary)]"
-                    style={{ color: "var(--oa-amber)" }}
+                    style={{ color: "var(--oa-amber-hover)" }}
                   >
                     Ver primeira leitura
                   </button>
@@ -119,13 +119,10 @@ export default function LandingFooter() {
           </div>
 
           <div
-            className="mt-8 flex flex-col gap-3 border-t pt-5 text-xs sm:flex-row sm:items-center sm:justify-between"
-            style={{
-              borderColor: "rgba(255,255,255,0.06)",
-              color: "var(--oa-text-muted)",
-            }}
+            className="mt-8 flex flex-col gap-3 rounded-xl bg-[color:var(--oa-surface-low)] px-4 py-4 text-xs sm:flex-row sm:items-center sm:justify-between"
+            style={{ color: "var(--oa-text-muted)" }}
           >
-            <p>© {new Date().getFullYear()} Origem Ads. Todos os direitos reservados.</p>
+            <p>© 2026 Origem Ads. Todos os direitos reservados.</p>
 
             <div className="flex flex-wrap items-center gap-4">
               <a

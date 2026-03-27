@@ -44,6 +44,7 @@ const iconMap: Record<IconKind, ReactNode> = {
 
 export default function HowItWorksSection() {
   const section = landingCopy.howItWorks;
+
   const steps = (section.steps ?? []).map((step, index) => ({
     id: step.id,
     title: step.title,
@@ -96,7 +97,8 @@ export default function HowItWorksSection() {
                   className="mx-auto flex h-[72px] w-[72px] items-center justify-center rounded-full border shadow-[0_12px_40px_rgba(0,0,0,0.26)]"
                   style={{
                     borderColor: "rgba(245,158,11,0.18)",
-                    background: "linear-gradient(180deg, rgba(24,24,27,1) 0%, rgba(9,9,11,1) 100%)",
+                    background:
+                      "linear-gradient(180deg, rgba(24,24,27,1) 0%, rgba(9,9,11,1) 100%)",
                     color: "var(--oa-amber)",
                   }}
                 >

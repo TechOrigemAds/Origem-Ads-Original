@@ -1,57 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pack — Hero dark Apple do Stitch
 
-## Getting Started
+Este pacote replica as cores-base do HTML que você colou.
 
-First, run the development server:
+## Arquivos
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- `lib/theme/landing-theme.ts`
+- `app/landing-theme.css`
+- `components/landing/HeroAppleMobile.tsx`
+- `tailwind.extend.landing.txt`
+
+## Onde colar
+
+### 1) Tokens
+Cole em:
+`lib/theme/landing-theme.ts`
+
+### 2) CSS global da landing
+Cole em:
+`app/landing-theme.css`
+
+Depois importe no layout ou no `app/page.tsx` da landing:
+
+```tsx
+import "@/app/landing-theme.css";
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 3) Hero pronto
+Cole em:
+`components/landing/HeroAppleMobile.tsx`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 4) Uso no page.tsx
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```tsx
+import HeroAppleMobile from "@/components/landing/HeroAppleMobile";
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-## Tracking Spine Gate
-
-Gate oficial de regressao e pre-deploy:
-
-```bash
-npm run gate:tracking-spine:local
+export default function Page() {
+  return (
+    <main className="landing-theme min-h-screen bg-[var(--oa-bg)] text-[var(--oa-text-primary)]">
+      <HeroAppleMobile />
+    </main>
+  );
+}
 ```
 
-```bash
-SMOKE_APP_URL=https://<url-homolog> npm run gate:tracking-spine:homolog
-```
-
-```bash
-SMOKE_APP_URL_PREVIEW=https://<preview-url> npm run predeploy:preview
-SMOKE_APP_URL_PROD=https://<prod-url> npm run predeploy:prod
-```
-
-Documentacao operacional:
-
-- `docs/tracking-spine-gate.md`
+### 5) Opcional: levar as cores para o Tailwind
+Use o conteúdo de `tailwind.extend.landing.txt` dentro do `theme.extend` do seu `tailwind.config.ts`.

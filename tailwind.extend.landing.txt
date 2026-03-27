@@ -1,0 +1,17 @@
+extend: {
+  colors: {
+    obsidian: '#09090B',
+    'electric-amber': '#F59E0B',
+    'apple-card': '#18181B',
+    'apple-card-border': '#27272A',
+  },
+  fontFamily: {
+    headline: ['Manrope', 'sans-serif'],
+    body: ['Inter', 'sans-serif'],
+  },
+  boxShadow: {
+    'amber-header': '0 4px 20px rgba(245, 158, 11, 0.10)',
+    'amber-cta': '0 10px 30px rgba(245, 158, 11, 0.20)',
+    'amber-hero': '0 0 30px rgba(245, 158, 11, 0.20)',
+  },
+}
