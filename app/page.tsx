@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { DM_Sans, Syne } from "next/font/google";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_POST_AUTH_REDIRECT } from "@/lib/auth-redirect";
+import "@/app/landing-theme.css";
+
 import HeroSection from "@/components/landing/HeroSection";
 import HowItWorksSection from "@/components/landing/HowItWorksSection";
 import PainSection from "@/components/landing/PainSection";
@@ -37,10 +39,13 @@ export default async function Home() {
 
   return (
     <main
-      className={`${dmSans.variable} ${syne.variable} relative isolate min-h-screen overflow-x-hidden bg-[#030816] font-[var(--font-landing-body)] text-slate-100`}
+      className={`${dmSans.variable} ${syne.variable} landing-theme relative isolate min-h-screen overflow-x-hidden bg-[var(--oa-bg)] font-[var(--font-landing-body)] text-[var(--oa-text-primary)]`}
     >
-      <div className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_top_left,rgba(245,158,11,0.10),transparent_20%),radial-gradient(circle_at_top_right,rgba(16,185,129,0.08),transparent_24%),linear-gradient(180deg,#030816_0%,#071123_52%,#030816_100%)]" />
-      <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(255,255,255,0.02)_0,rgba(255,255,255,0)_120px)]" />
+      <div className="absolute inset-0 -z-30 bg-[#09090B]" />
+
+      <div className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_top_center,rgba(245,158,11,0.10),transparent_18%),radial-gradient(circle_at_top_left,rgba(245,158,11,0.06),transparent_24%),radial-gradient(circle_at_top_right,rgba(239,68,68,0.05),transparent_22%),linear-gradient(180deg,#09090B_0%,#0B0B10_38%,#09090B_100%)]" />
+
+      <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(255,255,255,0.025)_0px,rgba(255,255,255,0.01)_72px,rgba(255,255,255,0)_160px)]" />
 
       <LandingNavbar />
 

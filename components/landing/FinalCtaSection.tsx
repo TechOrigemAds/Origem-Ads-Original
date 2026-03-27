@@ -5,11 +5,39 @@ export default function FinalCtaSection() {
   const finalCta = landingCopy.finalCta;
 
   return (
-    <section className="relative px-6 py-16 lg:py-18">
+    <section className="relative px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
       <div className="mx-auto max-w-[1120px]">
         <Reveal>
-          <div className="mx-auto max-w-5xl rounded-[34px] border border-white/10 bg-[linear-gradient(180deg,rgba(10,18,35,0.98)_0%,rgba(8,16,32,0.94)_100%)] px-6 py-12 text-center shadow-[0_28px_70px_rgba(0,0,0,0.28)] sm:px-12">
-            <h2 className="font-[var(--font-landing-display)] text-4xl font-extrabold leading-[1.02] tracking-[-0.05em] text-white md:text-5xl lg:text-[3.5rem]">
+          <div
+            className="relative mx-auto max-w-5xl overflow-hidden rounded-[34px] border px-6 py-12 text-center sm:px-10 lg:px-12 lg:py-14"
+            style={{
+              borderColor: "rgba(245,158,11,0.16)",
+              background:
+                "linear-gradient(180deg, rgba(24,24,27,0.98) 0%, rgba(9,9,11,1) 100%)",
+              boxShadow:
+                "0 28px 70px rgba(0,0,0,0.34), 0 0 0 1px rgba(245,158,11,0.04), inset 0 1px 0 rgba(255,255,255,0.03)",
+            }}
+          >
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-px"
+              style={{
+                background:
+                  "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(245,158,11,0.55) 50%, rgba(255,255,255,0) 100%)",
+              }}
+            />
+            <div
+              className="pointer-events-none absolute -left-10 top-10 h-32 w-32 rounded-full blur-3xl"
+              style={{ background: "var(--oa-amber-soft)" }}
+            />
+            <div
+              className="pointer-events-none absolute -right-8 bottom-8 h-28 w-28 rounded-full blur-3xl"
+              style={{ background: "var(--oa-red-soft)" }}
+            />
+
+            <h2
+              className="relative font-[var(--font-landing-display)] text-4xl font-extrabold leading-[0.98] tracking-[-0.06em] md:text-5xl lg:text-[3.5rem]"
+              style={{ color: "var(--oa-text-primary)" }}
+            >
               {finalCta.titleLines?.map((line) => (
                 <span key={line} className="block">
                   {line}
@@ -17,7 +45,10 @@ export default function FinalCtaSection() {
               ))}
             </h2>
 
-            <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
+            <p
+              className="relative mx-auto mt-5 max-w-2xl text-sm leading-relaxed sm:text-base"
+              style={{ color: "var(--oa-text-secondary)" }}
+            >
               {finalCta.subtitle}
             </p>
 
@@ -26,12 +57,19 @@ export default function FinalCtaSection() {
               data-auth-open="signup"
               data-auth-plan="protecao"
               data-auth-source="final-cta"
-              className="mt-8 inline-flex items-center justify-center rounded-2xl bg-amber-400 px-8 py-4 text-base font-bold text-slate-950 transition-all hover:-translate-y-0.5 hover:bg-amber-300 hover:shadow-[0_18px_45px_rgba(251,191,36,0.28)]"
+              className="landing-cta relative mt-8 inline-flex items-center justify-center rounded-2xl px-8 py-4 text-base font-bold"
             >
               {finalCta.primaryCtaLabel}
             </button>
 
-            <p className="mt-4 text-xs text-slate-500">{finalCta.note}</p>
+            {finalCta.note ? (
+              <p
+                className="relative mt-4 text-xs"
+                style={{ color: "var(--oa-text-muted)" }}
+              >
+                {finalCta.note}
+              </p>
+            ) : null}
           </div>
         </Reveal>
       </div>
