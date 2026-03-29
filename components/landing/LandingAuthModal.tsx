@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import AuthLegalConsent from "@/components/auth/AuthLegalConsent";
+import { authTheme } from "@/components/auth/authTheme";
 import { authCopy } from "@/lib/copy/authCopy";
 import {
   buildLegalAcceptanceMetadata,
@@ -36,10 +38,7 @@ function normalizeMode(value: string | null): AuthMode | null {
 }
 
 function normalizeRequestedPlan(value: string | null): PlanType | null {
-  if (value === "protecao") {
-    return "protecao";
-  }
-
+  if (value === "protecao") return "protecao";
   return normalizePlan(value) as CanonicalPlanType | null;
 }
 
@@ -47,16 +46,12 @@ function toCanonicalPlan(plan: PlanType | null): SurfacePlan | null {
   return plan as SurfacePlan | null;
 }
 
-function getPlanBadge(plan: PlanType | null): { label: string; body?: string } | null {
+function getPlanBadge(plan: PlanType | null) {
   switch (plan) {
     case "protecao":
-      return {
-        label: "Plano Proteção",
-      };
+      return "Plano Proteção";
     case "lucro":
-      return {
-        label: "Plano Lucro",
-      };
+      return "Plano Lucro";
     default:
       return null;
   }
@@ -65,6 +60,7 @@ function getPlanBadge(plan: PlanType | null): { label: string; body?: string } |
 export default function LandingAuthModal() {
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const router = useRouter();
+
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<AuthMode>("signup");
   const [form, setForm] = useState<AuthForm>(initialForm);
@@ -72,13 +68,19 @@ export default function LandingAuthModal() {
   const [oauthSubmitting, setOauthSubmitting] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<PlanType | null>(null);
   const [legalAccepted, setLegalAccepted] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const modeCopy = authCopy.modes[mode];
   const googleButtonCopy = authCopy.common.googleButtons[mode];
-  const planBadge = getPlanBadge(selectedPlan);
   const canonicalSelectedPlan = toCanonicalPlan(selectedPlan);
+  const planBadge = getPlanBadge(selectedPlan);
+
+  const heading = mode === "signup" ? "Crie sua conta" : "Entre";
+  const body =
+    mode === "signup"
+      ? "Continue em poucos segundos."
+      : "Volte para sua conta.";
 
   function syncUrlState(nextMode: AuthMode | null, nextPlan: PlanType | null) {
     const url = new URL(window.location.href);
@@ -105,23 +107,21 @@ export default function LandingAuthModal() {
       const target = event.target as HTMLElement | null;
       const trigger = target?.closest<HTMLElement>("[data-auth-open]");
 
-      if (!trigger) {
-        return;
-      }
+      if (!trigger) return;
 
       const requestedMode = normalizeMode(trigger.dataset.authOpen ?? null);
+      if (!requestedMode) return;
 
-      if (!requestedMode) {
-        return;
-      }
-
-      const requestedPlan = normalizeRequestedPlan(trigger.dataset.authPlan ?? null);
+      const requestedPlan = normalizeRequestedPlan(
+        trigger.dataset.authPlan ?? null
+      );
       const source = trigger.dataset.authSource ?? "unknown";
 
       event.preventDefault();
       setMode(requestedMode);
       setSelectedPlan(requestedPlan);
       setLegalAccepted(false);
+      setShowPassword(false);
       setErrorMessage(null);
       setSuccessMessage(null);
       setForm(initialForm);
@@ -142,7 +142,6 @@ export default function LandingAuthModal() {
     }
 
     document.addEventListener("click", handleDocumentClick, true);
-
     return () => {
       document.removeEventListener("click", handleDocumentClick, true);
     };
@@ -163,6 +162,7 @@ export default function LandingAuthModal() {
       setMode(urlMode);
       setSelectedPlan(urlPlan);
       setLegalAccepted(false);
+      setShowPassword(false);
       setErrorMessage(null);
       setSuccessMessage(null);
       setForm(initialForm);
@@ -178,9 +178,7 @@ export default function LandingAuthModal() {
   }, []);
 
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
+    if (!isOpen) return;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -191,20 +189,23 @@ export default function LandingAuthModal() {
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
+    if (!isOpen) return;
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setIsOpen(false);
+        setForm(initialForm);
         setSubmitting(false);
         setOauthSubmitting(false);
+        setLegalAccepted(false);
+        setShowPassword(false);
+        setErrorMessage(null);
+        setSuccessMessage(null);
+        syncUrlState(null, null);
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
-
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen]);
 
@@ -238,7 +239,10 @@ export default function LandingAuthModal() {
     setSuccessMessage(null);
 
     if (mode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
       if (error) {
         setErrorMessage(error.message);
@@ -293,6 +297,7 @@ export default function LandingAuthModal() {
 
     setSuccessMessage(authCopy.common.confirmationMessage);
     setMode("login");
+    setShowPassword(false);
     syncUrlState("login", selectedPlan);
   }
 
@@ -321,9 +326,7 @@ export default function LandingAuthModal() {
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: {
-        redirectTo,
-      },
+      options: { redirectTo },
     });
 
     if (error) {
@@ -351,6 +354,7 @@ export default function LandingAuthModal() {
     setMode(nextMode);
     setForm(initialForm);
     setLegalAccepted(false);
+    setShowPassword(false);
     setErrorMessage(null);
     setSuccessMessage(null);
     setOauthSubmitting(false);
@@ -363,6 +367,7 @@ export default function LandingAuthModal() {
     setSubmitting(false);
     setOauthSubmitting(false);
     setLegalAccepted(false);
+    setShowPassword(false);
     setErrorMessage(null);
     setSuccessMessage(null);
     syncUrlState(null, null);
@@ -370,7 +375,7 @@ export default function LandingAuthModal() {
 
   return (
     <div
-      className={`fixed inset-0 z-[80] flex items-center justify-center bg-black/72 px-5 backdrop-blur-sm transition-all duration-300 ${
+      className={`${authTheme.modalOverlay} transition-all duration-300 ${
         isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
       }`}
       onMouseDown={(event) => {
@@ -381,7 +386,7 @@ export default function LandingAuthModal() {
       aria-hidden={!isOpen}
     >
       <div
-        className={`relative w-full max-w-[500px] rounded-[32px] border border-white/15 bg-[#0d1528] p-8 shadow-[0_30px_80px_rgba(0,0,0,0.45)] transition-all duration-300 ${
+        className={`${authTheme.modalCard} transition-all duration-300 ${
           isOpen ? "translate-y-0" : "translate-y-5"
         }`}
         role="dialog"
@@ -391,60 +396,64 @@ export default function LandingAuthModal() {
         <button
           type="button"
           aria-label="Fechar"
-          className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full text-xl text-slate-400 transition-colors hover:bg-white/5 hover:text-white"
+          className={authTheme.closeButton}
           onClick={closeModal}
         >
           ×
         </button>
 
-        <div className="pr-10">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-200/80">
-          </p>
-          <h2 className="mt-3 font-[var(--font-landing-display)] text-3xl font-bold text-white">
-            {modeCopy.modalHeading}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">{modeCopy.modalBody}</p>
+        <div className="pr-8">
+          <div className="mb-3 flex items-center justify-between">
+            <span className={authTheme.overline}>
+              {mode === "signup" ? "Criar conta" : "Entrar"}
+            </span>
+
+            <button
+              type="button"
+              className={authTheme.subtleLink}
+              onClick={toggleMode}
+            >
+              {mode === "signup" ? "Já tem conta?" : "Criar conta"}
+            </button>
+          </div>
+
+          <h2 className={authTheme.heading}>{heading}</h2>
+          <p className={authTheme.body}>{body}</p>
         </div>
 
-        {planBadge ? (
-          <div className="mt-5 rounded-2xl border border-cyan-300/20 bg-cyan-400/[0.05] px-4 py-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-cyan-100">
-              {planBadge.label}
-            </p>
-            {planBadge.body ? (
-              <p className="mt-1 text-sm leading-relaxed text-slate-200">{planBadge.body}</p>
-            ) : null}
-          </div>
+        {mode === "signup" && planBadge ? (
+          <div className={authTheme.planBadge}>{planBadge}</div>
         ) : null}
 
-        
         <button
           type="button"
           onClick={() => {
             void handleGoogleSignIn();
           }}
           disabled={submitting || oauthSubmitting}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+          className={authTheme.googleButton}
         >
-          {oauthSubmitting ? googleButtonCopy.pendingLabel : googleButtonCopy.label}
+          {oauthSubmitting
+            ? googleButtonCopy.pendingLabel
+            : googleButtonCopy.label}
         </button>
 
-        <div className="mt-4 flex items-center gap-3 text-xs text-slate-500">
-          <span className="h-px flex-1 bg-white/10" />
+        <div className={authTheme.divider}>
+          <span className={authTheme.dividerLine} />
           {authCopy.common.dividerLabel}
-          <span className="h-px flex-1 bg-white/10" />
+          <span className={authTheme.dividerLine} />
         </div>
 
-        <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+        <form className={authTheme.form} onSubmit={handleSubmit}>
           {mode === "signup" ? (
             <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
+              <label className={authTheme.label}>
                 {authCopy.common.nameLabel}
               </label>
               <input
                 type="text"
                 placeholder={authCopy.common.namePlaceholder}
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-cyan-300/50"
+                className={authTheme.fieldCyanFocus}
                 value={form.name}
                 onChange={(event) => updateField("name", event.target.value)}
                 autoComplete="name"
@@ -453,13 +462,11 @@ export default function LandingAuthModal() {
           ) : null}
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
-              {authCopy.common.emailLabel}
-            </label>
+            <label className={authTheme.label}>{authCopy.common.emailLabel}</label>
             <input
               type="email"
               placeholder={authCopy.common.emailPlaceholder}
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-cyan-300/50"
+              className={authTheme.fieldCyanFocus}
               value={form.email}
               onChange={(event) => updateField("email", event.target.value)}
               autoComplete="email"
@@ -467,17 +474,45 @@ export default function LandingAuthModal() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
-              {authCopy.common.passwordLabel}
-            </label>
-            <input
-              type="password"
-              placeholder={authCopy.common.passwordPlaceholder}
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-cyan-300/50"
-              value={form.password}
-              onChange={(event) => updateField("password", event.target.value)}
-              autoComplete={mode === "signup" ? "new-password" : "current-password"}
-            />
+            <div className="mb-1 flex items-center justify-between">
+              <label className={authTheme.label}>
+                {authCopy.common.passwordLabel}
+              </label>
+
+              {mode === "login" ? (
+                <Link href="/recuperar-senha" className={authTheme.subtleLink}>
+                  {authCopy.common.forgotPasswordLabel}
+                </Link>
+              ) : null}
+            </div>
+
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                placeholder={authCopy.common.passwordPlaceholder}
+                className={authTheme.fieldWithTrailingCyan}
+                value={form.password}
+                onChange={(event) => updateField("password", event.target.value)}
+                autoComplete={
+                  mode === "signup" ? "new-password" : "current-password"
+                }
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className={`absolute right-3 top-1/2 -translate-y-1/2 ${authTheme.inlineAction}`}
+                aria-label={
+                  showPassword
+                    ? authCopy.common.hidePasswordLabel
+                    : authCopy.common.showPasswordLabel
+                }
+              >
+                {showPassword
+                  ? authCopy.common.hidePasswordLabel
+                  : authCopy.common.showPasswordLabel}
+              </button>
+            </div>
           </div>
 
           {mode === "signup" ? (
@@ -493,35 +528,29 @@ export default function LandingAuthModal() {
             />
           ) : null}
 
-          {errorMessage ? (
-            <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
-              {errorMessage}
-            </p>
-          ) : null}
+          {errorMessage ? <p className={authTheme.errorBox}>{errorMessage}</p> : null}
 
           {successMessage ? (
-            <p className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
-              {successMessage}
-            </p>
+            <p className={authTheme.successBox}>{successMessage}</p>
           ) : null}
 
           <button
             type="submit"
             disabled={submitting || oauthSubmitting}
-            className="mt-1 w-full rounded-xl bg-cyan-300 px-4 py-3 text-sm font-semibold text-slate-950 transition-all hover:-translate-y-0.5 hover:bg-cyan-200 hover:shadow-[0_14px_35px_rgba(103,232,249,0.26)] disabled:cursor-not-allowed disabled:opacity-60"
+            className={authTheme.primaryButton}
           >
-            {submitting ? authCopy.common.processingLabel : modeCopy.submitLabel}
+            {submitting ? authCopy.common.processingLabel : "Continuar"}
           </button>
         </form>
 
-        <div className="mt-4 text-center text-xs text-slate-400">
-          {modeCopy.footerPrompt}
+        <div className={authTheme.footerText}>
+          {mode === "signup" ? "Já tem conta?" : "Ainda não tem conta?"}{" "}
           <button
             type="button"
-            className="ml-1 text-cyan-200 underline-offset-2 transition-colors hover:text-cyan-100 hover:underline"
+            className={authTheme.footerLink}
             onClick={toggleMode}
           >
-            {modeCopy.footerAction}
+            {mode === "signup" ? "Entrar" : "Criar conta"}
           </button>
         </div>
       </div>

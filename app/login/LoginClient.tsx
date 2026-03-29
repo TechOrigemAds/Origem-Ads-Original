@@ -5,6 +5,7 @@ import { DM_Sans, Syne } from "next/font/google";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import AuthLegalConsent from "@/components/auth/AuthLegalConsent";
+import { authTheme } from "@/components/auth/authTheme";
 import {
   authCopy,
   getAuthErrorMessage,
@@ -75,6 +76,7 @@ export default function LoginClient({
   const [oauthSubmitting, setOauthSubmitting] = useState(false);
   const [form, setForm] = useState<AuthForm>(initialForm);
   const [legalAccepted, setLegalAccepted] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(() =>
     getAuthErrorMessage(initialError)
   );
@@ -122,6 +124,7 @@ export default function LoginClient({
     setNoticeMessage(null);
     setSuccessMessage(null);
     setLegalAccepted(false);
+    setShowPassword(false);
     setSubmitting(false);
     setOauthSubmitting(false);
   }
@@ -270,55 +273,44 @@ export default function LoginClient({
     setSuccessMessage(authCopy.common.confirmationMessage);
     setMode("login");
     setForm(initialForm);
+    setShowPassword(false);
   }
 
   return (
     <main
-      className={`${dmSans.variable} ${syne.variable} relative min-h-screen overflow-hidden bg-[#050b18] px-6 py-8 font-[var(--font-landing-body)] text-slate-100 sm:py-10`}
+      className={`${dmSans.variable} ${syne.variable} ${authTheme.shell}`}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.04),transparent_35%)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed right-0 top-0 z-0 h-[320px] w-[320px] rounded-full bg-white/5 blur-[100px]"
-      />
+      <div aria-hidden="true" className={authTheme.shellGlowTop} />
+      <div aria-hidden="true" className={authTheme.shellGlowRight} />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[420px] items-center justify-start pb-6">
-        <Link href="/" className="inline-flex items-center gap-3 text-white">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white text-sm font-bold text-slate-950">
-            OA
-          </span>
-          <span className="font-[var(--font-landing-display)] text-lg font-bold tracking-tight">
-            {sharedCopy.brand.name}
-          </span>
+      <div className={authTheme.brandWrap}>
+        <Link href="/" className={authTheme.brandLink}>
+          <span className={authTheme.brandBadge}>OA</span>
+          <span className={authTheme.brandText}>{sharedCopy.brand.name}</span>
         </Link>
       </div>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[420px] justify-center">
-        <section className="w-full rounded-[28px] border border-white/12 bg-[#0d1528] p-6 shadow-[0_30px_80px_rgba(0,0,0,0.45)] sm:p-7">
-          <div className="mb-4 flex items-center justify-between">
-            <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500">
+      <div className={authTheme.centerWrap}>
+        <section className={authTheme.card}>
+          <div className={authTheme.topRow}>
+            <span className={authTheme.overline}>
               {mode === "signup" ? "Criar conta" : "Entrar"}
             </span>
 
             <button
               type="button"
               onClick={() => switchMode(mode === "signup" ? "login" : "signup")}
-              className="text-xs text-slate-400 underline underline-offset-2 transition-colors hover:text-white"
+              className={authTheme.subtleLink}
             >
               {mode === "signup" ? "Já tem conta?" : "Criar conta"}
             </button>
           </div>
 
-          <h1 className="font-[var(--font-landing-display)] text-3xl font-bold tracking-[-0.02em] text-white">
-            {modeCopy.pageHeading}
-          </h1>
-          <p className="mt-1 text-sm text-slate-400">{modeCopy.pageBody}</p>
+          <h1 className={authTheme.heading}>{modeCopy.pageHeading}</h1>
+          <p className={authTheme.body}>{modeCopy.pageBody}</p>
 
           {mode === "signup" && selectedPlan ? (
-            <div className="mt-3 inline-flex rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-slate-200">
+            <div className={authTheme.planBadge}>
               {authCopy.planHint(selectedPlan)}
             </div>
           ) : null}
@@ -329,29 +321,29 @@ export default function LoginClient({
               void handleGoogleSignIn();
             }}
             disabled={submitting || oauthSubmitting}
-            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-sm font-medium text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+            className={authTheme.googleButton}
           >
             {oauthSubmitting
               ? googleButtonCopy.pendingLabel
               : googleButtonCopy.label}
           </button>
 
-          <div className="mt-3 flex items-center gap-3 text-[11px] text-slate-500">
-            <span className="h-px flex-1 bg-white/10" />
+          <div className={authTheme.divider}>
+            <span className={authTheme.dividerLine} />
             {authCopy.common.dividerLabel}
-            <span className="h-px flex-1 bg-white/10" />
+            <span className={authTheme.dividerLine} />
           </div>
 
-          <form className="mt-4 space-y-3" onSubmit={handleSubmit}>
+          <form className={authTheme.form} onSubmit={handleSubmit}>
             {mode === "signup" ? (
               <div>
-                <label className="mb-1 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">
+                <label className={authTheme.label}>
                   {authCopy.common.nameLabel}
                 </label>
                 <input
                   type="text"
                   placeholder={authCopy.common.namePlaceholder}
-                  className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
+                  className={authTheme.field}
                   value={form.name}
                   onChange={(event) => updateField("name", event.target.value)}
                   autoComplete="name"
@@ -360,13 +352,11 @@ export default function LoginClient({
             ) : null}
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">
-                {authCopy.common.emailLabel}
-              </label>
+              <label className={authTheme.label}>{authCopy.common.emailLabel}</label>
               <input
                 type="email"
                 placeholder={authCopy.common.emailPlaceholder}
-                className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
+                className={authTheme.field}
                 value={form.email}
                 onChange={(event) => updateField("email", event.target.value)}
                 autoComplete="email"
@@ -374,17 +364,45 @@ export default function LoginClient({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">
-                {authCopy.common.passwordLabel}
-              </label>
-              <input
-                type="password"
-                placeholder={authCopy.common.passwordPlaceholder}
-                className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-blue-400/50"
-                value={form.password}
-                onChange={(event) => updateField("password", event.target.value)}
-                autoComplete={mode === "signup" ? "new-password" : "current-password"}
-              />
+              <div className="mb-1 flex items-center justify-between">
+                <label className={authTheme.label}>
+                  {authCopy.common.passwordLabel}
+                </label>
+
+                {mode === "login" ? (
+                  <Link href="/recuperar-senha" className={authTheme.subtleLink}>
+                    {authCopy.common.forgotPasswordLabel}
+                  </Link>
+                ) : null}
+              </div>
+
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  placeholder={authCopy.common.passwordPlaceholder}
+                  className={authTheme.fieldWithTrailing}
+                  value={form.password}
+                  onChange={(event) => updateField("password", event.target.value)}
+                  autoComplete={
+                    mode === "signup" ? "new-password" : "current-password"
+                  }
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className={`absolute right-3 top-1/2 -translate-y-1/2 ${authTheme.inlineAction}`}
+                  aria-label={
+                    showPassword
+                      ? authCopy.common.hidePasswordLabel
+                      : authCopy.common.showPasswordLabel
+                  }
+                >
+                  {showPassword
+                    ? authCopy.common.hidePasswordLabel
+                    : authCopy.common.showPasswordLabel}
+                </button>
+              </div>
             </div>
 
             {mode === "signup" ? (
@@ -408,28 +426,18 @@ export default function LoginClient({
               />
             ) : null}
 
-            {noticeMessage ? (
-              <p className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-100">
-                {noticeMessage}
-              </p>
-            ) : null}
+            {noticeMessage ? <p className={authTheme.infoBox}>{noticeMessage}</p> : null}
 
-            {errorMessage ? (
-              <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
-                {errorMessage}
-              </p>
-            ) : null}
+            {errorMessage ? <p className={authTheme.errorBox}>{errorMessage}</p> : null}
 
             {successMessage ? (
-              <p className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
-                {successMessage}
-              </p>
+              <p className={authTheme.successBox}>{successMessage}</p>
             ) : null}
 
             <button
               type="submit"
               disabled={submitting || oauthSubmitting}
-              className="w-full rounded-xl bg-white px-4 py-3 text-sm font-semibold text-slate-950 transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
+              className={authTheme.primaryButton}
             >
               {submitting
                 ? authCopy.common.processingLabel
@@ -437,12 +445,12 @@ export default function LoginClient({
             </button>
           </form>
 
-          <div className="mt-4 text-center text-xs text-slate-500">
+          <div className={authTheme.footerText}>
             {modeCopy.footerPrompt}{" "}
             <button
               type="button"
               onClick={() => switchMode(mode === "signup" ? "login" : "signup")}
-              className="text-slate-300 underline underline-offset-2 transition-colors hover:text-white"
+              className={authTheme.footerLink}
             >
               {modeCopy.footerAction}
             </button>

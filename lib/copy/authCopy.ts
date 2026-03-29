@@ -30,6 +30,10 @@ export const authCopy = {
     passwordLabel: "Senha",
     passwordPlaceholder: "Mínimo 8 caracteres",
 
+    showPasswordLabel: "Mostrar",
+    hidePasswordLabel: "Ocultar",
+    forgotPasswordLabel: "Esqueci minha senha",
+
     dividerLabel: "ou",
 
     googleButtons: {
@@ -67,8 +71,7 @@ export const authCopy = {
     },
 
     authNotices: {
-      continue_google_signup:
-        "Revise o aceite e continue o cadastro.",
+      continue_google_signup: "Revise o aceite e continue o cadastro.",
       legal_acceptance_required:
         "Revise o aceite dos Termos de Uso e da Política de Privacidade.",
     },
