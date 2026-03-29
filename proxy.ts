@@ -9,7 +9,15 @@ const RATE_LIMIT_MAX_REQUESTS = 1000;
 const RATE_LIMIT_WINDOW = "15 m";
 const CONTROL_ROOM_PATH = "/grid/alpha-7e91c2-monitor";
 const AUTH_ENTRY_PATHS = new Set(["/login", "/signup"]);
-const PUBLIC_SITE_PATHS = new Set(["/", "/help", "/pricing", ...AUTH_ENTRY_PATHS]);
+const LEGAL_PUBLIC_PATHS = new Set(["/legal/privacy", "/legal/terms"]);
+
+const PUBLIC_SITE_PATHS = new Set([
+  "/",
+  "/help",
+  "/pricing",
+  ...AUTH_ENTRY_PATHS,
+  ...LEGAL_PUBLIC_PATHS,
+]);
 
 const ratelimit =
   process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN

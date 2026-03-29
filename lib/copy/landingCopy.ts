@@ -125,7 +125,7 @@ product: {
         id: "step2",
         num: "02",
         title: "Veja",
-        desc: "Veja quais anúncios trouxeram clientes e quais só consumiram verba.",
+        desc: "Veja quais anúncios trouxeram clientes e quais só consumiram investimento.",
       },
       {
         id: "step3",

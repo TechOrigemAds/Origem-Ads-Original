@@ -9,6 +9,7 @@ import {
   type FormEvent,
 } from "react";
 import ProductNav from "@/components/layout/ProductNav";
+import { authTheme } from "@/components/auth/authTheme";
 import UpgradeCard from "@/components/plans/UpgradeCard";
 import { usePlanCapabilities } from "@/hooks/usePlanCapabilities";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
@@ -276,20 +277,20 @@ export default function NewTrackingLinkPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#050b18] px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
+    <main className={`${authTheme.shell} px-4 sm:px-6 lg:px-8`}>
       <div className="mx-auto max-w-6xl">
         <ProductNav />
 
-        <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
+        <section className={authTheme.card}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-cyan-200">
+              <p className={authTheme.overline}>
                 Novo Tracking Link
               </p>
-              <h1 className="mt-3 text-3xl font-semibold text-white sm:text-4xl">
+              <h1 className={`mt-3 ${authTheme.heading} sm:text-4xl`}>
                 Crie sua próxima origem rastreável
               </h1>
-              <p className="mt-3 max-w-3xl text-sm text-slate-300 sm:text-base">
+              <p className="mt-3 max-w-3xl text-sm text-[#D5C4AB]/85 sm:text-base">
                 Cada link é uma nova origem que alimenta o radar. Quanto melhor você separar
                 campanhas e criativos, mais clara fica a decisão do sistema.
               </p>
@@ -298,7 +299,7 @@ export default function NewTrackingLinkPage() {
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/dashboard/tracking-links"
-                className="rounded-xl border border-white/15 px-4 py-2 text-sm text-white"
+                className="rounded-xl border border-[#514532]/80 bg-[#1C1B1B] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#2A2A2A]"
               >
                 Voltar para lista
               </Link>
@@ -306,19 +307,19 @@ export default function NewTrackingLinkPage() {
           </div>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200">
+            <span className="rounded-full border border-[#514532]/80 bg-[#1C1B1B] px-3 py-1.5 text-xs font-medium text-[#E5E2E1]">
               Plano: {definition.label}
             </span>
 
             {!loadingPlanState ? (
-              <span className="rounded-full border border-cyan-400/20 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-200">
+              <span className="rounded-full border border-[#514532]/80 bg-[#2A2A2A] px-3 py-1.5 text-xs font-medium text-[#D5C4AB]">
                 Links ativos: {activeTrackedLinksCount}/{maxTrackedLinksActive}
               </span>
             ) : null}
           </div>
 
           {errorMessage ? (
-            <div className="mt-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">
+            <div className={`mt-6 ${authTheme.errorBox}`}>
               {errorMessage}
             </div>
           ) : null}
@@ -338,22 +339,22 @@ export default function NewTrackingLinkPage() {
           ) : null}
 
           {createdUrl ? (
-            <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
+            <div className="mt-6 rounded-2xl border border-emerald-400/35 bg-emerald-500/10 p-5">
               <p className="text-sm font-semibold text-emerald-200">
                 Seu link está pronto
               </p>
-              <p className="mt-2 break-all text-sm text-white">{createdUrl}</p>
+              <p className="mt-2 break-all text-sm text-[#E5E2E1]">{createdUrl}</p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <button
                   type="button"
                   onClick={handleCopyCreatedUrl}
-                  className="rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950"
+                  className="rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-[#0E0E0E]"
                 >
                   Copiar link
                 </button>
                 <Link
                   href="/dashboard/tracking-links"
-                  className="rounded-xl border border-white/15 px-4 py-2 text-sm text-white"
+                  className="rounded-xl border border-[#514532]/80 bg-[#1C1B1B] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#2A2A2A]"
                 >
                   Ver todos os links
                 </Link>
@@ -366,28 +367,28 @@ export default function NewTrackingLinkPage() {
             className="mt-8 grid gap-8 lg:grid-cols-[1.05fr_0.95fr]"
           >
             <div className="space-y-6">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+              <div className="rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/55 p-5">
+                <p className={authTheme.overline}>
                   Identificação
                 </p>
 
                 <label className="mt-4 block">
-                  <span className="text-sm font-medium text-white">Nome do link</span>
+                  <span className="text-sm font-medium text-[#E5E2E1]">Nome do link</span>
                   <input
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                     placeholder="Ex.: Promo Maio, Instagram Bio, Google Produto X"
-                    className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white outline-none ring-0 placeholder:text-slate-500"
+                    className="mt-2 h-11 w-full rounded-xl border border-[#514532]/70 bg-[#1C1B1B] px-4 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/40 focus:border-[#FFB800]"
                     required
                   />
-                  <span className="mt-2 block text-xs text-slate-400">
+                  <span className="mt-2 block text-xs text-[#D5C4AB]/75">
                     Use um nome simples para reconhecer essa origem depois.
                   </span>
                 </label>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+              <div className="rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/55 p-5">
+                <p className={authTheme.overline}>
                   Destino
                 </p>
 
@@ -397,8 +398,8 @@ export default function NewTrackingLinkPage() {
                     onClick={() => setDestinationType("whatsapp")}
                     className={`rounded-xl px-4 py-2 text-sm font-semibold ${
                       destinationType === "whatsapp"
-                        ? "bg-cyan-400 text-slate-950"
-                        : "border border-white/10 text-white"
+                        ? "bg-[#FFB800] text-[#271900]"
+                        : "border border-[#514532]/80 bg-[#1C1B1B] text-[#E5E2E1]"
                     }`}
                   >
                     WhatsApp
@@ -408,8 +409,8 @@ export default function NewTrackingLinkPage() {
                     onClick={() => setDestinationType("url")}
                     className={`rounded-xl px-4 py-2 text-sm font-semibold ${
                       destinationType === "url"
-                        ? "bg-cyan-400 text-slate-950"
-                        : "border border-white/10 text-white"
+                        ? "bg-[#FFB800] text-[#271900]"
+                        : "border border-[#514532]/80 bg-[#1C1B1B] text-[#E5E2E1]"
                     }`}
                   >
                     URL
@@ -418,122 +419,122 @@ export default function NewTrackingLinkPage() {
 
                 {destinationType === "whatsapp" ? (
                   <label className="mt-4 block">
-                    <span className="text-sm font-medium text-white">
+                    <span className="text-sm font-medium text-[#E5E2E1]">
                       Número de WhatsApp
                     </span>
                     <input
                       value={phoneNumber}
                       onChange={(event) => setPhoneNumber(event.target.value)}
                       placeholder="Ex.: 5547999999999"
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white outline-none ring-0 placeholder:text-slate-500"
+                      className="mt-2 h-11 w-full rounded-xl border border-[#514532]/70 bg-[#1C1B1B] px-4 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/40 focus:border-[#FFB800]"
                       required
                     />
-                    <span className="mt-2 block text-xs text-slate-400">
+                    <span className="mt-2 block text-xs text-[#D5C4AB]/75">
                       Esse é o número que vai receber as conversas desse link.
                     </span>
                   </label>
                 ) : (
                   <label className="mt-4 block">
-                    <span className="text-sm font-medium text-white">
+                    <span className="text-sm font-medium text-[#E5E2E1]">
                       URL de destino
                     </span>
                     <input
                       value={destinationUrl}
                       onChange={(event) => setDestinationUrl(event.target.value)}
                       placeholder="https://..."
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white outline-none ring-0 placeholder:text-slate-500"
+                      className="mt-2 h-11 w-full rounded-xl border border-[#514532]/70 bg-[#1C1B1B] px-4 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/40 focus:border-[#FFB800]"
                       required
                     />
                   </label>
                 )}
 
                 <label className="mt-4 block">
-                  <span className="text-sm font-medium text-white">
+                  <span className="text-sm font-medium text-[#E5E2E1]">
                     Mensagem pré-preenchida
                   </span>
                   <textarea
                     value={prefillMessage}
                     onChange={(event) => setPrefillMessage(event.target.value)}
                     rows={4}
-                    className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white outline-none ring-0 placeholder:text-slate-500"
+                    className="mt-2 w-full rounded-xl border border-[#514532]/70 bg-[#1C1B1B] px-4 py-3 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/40 focus:border-[#FFB800]"
                   />
-                  <span className="mt-2 block text-xs text-slate-400">
+                  <span className="mt-2 block text-xs text-[#D5C4AB]/75">
                     Use {"{ref}"} para inserir a referência única no texto da conversa.
                   </span>
                 </label>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+              <div className="rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/55 p-5">
+                <p className={authTheme.overline}>
                   Campanha
                 </p>
 
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   <label className="block">
-                    <span className="text-sm font-medium text-white">utm_source</span>
+                    <span className="text-sm font-medium text-[#E5E2E1]">utm_source</span>
                     <input
                       value={utmSource}
                       onChange={(event) => setUtmSource(event.target.value)}
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white"
+                      className="mt-2 h-11 w-full rounded-xl border border-[#514532]/70 bg-[#1C1B1B] px-4 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/40 focus:border-[#FFB800]"
                     />
                   </label>
 
                   <label className="block">
-                    <span className="text-sm font-medium text-white">utm_medium</span>
+                    <span className="text-sm font-medium text-[#E5E2E1]">utm_medium</span>
                     <input
                       value={utmMedium}
                       onChange={(event) => setUtmMedium(event.target.value)}
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white"
+                      className="mt-2 h-11 w-full rounded-xl border border-[#514532]/70 bg-[#1C1B1B] px-4 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/40 focus:border-[#FFB800]"
                     />
                   </label>
 
                   <label className="block">
-                    <span className="text-sm font-medium text-white">utm_campaign</span>
+                    <span className="text-sm font-medium text-[#E5E2E1]">utm_campaign</span>
                     <input
                       value={utmCampaign}
                       onChange={(event) => setUtmCampaign(event.target.value)}
                       placeholder="Ex.: promo-maio"
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white"
+                      className="mt-2 h-11 w-full rounded-xl border border-[#514532]/70 bg-[#1C1B1B] px-4 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/40 focus:border-[#FFB800]"
                     />
                   </label>
 
                   <label className="block">
-                    <span className="text-sm font-medium text-white">utm_content</span>
+                    <span className="text-sm font-medium text-[#E5E2E1]">utm_content</span>
                     <input
                       value={utmContent}
                       onChange={(event) => setUtmContent(event.target.value)}
                       placeholder="Ex.: criativo-1"
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white"
+                      className="mt-2 h-11 w-full rounded-xl border border-[#514532]/70 bg-[#1C1B1B] px-4 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/40 focus:border-[#FFB800]"
                     />
                   </label>
 
                   <label className="block">
-                    <span className="text-sm font-medium text-white">utm_term</span>
+                    <span className="text-sm font-medium text-[#E5E2E1]">utm_term</span>
                     <input
                       value={utmTerm}
                       onChange={(event) => setUtmTerm(event.target.value)}
                       placeholder="Opcional"
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white"
+                      className="mt-2 h-11 w-full rounded-xl border border-[#514532]/70 bg-[#1C1B1B] px-4 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/40 focus:border-[#FFB800]"
                     />
                   </label>
 
                   <label className="block">
-                    <span className="text-sm font-medium text-white">campaign_id</span>
+                    <span className="text-sm font-medium text-[#E5E2E1]">campaign_id</span>
                     <input
                       value={campaignId}
                       onChange={(event) => setCampaignId(event.target.value)}
                       placeholder="Opcional"
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white"
+                      className="mt-2 h-11 w-full rounded-xl border border-[#514532]/70 bg-[#1C1B1B] px-4 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/40 focus:border-[#FFB800]"
                     />
                   </label>
 
                   <label className="block md:col-span-2">
-                    <span className="text-sm font-medium text-white">ad_id</span>
+                    <span className="text-sm font-medium text-[#E5E2E1]">ad_id</span>
                     <input
                       value={adId}
                       onChange={(event) => setAdId(event.target.value)}
                       placeholder="Opcional"
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white"
+                      className="mt-2 h-11 w-full rounded-xl border border-[#514532]/70 bg-[#1C1B1B] px-4 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/40 focus:border-[#FFB800]"
                     />
                   </label>
                 </div>
@@ -542,7 +543,7 @@ export default function NewTrackingLinkPage() {
               <button
                 type="submit"
                 disabled={submitting || loadingPlanState || isLimitReached}
-                className="rounded-xl bg-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 disabled:opacity-60"
+                className={authTheme.primaryButton}
               >
                 {submitting
                   ? "Criando link..."
@@ -552,52 +553,52 @@ export default function NewTrackingLinkPage() {
               </button>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+            <div className="rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/55 p-5">
+              <p className={authTheme.overline}>
                 Preview
               </p>
 
-              <div className="mt-4 rounded-2xl border border-cyan-400/20 bg-cyan-500/10 p-4">
-                <p className="text-sm font-semibold text-cyan-200">
+              <div className="mt-4 rounded-2xl border border-[#514532]/80 bg-[#2A2A2A] p-4">
+                <p className="text-sm font-semibold text-[#D5C4AB]">
                   URL pública final
                 </p>
-                <p className="mt-2 break-all text-sm text-white">
+                <p className="mt-2 break-all text-sm text-[#E5E2E1]">
                   {previewPublicUrl}
                 </p>
               </div>
 
-              <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/60 p-4">
-                <p className="text-sm font-semibold text-white">Destino real</p>
-                <p className="mt-2 text-sm text-slate-300">
+              <div className="mt-4 rounded-2xl border border-[#514532]/70 bg-[#1C1B1B] p-4">
+                <p className="text-sm font-semibold text-[#E5E2E1]">Destino real</p>
+                <p className="mt-2 text-sm text-[#D5C4AB]/85">
                   {destinationType === "whatsapp"
                     ? phoneNumber || "Seu número com DDD"
                     : destinationUrl || "https://..."}
                 </p>
               </div>
 
-              <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/60 p-4">
-                <p className="text-sm font-semibold text-white">
+              <div className="mt-4 rounded-2xl border border-[#514532]/70 bg-[#1C1B1B] p-4">
+                <p className="text-sm font-semibold text-[#E5E2E1]">
                   Exemplo da mensagem
                 </p>
-                <p className="mt-2 whitespace-pre-wrap text-sm text-slate-300">
+                <p className="mt-2 whitespace-pre-wrap text-sm text-[#D5C4AB]/85">
                   {previewMessage}
                 </p>
               </div>
 
-              <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/60 p-4">
-                <p className="text-sm font-semibold text-white">
+              <div className="mt-4 rounded-2xl border border-[#514532]/70 bg-[#1C1B1B] p-4">
+                <p className="text-sm font-semibold text-[#E5E2E1]">
                   Como isso ajuda o radar
                 </p>
-                <ul className="mt-3 space-y-2 text-sm text-slate-300">
+                <ul className="mt-3 space-y-2 text-sm text-[#D5C4AB]/85">
                   <li>• Cada link representa uma origem rastreável.</li>
                   <li>• O clique entra no tracking com referência única.</li>
                   <li>• A conversa começa a aparecer no radar com mais contexto.</li>
                 </ul>
               </div>
 
-              <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/60 p-4">
-                <p className="text-sm font-semibold text-white">Seu plano hoje</p>
-                <ul className="mt-3 space-y-2 text-sm text-slate-300">
+              <div className="mt-4 rounded-2xl border border-[#514532]/70 bg-[#1C1B1B] p-4">
+                <p className="text-sm font-semibold text-[#E5E2E1]">Seu plano hoje</p>
+                <ul className="mt-3 space-y-2 text-sm text-[#D5C4AB]/85">
                   <li>• Plano atual: {definition.label}</li>
                   <li>• Limite de links ativos: {maxTrackedLinksActive}</li>
                   <li>• Links ativos no momento: {activeTrackedLinksCount}</li>

@@ -72,7 +72,7 @@ export default function LandingRadarMock() {
               background: "rgba(146,114,54,0.14)",
             }}
           >
-            Atualizado agora
+             O radar mostra onde proteger, corrigir e acelerar.
           </span>
         </div>
 
@@ -124,7 +124,7 @@ export default function LandingRadarMock() {
           className="mt-5 text-center text-sm"
           style={{ color: "rgba(229,226,225,0.72)" }}
         >
-          O radar mostra onde proteger, corrigir e acelerar.
+         
         </p>
       </div>
     </div>
