@@ -162,12 +162,16 @@ async function resolveTenantPlanAndCapabilities(params: {
   const { supabase, tenantId } = params;
 
   // 1) tenta tabela tenants
-  const tenantResult = await supabase
-    .from("tenants")
-    .select("plan_code, plan, subscription_plan, current_plan, capabilities")
-    .eq("id", tenantId)
-    .maybeSingle()
-    .catch(() => ({ data: null, error: null }));
+  let tenantResult: { data: unknown; error: unknown } = { data: null, error: null };
+  try {
+    tenantResult = await supabase
+      .from("tenants")
+      .select("plan_code, plan, subscription_plan, current_plan, capabilities")
+      .eq("id", tenantId)
+      .maybeSingle();
+  } catch {
+    tenantResult = { data: null, error: null };
+  }
 
   const tenantRow = (tenantResult?.data ?? null) as GenericRecord | null;
 
@@ -186,38 +190,45 @@ async function resolveTenantPlanAndCapabilities(params: {
   }
 
   // 2) tenta tabela tenant_capabilities
-  const capabilitiesResult = await supabase
-    .from("tenant_capabilities")
-    .select(
-      [
-        "plan_code",
-        "plan",
-        "subscription_plan",
-        "current_plan",
-        "trial_access",
-        "onboarding_minimal",
-        "tracking_links_enabled",
-        "tracking_table_enabled",
-        "campaign_link_registration_enabled",
-        "whatsapp_basic_tracking_enabled",
-        "basic_radar_enabled",
-        "best_worst_origin_enabled",
-        "basic_decision_signals_enabled",
-        "essential_monitoring_enabled",
-        "money_leak_enabled",
-        "expected_revenue_enabled",
-        "confidence_score_enabled",
-        "advanced_origin_reading_enabled",
-        "creative_comparison_enabled",
-        "whatsapp_alerts_enabled",
-        "continuous_recommendations_enabled",
-        "advanced_signal_density_enabled",
-        "max_tracked_links_active",
-      ].join(",")
-    )
-    .eq("tenant_id", tenantId)
-    .maybeSingle()
-    .catch(() => ({ data: null, error: null }));
+  let capabilitiesResult: { data: unknown; error: unknown } = {
+    data: null,
+    error: null,
+  };
+  try {
+    capabilitiesResult = await supabase
+      .from("tenant_capabilities")
+      .select(
+        [
+          "plan_code",
+          "plan",
+          "subscription_plan",
+          "current_plan",
+          "trial_access",
+          "onboarding_minimal",
+          "tracking_links_enabled",
+          "tracking_table_enabled",
+          "campaign_link_registration_enabled",
+          "whatsapp_basic_tracking_enabled",
+          "basic_radar_enabled",
+          "best_worst_origin_enabled",
+          "basic_decision_signals_enabled",
+          "essential_monitoring_enabled",
+          "money_leak_enabled",
+          "expected_revenue_enabled",
+          "confidence_score_enabled",
+          "advanced_origin_reading_enabled",
+          "creative_comparison_enabled",
+          "whatsapp_alerts_enabled",
+          "continuous_recommendations_enabled",
+          "advanced_signal_density_enabled",
+          "max_tracked_links_active",
+        ].join(",")
+      )
+      .eq("tenant_id", tenantId)
+      .maybeSingle();
+  } catch {
+    capabilitiesResult = { data: null, error: null };
+  }
 
   const capabilitiesRow = (capabilitiesResult?.data ?? null) as GenericRecord | null;
 
