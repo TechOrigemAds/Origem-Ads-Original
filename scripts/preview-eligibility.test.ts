@@ -103,6 +103,16 @@ runTest("blocked user goes to paywall when preview already consumed", () => {
   assert.equal(decision.reason, "blocked_preview");
 });
 
+runTest("active subscription goes to dashboard", () => {
+  const decision = resolveOfficialFlowDecision({
+    hasActiveSubscription: true,
+    previewStatus: "blocked",
+  });
+
+  assert.equal(decision.destination, "/dashboard");
+  assert.equal(decision.reason, "active_subscription");
+});
+
 runTest("user without active subscription does not fall back to dashboard", () => {
   const decision = resolveOfficialFlowDecision({
     hasActiveSubscription: false,
