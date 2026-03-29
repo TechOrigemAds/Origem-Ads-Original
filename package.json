@@ -13,6 +13,8 @@
     "predeploy:preview": "node scripts/run_predeploy_tracking_gate.cjs --target=preview",
     "k6:smoke": "k6 run scripts/k6-smoke.js",
     "k6:load": "k6 run scripts/k6-load.js",
+    "audit:preview-flow": "npx tsx scripts/preview_flow_audit.ts",
+    "smoke:preview-flow": "npx tsx scripts/preview_flow_launch_gate.ts",
     "predeploy:prod": "node scripts/run_predeploy_tracking_gate.cjs --target=prod",
     "deploy:preview": "npm run build && vercel",
     "deploy:prod": "npm run build && vercel --prod",
