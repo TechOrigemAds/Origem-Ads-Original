@@ -1,4 +1,5 @@
-﻿import DashboardClient from "@/components/dashboard/DashboardClient";
+﻿import { redirect } from "next/navigation";
+import DashboardClient from "@/components/dashboard/DashboardClient";
 import { markDashboardHandoffSeenAction } from "@/app/dashboard/actions";
 import {
   getActivationContext,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/dashboard/handoff-context";
 import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 import { getInsightContext } from "@/lib/onboarding/insight-context";
+import { evaluateOfficialFlowGateForCurrentTenant } from "@/lib/preview/preview-eligibility";
 
 const EMPTY_HANDOFF: DashboardHandoffContext = {
   headline: null,
@@ -49,6 +51,20 @@ export default async function DashboardPage({
 }: {
   searchParams: SearchParams;
 }) {
+  const flowGate = await evaluateOfficialFlowGateForCurrentTenant();
+
+  if (flowGate.status === "unauthorized") {
+    redirect("/login?next=%2Fdashboard");
+  }
+
+  if (!flowGate.decision) {
+    redirect("/paywall?entry=preview_blocked");
+  }
+
+  if (flowGate.decision.destination !== "/dashboard") {
+    redirect(flowGate.decision.destination);
+  }
+
   let handoff = EMPTY_HANDOFF;
   let activation = EMPTY_ACTIVATION;
   let serverWarning: string | null = null;
@@ -96,3 +112,4 @@ export default async function DashboardPage({
     />
   );
 }
+

@@ -1,9 +1,25 @@
 ﻿import Link from "next/link";
+import { redirect } from "next/navigation";
 import ProductNav from "@/components/layout/ProductNav";
 import { previewCopy } from "@/lib/copy/previewCopy";
 import { getInsightContext } from "@/lib/onboarding/insight-context";
+import { evaluateOfficialFlowGateForCurrentTenant } from "@/lib/preview/preview-eligibility";
 
 export default async function PreviewPage() {
+  const flowGate = await evaluateOfficialFlowGateForCurrentTenant();
+
+  if (flowGate.status === "unauthorized") {
+    redirect("/login?next=%2Fpreview");
+  }
+
+  if (!flowGate.decision) {
+    redirect("/paywall?entry=preview_blocked");
+  }
+
+  if (flowGate.decision.destination !== "/preview") {
+    redirect(flowGate.decision.destination);
+  }
+
   const copy = previewCopy;
   const context = await getInsightContext();
   const primaryDecision = context.decisions[0] ?? null;
@@ -68,3 +84,4 @@ export default async function PreviewPage() {
     </main>
   );
 }
+

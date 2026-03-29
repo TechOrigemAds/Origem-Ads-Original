@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { evaluateOfficialFlowGateForCurrentTenant } from "@/lib/preview/preview-eligibility";
 
 const ALLOWED_MODES = new Set(["assisted", "guided", "accelerated"]);
 const ALLOWED_CONFIDENCE = new Set(["low", "medium", "high"]);
@@ -47,5 +48,15 @@ export async function startSyncAction(formData: FormData) {
     throw new Error(`start_sync_failed: ${error.message}`);
   }
 
-  redirect("/preview");
+  const flowGate = await evaluateOfficialFlowGateForCurrentTenant();
+
+  if (flowGate.status === "unauthorized") {
+    redirect("/login?next=%2Fpreview");
+  }
+
+  if (flowGate.decision) {
+    redirect(flowGate.decision.destination);
+  }
+
+  redirect("/paywall?entry=preview_blocked");
 }

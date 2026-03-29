@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   buildPreviewBusinessKey,
   derivePreviewEligibilityFromRow,
+  resolveOfficialFlowDecision,
   type PreviewSignalSet,
 } from "../lib/preview/preview-eligibility";
 
@@ -80,4 +81,34 @@ runTest("preview is eligible when no consumed state exists", () => {
 
   assert.equal(result.status, "eligible");
   assert.equal(result.blockReason, null);
+});
+
+runTest("eligible user goes to preview when subscription is not active", () => {
+  const decision = resolveOfficialFlowDecision({
+    hasActiveSubscription: false,
+    previewStatus: "eligible",
+  });
+
+  assert.equal(decision.destination, "/preview");
+  assert.equal(decision.reason, "eligible_preview");
+});
+
+runTest("blocked user goes to paywall when preview already consumed", () => {
+  const decision = resolveOfficialFlowDecision({
+    hasActiveSubscription: false,
+    previewStatus: "blocked",
+  });
+
+  assert.equal(decision.destination, "/paywall?entry=preview_blocked");
+  assert.equal(decision.reason, "blocked_preview");
+});
+
+runTest("user without active subscription does not fall back to dashboard", () => {
+  const decision = resolveOfficialFlowDecision({
+    hasActiveSubscription: false,
+    previewStatus: "error",
+  });
+
+  assert.notEqual(decision.destination, "/dashboard");
+  assert.equal(decision.destination, "/paywall?entry=preview_blocked");
 });

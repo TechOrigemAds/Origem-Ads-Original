@@ -54,6 +54,24 @@ export type PreviewEligibilityResult = {
   error: string | null;
 };
 
+type SubscriptionStateRow = {
+  active?: boolean | null;
+};
+
+export type OfficialFlowDecision = {
+  destination: "/preview" | "/paywall?entry=preview_blocked" | "/dashboard";
+  reason:
+    | "eligible_preview"
+    | "blocked_preview"
+    | "active_subscription"
+    | "conservative_block";
+};
+
+export type OfficialFlowGateResult = PreviewEligibilityResult & {
+  hasActiveSubscription: boolean;
+  decision: OfficialFlowDecision | null;
+};
+
 function toTrimmedLower(value: string | null | undefined): string | null {
   if (!value) return null;
   const normalized = value.trim().toLowerCase();
@@ -266,6 +284,53 @@ async function loadPreviewSignals(tenantId: string): Promise<PreviewSignalSet> {
   };
 }
 
+async function hasActiveSubscriptionForTenant(tenantId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("subscriptions")
+    .select("active")
+    .eq("tenant_id", tenantId)
+    .eq("active", true)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) return false;
+  const row = (data ?? null) as SubscriptionStateRow | null;
+  return row?.active === true;
+}
+
+export function resolveOfficialFlowDecision(params: {
+  hasActiveSubscription: boolean;
+  previewStatus: PreviewEligibilityResult["status"];
+}): OfficialFlowDecision {
+  if (params.hasActiveSubscription) {
+    return {
+      destination: "/dashboard",
+      reason: "active_subscription",
+    };
+  }
+
+  if (params.previewStatus === "eligible") {
+    return {
+      destination: "/preview",
+      reason: "eligible_preview",
+    };
+  }
+
+  if (params.previewStatus === "blocked") {
+    return {
+      destination: "/paywall?entry=preview_blocked",
+      reason: "blocked_preview",
+    };
+  }
+
+  return {
+    destination: "/paywall?entry=preview_blocked",
+    reason: "conservative_block",
+  };
+}
+
 export async function evaluatePreviewEligibilityForCurrentTenant(params?: {
   sourceFingerprint?: string | null;
 }): Promise<PreviewEligibilityResult> {
@@ -337,4 +402,31 @@ export async function evaluatePreviewEligibilityForCurrentTenant(params?: {
       error: error instanceof Error ? error.message : "preview_eligibility_failed",
     };
   }
+}
+
+export async function evaluateOfficialFlowGateForCurrentTenant(params?: {
+  sourceFingerprint?: string | null;
+}): Promise<OfficialFlowGateResult> {
+  const eligibility = await evaluatePreviewEligibilityForCurrentTenant(params);
+
+  if (!eligibility.tenantId) {
+    return {
+      ...eligibility,
+      hasActiveSubscription: false,
+      decision: null,
+    };
+  }
+
+  const hasActiveSubscription = await hasActiveSubscriptionForTenant(
+    eligibility.tenantId
+  );
+
+  return {
+    ...eligibility,
+    hasActiveSubscription,
+    decision: resolveOfficialFlowDecision({
+      hasActiveSubscription,
+      previewStatus: eligibility.status,
+    }),
+  };
 }
