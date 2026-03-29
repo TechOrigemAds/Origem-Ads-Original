@@ -1,5 +1,7 @@
 import { createHash } from "crypto";
+import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
 type TenantCandidate = {
   tenant_id?: string | null;
@@ -35,6 +37,8 @@ export type PreviewBusinessKeyResult = {
 type PreviewStateRow = {
   preview_consumed_at?: string | null;
   preview_block_reason?: string | null;
+  preview_started_at?: string | null;
+  source_fingerprint?: string | null;
 };
 
 export type PreviewEligibilityState = {
@@ -53,6 +57,11 @@ export type PreviewEligibilityResult = {
   axis: "ad_account" | "phone" | "domain" | "tenant" | null;
   error: string | null;
 };
+
+export const PREVIEW_BLOCK_REASONS = {
+  consumed: "preview_consumed",
+  fingerprintReuse: "fingerprint_reuse",
+} as const;
 
 type SubscriptionStateRow = {
   active?: boolean | null;
@@ -117,6 +126,23 @@ function hashSignalBlock(value: string): string {
   return createHash("sha256").update(value).digest("hex").slice(0, 24);
 }
 
+async function buildSourceFingerprint(
+  explicitFingerprint?: string | null
+): Promise<string | null> {
+  const requestHeaders = await headers();
+  const explicit = toTrimmedLower(explicitFingerprint);
+  const userAgent = toTrimmedLower(requestHeaders.get("user-agent"));
+  const acceptLanguage = toTrimmedLower(requestHeaders.get("accept-language"));
+  const platform = toTrimmedLower(requestHeaders.get("sec-ch-ua-platform"));
+
+  const parts = uniqueSorted([explicit, userAgent, acceptLanguage, platform]);
+  if (parts.length === 0) {
+    return null;
+  }
+
+  return createHash("sha256").update(parts.join("|")).digest("hex").slice(0, 40);
+}
+
 export function buildPreviewBusinessKey(signals: PreviewSignalSet): PreviewBusinessKeyResult {
   const adSignals = uniqueSorted(signals.adAccountSignals.map(toTrimmedLower));
   const phoneSignals = uniqueSorted(signals.phoneSignals.map(normalizePhone));
@@ -150,14 +176,19 @@ export function buildPreviewBusinessKey(signals: PreviewSignalSet): PreviewBusin
 export function derivePreviewEligibilityFromRow(params: {
   previewBusinessKey: string;
   existingState: PreviewStateRow | null;
+  suspiciousFingerprintReuse?: boolean;
 }): PreviewEligibilityState {
-  const consumedAt = params.existingState?.preview_consumed_at ?? null;
-  if (consumedAt) {
+  const blockReason = resolvePreviewBlockReason({
+    previewConsumedAt: params.existingState?.preview_consumed_at ?? null,
+    storedBlockReason: params.existingState?.preview_block_reason ?? null,
+    suspiciousFingerprintReuse: params.suspiciousFingerprintReuse === true,
+  });
+
+  if (blockReason) {
     return {
       status: "blocked",
       previewBusinessKey: params.previewBusinessKey,
-      blockReason:
-        params.existingState?.preview_block_reason?.trim() || "preview_already_consumed",
+      blockReason,
     };
   }
 
@@ -166,6 +197,24 @@ export function derivePreviewEligibilityFromRow(params: {
     previewBusinessKey: params.previewBusinessKey,
     blockReason: null,
   };
+}
+
+export function resolvePreviewBlockReason(params: {
+  previewConsumedAt: string | null;
+  storedBlockReason: string | null;
+  suspiciousFingerprintReuse: boolean;
+}): string | null {
+  const stored = toTrimmedLower(params.storedBlockReason);
+
+  if (params.previewConsumedAt) {
+    return stored || PREVIEW_BLOCK_REASONS.consumed;
+  }
+
+  if (params.suspiciousFingerprintReuse) {
+    return PREVIEW_BLOCK_REASONS.fingerprintReuse;
+  }
+
+  return null;
 }
 
 async function resolveTenantIdForCurrentUser(): Promise<{
@@ -300,6 +349,66 @@ async function hasActiveSubscriptionForTenant(tenantId: string): Promise<boolean
   return row?.active === true;
 }
 
+async function hasConsumedPreviewByFingerprint(params: {
+  sourceFingerprint: string;
+  currentPreviewBusinessKey: string;
+}): Promise<boolean> {
+  const admin = getSupabaseAdminClient();
+  if (!admin) {
+    return false;
+  }
+
+  const { data, error } = await admin
+    .from("preview_state")
+    .select("preview_business_key")
+    .eq("source_fingerprint", params.sourceFingerprint)
+    .not("preview_consumed_at", "is", null)
+    .neq("preview_business_key", params.currentPreviewBusinessKey)
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    return false;
+  }
+
+  return Boolean((data as { preview_business_key?: string | null } | null)?.preview_business_key);
+}
+
+async function persistPreviewAuditState(params: {
+  tenantId: string;
+  previewBusinessKey: string;
+  sourceFingerprint: string | null;
+  blockReason: string | null;
+  existingState: PreviewStateRow | null;
+  isEligible: boolean;
+}): Promise<void> {
+  const supabase = await createClient();
+  const nowIso = new Date().toISOString();
+
+  const payload: Record<string, unknown> = {
+    tenant_id: params.tenantId,
+    preview_business_key: params.previewBusinessKey,
+  };
+
+  if (params.sourceFingerprint) {
+    payload.source_fingerprint = params.sourceFingerprint;
+  }
+
+  const hasStarted = Boolean(params.existingState?.preview_started_at);
+  if (params.isEligible && !hasStarted) {
+    payload.preview_started_at = nowIso;
+  }
+
+  const hasBlockReason = Boolean(toTrimmedLower(params.existingState?.preview_block_reason));
+  if (params.blockReason && !hasBlockReason) {
+    payload.preview_block_reason = params.blockReason;
+  }
+
+  await supabase
+    .from("preview_state")
+    .upsert(payload, { onConflict: "tenant_id,preview_business_key" });
+}
+
 export function resolveOfficialFlowDecision(params: {
   hasActiveSubscription: boolean;
   previewStatus: PreviewEligibilityResult["status"];
@@ -353,11 +462,16 @@ export async function evaluatePreviewEligibilityForCurrentTenant(params?: {
     const tenantId = tenantResolution.tenantId;
     const signals = await loadPreviewSignals(tenantId);
     const keyResult = buildPreviewBusinessKey(signals);
+    const sourceFingerprint = await buildSourceFingerprint(
+      params?.sourceFingerprint ?? null
+    );
     const supabase = await createClient();
 
     const { data, error } = await supabase
       .from("preview_state")
-      .select("preview_consumed_at,preview_block_reason")
+      .select(
+        "preview_consumed_at,preview_block_reason,preview_started_at,source_fingerprint"
+      )
       .eq("tenant_id", tenantId)
       .eq("preview_business_key", keyResult.previewBusinessKey)
       .maybeSingle();
@@ -368,24 +482,42 @@ export async function evaluatePreviewEligibilityForCurrentTenant(params?: {
         tenantId,
         previewBusinessKey: keyResult.previewBusinessKey,
         blockReason: null,
-        sourceFingerprint: params?.sourceFingerprint?.trim() || null,
+        sourceFingerprint,
         signalsUsed: keyResult.signalsUsed,
         axis: keyResult.axis,
         error: error.message,
       };
     }
 
+    let suspiciousFingerprintReuse = false;
+    if (sourceFingerprint && keyResult.axis === "tenant") {
+      suspiciousFingerprintReuse = await hasConsumedPreviewByFingerprint({
+        sourceFingerprint,
+        currentPreviewBusinessKey: keyResult.previewBusinessKey,
+      });
+    }
+
     const derived = derivePreviewEligibilityFromRow({
       previewBusinessKey: keyResult.previewBusinessKey,
       existingState: (data ?? null) as PreviewStateRow | null,
+      suspiciousFingerprintReuse,
     });
+
+    await persistPreviewAuditState({
+      tenantId,
+      previewBusinessKey: keyResult.previewBusinessKey,
+      sourceFingerprint,
+      blockReason: derived.blockReason,
+      existingState: (data ?? null) as PreviewStateRow | null,
+      isEligible: derived.status === "eligible",
+    }).catch(() => null);
 
     return {
       status: derived.status,
       tenantId,
       previewBusinessKey: derived.previewBusinessKey,
       blockReason: derived.blockReason,
-      sourceFingerprint: params?.sourceFingerprint?.trim() || null,
+      sourceFingerprint,
       signalsUsed: keyResult.signalsUsed,
       axis: keyResult.axis,
       error: null,
@@ -396,7 +528,7 @@ export async function evaluatePreviewEligibilityForCurrentTenant(params?: {
       tenantId: tenantResolution.tenantId,
       previewBusinessKey: null,
       blockReason: null,
-      sourceFingerprint: params?.sourceFingerprint?.trim() || null,
+      sourceFingerprint: null,
       signalsUsed: [],
       axis: null,
       error: error instanceof Error ? error.message : "preview_eligibility_failed",

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import {
+  PREVIEW_BLOCK_REASONS,
   buildPreviewBusinessKey,
   derivePreviewEligibilityFromRow,
+  resolvePreviewBlockReason,
   resolveOfficialFlowDecision,
   type PreviewSignalSet,
 } from "../lib/preview/preview-eligibility";
@@ -65,12 +67,12 @@ runTest("preview is blocked when consumed already exists", () => {
     previewBusinessKey: "v1|tenant:tenant-123|axis:ad_account|sig:abc",
     existingState: {
       preview_consumed_at: "2026-03-29T12:00:00.000Z",
-      preview_block_reason: "preview_already_consumed",
+      preview_block_reason: PREVIEW_BLOCK_REASONS.consumed,
     },
   });
 
   assert.equal(result.status, "blocked");
-  assert.equal(result.blockReason, "preview_already_consumed");
+  assert.equal(result.blockReason, PREVIEW_BLOCK_REASONS.consumed);
 });
 
 runTest("preview is eligible when no consumed state exists", () => {
@@ -81,6 +83,26 @@ runTest("preview is eligible when no consumed state exists", () => {
 
   assert.equal(result.status, "eligible");
   assert.equal(result.blockReason, null);
+});
+
+runTest("preview consumed gets deterministic reason when none is stored", () => {
+  const reason = resolvePreviewBlockReason({
+    previewConsumedAt: "2026-03-29T12:00:00.000Z",
+    storedBlockReason: null,
+    suspiciousFingerprintReuse: false,
+  });
+
+  assert.equal(reason, PREVIEW_BLOCK_REASONS.consumed);
+});
+
+runTest("suspicious fingerprint reuse gets deterministic reason", () => {
+  const reason = resolvePreviewBlockReason({
+    previewConsumedAt: null,
+    storedBlockReason: null,
+    suspiciousFingerprintReuse: true,
+  });
+
+  assert.equal(reason, PREVIEW_BLOCK_REASONS.fingerprintReuse);
 });
 
 runTest("eligible user goes to preview when subscription is not active", () => {
