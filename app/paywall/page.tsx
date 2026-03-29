@@ -55,7 +55,6 @@ export default async function PaywallPage({
     acceptLanguage: requestHeaders.get("accept-language"),
   });
 
-  const activationHref = `/paywall?entry=activation_requested&plan=${requestedPlan}`;
   const copy = paywallCopy;
 
   return (
@@ -118,12 +117,16 @@ export default async function PaywallPage({
           ) : null}
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href={activationHref}
-              className="rounded-xl bg-white px-4 py-3 text-sm font-semibold text-slate-950"
-            >
-              Ativar assinatura
-            </Link>
+            <form action="/api/billing/checkout-session" method="post">
+              <input type="hidden" name="plan" value={requestedPlan} />
+              <input type="hidden" name="bucket" value={billingSelection?.bucket ?? ""} />
+              <button
+                type="submit"
+                className="rounded-xl bg-white px-4 py-3 text-sm font-semibold text-slate-950"
+              >
+                Ativar assinatura
+              </button>
+            </form>
             <Link
               href="/preview"
               className="rounded-xl border border-white/20 px-4 py-3 text-sm text-white"

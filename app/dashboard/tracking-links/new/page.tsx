@@ -91,10 +91,9 @@ export default function NewTrackingLinkPage() {
     return base || "novo-link";
   }, [name]);
 
-  const previewPublicUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/r/${previewSlug}`
-      : `/r/${previewSlug}`;
+  const previewPublicPath = useMemo(() => {
+    return `/r/${previewSlug}`;
+  }, [previewSlug]);
 
   const previewMessage = prefillMessage.replace(/\{ref\}/g, "ABC1234");
 
@@ -120,8 +119,8 @@ export default function NewTrackingLinkPage() {
   const planLimitLabel = isProtecao
     ? "Proteção"
     : isLucro
-    ? "Lucro"
-    : definition.label;
+      ? "Lucro"
+      : definition.label;
 
   const loadTrackingLinksState = useCallback(async () => {
     setLoadingPlanState(true);
@@ -548,8 +547,8 @@ export default function NewTrackingLinkPage() {
                 {submitting
                   ? "Criando link..."
                   : isLimitReached
-                  ? "Limite atingido"
-                  : "Criar link"}
+                    ? "Limite atingido"
+                    : "Criar link"}
               </button>
             </div>
 
@@ -563,7 +562,7 @@ export default function NewTrackingLinkPage() {
                   URL pública final
                 </p>
                 <p className="mt-2 break-all text-sm text-[#E5E2E1]">
-                  {previewPublicUrl}
+                  {previewPublicPath}
                 </p>
               </div>
 

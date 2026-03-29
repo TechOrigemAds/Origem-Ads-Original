@@ -72,7 +72,7 @@ Se houver ambiguidade sobre a resolução de tenant:
 12. Não altere produto, landing ou UI como fuga do problema real.
 13. Não substitua prova por suposição.
 14. Não esconda incerteza.
-
+15. Não liberar uso contínuo do produto por criação repetida de contas ou tenants de teste sem controle.
 ---
 
 ## Working style
@@ -316,3 +316,50 @@ Mais evidência.
 
 Menos brilho.
 Mais integridade operacional.
+
+## Preview / billing discipline
+O preview do Origem Ads não é uso grátis do produto.
+
+Ele existe apenas para entregar uma amostra limitada de valor antes da cobrança oficial.
+
+Regras obrigatórias:
+- preview não pode equivaler a uso contínuo
+- preview deve ser vinculado à operação/tenant, não ao email isolado
+- criar nova conta não pode reiniciar preview da mesma operação
+- o ponto oficial de cobrança deve ser o paywall
+- o dashboard completo e o uso contínuo só podem ser liberados com assinatura ativa ou capability compatível
+- `tenant_capabilities` é a fonte oficial de gating por plano
+- qualquer lógica de preview deve preferir decisão server-side
+- não confiar em sinal único fraco para anti-abuso
+- email, phone, domain, ad account e business key devem ser tratados como sinais possíveis de uma mesma operação
+- fingerprint e IP são auxiliares, nunca verdade principal
+- preview bloqueado deve deixar rastreabilidade explícita
+- toda implementação de preview deve distinguir claramente:
+  - preview permitido
+  - preview consumido
+  - preview bloqueado
+  - assinatura ativa
+
+Se houver ambiguidade entre UX e proteção de receita:
+- preservar a proteção de receita
+- sem quebrar a clareza do produto
+
+## Flow discipline
+A jornada oficial atual do produto deve ser protegida.
+
+Ordem desejada:
+landing
+→ pricing
+→ auth
+→ onboarding curto
+→ criar primeira origem
+→ primeira leitura limitada
+→ paywall
+→ cartão
+→ dashboard
+
+Regras:
+- não criar caminhos paralelos que contornem o paywall
+- não mandar usuário novo direto para dashboard completo
+- não permitir que preview limitado seja confundido com produto liberado
+- qualquer exceção de fluxo deve ser explicitamente justificada

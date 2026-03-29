@@ -360,11 +360,16 @@ export async function POST(request: NextRequest) {
   const slug = `${baseSlug || "origem"}-${Math.random()
     .toString(36)
     .slice(2, 7)}`;
+  const refCode = crypto.randomUUID().replace(/-/g, "");
+  const channel = sanitizeNullable(body.utm_source) ?? "meta";
 
   const payload = {
     tenant_id: tenantId,
     name,
     slug,
+    link_code: refCode,
+    ref_code: refCode,
+    channel,
     active: body.active === false ? false : true,
     destination_type: destinationType,
     phone_number: destinationType === "whatsapp" ? phoneNumber : null,
