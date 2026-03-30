@@ -49,6 +49,86 @@ function buildWhatsappUrl(phoneNumber: string, message: string | null): URL {
   return url;
 }
 
+async function resolveAdIdForPublicRoute(params: {
+  supabase: NonNullable<ReturnType<typeof getSupabaseAdminClient>>;
+  tenantId: string;
+  trackingLinkId: string;
+  adId: string | null;
+  slug: string;
+  destinationType: string;
+  destinationUrl: string | null;
+  phoneNumber: string | null;
+}): Promise<{ adId: string | null; error: string | null }> {
+  const {
+    supabase,
+    tenantId,
+    trackingLinkId,
+    adId,
+    slug,
+    destinationType,
+    destinationUrl,
+    phoneNumber,
+  } = params;
+
+  if (adId) {
+    return { adId, error: null };
+  }
+
+  const fallbackDestination =
+    destinationUrl ||
+    (destinationType === "whatsapp" && phoneNumber
+      ? `https://wa.me/${phoneNumber}`
+      : null);
+
+  if (!fallbackDestination) {
+    return {
+      adId: null,
+      error: "tracking_link sem ad_id e sem destino para criar anuncio fallback",
+    };
+  }
+
+  const generatedAdId = uuidv4();
+  const adName = `Tracking ${slug}`.slice(0, 120);
+
+  const { error: insertAdError } = await supabase.from("ads").insert({
+    id: generatedAdId,
+    tenant_id: tenantId,
+    name: adName,
+    destination_url: fallbackDestination,
+    platform: "meta",
+  });
+
+  if (insertAdError) {
+    return {
+      adId: null,
+      error: `falha ao criar anuncio fallback: ${insertAdError.message}`,
+    };
+  }
+
+  const { error: updateLinkError } = await supabase
+    .from("tracking_links")
+    .update({ ad_id: generatedAdId, updated_at: new Date().toISOString() })
+    .eq("id", trackingLinkId)
+    .eq("tenant_id", tenantId);
+
+  if (updateLinkError) {
+    console.warn("tracking_link_ad_id_backfill_failed", {
+      tracking_link_id: trackingLinkId,
+      tenant_id: tenantId,
+      ad_id: generatedAdId,
+      error: updateLinkError.message,
+    });
+  }
+
+  console.info("tracking_link_ad_id_backfilled", {
+    tracking_link_id: trackingLinkId,
+    tenant_id: tenantId,
+    ad_id: generatedAdId,
+  });
+
+  return { adId: generatedAdId, error: null };
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
@@ -58,7 +138,7 @@ export async function GET(
 
     if (!supabase) {
       return NextResponse.json(
-        { error: "Configuração de ambiente ausente no servidor." },
+        { error: "Configuracao de ambiente ausente no servidor." },
         { status: 500 }
       );
     }
@@ -66,7 +146,7 @@ export async function GET(
     const { slug } = await params;
 
     if (!slug) {
-      return NextResponse.json({ error: "slug obrigatório" }, { status: 400 });
+      return NextResponse.json({ error: "slug obrigatorio" }, { status: 400 });
     }
 
     const { data, error } = await supabase
@@ -77,7 +157,7 @@ export async function GET(
 
     if (error || !data) {
       return NextResponse.json(
-        { error: "Tracking link não encontrado." },
+        { error: "Tracking link nao encontrado." },
         { status: 404 }
       );
     }
@@ -86,10 +166,7 @@ export async function GET(
     const isActive = link.active === true;
 
     if (!isActive) {
-      return NextResponse.json(
-        { error: "Tracking link inativo." },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: "Tracking link inativo." }, { status: 403 });
     }
 
     const trackingId = uuidv4();
@@ -113,9 +190,34 @@ export async function GET(
     const userAgent = request.headers.get("user-agent");
     const referrer = request.headers.get("referer");
 
-    if (!tenantId || !trackingLinkId || !adId) {
+    if (!tenantId || !trackingLinkId) {
       return NextResponse.json(
-        { error: "Tracking link inválido (dados obrigatórios ausentes)." },
+        { error: "Tracking link invalido (dados obrigatorios ausentes)." },
+        { status: 400 }
+      );
+    }
+
+    const resolvedAd = await resolveAdIdForPublicRoute({
+      supabase,
+      tenantId,
+      trackingLinkId,
+      adId,
+      slug,
+      destinationType,
+      destinationUrl,
+      phoneNumber,
+    });
+
+    if (resolvedAd.error || !resolvedAd.adId) {
+      console.error("tracking_link_missing_ad_id_unresolved", {
+        tracking_link_id: trackingLinkId,
+        tenant_id: tenantId,
+        slug,
+        error: resolvedAd.error,
+      });
+
+      return NextResponse.json(
+        { error: "Tracking link invalido (ad_id ausente)." },
         { status: 400 }
       );
     }
@@ -123,7 +225,7 @@ export async function GET(
     const sessionData = {
       id: uuidv4(),
       tenant_id: tenantId,
-      ad_id: adId,
+      ad_id: resolvedAd.adId,
       tracking_id: trackingId,
       utm_source:
         request.nextUrl.searchParams.get("utm_source") ||
@@ -148,13 +250,13 @@ export async function GET(
     if (trackingSessionError) {
       console.error("tracking_session_not_persisted", {
         tenant_id: tenantId,
-        ad_id: adId,
+        ad_id: resolvedAd.adId,
         tracking_id: trackingId,
         error: trackingSessionError.message,
       });
 
       return NextResponse.json(
-        { error: "Falha ao registrar sessão de tracking." },
+        { error: "Falha ao registrar sessao de tracking." },
         { status: 500 }
       );
     }
@@ -162,12 +264,12 @@ export async function GET(
     if (!persistedSession) {
       console.warn("tracking_session_blocked", {
         tenant_id: tenantId,
-        ad_id: adId,
+        ad_id: resolvedAd.adId,
         tracking_id: trackingId,
       });
 
       return NextResponse.json(
-        { error: "Sessão bloqueada por política de segurança." },
+        { error: "Sessao bloqueada por politica de seguranca." },
         { status: 403 }
       );
     }
@@ -182,7 +284,7 @@ export async function GET(
       tenant_id: tenantId,
       tracking_id: trackingId,
       tracking_link_id: trackingLinkId,
-      ad_id: adId,
+      ad_id: resolvedAd.adId,
       user_agent: userAgent,
       ip,
     });
@@ -197,7 +299,7 @@ export async function GET(
     if (destinationType === "whatsapp") {
       if (!phoneNumber) {
         return NextResponse.json(
-          { error: "Número de WhatsApp inválido." },
+          { error: "Numero de WhatsApp invalido." },
           { status: 400 }
         );
       }
@@ -208,7 +310,7 @@ export async function GET(
 
     if (!destinationUrl) {
       return NextResponse.json(
-        { error: "URL de destino não configurada." },
+        { error: "URL de destino nao configurada." },
         { status: 400 }
       );
     }
@@ -219,7 +321,7 @@ export async function GET(
       redirectUrl = new URL(destinationUrl);
     } catch {
       return NextResponse.json(
-        { error: "URL de destino inválida." },
+        { error: "URL de destino invalida." },
         { status: 400 }
       );
     }

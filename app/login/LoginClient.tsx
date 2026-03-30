@@ -58,7 +58,7 @@ const initialForm: AuthForm = {
 };
 
 const DEFAULT_LOGIN_REDIRECT = "/dashboard";
-const DEFAULT_SIGNUP_REDIRECT = "/onboarding";
+const DEFAULT_SIGNUP_REDIRECT = "/dashboard/tracking-links/new";
 
 export default function LoginClient({
   initialMode,

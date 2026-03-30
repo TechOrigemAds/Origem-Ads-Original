@@ -104,6 +104,7 @@ Todo clique real deve gerar `click_event` síncrono antes do redirect `302`.
 
 ### Saída única
 - `attribution_results`
+- Contrato de receita atribuida: `docs/attribution-revenue-canonical-contract.md`
 
 ---
 

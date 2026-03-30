@@ -47,8 +47,8 @@ function isActive(pathname: string, item: SiteNavItem): boolean {
 
 function navItemClassName(active: boolean): string {
   return active
-    ? "border-[#05d4f0]/30 bg-[#05d4f0]/10 text-[#9eefff]"
-    : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20 hover:text-white";
+    ? "border-[#FFB800]/25 bg-[#FFB800]/10 text-[#FFDCA1]"
+    : "border-[#514532]/70 bg-[#1C1B1B]/70 text-[#D5C4AB]/85 hover:border-[#6B5B43] hover:text-[#E5E2E1]";
 }
 
 export default function ProductNav({ mode = "default" }: ProductNavProps) {
@@ -62,13 +62,13 @@ export default function ProductNav({ mode = "default" }: ProductNavProps) {
   const brandHref = mode === "activation" ? "/setup" : "/dashboard";
 
   return (
-    <div className="mb-5 rounded-[18px] border border-white/10 bg-[rgba(8,16,28,0.86)] px-4 py-3 shadow-[0_20px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl sm:px-5">
+    <div className="mb-5 rounded-[18px] border border-[#514532]/70 bg-[rgba(14,14,14,0.92)] px-4 py-3 shadow-[0_20px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl sm:px-5">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <Link
           href={brandHref}
-          className="inline-flex min-w-0 items-center gap-3 text-white"
+          className="inline-flex min-w-0 items-center gap-3 text-[#E5E2E1]"
         >
-          <span className="inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#05d4f0]/15 to-[#0077cc]/20">
+          <span className="inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-[#514532]/70 bg-gradient-to-br from-[#FFB800]/18 to-[#6B4E16]/18">
             <Image
               src="/brand/origem-mark.png"
               alt="Origem Ads"
@@ -79,7 +79,7 @@ export default function ProductNav({ mode = "default" }: ProductNavProps) {
             />
           </span>
 
-          <span className="truncate text-[15px] font-extrabold tracking-[0.01em] text-white">
+          <span className="truncate text-[15px] font-extrabold tracking-[0.01em] text-[#E5E2E1]">
             Origem Ads
           </span>
         </Link>
@@ -122,7 +122,7 @@ export default function ProductNav({ mode = "default" }: ProductNavProps) {
           <form action={signOutAction}>
             <button
               type="submit"
-              className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-2 text-sm font-medium text-slate-300 transition-colors hover:border-white/20 hover:text-white"
+              className="rounded-full border border-[#514532]/70 bg-[#1C1B1B]/70 px-3.5 py-2 text-sm font-medium text-[#D5C4AB]/85 transition-colors hover:border-[#6B5B43] hover:text-[#E5E2E1]"
             >
               Sair
             </button>

@@ -83,43 +83,61 @@ export default function RadarPanel({
   const isInteractive = Boolean(onSelectZone);
 
   return (
-    <div className="relative overflow-hidden rounded-[16px] border border-white/10 bg-[#111f35] shadow-[0_48px_120px_rgba(0,0,0,0.42),0_0_0_1px_rgba(255,255,255,0.03)]">
-      <div className="border-b border-white/10 bg-[#162844] px-4 py-3 sm:px-5">
+    <div className="relative overflow-hidden rounded-[20px] border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] shadow-[0_30px_80px_rgba(0,0,0,0.45)]">
+      <div className="border-b border-[#514532]/70 bg-[#1C1B1B] px-4 py-3 sm:px-5">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
             <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
             <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
           </div>
-          <span className="rounded-md border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-slate-300">
+
+          <span className="rounded-md border border-[#514532]/80 bg-[#2A2A2A] px-3 py-1 text-[11px] text-[#D5C4AB]/85">
             app.origemads.com.br / radar
           </span>
         </div>
       </div>
 
-      <div className={`grid ${hasAlerts ? "xl:grid-cols-[minmax(0,1fr)_220px]" : ""}`}>
+      <div className={`grid ${hasAlerts ? "xl:grid-cols-[minmax(0,1fr)_240px]" : ""}`}>
         <div className="p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               {eyebrow ? (
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#05d4f0]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D5C4AB]/70">
                   {eyebrow}
                 </p>
               ) : null}
-              <h3 className="mt-2 text-2xl font-semibold text-white sm:text-[2rem] sm:leading-tight">
+
+              <h3 className="mt-2 text-2xl font-semibold text-[#E5E2E1] sm:text-[2rem] sm:leading-tight">
                 {title}
               </h3>
             </div>
-            {hint ? <p className="max-w-xs text-sm leading-7 text-slate-400">{hint}</p> : null}
+
+            {hint ? (
+              <p className="max-w-xs text-sm leading-7 text-[#D5C4AB]/75">
+                {hint}
+              </p>
+            ) : null}
           </div>
 
           {hasKpis ? (
             <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {kpis.map((kpi) => (
-                <article key={kpi.id} className="rounded-[10px] border border-white/10 bg-white/[0.03] p-4">
-                  <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">{kpi.label}</p>
-                  <p className="mt-2 text-2xl font-extrabold text-white">{kpi.value}</p>
-                  {kpi.note ? <p className="mt-1 text-xs text-slate-400">{kpi.note}</p> : null}
+                <article
+                  key={kpi.id}
+                  className="rounded-[14px] border border-[#514532]/70 bg-[#1C1B1B]/70 p-4"
+                >
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#D5C4AB]/60">
+                    {kpi.label}
+                  </p>
+
+                  <p className="mt-2 text-2xl font-extrabold text-[#E5E2E1]">
+                    {kpi.value}
+                  </p>
+
+                  {kpi.note ? (
+                    <p className="mt-1 text-xs text-[#D5C4AB]/70">{kpi.note}</p>
+                  ) : null}
                 </article>
               ))}
             </div>
@@ -129,27 +147,38 @@ export default function RadarPanel({
             {zones.map((zone) => {
               const tone = zoneTone[zone.key];
               const selected = selectedZone === zone.key;
+
               return (
                 <button
                   key={zone.key}
                   type="button"
                   disabled={!isInteractive}
-                  className={`rounded-[10px] border p-4 text-left transition hover:-translate-y-0.5 ${tone.card} ${
-                    selected ? "ring-2 ring-white/50" : ""
+                  className={`rounded-[14px] border p-4 text-left transition hover:-translate-y-0.5 ${tone.card} ${
+                    selected ? "ring-2 ring-[#FFB800]/35" : ""
                   } ${isInteractive ? "" : "cursor-default"}`}
                   onClick={() =>
-                    isInteractive ? onSelectZone?.(selected ? null : zone.key) : undefined
+                    isInteractive
+                      ? onSelectZone?.(selected ? null : zone.key)
+                      : undefined
                   }
                 >
                   <div className="mb-3 flex items-center gap-2">
                     <span className={`h-2.5 w-2.5 rounded-full ${tone.dot}`} />
-                    <span className={`text-[11px] font-bold uppercase tracking-[0.12em] ${tone.label}`}>
+                    <span
+                      className={`text-[11px] font-bold uppercase tracking-[0.12em] ${tone.label}`}
+                    >
                       {zone.label}
                     </span>
                   </div>
-                  <p className="text-3xl font-extrabold text-white">{zone.count}</p>
+
+                  <p className="text-3xl font-extrabold text-[#E5E2E1]">
+                    {zone.count}
+                  </p>
+
                   {zone.actionLabel ? (
-                    <div className={`mt-4 rounded-[8px] px-3 py-2 text-center text-xs font-bold uppercase tracking-[0.08em] ${tone.action}`}>
+                    <div
+                      className={`mt-4 rounded-[10px] px-3 py-2 text-center text-xs font-bold uppercase tracking-[0.08em] ${tone.action}`}
+                    >
                       {zone.actionLabel}
                     </div>
                   ) : null}
@@ -161,7 +190,7 @@ export default function RadarPanel({
           {isInteractive && clearFilterLabel ? (
             <button
               type="button"
-              className="mt-4 rounded-[10px] border border-white/10 bg-white/[0.03] px-4 py-2 text-sm text-slate-200 transition hover:bg-white/[0.07]"
+              className="mt-4 rounded-[12px] border border-[#514532]/70 bg-[#1C1B1B] px-4 py-2 text-sm text-[#E5E2E1] transition hover:bg-[#2A2A2A]"
               onClick={() => onSelectZone?.(null)}
             >
               {clearFilterLabel}
@@ -170,19 +199,21 @@ export default function RadarPanel({
         </div>
 
         {hasAlerts ? (
-          <aside className="border-t border-white/10 bg-black/20 p-5 xl:border-l xl:border-t-0">
+          <aside className="border-t border-[#514532]/70 bg-[#161616] p-5 xl:border-l xl:border-t-0">
             {alertsTitle ? (
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D5C4AB]/60">
                 {alertsTitle}
               </p>
             ) : null}
+
             <div className="mt-3 space-y-3">
               {alerts.map((alert, index) => {
                 const tone = zoneTone[alert.zone];
+
                 return (
                   <article
                     key={alert.id}
-                    className="rounded-[11px] border border-white/10 bg-[#162844] px-3 py-3 text-xs leading-relaxed text-slate-300 shadow-[0_12px_40px_rgba(0,0,0,0.28)]"
+                    className="rounded-[12px] border border-[#514532]/60 bg-[#1C1B1B] px-3 py-3 text-xs leading-relaxed text-[#D5C4AB]/85 shadow-[0_12px_40px_rgba(0,0,0,0.28)]"
                     style={{ animationDelay: `${index * 120}ms` }}
                   >
                     <span className="inline-flex items-center gap-2">

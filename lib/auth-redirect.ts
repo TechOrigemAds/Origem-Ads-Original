@@ -1,7 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 
-export const DEFAULT_POST_AUTH_REDIRECT = "/dashboard";
-export const DEFAULT_POST_SIGNUP_REDIRECT = "/setup";
+export const DEFAULT_POST_AUTH_REDIRECT = "/dashboard/tracking-links/new";
+export const DEFAULT_POST_SIGNUP_REDIRECT = "/dashboard/tracking-links/new";
 const OAUTH_NEW_USER_WINDOW_MS = 90 * 1000;
 
 export type AuthIntent = "login" | "signup";
@@ -31,9 +31,7 @@ export function normalizeAuthIntent(value: string | null | undefined): AuthInten
 }
 
 export function normalizePlan(value: string | null | undefined): SurfacePlan | null {
-  if (!value) {
-    return null;
-  }
+  if (!value) return null;
 
   if (value === "análise" || value === "proteção" || value === "lucro") {
     return value;
@@ -48,21 +46,13 @@ export function normalizePlan(value: string | null | undefined): SurfacePlan | n
 
 export function getLegacyPlan(value: string | null | undefined): SupportedPlan | null {
   const surfacePlan = normalizePlan(value);
-
-  if (!surfacePlan) {
-    return null;
-  }
-
+  if (!surfacePlan) return null;
   return SURFACE_TO_LEGACY_PLAN[surfacePlan];
 }
 
 export function getPlanLabel(value: string | null | undefined): string | null {
   const surfacePlan = normalizePlan(value);
-
-  if (!surfacePlan) {
-    return null;
-  }
-
+  if (!surfacePlan) return null;
   return SURFACE_PLAN_LABELS[surfacePlan];
 }
 
@@ -70,16 +60,14 @@ export function getSignupRedirect(plan: string | null | undefined): string {
   const normalizedPlan = normalizePlan(plan);
 
   if (normalizedPlan) {
-    return `${DEFAULT_POST_SIGNUP_REDIRECT}?plan=${normalizedPlan}`;
+    return `${DEFAULT_POST_SIGNUP_REDIRECT}?plan=${encodeURIComponent(normalizedPlan)}`;
   }
 
   return DEFAULT_POST_SIGNUP_REDIRECT;
 }
 
 export function sanitizeRelativeRedirect(value: string | null | undefined): string | null {
-  if (!value) {
-    return null;
-  }
+  if (!value) return null;
 
   if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\") || /[\r\n]/.test(value)) {
     return null;
@@ -101,7 +89,22 @@ export function sanitizeRelativeRedirect(value: string | null | undefined): stri
 }
 
 export function getPostAuthRedirect(value: string | null | undefined): string {
-  return sanitizeRelativeRedirect(value) ?? DEFAULT_POST_AUTH_REDIRECT;
+  const safeRedirect = sanitizeRelativeRedirect(value);
+
+  if (!safeRedirect) {
+    return DEFAULT_POST_AUTH_REDIRECT;
+  }
+
+  if (
+    safeRedirect === "/dashboard" ||
+    safeRedirect === "/setup" ||
+    safeRedirect === "/preview" ||
+    safeRedirect === "/onboarding"
+  ) {
+    return DEFAULT_POST_AUTH_REDIRECT;
+  }
+
+  return safeRedirect;
 }
 
 export function hasAcceptedLegal(value: string | null | undefined): boolean {

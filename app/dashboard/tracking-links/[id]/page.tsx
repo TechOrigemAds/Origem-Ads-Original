@@ -32,14 +32,11 @@ type TrackingLinksResponse = {
   error?: string;
 };
 
-function formatDate(value: string | null): string {
+function formatDateTime(value: string | null): string {
   if (!value) return "—";
 
   const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "—";
-  }
+  if (Number.isNaN(date.getTime())) return "—";
 
   return new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
@@ -47,12 +44,68 @@ function formatDate(value: string | null): string {
   }).format(date);
 }
 
+function formatDate(value: string | null): string {
+  if (!value) return "—";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+  }).format(date);
+}
+
+function timeAgo(value: string | null): string {
+  if (!value) return "Sem atividade";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Sem atividade";
+
+  const diffMs = Date.now() - date.getTime();
+  const diffMinutes = Math.max(1, Math.round(diffMs / (1000 * 60)));
+
+  if (diffMinutes < 60) return `há ${diffMinutes} min`;
+
+  const diffHours = Math.round(diffMinutes / 60);
+  if (diffHours < 24) return `há ${diffHours} h`;
+
+  const diffDays = Math.round(diffHours / 24);
+  if (diffDays < 30) return `há ${diffDays} d`;
+
+  const diffMonths = Math.round(diffDays / 30);
+  return `há ${diffMonths} mês${diffMonths > 1 ? "es" : ""}`;
+}
+
+function initialsFromName(value: string | null): string {
+  const base = (value || "Origem").trim();
+  const parts = base.split(/\s+/).filter(Boolean).slice(0, 2);
+
+  if (parts.length === 0) return "OR";
+
+  return parts
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("")
+    .slice(0, 2);
+}
+
 function formatDestination(item: TrackingLinkItem): string {
   if (item.destination_type === "whatsapp") {
     return item.phone_number ? `WhatsApp · ${item.phone_number}` : "WhatsApp";
   }
 
-  return item.destination_url || "URL";
+  return item.destination_url || "URL externa";
+}
+
+function destinationPreview(item: TrackingLinkItem | null): string {
+  if (!item) return "—";
+
+  if (item.destination_type === "whatsapp") {
+    return item.phone_number
+      ? `https://wa.me/${item.phone_number.replace(/\D/g, "")}`
+      : "WhatsApp não configurado";
+  }
+
+  return item.destination_url || "URL não configurada";
 }
 
 function exampleMessage(prefillMessage: string | null): string {
@@ -65,6 +118,153 @@ function exampleMessage(prefillMessage: string | null): string {
   }
 
   return `${prefillMessage} [ref: XXXXXXX]`;
+}
+
+function sourceLabel(item: TrackingLinkItem): string {
+  if (item.utm_source?.trim()) return item.utm_source.trim();
+  if (item.destination_type === "whatsapp") return "WhatsApp";
+  return "Origem direta";
+}
+
+function mediumLabel(item: TrackingLinkItem): string {
+  if (item.utm_medium?.trim()) return item.utm_medium.trim();
+  if (item.destination_type === "whatsapp") return "Click to WhatsApp";
+  return "Link rastreável";
+}
+
+function campaignLabel(item: TrackingLinkItem): string {
+  if (item.utm_campaign?.trim()) return item.utm_campaign.trim();
+  if (item.campaign_id?.trim()) return `Campanha ${item.campaign_id.trim()}`;
+  return "Sem campanha";
+}
+
+function shortPublicPath(item: TrackingLinkItem): string {
+  if (item.slug) return `/r/${item.slug}`;
+  return item.public_tracking_url || "Sem URL pública";
+}
+
+function hasBinding(item: TrackingLinkItem): boolean {
+  return Boolean(
+    item.utm_campaign?.trim() ||
+      item.campaign_id?.trim() ||
+      item.ad_id?.trim() ||
+      item.adset_id?.trim() ||
+      item.ad_account_id?.trim()
+  );
+}
+
+function hasDestination(item: TrackingLinkItem): boolean {
+  if (item.destination_type === "whatsapp") {
+    return Boolean(item.phone_number?.trim());
+  }
+
+  if (item.destination_type === "url") {
+    return Boolean(item.destination_url?.trim());
+  }
+
+  return false;
+}
+
+function chipClasses(tone: "emerald" | "amber" | "slate" | "cyan") {
+  if (tone === "emerald") {
+    return "border-emerald-400/20 bg-emerald-500/10 text-emerald-300";
+  }
+
+  if (tone === "amber") {
+    return "border-amber-400/20 bg-amber-400/10 text-amber-200";
+  }
+
+  if (tone === "cyan") {
+    return "border-cyan-300/20 bg-cyan-400/10 text-cyan-200";
+  }
+
+  return "border-white/10 bg-white/[0.04] text-slate-300";
+}
+
+function readinessState(item: TrackingLinkItem): {
+  label: string;
+  description: string;
+  tone: "emerald" | "amber" | "slate";
+} {
+  const hasPublicLink = Boolean(item.public_tracking_url);
+  const completeDestination = hasDestination(item);
+  const completeBinding = hasBinding(item);
+
+  if (item.active !== false && hasPublicLink && completeDestination && completeBinding) {
+    return {
+      label: "Origem pronta",
+      description: "Link público válido, destino definido e campanha já identificável.",
+      tone: "emerald",
+    };
+  }
+
+  if (item.active !== false && hasPublicLink && completeDestination) {
+    return {
+      label: "Quase pronta",
+      description: "Já pode rastrear, mas ainda falta vínculo melhor com campanha ou anúncio.",
+      tone: "amber",
+    };
+  }
+
+  return {
+    label: "Precisa completar",
+    description: "Ainda falta destino, vínculo ou ativação para virar uma origem forte no produto.",
+    tone: "slate",
+  };
+}
+
+function decisionLabel(item: TrackingLinkItem): {
+  label: string;
+  explanation: string;
+  tone: "emerald" | "amber" | "slate";
+} {
+  const ready = readinessState(item);
+
+  if (ready.tone === "emerald") {
+    return {
+      label: "Manter em circulação",
+      explanation:
+        "Essa origem já está bem estruturada para alimentar o tracking e entrar nas leituras seguintes.",
+      tone: "emerald",
+    };
+  }
+
+  if (ready.tone === "amber") {
+    return {
+      label: "Amarrar melhor a campanha",
+      explanation:
+        "O link já existe e pode captar sinal, mas vale fechar melhor o contexto para ganhar clareza depois.",
+      tone: "amber",
+    };
+  }
+
+  return {
+    label: "Completar antes de escalar",
+    explanation:
+      "Sem vínculo ou destino bem definido, essa origem ainda não vira leitura confiável no Radar.",
+      tone: "slate",
+    };
+  }
+}
+
+function SummaryCard({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
+        {label}
+      </p>
+      <p className="mt-3 text-xl font-semibold text-white">{value}</p>
+      <p className="mt-2 text-sm text-slate-400">{hint}</p>
+    </div>
+  );
 }
 
 export default function TrackingLinkDetailPage() {
@@ -89,12 +289,13 @@ export default function TrackingLinkDetailPage() {
           cache: "no-store",
         });
 
-        const payload = (await response.json().catch(() => null)) as TrackingLinksResponse | null;
+        const payload =
+          (await response.json().catch(() => null)) as TrackingLinksResponse | null;
 
         if (!response.ok) {
           if (!active) return;
           setItem(null);
-          setErrorMessage(payload?.error || "Não foi possível carregar este tracking link.");
+          setErrorMessage(payload?.error || "Não foi possível carregar esta origem.");
           return;
         }
 
@@ -105,7 +306,7 @@ export default function TrackingLinkDetailPage() {
 
         if (!found) {
           setItem(null);
-          setErrorMessage("Tracking link não encontrado.");
+          setErrorMessage("Origem não encontrada.");
           return;
         }
 
@@ -113,7 +314,7 @@ export default function TrackingLinkDetailPage() {
       } catch {
         if (!active) return;
         setItem(null);
-        setErrorMessage("Erro de conexão ao carregar o tracking link.");
+        setErrorMessage("Erro de conexão ao carregar a origem.");
       } finally {
         if (active) {
           setLoading(false);
@@ -128,17 +329,17 @@ export default function TrackingLinkDetailPage() {
     };
   }, [id]);
 
-  const destinationPreview = useMemo(() => {
-    if (!item) return "—";
+  const readiness = useMemo(
+    () => (item ? readinessState(item) : null),
+    [item]
+  );
 
-    if (item.destination_type === "whatsapp") {
-      return item.phone_number
-        ? `https://wa.me/${item.phone_number.replace(/\D/g, "")}`
-        : "WhatsApp não configurado";
-    }
+  const decision = useMemo(
+    () => (item ? decisionLabel(item) : null),
+    [item]
+  );
 
-    return item.destination_url || "URL não configurada";
-  }, [item]);
+  const destinationOut = useMemo(() => destinationPreview(item), [item]);
 
   async function handleCopy(value: string | null, key: string) {
     if (!value) return;
@@ -154,22 +355,46 @@ export default function TrackingLinkDetailPage() {
 
   return (
     <main className="min-h-screen bg-[#050b18] px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-7xl">
         <ProductNav />
 
-        <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
+        <section className="overflow-hidden rounded-3xl border border-slate-800/80 bg-[radial-gradient(circle_at_top_right,_rgba(34,211,238,0.08),_transparent_30%),linear-gradient(180deg,_rgba(2,6,23,0.82)_0%,_rgba(2,6,23,0.68)_100%)] p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-cyan-200">
-                Tracking Link
+            <div className="max-w-3xl">
+              <p className="text-xs uppercase tracking-[0.22em] text-cyan-200">
+                Dossiê da origem
               </p>
-              <h1 className="mt-3 text-3xl font-semibold text-white sm:text-4xl">
-                {loading ? "Carregando..." : item?.name || "Detalhe do link"}
+
+              <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                {loading ? "Carregando..." : item?.name || "Origem sem nome"}
               </h1>
-              <p className="mt-3 max-w-3xl text-sm text-slate-300 sm:text-base">
-                Veja os dados desta origem rastreável, copie a URL pública e acompanhe a base que
-                vai alimentar o radar.
+
+              <p className="mt-3 max-w-2xl text-sm text-slate-300 sm:text-base">
+                Veja o contexto desta origem, confirme o vínculo com campanha e prepare
+                a base que depois vai alimentar leituras mais profundas no produto.
               </p>
+
+              {!loading && item && decision ? (
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <span
+                    className={`inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold ${chipClasses(
+                      decision.tone
+                    )}`}
+                  >
+                    {decision.label}
+                  </span>
+
+                  <span
+                    className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${
+                      item.active !== false
+                        ? "bg-emerald-500/15 text-emerald-300"
+                        : "bg-slate-500/15 text-slate-300"
+                    }`}
+                  >
+                    {item.active !== false ? "Origem ativa" : "Origem inativa"}
+                  </span>
+                </div>
+              ) : null}
             </div>
 
             <div className="flex flex-wrap gap-3">
@@ -177,13 +402,14 @@ export default function TrackingLinkDetailPage() {
                 href="/dashboard/tracking-links"
                 className="rounded-xl border border-white/15 px-4 py-2 text-sm text-white"
               >
-                Voltar para lista
+                Voltar para library
               </Link>
+
               <Link
                 href="/dashboard/tracking-links/new"
                 className="rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950"
               >
-                Criar novo link
+                Criar nova origem
               </Link>
             </div>
           </div>
@@ -196,176 +422,208 @@ export default function TrackingLinkDetailPage() {
 
           {loading ? (
             <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-sm text-slate-300">
-              Carregando detalhes do tracking link...
+              Carregando dossiê da origem...
             </div>
           ) : null}
 
-          {!loading && item ? (
-            <div className="mt-8 grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+          {!loading && item && readiness && decision ? (
+            <div className="mt-8 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
               <div className="space-y-6">
-                <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
-                        Identificação
-                      </p>
-                      <h2 className="mt-2 text-xl font-semibold text-white">
-                        {item.name || "Link sem nome"}
-                      </h2>
-                      <p className="mt-2 text-sm text-slate-400">
-                        Criado em {formatDate(item.created_at)}
-                      </p>
-                    </div>
+                <section className="grid gap-6 lg:grid-cols-[0.92fr_1.08fr]">
+                  <div className="rounded-3xl border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.85)_0%,rgba(8,15,30,0.65)_100%)] p-5">
+                    <div className="flex h-full min-h-[320px] flex-col justify-between rounded-2xl border border-white/10 bg-[radial-gradient(circle_at_top,_rgba(34,211,238,0.10),_transparent_45%),linear-gradient(180deg,rgba(15,23,42,0.65)_0%,rgba(2,6,23,0.85)_100%)] p-5">
+                      <div className="flex items-center justify-between">
+                        <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-slate-300">
+                          {mediumLabel(item)}
+                        </span>
 
-                    <span
-                      className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
-                        item.active
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : "bg-slate-500/15 text-slate-300"
-                      }`}
-                    >
-                      {item.active ? "Ativo" : "Inativo"}
-                    </span>
+                        <span
+                          className={`rounded-full border px-3 py-1 text-[11px] font-medium ${chipClasses(
+                            item.destination_type === "whatsapp" ? "cyan" : "slate"
+                          )}`}
+                        >
+                          {item.destination_type === "whatsapp" ? "WhatsApp" : "URL"}
+                        </span>
+                      </div>
+
+                      <div className="mt-8">
+                        <p className="text-[11px] uppercase tracking-[0.18em] text-slate-400">
+                          Referência visual
+                        </p>
+                        <div className="mt-4 flex h-36 w-36 items-center justify-center rounded-3xl border border-white/10 bg-white/[0.04] text-5xl font-semibold text-white">
+                          {initialsFromName(item.name)}
+                        </div>
+
+                        <p className="mt-5 text-lg font-semibold text-white">
+                          {item.name || "Origem sem nome"}
+                        </p>
+                        <p className="mt-1 text-sm text-slate-400">
+                          {campaignLabel(item)}
+                        </p>
+                      </div>
+
+                      <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                        <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                          URL pública
+                        </p>
+                        <p className="mt-2 break-all font-mono text-xs text-slate-300">
+                          {item.public_tracking_url || "Ainda sem URL pública"}
+                        </p>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="mt-5 grid gap-4 md:grid-cols-2">
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
-                        ID interno
+                  <div className="space-y-6">
+                    <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                        Decisão operacional agora
                       </p>
-                      <p className="mt-2 break-all text-sm text-white">{item.id}</p>
+                      <p className="mt-3 text-2xl font-semibold tracking-tight text-white">
+                        {decision.label}
+                      </p>
+                      <p className="mt-3 text-sm leading-6 text-slate-300">
+                        {decision.explanation}
+                      </p>
+
+                      <div className="mt-5 rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                        <p className="text-sm font-medium text-white">
+                          Estado da origem
+                        </p>
+                        <p className="mt-2 text-sm text-slate-300">
+                          {readiness.description}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
-                        Slug
-                      </p>
-                      <p className="mt-2 break-all text-sm text-white">{item.slug || "—"}</p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <SummaryCard
+                        label="Origem"
+                        value={sourceLabel(item)}
+                        hint="Como essa entrada está sendo identificada hoje."
+                      />
+                      <SummaryCard
+                        label="Campanha"
+                        value={campaignLabel(item)}
+                        hint="Nome ou referência principal associada."
+                      />
+                      <SummaryCard
+                        label="Criada em"
+                        value={formatDate(item.created_at)}
+                        hint={timeAgo(item.created_at)}
+                      />
+                      <SummaryCard
+                        label="Rastreio"
+                        value={readiness.label}
+                        hint="Prontidão atual para alimentar o produto."
+                      />
                     </div>
                   </div>
                 </section>
 
-                <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                  <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
-                    URL pública
-                  </p>
-                  <p className="mt-3 break-all text-sm text-white">
-                    {item.public_tracking_url || "URL pública não disponível"}
-                  </p>
+                <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                        Destino e saída
+                      </p>
+                      <h2 className="mt-2 text-xl font-semibold text-white">
+                        Para onde essa origem leva
+                      </h2>
+                    </div>
 
-                  <div className="mt-4 flex flex-wrap gap-3">
                     <button
                       type="button"
                       onClick={() => handleCopy(item.public_tracking_url, "public")}
-                      className="rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950"
+                      className="rounded-xl border border-white/15 px-4 py-2 text-sm text-white"
                     >
-                      {copiedKey === "public" ? "Copiado" : "Copiar link"}
+                      {copiedKey === "public" ? "Link copiado" : "Copiar link público"}
                     </button>
-
-                    {item.public_tracking_url ? (
-                      <a
-                        href={item.public_tracking_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="rounded-xl border border-white/15 px-4 py-2 text-sm text-white"
-                      >
-                        Abrir link
-                      </a>
-                    ) : null}
                   </div>
-                </section>
 
-                <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                  <p className="text-xs uppercase tracking-[0.16em] text-slate-400">Destino</p>
-
-                  <div className="mt-4 grid gap-4 md:grid-cols-2">
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
-                        Tipo
-                      </p>
-                      <p className="mt-2 text-sm text-white">
-                        {item.destination_type === "whatsapp" ? "WhatsApp" : "URL"}
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                  <div className="mt-5 grid gap-4 lg:grid-cols-2">
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
                         Destino final
                       </p>
-                      <p className="mt-2 break-all text-sm text-white">{formatDestination(item)}</p>
+                      <p className="mt-2 text-sm text-white">{formatDestination(item)}</p>
+                      <p className="mt-3 text-sm text-slate-400">
+                        {item.destination_type === "whatsapp"
+                          ? "Entrada orientada a conversa direta."
+                          : "Redirecionamento para página externa."}
+                      </p>
                     </div>
-                  </div>
 
-                  <div className="mt-4 rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                    <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
-                      Preview de saída
-                    </p>
-                    <p className="mt-2 break-all text-sm text-white">{destinationPreview}</p>
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                        Preview de saída
+                      </p>
+                      <p className="mt-2 break-all text-sm text-white">{destinationOut}</p>
 
-                    <div className="mt-4">
                       <button
                         type="button"
-                        onClick={() => handleCopy(destinationPreview, "destination")}
-                        className="rounded-xl border border-white/15 px-4 py-2 text-sm text-white"
+                        onClick={() => handleCopy(destinationOut, "destination")}
+                        className="mt-4 rounded-xl border border-white/15 px-4 py-2 text-sm text-white"
                       >
-                        {copiedKey === "destination" ? "Copiado" : "Copiar destino"}
+                        {copiedKey === "destination" ? "Destino copiado" : "Copiar destino"}
                       </button>
                     </div>
                   </div>
 
                   {item.destination_type === "whatsapp" ? (
-                    <div className="mt-4 rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
-                        Exemplo da mensagem
+                    <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                        Mensagem de entrada
                       </p>
-                      <p className="mt-2 whitespace-pre-wrap text-sm text-white">
+                      <p className="mt-3 whitespace-pre-wrap text-sm text-white">
                         {exampleMessage(item.prefill_message)}
                       </p>
                     </div>
                   ) : null}
                 </section>
 
-                <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                  <p className="text-xs uppercase tracking-[0.16em] text-slate-400">Campanha</p>
+                <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                    Organização e vínculo
+                  </p>
 
-                  <div className="mt-4 grid gap-4 md:grid-cols-2">
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                  <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
                         utm_source
                       </p>
                       <p className="mt-2 text-sm text-white">{item.utm_source || "—"}</p>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
                         utm_medium
                       </p>
                       <p className="mt-2 text-sm text-white">{item.utm_medium || "—"}</p>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
                         utm_campaign
                       </p>
                       <p className="mt-2 text-sm text-white">{item.utm_campaign || "—"}</p>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
                         utm_content
                       </p>
                       <p className="mt-2 text-sm text-white">{item.utm_content || "—"}</p>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
                         utm_term
                       </p>
                       <p className="mt-2 text-sm text-white">{item.utm_term || "—"}</p>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
                         campaign_id
                       </p>
                       <p className="mt-2 break-all text-sm text-white">
@@ -373,8 +631,8 @@ export default function TrackingLinkDetailPage() {
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
                         adset_id
                       </p>
                       <p className="mt-2 break-all text-sm text-white">
@@ -382,15 +640,17 @@ export default function TrackingLinkDetailPage() {
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
                         ad_id
                       </p>
-                      <p className="mt-2 break-all text-sm text-white">{item.ad_id || "—"}</p>
+                      <p className="mt-2 break-all text-sm text-white">
+                        {item.ad_id || "—"}
+                      </p>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4 md:col-span-2">
-                      <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4 md:col-span-2 xl:col-span-3">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
                         ad_account_id
                       </p>
                       <p className="mt-2 break-all text-sm text-white">
@@ -401,71 +661,114 @@ export default function TrackingLinkDetailPage() {
                 </section>
               </div>
 
-              <div className="space-y-6">
-                <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                  <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
-                    Resumo rápido
+              <aside className="space-y-6">
+                <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                    Timeline da origem
+                  </p>
+
+                  <div className="mt-5 space-y-4">
+                    <div className="relative pl-5">
+                      <span className="absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full bg-cyan-300" />
+                      <p className="text-sm font-medium text-white">Origem criada</p>
+                      <p className="mt-1 text-sm text-slate-400">
+                        {formatDateTime(item.created_at)}
+                      </p>
+                    </div>
+
+                    <div className="relative pl-5">
+                      <span
+                        className={`absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full ${
+                          item.active !== false ? "bg-emerald-300" : "bg-slate-500"
+                        }`}
+                      />
+                      <p className="text-sm font-medium text-white">
+                        {item.active !== false ? "Origem marcada como ativa" : "Origem está inativa"}
+                      </p>
+                      <p className="mt-1 text-sm text-slate-400">
+                        Estado atual que determina se ela segue em circulação.
+                      </p>
+                    </div>
+
+                    <div className="relative pl-5">
+                      <span
+                        className={`absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full ${
+                          hasBinding(item) ? "bg-emerald-300" : "bg-amber-300"
+                        }`}
+                      />
+                      <p className="text-sm font-medium text-white">
+                        {hasBinding(item)
+                          ? "Campanha já identificável"
+                          : "Campanha ainda pede amarração"}
+                      </p>
+                      <p className="mt-1 text-sm text-slate-400">
+                        {hasBinding(item)
+                          ? "Já existe contexto suficiente para diferenciar melhor essa origem."
+                          : "Vale fechar melhor o vínculo com anúncio, UTM ou campanha."}
+                      </p>
+                    </div>
+
+                    <div className="relative pl-5">
+                      <span
+                        className={`absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full ${
+                          readiness.tone === "emerald"
+                            ? "bg-emerald-300"
+                            : readiness.tone === "amber"
+                            ? "bg-amber-300"
+                            : "bg-slate-500"
+                        }`}
+                      />
+                      <p className="text-sm font-medium text-white">
+                        Próxima leitura no Radar
+                      </p>
+                      <p className="mt-1 text-sm text-slate-400">
+                        Essa origem ainda não mostra métrica consolidada aqui, mas já prepara o
+                        caminho para leitura posterior por desempenho.
+                      </p>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                    Resumo técnico
                   </p>
 
                   <div className="mt-4 space-y-3">
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-sm text-slate-300">Nome</p>
-                      <p className="mt-1 text-sm font-semibold text-white">
-                        {item.name || "—"}
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                      <p className="text-sm text-slate-300">ID interno</p>
+                      <p className="mt-1 break-all text-sm font-semibold text-white">
+                        {item.id}
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-sm text-slate-300">Destino</p>
-                      <p className="mt-1 text-sm font-semibold text-white">
-                        {formatDestination(item)}
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                      <p className="text-sm text-slate-300">Slug público</p>
+                      <p className="mt-1 break-all text-sm font-semibold text-white">
+                        {shortPublicPath(item)}
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-sm text-slate-300">Campanha principal</p>
+                    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+                      <p className="text-sm text-slate-300">Criada em</p>
                       <p className="mt-1 text-sm font-semibold text-white">
-                        {item.utm_campaign || "Sem campanha"}
+                        {formatDateTime(item.created_at)}
                       </p>
                     </div>
                   </div>
-                </section>
+                </section> 
 
-                <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                  <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
-                    Métricas
+                <section className="rounded-3xl border border-cyan-400/20 bg-cyan-500/10 p-5">
+                  <p className="text-sm font-semibold text-cyan-200">
+                    O que esta página resolve hoje
                   </p>
-                  <p className="mt-2 text-sm text-slate-300">
-                    Esse espaço fica pronto para receber cliques, conversas e vendas ligadas a esta
-                    origem.
-                  </p>
-
-                  <div className="mt-4 grid gap-3">
-                    <div className="rounded-xl border border-dashed border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-sm text-slate-300">Cliques</p>
-                      <p className="mt-1 text-lg font-semibold text-white">Em breve</p>
-                    </div>
-
-                    <div className="rounded-xl border border-dashed border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-sm text-slate-300">Conversas</p>
-                      <p className="mt-1 text-lg font-semibold text-white">Em breve</p>
-                    </div>
-
-                    <div className="rounded-xl border border-dashed border-white/10 bg-slate-950/60 p-4">
-                      <p className="text-sm text-slate-300">Vendas</p>
-                      <p className="mt-1 text-lg font-semibold text-white">Em breve</p>
-                    </div>
-                  </div>
-                </section>
-
-                <section className="rounded-2xl border border-cyan-400/20 bg-cyan-500/10 p-5">
-                  <p className="text-sm font-semibold text-cyan-200">Por que isso importa</p>
-                  <p className="mt-2 text-sm text-slate-100">
-                    Cada link vira uma origem clara no sistema. É isso que depois permite ligar
-                    clique, conversa e venda ao que realmente merece investimento.
+                  <p className="mt-2 text-sm leading-6 text-slate-100">
+                    Este dossiê organiza bem a origem, o vínculo e a prontidão. A leitura
+                    quantitativa por cliques, conversas, vendas e retorno entra no próximo passo,
+                    quando essa origem passar a consumir serving real por desempenho.
                   </p>
                 </section>
-              </div>
+              </aside>
             </div>
           ) : null}
         </section>

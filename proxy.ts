@@ -40,6 +40,10 @@ function isPublicPath(pathname: string): boolean {
     return true;
   }
 
+  if (pathname === "/r" || pathname.startsWith("/r/")) {
+    return true;
+  }
+
   if (isControlRoomPath(pathname)) {
     return true;
   }
