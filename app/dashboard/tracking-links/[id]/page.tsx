@@ -242,9 +242,9 @@ function decisionLabel(item: TrackingLinkItem): {
     label: "Completar antes de escalar",
     explanation:
       "Sem vínculo ou destino bem definido, essa origem ainda não vira leitura confiável no Radar.",
-      tone: "slate",
-    };
-
+    tone: "slate",
+  };
+}
 
 function SummaryCard({
   label,
