@@ -244,8 +244,7 @@ function decisionLabel(item: TrackingLinkItem): {
       "Sem vínculo ou destino bem definido, essa origem ainda não vira leitura confiável no Radar.",
       tone: "slate",
     };
-  }
-}
+
 
 function SummaryCard({
   label,
@@ -327,7 +326,7 @@ export default function TrackingLinkDetailPage() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id]) ;
 
   const readiness = useMemo(
     () => (item ? readinessState(item) : null),
