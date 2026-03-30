@@ -326,7 +326,7 @@ export default function TrackingLinkDetailPage() {
     return () => {
       active = false;
     };
-  }, [id]) ;
+  }, [id]);
 
   const readiness = useMemo(
     () => (item ? readinessState(item) : null),
