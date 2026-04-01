@@ -16,6 +16,8 @@ import TrackingSpineHealth from "@/components/dev/TrackingSpineHealth";
 import CanonicalGate from "@/components/dev/CanonicalGate";
 import LinkDebugTool from "@/components/dev/LinkDebugTool";
 import SmokeTrackingTool from "@/components/dev/SmokeTrackingTool";
+import BrokenAttributionsPanel from "@/components/dev/BrokenAttributionsPanel";
+import RefreshSnapshotButton from "@/components/dev/RefreshSnapshotButton";
 import type {
   ControlRoomSnapshot,
   ErrorMonitorItem,
@@ -23,6 +25,8 @@ import type {
   AttributionHealthData,
   HealthStatus,
   LinkDebugRow,
+  BrokenAttributionCause,
+  BrokenAttributionItem,
 } from "@/components/dev/types";
 import {
   CONTROL_ROOM_COOKIE_NAME,
@@ -95,6 +99,20 @@ type AttributionDebugRow = {
   order_id: string | null;
   created_at: string | null;
   attributed_revenue: number | null;
+};
+
+type BrokenAttributionRow = {
+  id: string | null;
+  tenant_id: string | null;
+  order_id: string | null;
+  created_at: string | null;
+};
+
+type OrderLookupRow = {
+  id: string | null;
+  tenant_id: string | null;
+  external_order_id: string | null;
+  tracking_id: string | null;
 };
 
 const FALLBACK_SNAPSHOT: ControlRoomSnapshot = {
@@ -203,6 +221,10 @@ const FALLBACK_SNAPSHOT: ControlRoomSnapshot = {
     orders24h: 0,
     attribution24h: 0,
     checkedAt: new Date().toISOString(),
+  },
+  brokenAttributions: {
+    generatedAt: new Date().toISOString(),
+    rows: [],
   },
 };
 
@@ -731,6 +753,115 @@ async function loadLinkDebugSnapshot(
   }
 }
 
+function classifyBrokenAttribution(
+  row: BrokenAttributionRow,
+  order: OrderLookupRow | null
+): BrokenAttributionCause {
+  if (!row.order_id) {
+    return "order_id_null";
+  }
+
+  if (!order) {
+    return "order_id_sem_match_em_orders";
+  }
+
+  const externalOrderId = order.external_order_id?.trim() ?? "";
+
+  if (!externalOrderId) {
+    return "orders.external_order_id_null";
+  }
+
+  if (!externalOrderId.startsWith("trk:")) {
+    return "orders.external_order_id_sem_padrao_trk";
+  }
+
+  const trackingId = order.tracking_id?.trim() ?? "";
+
+  if (!trackingId) {
+    return "orders.tracking_id_null_pos_backfill";
+  }
+
+  return "causa_nao_classificada";
+}
+
+async function loadBrokenAttributions(
+  admin: SupabaseAdminClient | null
+): Promise<ControlRoomSnapshot["brokenAttributions"]> {
+  if (!admin) {
+    return FALLBACK_SNAPSHOT.brokenAttributions;
+  }
+
+  try {
+    const { data: brokenData, error: brokenError } = await admin
+      .from("attribution_results")
+      .select("id,tenant_id,order_id,created_at")
+      .is("tracking_id", null)
+      .order("created_at", { ascending: false })
+      .limit(20);
+
+    if (brokenError || !brokenData) {
+      return FALLBACK_SNAPSHOT.brokenAttributions;
+    }
+
+    const brokenRows = brokenData as BrokenAttributionRow[];
+
+    if (brokenRows.length === 0) {
+      return {
+        generatedAt: new Date().toISOString(),
+        rows: [],
+      };
+    }
+
+    const orderIds = Array.from(new Set(brokenRows.map((row) => row.order_id).filter(Boolean)));
+    let orderData: OrderLookupRow[] | null = [];
+    let orderError: { message: string } | null = null;
+
+    if (orderIds.length > 0) {
+      const orderResult = await admin
+        .from("orders")
+        .select("id,tenant_id,external_order_id,tracking_id")
+        .in("id", orderIds);
+
+      orderData = (orderResult.data as OrderLookupRow[] | null) ?? [];
+      orderError = orderResult.error;
+    }
+
+    if (orderError) {
+      return FALLBACK_SNAPSHOT.brokenAttributions;
+    }
+
+    const orderMap = new Map<string, OrderLookupRow>();
+    for (const order of (orderData ?? []) as OrderLookupRow[]) {
+      if (!order.id || !order.tenant_id) {
+        continue;
+      }
+      orderMap.set(`${order.tenant_id}:${order.id}`, order);
+    }
+
+    const rows: BrokenAttributionItem[] = brokenRows.map((row) => {
+      const tenantId = row.tenant_id ?? "-";
+      const orderId = row.order_id ?? null;
+      const lookupKey = orderId ? `${tenantId}:${orderId}` : "";
+      const order = lookupKey ? orderMap.get(lookupKey) ?? null : null;
+
+      return {
+        attributionId: row.id ?? "-",
+        tenantId,
+        orderId,
+        cause: classifyBrokenAttribution(row, order),
+        createdAt: row.created_at ?? new Date().toISOString(),
+      };
+    });
+
+    return {
+      generatedAt: new Date().toISOString(),
+      rows,
+    };
+  } catch {
+    return FALLBACK_SNAPSHOT.brokenAttributions;
+  }
+}
+
 async function loadSnapshot(): Promise<ControlRoomSnapshot> {
   const admin = getSupabaseAdminClient();
 
@@ -765,6 +896,7 @@ async function loadSnapshot(): Promise<ControlRoomSnapshot> {
     radarServingHealth,
     trackingSpineHealth,
     linkDebug,
+    brokenAttributions,
   ] = await Promise.all([
     safeCount(admin, "tracking_sessions", {
       sinceColumn: "created_at",
@@ -817,6 +949,7 @@ async function loadSnapshot(): Promise<ControlRoomSnapshot> {
     loadRadarServingHealth(admin),
     loadTrackingSpineHealth(admin),
     loadLinkDebugSnapshot(admin),
+    loadBrokenAttributions(admin),
   ]);
 
   const requestsPerSecond = Number(
@@ -898,6 +1031,7 @@ async function loadSnapshot(): Promise<ControlRoomSnapshot> {
     executiveSummary,
     linkDebug,
     smokeTracking,
+    brokenAttributions,
   };
 }
 
@@ -1027,12 +1161,22 @@ export default async function ControlRoomPage({
         </div>
 
         <section className="rounded-xl border border-cyan-400/25 bg-card/85 p-6 shadow-[0_0_28px_rgba(34,211,238,0.12)]">
-          <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-cyan-200">
-            Operational Tools
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-cyan-200">
+              Operational Tools
+            </h2>
+            <RefreshSnapshotButton />
+          </div>
           <div className="mt-4 grid gap-6 xl:grid-cols-2">
             <LinkDebugTool data={snapshot.linkDebug} />
             <SmokeTrackingTool data={snapshot.smokeTracking} />
+          </div>
+          <div className="mt-6">
+            <BrokenAttributionsPanel
+              rows={snapshot.brokenAttributions.rows}
+              generatedAt={snapshot.brokenAttributions.generatedAt}
+              canonicalGate={snapshot.canonicalGate}
+            />
           </div>
         </section>
 

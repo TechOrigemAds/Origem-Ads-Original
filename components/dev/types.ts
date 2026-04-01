@@ -109,6 +109,27 @@ export type SmokeTrackingState = {
   checkedAt: string;
 };
 
+export type BrokenAttributionCause =
+  | "order_id_null"
+  | "order_id_sem_match_em_orders"
+  | "orders.external_order_id_null"
+  | "orders.external_order_id_sem_padrao_trk"
+  | "orders.tracking_id_null_pos_backfill"
+  | "causa_nao_classificada";
+
+export type BrokenAttributionItem = {
+  attributionId: string;
+  tenantId: string;
+  orderId: string | null;
+  cause: BrokenAttributionCause;
+  createdAt: string;
+};
+
+export type BrokenAttributionsSnapshot = {
+  generatedAt: string;
+  rows: BrokenAttributionItem[];
+};
+
 export type ControlRoomSnapshot = {
   generatedAt: string;
   systemVitals: SystemVitalsData;
@@ -125,4 +146,5 @@ export type ControlRoomSnapshot = {
   executiveSummary: ControlRoomExecutiveSummary;
   linkDebug: LinkDebugSnapshot;
   smokeTracking: SmokeTrackingState;
+  brokenAttributions: BrokenAttributionsSnapshot;
 };
