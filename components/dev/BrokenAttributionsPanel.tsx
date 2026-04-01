@@ -35,9 +35,13 @@ export default function BrokenAttributionsPanel({
   generatedAt,
   canonicalGate,
 }: BrokenAttributionsPanelProps) {
+  const [hideAcknowledged, setHideAcknowledged] = useState<boolean>(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedbackById, setFeedbackById] = useState<Record<string, string>>({});
+  const visibleRows = hideAcknowledged
+    ? rows.filter((row) => !row.isAcknowledgedHistoricalDebt)
+    : rows;
 
   async function runRerun(row: BrokenAttributionItem) {
     if (!row.orderId) {
@@ -149,17 +153,27 @@ export default function BrokenAttributionsPanel({
           Show Broken Attributions
         </h2>
         <p className="text-xs text-slate-400">
-          snapshot: {new Date(generatedAt).toLocaleString("pt-BR", { hour12: false })} | rows: {rows.length}
+          snapshot: {new Date(generatedAt).toLocaleString("pt-BR", { hour12: false })} | rows:{" "}
+          {visibleRows.length}/{rows.length}
         </p>
       </div>
+      <label className="mt-3 inline-flex items-center gap-2 text-xs text-slate-300">
+        <input
+          type="checkbox"
+          checked={hideAcknowledged}
+          onChange={(event) => setHideAcknowledged(event.target.checked)}
+          className="h-4 w-4 rounded border-slate-600 bg-slate-900"
+        />
+        Hide acknowledged historical debt
+      </label>
 
       <div className="mt-4 space-y-3">
-        {rows.length === 0 ? (
+        {visibleRows.length === 0 ? (
           <div className="rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
             Nenhuma linha quebrada encontrada.
           </div>
         ) : (
-          rows.map((row) => (
+          visibleRows.map((row) => (
             <article
               key={row.attributionId}
               className="rounded-lg border border-slate-700/70 bg-slate-900/70 p-3 text-xs sm:p-4"
