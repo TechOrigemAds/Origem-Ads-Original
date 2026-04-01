@@ -21,6 +21,20 @@ export type ServingRadarRow = {
 
 type RawRow = Record<string, unknown>;
 
+type AttributionTrackingHealthRow = {
+  attribution_total?: number | null;
+  attribution_with_tracking_id?: number | null;
+  attribution_without_tracking_id?: number | null;
+  broken_attribution_count?: number | null;
+};
+
+type AttributionMergeMetrics = {
+  totalRows: number;
+  canonicalTrackingRows: number;
+  fallbackTrackingRows: number;
+  missingTrackingRows: number;
+};
+
 function toNumber(value: unknown): number {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -197,6 +211,21 @@ function toServingRow(raw: RawRow): ServingRadarRow | null {
   };
 }
 
+function extractTrackingIdFromLegacyExternalOrderId(
+  externalOrderId: string | null
+): string | null {
+  if (!externalOrderId) {
+    return null;
+  }
+
+  if (!externalOrderId.startsWith("trk:")) {
+    return null;
+  }
+
+  const candidate = externalOrderId.slice(4).trim();
+  return candidate.length > 0 ? candidate : null;
+}
+
 async function fetchRadarBaseRows(params: {
   supabase: SupabaseClient;
   tenantId: string;
@@ -254,23 +283,37 @@ async function fetchAttributedRows(params: {
   supabase: SupabaseClient;
   tenantId: string;
   limit: number;
-}): Promise<{ rows: ServingRadarRow[]; error: string | null }> {
+}): Promise<{
+  rows: ServingRadarRow[];
+  metrics: AttributionMergeMetrics;
+  error: string | null;
+}> {
   const { supabase, tenantId, limit } = params;
 
   const { data: attributions, error: attributionError } = await supabase
     .from("attribution_results")
-    .select("external_ad_id,order_id")
+    .select("external_ad_id,order_id,tracking_id")
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
     .limit(limit);
 
   if (attributionError) {
-    return { rows: [], error: attributionError.message };
+    return {
+      rows: [],
+      metrics: {
+        totalRows: 0,
+        canonicalTrackingRows: 0,
+        fallbackTrackingRows: 0,
+        missingTrackingRows: 0,
+      },
+      error: attributionError.message,
+    };
   }
 
   const attributionRows = (attributions ?? []) as Array<{
     external_ad_id?: string | null;
     order_id?: string | null;
+    tracking_id?: string | null;
   }>;
 
   const orderIds = attributionRows
@@ -278,27 +321,59 @@ async function fetchAttributedRows(params: {
     .filter((value): value is string => value !== null);
 
   if (orderIds.length === 0) {
-    return { rows: [], error: null };
+    return {
+      rows: [],
+      metrics: {
+        totalRows: 0,
+        canonicalTrackingRows: 0,
+        fallbackTrackingRows: 0,
+        missingTrackingRows: 0,
+      },
+      error: null,
+    };
   }
 
   const { data: orders, error: ordersError } = await supabase
     .from("orders")
-    .select("id,revenue,order_value")
+    .select("id,revenue,order_value,tracking_id,external_order_id")
     .in("id", orderIds);
 
   if (ordersError) {
-    return { rows: [], error: ordersError.message };
+    return {
+      rows: [],
+      metrics: {
+        totalRows: 0,
+        canonicalTrackingRows: 0,
+        fallbackTrackingRows: 0,
+        missingTrackingRows: 0,
+      },
+      error: ordersError.message,
+    };
   }
 
-  const ordersById = new Map<string, number>();
+  const ordersById = new Map<
+    string,
+    { revenue: number; trackingId: string | null; externalOrderId: string | null }
+  >();
   for (const rawOrder of (orders ?? []) as unknown as RawRow[]) {
     const id = toText(rawOrder.id);
     if (!id) {
       continue;
     }
 
-    ordersById.set(id, toNumber(rawOrder.revenue ?? rawOrder.order_value));
+    ordersById.set(id, {
+      revenue: toNumber(rawOrder.revenue ?? rawOrder.order_value),
+      trackingId: toText(rawOrder.tracking_id),
+      externalOrderId: toText(rawOrder.external_order_id),
+    });
   }
+
+  const metrics: AttributionMergeMetrics = {
+    totalRows: 0,
+    canonicalTrackingRows: 0,
+    fallbackTrackingRows: 0,
+    missingTrackingRows: 0,
+  };
 
   const aggregate = new Map<string, { revenue: number }>();
   for (const row of attributionRows) {
@@ -308,7 +383,23 @@ async function fetchAttributedRows(params: {
       continue;
     }
 
-    const revenue = ordersById.get(orderId) ?? 0;
+    const order = ordersById.get(orderId);
+    const revenue = order?.revenue ?? 0;
+    const canonicalTrackingId = toText(row.tracking_id);
+    const fallbackTrackingId =
+      order?.trackingId ??
+      extractTrackingIdFromLegacyExternalOrderId(order?.externalOrderId ?? null);
+    const effectiveTrackingId = canonicalTrackingId ?? fallbackTrackingId;
+
+    metrics.totalRows += 1;
+    if (canonicalTrackingId) {
+      metrics.canonicalTrackingRows += 1;
+    } else if (effectiveTrackingId) {
+      metrics.fallbackTrackingRows += 1;
+    } else {
+      metrics.missingTrackingRows += 1;
+    }
+
     const existing = aggregate.get(adId);
     if (existing) {
       existing.revenue += revenue;
@@ -351,7 +442,35 @@ async function fetchAttributedRows(params: {
     });
   }
 
-  return { rows, error: null };
+  return { rows, metrics, error: null };
+}
+
+async function fetchAttributionTrackingHealth(params: {
+  supabase: SupabaseClient;
+  tenantId: string;
+}): Promise<{ row: AttributionTrackingHealthRow | null; error: string | null }> {
+  const { supabase, tenantId } = params;
+
+  const { data, error } = await supabase
+    .from("attribution_tracking_health_v")
+    .select(
+      "attribution_total,attribution_with_tracking_id,attribution_without_tracking_id,broken_attribution_count"
+    )
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+
+  if (error) {
+    if (isSchemaCompatibilityError(error)) {
+      return { row: null, error: null };
+    }
+
+    return { row: null, error: error.message };
+  }
+
+  return {
+    row: (data ?? null) as AttributionTrackingHealthRow | null,
+    error: null,
+  };
 }
 
 export async function fetchServingRadarRows(params: {
@@ -372,11 +491,49 @@ export async function fetchServingRadarRows(params: {
   }
 
   const attributed = await fetchAttributedRows({ supabase, tenantId, limit: Math.max(limit * 5, 200) });
+  const health = await fetchAttributionTrackingHealth({ supabase, tenantId });
+
+  const warningParts: string[] = [];
+
+  if (attributed.error) {
+    warningParts.push(
+      `Unable to enrich radar rows from attribution_results: ${attributed.error}`
+    );
+  }
+
+  if (!attributed.error && attributed.metrics.fallbackTrackingRows > 0) {
+    warningParts.push(
+      `Attribution fallback legado em uso para ${attributed.metrics.fallbackTrackingRows} linhas sem tracking_id canônico.`
+    );
+  }
+
+  if (!attributed.error && attributed.metrics.totalRows > 0) {
+    warningParts.push(
+      `Attribution merge: canonical=${attributed.metrics.canonicalTrackingRows}, fallback=${attributed.metrics.fallbackTrackingRows}, missing=${attributed.metrics.missingTrackingRows}.`
+    );
+  }
+
+  if (!attributed.error && attributed.metrics.missingTrackingRows > 0) {
+    warningParts.push(
+      `Attribution sem tracking_id canônico nem fallback em ${attributed.metrics.missingTrackingRows} linhas.`
+    );
+  }
+
+  if (health.error) {
+    warningParts.push(
+      `Unable to read attribution_tracking_health_v: ${health.error}`
+    );
+  } else if ((health.row?.broken_attribution_count ?? 0) > 0) {
+    warningParts.push(
+      `attribution_tracking_health_v indica ${health.row?.broken_attribution_count ?? 0} linhas quebradas de atribuição neste tenant.`
+    );
+  }
+
   if (attributed.error) {
     return {
       rows: base.rows,
       mode: base.mode,
-      warning: `Unable to enrich radar rows from attribution_results: ${attributed.error}`,
+      warning: warningParts.join(" "),
       error: null,
     };
   }
@@ -396,7 +553,7 @@ export async function fetchServingRadarRows(params: {
   return {
     rows: Array.from(rowsByAdId.values()),
     mode: base.mode,
-    warning: null,
+    warning: warningParts.length > 0 ? warningParts.join(" ") : null,
     error: null,
   };
 }

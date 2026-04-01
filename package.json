@@ -8,6 +8,7 @@
     "clean": "node -e \"require('fs').rmSync('.next',{ recursive: true, force: true })\"",
     "build": "next build",
     "smoke:tracking-spine": "node scripts/run_smoke_tracking_spine.cjs",
+    "gate:tracking-attribution-canonical": "node scripts/run_gate_tracking_attribution_canonical.cjs",
     "gate:tracking-spine:local": "node scripts/run_smoke_tracking_spine_gate.cjs --mode=local",
     "gate:tracking-spine:homolog": "node scripts/run_smoke_tracking_spine_gate.cjs --mode=homolog",
     "predeploy:preview": "node scripts/run_predeploy_tracking_gate.cjs --target=preview",
