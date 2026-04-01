@@ -40,7 +40,8 @@ export default function ControlRoomHeader({
             {executiveSummary.status}
           </div>
           <p className="text-xs text-slate-300">
-            fallback: {executiveSummary.fallback} | broken: {executiveSummary.broken} | missing:{" "}
+            fallback: {executiveSummary.fallback} | active incident: {executiveSummary.brokenActive} |
+            historical debt: {executiveSummary.brokenAcknowledgedHistoricalDebt} | missing:{" "}
             {executiveSummary.missing}
           </p>
           <p className="text-xs text-slate-400">admin: {adminEmail}</p>

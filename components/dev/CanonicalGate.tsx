@@ -14,7 +14,8 @@ export default function CanonicalGate({ data }: CanonicalGateProps) {
   const cards = [
     { label: "Canonical", value: data.canonicalCount },
     { label: "Fallback", value: data.fallbackCount },
-    { label: "Missing", value: data.missingCount },
+    { label: "Missing (active)", value: data.missingCount },
+    { label: "Historical debt", value: data.historicalDebtCount },
   ];
 
   return (
@@ -28,7 +29,7 @@ export default function CanonicalGate({ data }: CanonicalGateProps) {
         </span>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {cards.map((card) => (
           <div key={card.label} className="rounded-lg border border-slate-700/70 bg-slate-900/70 p-4">
             <p className="text-xs uppercase tracking-[0.16em] text-slate-400">{card.label}</p>
@@ -39,4 +40,3 @@ export default function CanonicalGate({ data }: CanonicalGateProps) {
     </section>
   );
 }
-

@@ -15,7 +15,11 @@ export default function AttributionHealth({ data }: AttributionHealthProps) {
     { label: "Attribution total", value: data.attributionTotal },
     { label: "With tracking_id", value: data.withTrackingId },
     { label: "Without tracking_id", value: data.withoutTrackingId },
-    { label: "Broken attribution", value: data.brokenAttributionCount },
+    { label: "Broken active", value: data.brokenActive },
+    {
+      label: "Broken acknowledged",
+      value: data.brokenAcknowledgedHistoricalDebt,
+    },
   ];
 
   return (
@@ -40,4 +44,3 @@ export default function AttributionHealth({ data }: AttributionHealthProps) {
     </section>
   );
 }
-

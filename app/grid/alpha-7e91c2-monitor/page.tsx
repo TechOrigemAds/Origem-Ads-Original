@@ -184,6 +184,8 @@ const FALLBACK_SNAPSHOT: ControlRoomSnapshot = {
     withTrackingId: 0,
     withoutTrackingId: 0,
     brokenAttributionCount: 0,
+    brokenActive: 0,
+    brokenAcknowledgedHistoricalDebt: 0,
     status: "warning",
   },
   radarServingHealth: {
@@ -203,12 +205,15 @@ const FALLBACK_SNAPSHOT: ControlRoomSnapshot = {
     canonicalCount: 0,
     fallbackCount: 0,
     missingCount: 0,
+    historicalDebtCount: 0,
     status: "warning",
   },
   executiveSummary: {
     status: "WARNING",
     fallback: 0,
     broken: 0,
+    brokenActive: 0,
+    brokenAcknowledgedHistoricalDebt: 0,
     missing: 0,
   },
   linkDebug: {
@@ -506,15 +511,32 @@ async function loadAttributionHealth(
       (sum, row) => sum + toNumber(row.broken_attribution_count),
       0
     );
+    const { count: acknowledgedBrokenCountRaw } = await admin
+      .from("attribution_results")
+      .select("*", { head: true, count: "exact" })
+      .is("tracking_id", null)
+      .contains("metadata", {
+        control_room_ack: {
+          kind: "known_historical_debt",
+        },
+      });
+    const brokenAcknowledgedHistoricalDebt = toNumber(acknowledgedBrokenCountRaw ?? 0);
+    const brokenActive = Math.max(0, brokenAttributionCount - brokenAcknowledgedHistoricalDebt);
 
     const status: HealthStatus =
-      brokenAttributionCount > 0 ? "critical" : withoutTrackingId > 0 ? "warning" : "ok";
+      brokenActive > 0
+        ? "critical"
+        : brokenAcknowledgedHistoricalDebt > 0 || withoutTrackingId > 0
+          ? "warning"
+          : "ok";
 
     return {
       attributionTotal,
       withTrackingId,
       withoutTrackingId,
       brokenAttributionCount,
+      brokenActive,
+      brokenAcknowledgedHistoricalDebt,
       status,
     };
   } catch {
@@ -600,16 +622,25 @@ function loadCanonicalGate(
   attributionHealth: AttributionHealthData
 ): ControlRoomSnapshot["canonicalGate"] {
   const canonicalCount = attributionHealth.withTrackingId;
-  const missingCount = attributionHealth.brokenAttributionCount;
-  const fallbackCount = Math.max(0, attributionHealth.withoutTrackingId - missingCount);
+  const missingCount = attributionHealth.brokenActive;
+  const historicalDebtCount = attributionHealth.brokenAcknowledgedHistoricalDebt;
+  const fallbackCount = Math.max(
+    0,
+    attributionHealth.withoutTrackingId - missingCount - historicalDebtCount
+  );
 
   const status: ControlRoomSnapshot["canonicalGate"]["status"] =
-    missingCount > 0 ? "critical" : fallbackCount > 0 ? "warning" : "pass";
+    missingCount > 0
+      ? "critical"
+      : historicalDebtCount > 0 || fallbackCount > 0
+        ? "warning"
+        : "pass";
 
   return {
     canonicalCount,
     fallbackCount,
     missingCount,
+    historicalDebtCount,
     status,
   };
 }
@@ -627,6 +658,8 @@ function loadExecutiveSummary(
           : "PASS",
     fallback: canonicalGate.fallbackCount,
     broken: attributionHealth.brokenAttributionCount,
+    brokenActive: attributionHealth.brokenActive,
+    brokenAcknowledgedHistoricalDebt: attributionHealth.brokenAcknowledgedHistoricalDebt,
     missing: canonicalGate.missingCount,
   };
 }

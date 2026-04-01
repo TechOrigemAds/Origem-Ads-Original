@@ -54,6 +54,8 @@ export type AttributionHealthData = {
   withTrackingId: number;
   withoutTrackingId: number;
   brokenAttributionCount: number;
+  brokenActive: number;
+  brokenAcknowledgedHistoricalDebt: number;
   status: HealthStatus;
 };
 
@@ -76,6 +78,7 @@ export type CanonicalGateData = {
   canonicalCount: number;
   fallbackCount: number;
   missingCount: number;
+  historicalDebtCount: number;
   status: "pass" | "warning" | "critical";
 };
 
@@ -85,6 +88,8 @@ export type ControlRoomExecutiveSummary = {
   status: HeaderExecutiveStatus;
   fallback: number;
   broken: number;
+  brokenActive: number;
+  brokenAcknowledgedHistoricalDebt: number;
   missing: number;
 };
 
