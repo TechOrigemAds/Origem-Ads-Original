@@ -1,7 +1,7 @@
 export const footerCopy = {
-  copyright: "© 2026 Origem Ads. Todos os direitos reservados.",
+  copyright: "© 2026 Origem Ads.",
   links: {
-    pricing: "Preços",
+    pricing: "Planos",
     login: "Entrar",
     help: "Ajuda",
   },

@@ -2,7 +2,6 @@
 -- Auditoria: emit_event OK, click_events/conversation_events/orders existem.
 
 begin;
-
 do $$
 begin
   if to_regclass('public.event_stream') is null then
@@ -28,7 +27,6 @@ begin
   raise notice '[sync_event_stream] auditoria: ok';
 end
 $$;
-
 create or replace function public.sync_event_stream(p_tenant_id uuid)
 returns table(events_synced int)
 language plpgsql
@@ -217,8 +215,6 @@ begin
   return query select v_count;
 end;
 $$;
-
 revoke all on function public.sync_event_stream(uuid) from public;
 grant execute on function public.sync_event_stream(uuid) to authenticated, service_role;
-
 commit;

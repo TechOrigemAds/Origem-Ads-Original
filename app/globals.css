@@ -1,7 +1,4 @@
 @import "tailwindcss";
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
 
 @theme {
   --color-background: #070b1a;
@@ -16,7 +13,13 @@
   --color-warning: #f59e0b;
   --color-loss: #ef4444;
   --font-sans: var(--font-geist-sans, Arial, Helvetica, sans-serif);
-  --font-mono: var(--font-geist-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  --font-mono: var(
+    --font-geist-mono,
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace
+  );
 }
 
 :root {
@@ -24,12 +27,27 @@
   --foreground: #e5e7eb;
 }
 
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: radial-gradient(circle at 20% 30%, #1e3a8a 0%, #020617 60%);
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 20% 30%, #1e3a8a 0%, transparent 28%),
+    radial-gradient(circle at 80% 20%, rgba(16, 185, 129, 0.08) 0%, transparent 24%),
+    linear-gradient(180deg, #050b18 0%, #07101f 100%);
   background-size: 180% 180%;
   animation: space-shift 18s ease-in-out infinite;
   color: var(--foreground);
   font-family: var(--font-geist-sans, Arial, Helvetica, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 @layer utilities {
@@ -119,6 +137,7 @@ body {
   from {
     box-shadow: 0 0 30px rgba(59, 130, 246, 0.2);
   }
+
   to {
     box-shadow: 0 0 60px rgba(59, 130, 246, 0.4);
   }
@@ -134,9 +153,11 @@ body {
   0% {
     transform: translateY(0);
   }
+
   50% {
     transform: translateY(-10px);
   }
+
   100% {
     transform: translateY(0);
   }
@@ -147,6 +168,7 @@ body {
   100% {
     background-position: 20% 30%;
   }
+
   50% {
     background-position: 80% 70%;
   }

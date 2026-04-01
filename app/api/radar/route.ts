@@ -1,128 +1,147 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireTenantContext } from "@/lib/api-auth";
+import { fetchServingRadarRows } from "@/lib/radar-serving";
 
 export const runtime = "nodejs";
 
-const LIMIT = 100;
+const RADAR_LIMIT = 100;
+const PROJECTION_LIMIT = 100;
+const INSIGHTS_LIMIT = 200;
 
-function isValidUuid(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+function isSchemaCompatibilityError(code: string | null | undefined): boolean {
+  const normalized = (code ?? "").toUpperCase();
+  return normalized === "42P01" || normalized === "42703" || normalized === "PGRST204";
+}
+
+function sanitizeRequestForSessionTenant(request: NextRequest): NextRequest {
+  const sanitizedUrl = new URL(request.url);
+  sanitizedUrl.searchParams.delete("tenant_id");
+
+  const headers = new Headers(request.headers);
+  headers.delete("x-tenant-id");
+
+  return new NextRequest(sanitizedUrl.toString(), {
+    method: request.method,
+    headers,
+  });
+}
+
+function toLegacyRadarRow(row: {
+  adId: string;
+  spend: number;
+  revenue: number;
+  profit: number;
+  roas: number;
+  decision: string;
+  source: "ad_profit_radar" | "attribution_results";
+}) {
+  return {
+    ad_account_id: row.adId,
+    account_ref: row.adId,
+    account_name: `Anuncio ${row.adId.slice(0, 8)}`,
+    platform: "meta",
+    status: "active",
+    investment_30d: row.spend,
+    revenue_30d: row.revenue,
+    conversions_30d: 0,
+    roi_30d: row.roas,
+    profit_30d: row.profit,
+    decision: row.decision.toUpperCase(),
+    confidence: row.source === "attribution_results" ? "low" : "medium",
+  };
 }
 
 export async function GET(request: NextRequest) {
-  const auth = await requireTenantContext(request);
+  const authRequest = sanitizeRequestForSessionTenant(request);
+  const auth = await requireTenantContext(authRequest);
 
   if (!auth.ok) {
     return auth.response;
   }
 
-  const requestedTenantId =
-    request.headers.get("x-tenant-id")?.trim() || request.nextUrl.searchParams.get("tenant_id")?.trim() || "";
-
-  if (!requestedTenantId) {
-    return NextResponse.json({ error: "tenant_id is required (query param or x-tenant-id header)." }, { status: 400 });
-  }
-
-  if (!isValidUuid(requestedTenantId)) {
-    return NextResponse.json({ error: "tenant_id must be a valid UUID." }, { status: 400 });
-  }
-
-  if (auth.context.tenantId !== requestedTenantId) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
   const { supabase, tenantId } = auth.context;
 
-  const { data: ads, error: adsError } = await supabase
-    .from("ad_profit_radar_v2")
-    .select("external_ad_id,campaign_id,spend,revenue:revenue_attributed,profit:profit_7d,roas")
-    .eq("tenant_id", tenantId)
-    .order("spend", { ascending: false })
-    .limit(LIMIT);
+  const [radarResult, projectionResult, insightResult] = await Promise.all([
+    supabase
+      .from("ad_profit_radar")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .limit(RADAR_LIMIT),
+    supabase
+      .from("ad_profit_projection")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .limit(PROJECTION_LIMIT),
+    supabase
+      .from("ad_insight_feed")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .order("generated_at", { ascending: false })
+      .limit(INSIGHTS_LIMIT),
+  ]);
 
-  if (adsError) {
-    return NextResponse.json({ error: adsError.message }, { status: 500 });
+  if (radarResult.error) {
+    const status = isSchemaCompatibilityError(radarResult.error.code) ? 503 : 500;
+    return NextResponse.json(
+      {
+        error: "Failed to read ad_profit_radar.",
+        source: "ad_profit_radar",
+        details: radarResult.error.message,
+      },
+      { status }
+    );
   }
 
-  const { data: insights, error: insightsError } = await supabase
-    .from("money_leak_detector_v2")
-    .select("external_ad_id,radar_zone,decision,reason,confidence_score")
-    .eq("tenant_id", tenantId);
-
-  if (insightsError) {
-    return NextResponse.json({ error: insightsError.message }, { status: 500 });
+  if (projectionResult.error) {
+    const status = isSchemaCompatibilityError(projectionResult.error.code) ? 503 : 500;
+    return NextResponse.json(
+      {
+        error: "Failed to read ad_profit_projection.",
+        source: "ad_profit_projection",
+        details: projectionResult.error.message,
+      },
+      { status }
+    );
   }
 
-  const adsRows = ads ?? [];
-  const insightRows = insights ?? [];
+  if (insightResult.error) {
+    const status = isSchemaCompatibilityError(insightResult.error.code) ? 503 : 500;
+    return NextResponse.json(
+      {
+        error: "Failed to read ad_insight_feed.",
+        source: "ad_insight_feed",
+        details: insightResult.error.message,
+      },
+      { status }
+    );
+  }
 
-  const total_spend = adsRows.reduce((sum, ad) => sum + Number(ad.spend || 0), 0);
-  const total_revenue = adsRows.reduce((sum, ad) => sum + Number(ad.revenue || 0), 0);
-  const total_profit = adsRows.reduce((sum, ad) => sum + Number(ad.profit || 0), 0);
-  const avg_roas = adsRows.length > 0 ? total_revenue / (total_spend || 1) : 0;
+  let radar = (radarResult.data ?? []) as Array<Record<string, unknown>>;
+  let radar_source = "ad_profit_radar";
+  let radar_warning: string | null = null;
 
-  const zones = {
-    money_leak: 0,
-    losing_money: 0,
-    keep_watching: 0,
-    scale_opportunity: 0,
-  };
+  if (radar.length === 0) {
+    const serving = await fetchServingRadarRows({
+      supabase,
+      tenantId,
+      limit: RADAR_LIMIT,
+    });
 
-  for (const row of insightRows) {
-    if (row.radar_zone && row.radar_zone in zones) {
-      zones[row.radar_zone as keyof typeof zones] += 1;
+    if (serving.error) {
+      radar_warning = serving.error;
+      radar_source = "empty";
+    } else {
+      radar = serving.rows.map(toLegacyRadarRow);
+      radar_source = `serving:${serving.mode}`;
+      radar_warning = serving.warning;
     }
   }
 
-  let primary = "";
-  let secondary = "";
-  let estimated_impact: number | null = null;
-
-  if (zones.money_leak > 0) {
-    primary = `${zones.money_leak} anúncio${zones.money_leak > 1 ? "s" : ""} estão queimando dinheiro`;
-    estimated_impact = insightRows
-      .filter((row) => row.radar_zone === "money_leak")
-      .reduce((sum, row) => {
-        const ad = adsRows.find((a) => a.external_ad_id === row.external_ad_id);
-        return sum + (ad && Number(ad.profit) < 0 ? Number(ad.profit) : 0);
-      }, 0);
-  }
-
-  if (zones.scale_opportunity > 0) {
-    secondary = `${zones.scale_opportunity} anúncio${zones.scale_opportunity > 1 ? "s" : ""} podem escalar`;
-  }
-
-  if (estimated_impact === 0) {
-    estimated_impact = null;
-  }
-
   return NextResponse.json({
-    summary: {
-      total_spend,
-      total_revenue,
-      total_profit,
-      avg_roas,
-    },
-    ads: adsRows.map((ad) => ({
-      ad_id: ad.external_ad_id,
-      campaign_id: ad.campaign_id,
-      spend: Number(ad.spend || 0),
-      revenue: Number(ad.revenue || 0),
-      profit: Number(ad.profit || 0),
-      roas: Number(ad.roas || 0),
-    })),
-    insights: insightRows.map((row) => ({
-      ad_id: row.external_ad_id,
-      radar_zone: row.radar_zone,
-      decision: row.decision,
-      reason: row.reason,
-      confidence_score: Number((row as { confidence_score?: number }).confidence_score ?? 0),
-    })),
-    zones,
-    headline: {
-      primary,
-      secondary,
-      estimated_impact,
-    },
+    radar,
+    projection: projectionResult.data ?? [],
+    insights: insightResult.data ?? [],
+    radar_source,
+    radar_warning,
   });
 }

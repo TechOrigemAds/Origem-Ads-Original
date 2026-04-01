@@ -1,5 +1,4 @@
 begin;
-
 create table if not exists public.activation_actions (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -11,16 +10,12 @@ create table if not exists public.activation_actions (
   confidence_snapshot text,
   created_at timestamptz not null default now()
 );
-
 create index if not exists idx_activation_actions_tenant
   on public.activation_actions(tenant_id);
-
 create index if not exists idx_activation_actions_type
   on public.activation_actions(action_type);
-
 alter table public.activation_actions enable row level security;
 alter table public.activation_actions force row level security;
-
 drop policy if exists activation_actions_select
   on public.activation_actions;
 create policy activation_actions_select
@@ -28,7 +23,6 @@ create policy activation_actions_select
   for select
   to authenticated
   using (public.is_tenant_member(tenant_id));
-
 drop policy if exists activation_actions_insert
   on public.activation_actions;
 create policy activation_actions_insert
@@ -36,7 +30,6 @@ create policy activation_actions_insert
   for insert
   to authenticated
   with check (public.is_tenant_member(tenant_id));
-
 create or replace function public.record_activation_action(
   p_ad_id text,
   p_campaign_id text,
@@ -76,11 +69,8 @@ begin
   );
 end;
 $$;
-
 revoke all on function public.record_activation_action(text, text, text, text, text) from public;
 grant execute on function public.record_activation_action(text, text, text, text, text) to authenticated, service_role;
-
 grant select on public.activation_actions to authenticated;
 grant select, insert, update, delete on public.activation_actions to service_role;
-
 commit;

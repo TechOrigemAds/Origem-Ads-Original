@@ -1,5 +1,4 @@
 begin;
-
 create table if not exists audit.admin_events (
   event_id text primary key,
   actor text not null,
@@ -8,10 +7,8 @@ create table if not exists audit.admin_events (
   details jsonb not null default '{}'::jsonb,
   "timestamp" timestamptz not null default now()
 );
-
 create index if not exists idx_audit_admin_events_timestamp
   on audit.admin_events ("timestamp" desc);
-
 create or replace function audit.compute_admin_event_id(
   p_actor text,
   p_action text,
@@ -35,7 +32,6 @@ as $$
     'hex'
   );
 $$;
-
 create or replace function audit.log_admin_event(
   p_actor text,
   p_action text,
@@ -73,7 +69,6 @@ begin
   return v_event_id;
 end;
 $$;
-
 create table if not exists serve.data_lifecycle_policies (
   schema_name text not null,
   table_name text not null,
@@ -85,7 +80,6 @@ create table if not exists serve.data_lifecycle_policies (
   updated_at timestamptz not null default now(),
   primary key (schema_name, table_name)
 );
-
 create table if not exists serve.data_lifecycle_runs (
   id bigserial primary key,
   actor text not null,
@@ -103,11 +97,9 @@ create table if not exists serve.data_lifecycle_runs (
   notes text,
   created_at timestamptz not null default now()
 );
-
 create trigger trg_serve_data_lifecycle_policies_updated_at
 before update on serve.data_lifecycle_policies
 for each row execute function serve.tg_set_updated_at();
-
 create or replace function serve.seed_data_lifecycle_policies_v1()
 returns void
 language plpgsql
@@ -144,7 +136,6 @@ begin
     updated_at = now();
 end;
 $$;
-
 create or replace function serve.run_data_retention_v1(
   p_actor text default 'system',
   p_execute boolean default false
@@ -290,7 +281,6 @@ begin
   end loop;
 end;
 $$;
-
 create or replace function serve.ensure_retention_schedule_v1()
 returns text
 language plpgsql
@@ -315,7 +305,6 @@ exception
     return 'schedule_failed: ' || left(sqlerrm, 300);
 end;
 $$;
-
 create or replace function public.run_data_retention_v1(
   p_actor text default 'system',
   p_execute boolean default false
@@ -335,10 +324,8 @@ language sql
 security definer
 set search_path = serve, public
 as $$ select * from serve.run_data_retention_v1(p_actor, p_execute); $$;
-
 select serve.seed_data_lifecycle_policies_v1();
 select serve.ensure_retention_schedule_v1();
-
 alter table raw.event_stream enable row level security;
 alter table raw.action_events enable row level security;
 alter table raw.click_events enable row level security;
@@ -358,7 +345,6 @@ alter table serve.decision_log enable row level security;
 alter table serve.decision_queue enable row level security;
 alter table serve.worker_status enable row level security;
 alter table audit.admin_events enable row level security;
-
 drop policy if exists raw_event_stream_tenant_access on raw.event_stream;
 create policy raw_event_stream_tenant_access on raw.event_stream
   for all to authenticated using (public.is_tenant_member(tenant_id)) with check (public.is_tenant_member(tenant_id));
@@ -416,7 +402,6 @@ create policy serve_worker_status_service_role_all on serve.worker_status
 drop policy if exists audit_admin_events_service_role_all on audit.admin_events;
 create policy audit_admin_events_service_role_all on audit.admin_events
   for all to service_role using (true) with check (true);
-
 drop policy if exists raw_event_stream_service_role_all on raw.event_stream;
 create policy raw_event_stream_service_role_all on raw.event_stream
   for all to service_role using (true) with check (true);
@@ -468,7 +453,6 @@ create policy serve_decision_log_service_role_all on serve.decision_log
 drop policy if exists serve_decision_queue_service_role_all on serve.decision_queue;
 create policy serve_decision_queue_service_role_all on serve.decision_queue
   for all to service_role using (true) with check (true);
-
 grant usage on schema raw, norm, feat, serve, audit to authenticated, service_role;
 grant usage on schema raw_archive, norm_archive, feat_archive to service_role;
 grant select, insert on raw.event_stream, raw.action_events, raw.click_events, raw.conversation_events, raw.orders, raw.page_views, raw.refund_events to authenticated;
@@ -480,7 +464,6 @@ grant select, insert, update, delete on feat.feature_versions, feat.feature_vect
 grant select, insert, update, delete on feat.global_campaign_dataset, feat.global_growth_signals to service_role;
 grant select on serve.decision_inputs, serve.decision_log, serve.model_registry, serve.data_lifecycle_runs to authenticated;
 grant select, insert, update, delete on serve.decision_log, serve.decision_queue, serve.worker_status, serve.model_registry, serve.data_lifecycle_policies, serve.data_lifecycle_runs to service_role;
-
 grant execute on function audit.log_admin_event(text, text, text, jsonb) to service_role;
 grant execute on function serve.seed_data_lifecycle_policies_v1() to service_role;
 grant execute on function serve.run_data_retention_v1(text, boolean) to service_role;
@@ -500,7 +483,4 @@ grant execute on function public.get_decisions_v1(uuid, text, int) to authentica
 grant execute on function public.run_decision_worker_tick_v1(text, text, text, int, int) to service_role;
 grant execute on function public.apply_decision_v1(text, text) to service_role;
 grant execute on function public.record_decision_outcome_v1(text, numeric, numeric, text, jsonb, timestamptz) to service_role;
-
 commit;
-
-

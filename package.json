@@ -4,18 +4,26 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:stable": "node scripts/dev-stable.cjs",
     "clean": "node -e \"require('fs').rmSync('.next',{ recursive: true, force: true })\"",
     "build": "next build",
+    "smoke:tracking-spine": "node scripts/run_smoke_tracking_spine.cjs",
+    "gate:tracking-attribution-canonical": "node scripts/run_gate_tracking_attribution_canonical.cjs",
+    "gate:tracking-spine:local": "node scripts/run_smoke_tracking_spine_gate.cjs --mode=local",
+    "gate:tracking-spine:homolog": "node scripts/run_smoke_tracking_spine_gate.cjs --mode=homolog",
+    "predeploy:preview": "node scripts/run_predeploy_tracking_gate.cjs --target=preview",
     "k6:smoke": "k6 run scripts/k6-smoke.js",
     "k6:load": "k6 run scripts/k6-load.js",
-    "deploy:preview": "yarn build && vercel",
-    "deploy:prod": "yarn build && vercel --prod",
+    "audit:preview-flow": "npx tsx scripts/preview_flow_audit.ts",
+    "smoke:preview-flow": "npx tsx scripts/preview_flow_launch_gate.ts",
+    "predeploy:prod": "node scripts/run_predeploy_tracking_gate.cjs --target=prod",
+    "deploy:preview": "npm run build && vercel",
+    "deploy:prod": "npm run build && vercel --prod",
     "worker:decision": "node workers/decision-worker.js",
     "worker:feature": "node workers/feature-worker.js",
     "worker:retrain": "node workers/retrain-worker.js",
     "start": "next start",
-    "lint": "eslint",
-    "api": "node server.js"
+    "lint": "eslint"
   },
   "dependencies": {
     "@supabase/ssr": "^0.9.0",
@@ -29,8 +37,10 @@
     "next": "16.1.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "react-international-phone": "^4.8.0",
     "reactflow": "^11.11.4",
     "recharts": "^3.7.0",
+    "stripe": "^21.0.1",
     "uuid": "^11.1.0"
   },
   "devDependencies": {

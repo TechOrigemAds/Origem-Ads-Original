@@ -1,55 +1,100 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { navigationCopy } from "@/lib/copy/navigationCopy";
+import { signOutAction } from "@/app/dashboard/actions";
 import {
   productPrimaryNav,
   productSecondaryNav,
   type SiteNavItem,
 } from "@/lib/site/navigation";
 
+type ProductNavProps = {
+  mode?: "default" | "activation";
+};
+
+const activationPrimaryNav: SiteNavItem[] = [
+  {
+    href: "/setup",
+    label: "Ativação",
+    aliases: ["/setup", "/analyzing", "/preview", "/paywall", "/onboarding"],
+  },
+  {
+    href: "/help",
+    label: "Ajuda",
+  },
+];
+
+const activationSecondaryNav: SiteNavItem[] = [
+  {
+    href: "/pricing",
+    label: "Planos",
+  },
+];
+
 function isActive(pathname: string, item: SiteNavItem): boolean {
   if (pathname === item.href) {
     return true;
   }
 
-  return item.aliases?.some((alias) => pathname === alias || pathname.startsWith(`${alias}/`)) ?? false;
+  return (
+    item.aliases?.some(
+      (alias) => pathname === alias || pathname.startsWith(`${alias}/`)
+    ) ?? false
+  );
 }
 
 function navItemClassName(active: boolean): string {
   return active
-    ? "border-cyan-300/40 bg-cyan-400/15 text-cyan-100"
-    : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20 hover:text-white";
+    ? "border-[#FFB800]/25 bg-[#FFB800]/10 text-[#FFDCA1]"
+    : "border-[#514532]/70 bg-[#1C1B1B]/70 text-[#D5C4AB]/85 hover:border-[#6B5B43] hover:text-[#E5E2E1]";
 }
 
-export default function ProductNav() {
+export default function ProductNav({ mode = "default" }: ProductNavProps) {
   const pathname = usePathname();
 
+  const primaryNav =
+    mode === "activation" ? activationPrimaryNav : productPrimaryNav;
+  const secondaryNav =
+    mode === "activation" ? activationSecondaryNav : productSecondaryNav;
+
+  const brandHref = mode === "activation" ? "/setup" : "/dashboard";
+
   return (
-    <div className="mb-6 rounded-3xl border border-slate-800/80 bg-slate-950/70 p-4 shadow-[0_24px_80px_rgba(2,6,23,0.35)]">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-3">
-          <Link href="/" className="inline-flex items-center gap-3 text-white">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-500 text-sm font-bold text-slate-950">
-              OA
-            </span>
-            <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-slate-400">{navigationCopy.brandLabel}</p>
-              <p className="text-sm font-semibold text-white">{navigationCopy.brandSubtitle}</p>
-            </div>
-          </Link>
-        </div>
+    <div className="mb-5 rounded-[18px] border border-[#514532]/70 bg-[rgba(14,14,14,0.92)] px-4 py-3 shadow-[0_20px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl sm:px-5">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <Link
+          href={brandHref}
+          className="inline-flex min-w-0 items-center gap-3 text-[#E5E2E1]"
+        >
+          <span className="inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-[#514532]/70 bg-gradient-to-br from-[#FFB800]/18 to-[#6B4E16]/18">
+            <Image
+              src="/brand/origem-logo-transparent-cropped.png"
+              alt="Origem Ads"
+              width={36}
+              height={36}
+              priority={mode === "activation"}
+              className="h-9 w-9 object-contain"
+            />
+          </span>
+
+          <span className="truncate text-[15px] font-extrabold tracking-[0.01em] text-[#E5E2E1]">
+            Origem Ads
+          </span>
+        </Link>
 
         <nav className="flex flex-wrap gap-2">
-          {productPrimaryNav.map((item) => {
+          {primaryNav.map((item) => {
             const active = isActive(pathname, item);
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`rounded-full border px-3 py-2 text-sm font-medium transition-colors ${navItemClassName(active)}`}
+                className={`rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${navItemClassName(
+                  active
+                )}`}
               >
                 {item.label}
               </Link>
@@ -58,19 +103,30 @@ export default function ProductNav() {
         </nav>
 
         <div className="flex flex-wrap gap-2">
-          {productSecondaryNav.map((item) => {
+          {secondaryNav.map((item) => {
             const active = isActive(pathname, item);
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`rounded-full border px-3 py-2 text-sm font-medium transition-colors ${navItemClassName(active)}`}
+                className={`rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${navItemClassName(
+                  active
+                )}`}
               >
                 {item.label}
               </Link>
             );
           })}
+
+          <form action={signOutAction}>
+            <button
+              type="submit"
+              className="rounded-full border border-[#514532]/70 bg-[#1C1B1B]/70 px-3.5 py-2 text-sm font-medium text-[#D5C4AB]/85 transition-colors hover:border-[#6B5B43] hover:text-[#E5E2E1]"
+            >
+              Sair
+            </button>
+          </form>
         </div>
       </div>
     </div>

@@ -1,5 +1,4 @@
 begin;
-
 create table if not exists public.pipeline_runs (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid,
@@ -8,14 +7,12 @@ create table if not exists public.pipeline_runs (
   runtime_ms int not null default 0,
   created_at timestamptz not null default now()
 );
-
 alter table public.pipeline_runs
   add column if not exists tenant_id uuid,
   add column if not exists edges_created int,
   add column if not exists orders_attributed int,
   add column if not exists runtime_ms int,
   add column if not exists created_at timestamptz;
-
 update public.pipeline_runs
 set
   edges_created = coalesce(edges_created, 0),
@@ -26,7 +23,6 @@ where edges_created is null
    or orders_attributed is null
    or runtime_ms is null
    or created_at is null;
-
 alter table public.pipeline_runs
   alter column edges_created set default 0,
   alter column edges_created set not null,
@@ -36,7 +32,6 @@ alter table public.pipeline_runs
   alter column runtime_ms set not null,
   alter column created_at set default now(),
   alter column created_at set not null;
-
 do $$
 begin
   if to_regclass('public.tenants') is not null
@@ -54,18 +49,14 @@ begin
   end if;
 end
 $$;
-
 create index if not exists idx_pipeline_runs_created_at
   on public.pipeline_runs (created_at desc);
-
 create index if not exists idx_pipeline_runs_tenant_created_at
   on public.pipeline_runs (tenant_id, created_at desc);
-
 revoke all on table public.pipeline_runs from public;
 revoke all on table public.pipeline_runs from anon;
 revoke all on table public.pipeline_runs from authenticated;
 grant select, insert on table public.pipeline_runs to service_role;
-
 with ranked as (
   select
     ctid,
@@ -82,10 +73,8 @@ delete from public.attribution_results ar
 using ranked r
 where ar.ctid = r.ctid
   and r.rn > 1;
-
 create unique index if not exists idx_attribution_results_tenant_order_engine_unique
   on public.attribution_results (tenant_id, order_id, engine_type);
-
 create or replace function public.deterministic_attribution(
   p_tenant_id uuid default null,
   p_limit integer default 1000
@@ -150,8 +139,6 @@ begin
   return next;
 end;
 $$;
-
 revoke all on function public.deterministic_attribution(uuid, integer) from public;
 grant execute on function public.deterministic_attribution(uuid, integer) to service_role;
-
 commit;

@@ -1,5 +1,4 @@
 begin;
-
 create or replace function public.run_prompt2_smoke_v1(p_run_id text default null)
 returns jsonb
 language plpgsql
@@ -214,5 +213,4 @@ begin
   );
 end;
 $$;
-
 commit;

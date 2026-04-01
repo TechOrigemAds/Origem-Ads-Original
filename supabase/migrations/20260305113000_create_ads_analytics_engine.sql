@@ -6,7 +6,6 @@ drop view if exists public.ad_profit_projection;
 drop view if exists public.ad_profit_radar;
 drop view if exists public.ad_decision_engine;
 drop materialized view if exists public.ad_performance_mv;
-
 create materialized view public.ad_performance_mv as
 select
   amd.tenant_id,
@@ -47,7 +46,6 @@ from public.ad_metrics_daily amd
 left join public.ads a
   on a.id = amd.ad_id
  and a.tenant_id = amd.tenant_id;
-
 create view public.ad_decision_engine as
 with rollup_30d as (
   select
@@ -104,7 +102,6 @@ select
     else 'Low ROI or weak conversion volume; protect margin and pause.'
   end as rationale
 from metrics m;
-
 create view public.ad_profit_radar as
 with account_perf as (
   select
@@ -148,7 +145,6 @@ select
   end as roi_30d,
   (coalesce(ap.revenue_30d, 0) - coalesce(ap.investment_30d, 0))::numeric(14, 2) as profit_30d
 from account_perf ap;
-
 create view public.ad_profit_projection as
 with perf_window as (
   select
@@ -201,7 +197,6 @@ select
   (((coalesce(t.conversions_7d, 0)::numeric / 7::numeric) * 30::numeric) * coalesce(t.average_ticket, 0))::numeric(14, 2) as projected_revenue_30d,
   ((((coalesce(t.conversions_7d, 0)::numeric / 7::numeric) * 30::numeric) * coalesce(t.average_ticket, 0)) - coalesce(t.investment_30d, 0))::numeric(14, 2) as projected_profit_30d
 from ticket t;
-
 create view public.ad_insight_feed as
 select
   de.tenant_id,

@@ -1,5 +1,4 @@
 begin;
-
 create or replace function public.create_tenant_for_user(
   p_user_id uuid,
   p_email text default null
@@ -153,10 +152,8 @@ begin
   return v_tenant_id;
 end;
 $$;
-
 revoke all on function public.create_tenant_for_user(uuid, text) from public;
 grant execute on function public.create_tenant_for_user(uuid, text) to authenticated, service_role;
-
 create or replace function public.sync_tenant_members_to_user_tenants()
 returns trigger
 language plpgsql
@@ -191,8 +188,6 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.sync_tenant_members_to_user_tenants() from public;
 grant execute on function public.sync_tenant_members_to_user_tenants() to service_role;
-
 commit;

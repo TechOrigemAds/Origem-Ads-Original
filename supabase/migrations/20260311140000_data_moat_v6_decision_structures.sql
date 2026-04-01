@@ -1,5 +1,4 @@
 begin;
-
 create table if not exists serve.model_registry (
   id uuid primary key default gen_random_uuid(),
   model_name text not null,
@@ -9,7 +8,6 @@ create table if not exists serve.model_registry (
   created_at timestamptz not null default now(),
   unique (model_name, version)
 );
-
 create table if not exists serve.decision_log (
   decision_id text primary key,
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -30,11 +28,9 @@ create table if not exists serve.decision_log (
   created_at timestamptz not null default now(),
   unique (tenant_id, entity_type, entity_id, decision_type, decision_window, window_start, window_end)
 );
-
 create trigger trg_serve_decision_log_append_only
 before update or delete on serve.decision_log
 for each row execute function raw.tg_append_only_guard();
-
 create table if not exists serve.decision_queue (
   job_id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -53,14 +49,11 @@ create table if not exists serve.decision_queue (
   updated_at timestamptz not null default now(),
   unique (tenant_id, entity_type, entity_id, decision_window, window_start, window_end)
 );
-
 create index if not exists idx_serve_decision_queue_status_created_at
   on serve.decision_queue (status, created_at);
-
 create trigger trg_serve_decision_queue_updated_at
 before update on serve.decision_queue
 for each row execute function serve.tg_set_updated_at();
-
 create table if not exists serve.worker_status (
   worker_id text primary key,
   worker_type text not null,
@@ -70,11 +63,9 @@ create table if not exists serve.worker_status (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
 create trigger trg_serve_worker_status_updated_at
 before update on serve.worker_status
 for each row execute function serve.tg_set_updated_at();
-
 create table if not exists feat.decision_outcomes (
   id uuid primary key default gen_random_uuid(),
   decision_id text not null references serve.decision_log(decision_id) on delete cascade,
@@ -90,7 +81,6 @@ create table if not exists feat.decision_outcomes (
   created_at timestamptz not null default now(),
   unique (decision_id, decision_window)
 );
-
 create table if not exists feat.counterfactual_dataset (
   counterfactual_id uuid primary key default gen_random_uuid(),
   decision_id text not null references serve.decision_log(decision_id) on delete cascade,
@@ -105,10 +95,8 @@ create table if not exists feat.counterfactual_dataset (
   created_at timestamptz not null default now(),
   unique (decision_id, action_type)
 );
-
 create index if not exists idx_feat_counterfactual_decision_rank
   on feat.counterfactual_dataset (decision_id, alternative_rank);
-
 create or replace view serve.decision_inputs as
 with latest_vectors as (
   select
@@ -147,7 +135,6 @@ select
   lv.vector
 from latest_vectors lv
 where lv.rn = 1;
-
 create or replace function serve.score_decision_option(
   p_action text,
   p_ctr numeric,
@@ -187,7 +174,6 @@ begin
   end case;
 end;
 $$;
-
 create or replace function serve.upsert_worker_status_v1(
   p_worker_id text,
   p_worker_type text,
@@ -211,7 +197,6 @@ begin
     updated_at = now();
 end;
 $$;
-
 create or replace function serve.enqueue_decisions_v1(
   p_tenant_id uuid default null,
   p_window text default '24h',
@@ -266,7 +251,6 @@ begin
   return v_inserted;
 end;
 $$;
-
 create or replace function serve.claim_decision_job_v1(
   p_worker_id text,
   p_max_attempts int default 5
@@ -304,7 +288,6 @@ begin
   return v_job;
 end;
 $$;
-
 create or replace function serve.get_decisions_v1(
   p_tenant_id uuid,
   p_window text default null,
@@ -349,7 +332,6 @@ as $$
   order by d.created_at desc
   limit greatest(coalesce(p_limit, 100), 1);
 $$;
-
 create or replace function public.enqueue_decisions_v1(
   p_tenant_id uuid default null,
   p_window text default '24h',
@@ -360,7 +342,6 @@ language sql
 security definer
 set search_path = serve, public
 as $$ select serve.enqueue_decisions_v1(p_tenant_id, p_window, p_limit); $$;
-
 create or replace function public.get_decisions_v1(
   p_tenant_id uuid,
   p_window text default null,
@@ -385,5 +366,4 @@ language sql
 security definer
 set search_path = serve, public
 as $$ select * from serve.get_decisions_v1(p_tenant_id, p_window, p_limit); $$;
-
 commit;

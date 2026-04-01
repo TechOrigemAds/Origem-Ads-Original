@@ -14,10 +14,24 @@ type DeterministicAttributionRow = {
   skipped: number | string | null;
 };
 
+type AttributionRevenueCandidateRow = {
+  id: string | null;
+  order_id: string | null;
+  credit: number | string | null;
+  attributed_revenue: number | string | null;
+};
+
+type OrderRevenueRow = {
+  id: string | null;
+  revenue?: number | string | null;
+  order_value?: number | string | null;
+};
+
 export type AttributionPipelineResult = {
   resolved: number;
   inserted: number;
   skipped: number;
+  reconcileUpdated: number;
   refreshed: boolean;
   refreshError: string | null;
 };
@@ -25,6 +39,10 @@ export type AttributionPipelineResult = {
 function toNumber(value: number | string | null | undefined): number {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
 function normalizeTenantId(value: string | null | undefined): string | null {
@@ -143,6 +161,131 @@ export async function deterministic_attribution(params: {
   };
 }
 
+async function fetchOrderRevenueMap(params: {
+  supabase: SupabaseClient;
+  orderIds: string[];
+}): Promise<{ byOrderId: Map<string, number>; error: string | null }> {
+  const { supabase, orderIds } = params;
+
+  const selectAttempts = ["id,revenue,order_value", "id,revenue", "id,order_value", "id"];
+  let schemaError: string | null = null;
+
+  for (const select of selectAttempts) {
+    const { data, error } = await supabase.from("orders").select(select).in("id", orderIds);
+
+    if (error) {
+      if (isOptionalSchemaError(error as PostgrestError)) {
+        schemaError = error.message;
+        continue;
+      }
+
+      return { byOrderId: new Map(), error: error.message };
+    }
+
+    const byOrderId = new Map<string, number>();
+
+    for (const row of ((data ?? []) as unknown as OrderRevenueRow[])) {
+      const orderId = normalizeTenantId(row.id);
+      if (!orderId) {
+        continue;
+      }
+
+      byOrderId.set(orderId, toNumber(row.revenue ?? row.order_value ?? 0));
+    }
+
+    return { byOrderId, error: null };
+  }
+
+  return {
+    byOrderId: new Map(),
+    error: schemaError ?? "Unable to query orders revenue with supported schemas.",
+  };
+}
+
+export async function reconcile_attributed_revenue(params: {
+  supabase: SupabaseClient;
+  tenantId?: string | null;
+  limit?: number;
+}): Promise<{ updated: number; error: string | null }> {
+  const { supabase } = params;
+  const tenantId = normalizeTenantId(params.tenantId);
+  const limit = getSafeLimit(params.limit);
+  const candidateLimit = Math.max(200, Math.min(limit * 5, 5000));
+
+  let query = supabase
+    .from("attribution_results")
+    .select("id,order_id,credit,attributed_revenue")
+    .eq("engine_type", "deterministic")
+    .eq("attributed_revenue", 0)
+    .not("order_id", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(candidateLimit);
+
+  if (tenantId) {
+    query = query.eq("tenant_id", tenantId);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    return { updated: 0, error: error.message };
+  }
+
+  const candidates = (data ?? []) as AttributionRevenueCandidateRow[];
+  if (candidates.length === 0) {
+    return { updated: 0, error: null };
+  }
+
+  const orderIds = Array.from(
+    new Set(
+      candidates
+        .map((row) => normalizeTenantId(row.order_id))
+        .filter((value): value is string => value !== null)
+    )
+  );
+
+  if (orderIds.length === 0) {
+    return { updated: 0, error: null };
+  }
+
+  const revenueMap = await fetchOrderRevenueMap({ supabase, orderIds });
+  if (revenueMap.error) {
+    return { updated: 0, error: revenueMap.error };
+  }
+
+  let updated = 0;
+
+  for (const row of candidates) {
+    const attributionId = normalizeTenantId(row.id);
+    const orderId = normalizeTenantId(row.order_id);
+
+    if (!attributionId || !orderId) {
+      continue;
+    }
+
+    const orderRevenue = revenueMap.byOrderId.get(orderId) ?? 0;
+    const credit = toNumber(row.credit ?? 1);
+    const nextRevenue = roundMoney(orderRevenue * credit);
+
+    if (nextRevenue <= 0) {
+      continue;
+    }
+
+    const { error: updateError } = await supabase
+      .from("attribution_results")
+      .update({ attributed_revenue: nextRevenue })
+      .eq("id", attributionId);
+
+    if (updateError) {
+      return { updated, error: updateError.message };
+    }
+
+    updated += 1;
+  }
+
+  return { updated, error: null };
+}
+
 export async function refresh_ad_performance_mv(params: {
   supabase: SupabaseClient;
 }): Promise<{ refreshed: boolean; error: string | null }> {
@@ -181,6 +324,12 @@ export async function run_attribution_pipeline(params?: {
   const limit = getSafeLimit(params?.limit);
   const startedAt = Date.now();
 
+  console.info("attribution_pipeline_start", {
+    tenantId,
+    limit,
+    revenue_source: "orders",
+  });
+
   const resolved = await resolve_identity_edges({
     supabase,
     tenantId,
@@ -203,11 +352,34 @@ export async function run_attribution_pipeline(params?: {
 
   let refreshed = false;
   let refreshError: string | null = null;
+  let reconcileUpdated = 0;
 
-  if (attributed.inserted > 0) {
+  const reconcileResult = await reconcile_attributed_revenue({
+    supabase,
+    tenantId,
+    limit,
+  });
+
+  if (reconcileResult.error) {
+    throw new Error(`reconcile_attributed_revenue failed: ${reconcileResult.error}`);
+  }
+
+  reconcileUpdated = reconcileResult.updated;
+  console.info("attribution_revenue_reconcile_result", {
+    tenantId,
+    inserted: attributed.inserted,
+    updated: reconcileUpdated,
+  });
+
+  if (attributed.inserted > 0 || reconcileUpdated > 0) {
     const refreshResult = await refresh_ad_performance_mv({ supabase });
     refreshed = refreshResult.refreshed;
     refreshError = refreshResult.error;
+    console.info("attribution_refresh_result", {
+      tenantId,
+      refreshed,
+      refreshError,
+    });
   }
 
   await log_pipeline_run({
@@ -222,6 +394,7 @@ export async function run_attribution_pipeline(params?: {
     resolved: resolved.rows.length,
     inserted: attributed.inserted,
     skipped: attributed.skipped,
+    reconcileUpdated,
     refreshed,
     refreshError,
   };

@@ -10,7 +10,7 @@
 - Tutoriais/ajuda dedicados não aparecem como área própria; há orientação inline em telas de setup/conexão.
 - Dashboard vazio aparece como mensagem simples de ausência de dados em `/dashboard` e em `/setup` (first insight/cards vazios).
 
-2. diagnostico
+2. análise
 - O fluxo alvo da Fase 2 (`welcome -> legal -> goal -> first-integration -> guided-setup -> sync -> first-insight -> dashboard`) ainda não existe como grafo de rotas.
 - Existe base reaproveitável de autenticação + gate de tenant e eventos de funil (`onboarding_started`, `first_insight_seen`).
 - Não encontrei histórico de `app/onboarding/page.tsx` no repositório (`git log --all -- app/onboarding/page.tsx`).

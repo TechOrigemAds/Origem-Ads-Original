@@ -2,14 +2,12 @@
 -- Incremental optimization for analytics engine and decision intelligence.
 
 begin;
-
 -- Rebuild dependency chain from top to bottom.
 drop view if exists public.ad_insight_feed;
 drop view if exists public.ad_profit_projection;
 drop view if exists public.ad_profit_radar;
 drop view if exists public.ad_decision_engine;
 drop materialized view if exists public.ad_performance_mv;
-
 -- Heavy calculations are centralized in the materialized view.
 create materialized view public.ad_performance_mv as
 with settings_by_platform as (
@@ -104,14 +102,11 @@ select
   end as roi_30d,
   (wt.revenue_30d - wt.spend_30d)::numeric(14, 2) as profit_30d
 from with_tickets wt;
-
 -- Support concurrent refresh path used by refresh_ads_analytics_engine().
 create unique index if not exists idx_ad_performance_mv_tenant_ad
   on public.ad_performance_mv (tenant_id, ad_id);
-
 create index if not exists idx_ad_performance_mv_tenant_platform
   on public.ad_performance_mv (tenant_id, platform);
-
 create view public.ad_decision_engine as
 select
   apm.tenant_id,
@@ -165,7 +160,6 @@ select
     ' de lucro nos ultimos 7 dias'
   ) as rationale
 from public.ad_performance_mv apm;
-
 create view public.ad_profit_radar as
 select
   aa.tenant_id,
@@ -243,7 +237,6 @@ group by
   aa.account_name,
   aa.platform,
   aa.status;
-
 create view public.ad_profit_projection as
 with account_ticket as (
   select
@@ -279,7 +272,6 @@ from public.ad_profit_radar apr
 left join account_ticket at
   on at.tenant_id = apr.tenant_id
  and at.ad_account_id = apr.ad_account_id;
-
 create view public.ad_insight_feed as
 with base as (
   select
@@ -445,15 +437,11 @@ decision_insights as (
 select * from anomaly_insights
 union all
 select * from decision_insights;
-
 -- Requested index additions on source metrics table.
 create index if not exists idx_metrics_tenant_date
   on public.ad_metrics_daily (tenant_id, date desc);
-
 create index if not exists idx_metrics_tenant_ad
   on public.ad_metrics_daily (tenant_id, ad_id);
-
 create index if not exists idx_metrics_ad_date
   on public.ad_metrics_daily (ad_id, date desc);
-
 commit;

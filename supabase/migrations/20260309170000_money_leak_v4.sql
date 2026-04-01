@@ -3,7 +3,6 @@
 -- Incremental, idempotent and backward-compatible rollout.
 
 begin;
-
 create or replace view public.adinsightfeed
 with (security_invoker = true)
 as
@@ -90,7 +89,6 @@ where
     nullif(current_setting('request.jwt.claim.tenant_id', true), '')
   )
 order by created_at desc;
-
 -- Compatibility wrapper for existing API consumers (/api/radar) expecting ad_insight_feed shape.
 create or replace view public.ad_insight_feed
 with (security_invoker = true)
@@ -144,8 +142,6 @@ select
   i.created_at::timestamptz as created_at,
   i.externaladid::text as external_ad_id
 from public.adinsightfeed i;
-
 grant select on public.adinsightfeed to authenticated, service_role;
 grant select on public.ad_insight_feed to authenticated, service_role;
-
 commit;

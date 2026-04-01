@@ -1,0 +1,190 @@
+name: Production Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy-production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: Production
+
+    env:
+      CI: true
+
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+
+      SMOKE_APP_URL_PROD: ${{ vars.SMOKE_APP_URL_PROD }}
+      SMOKE_APP_URL: ${{ vars.SMOKE_APP_URL }}
+
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      VERCEL_CRON_SECRET: ${{ secrets.VERCEL_CRON_SECRET }}
+      CONTROL_ROOM_SECRET: ${{ secrets.CONTROL_ROOM_SECRET }}
+
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            dashboard/package-lock.json
+
+      - name: Resolve project directory
+        id: project_dir
+        shell: bash
+        run: |
+          if [ -f "package.json" ]; then
+            PROJECT_DIR="."
+          elif [ -f "dashboard/package.json" ]; then
+            PROJECT_DIR="dashboard"
+          else
+            echo "Could not resolve project directory (package.json not found)."
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Resolved PROJECT_DIR=$PROJECT_DIR"
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          cd "$PROJECT_DIR"
+          npm ci
+
+      - name: Validate required environment
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          [ -n "${VERCEL_TOKEN:-}" ] || { echo "Missing VERCEL_TOKEN"; exit 1; }
+          [ -n "${VERCEL_ORG_ID:-}" ] || { echo "Missing VERCEL_ORG_ID"; exit 1; }
+          [ -n "${VERCEL_PROJECT_ID:-}" ] || { echo "Missing VERCEL_PROJECT_ID"; exit 1; }
+
+          if [ -z "${CRON_SECRET:-}" ] && [ -z "${VERCEL_CRON_SECRET:-}" ] && [ -z "${CONTROL_ROOM_SECRET:-}" ]; then
+            echo "Missing cron secret. Set one of: CRON_SECRET, VERCEL_CRON_SECRET, CONTROL_ROOM_SECRET"
+            exit 1
+          fi
+
+          if [ -z "${NEXT_PUBLIC_SUPABASE_URL:-}" ] && [ -z "${SUPABASE_URL:-}" ]; then
+            echo "Missing Supabase URL. Set NEXT_PUBLIC_SUPABASE_URL or SUPABASE_URL"
+            exit 1
+          fi
+
+          if [ -z "${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}" ] && [ -z "${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}" ]; then
+            echo "Missing Supabase anon key. Set NEXT_PUBLIC_SUPABASE_ANON_KEY or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+            exit 1
+          fi
+
+          [ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ] || { echo "Missing SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
+
+          if [ -z "${SMOKE_APP_URL_PROD:-}" ] && [ -z "${SMOKE_APP_URL:-}" ]; then
+            echo "Missing production smoke URL. Set SMOKE_APP_URL_PROD or SMOKE_APP_URL"
+            exit 1
+          fi
+
+      - name: Run production canary against current site
+        id: current_prod_canary
+        continue-on-error: true
+        shell: bash
+        env:
+          SMOKE_APP_URL: ${{ vars.SMOKE_APP_URL_PROD || vars.SMOKE_APP_URL }}
+        run: |
+          cd "$PROJECT_DIR"
+          echo "Running non-blocking canary against current production URL: $SMOKE_APP_URL"
+          npm run predeploy:prod
+
+      - name: Report current production canary status
+        if: always()
+        shell: bash
+        run: |
+          echo "Current production canary outcome: ${{ steps.current_prod_canary.outcome }}"
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Create Vercel project configuration
+        shell: bash
+        run: |
+          cd "$PROJECT_DIR"
+          mkdir -p .vercel
+          cat > .vercel/project.json << EOF
+          {
+            "projectId": "${{ secrets.VERCEL_PROJECT_ID }}",
+            "orgId": "${{ secrets.VERCEL_ORG_ID }}"
+          }
+          EOF
+          cat .vercel/project.json
+
+      - name: Pull Vercel project settings (production)
+        shell: bash
+        run: |
+          cd "$PROJECT_DIR"
+          vercel pull --yes --environment=production --token "$VERCEL_TOKEN"
+
+      - name: Build production artifact
+        shell: bash
+        run: |
+          cd "$PROJECT_DIR"
+          vercel build --prod --token "$VERCEL_TOKEN"
+
+      - name: Deploy production
+        id: deploy_production
+        shell: bash
+        run: |
+          cd "$PROJECT_DIR"
+          DEPLOYMENT_URL="$(vercel deploy --prebuilt --prod --token "$VERCEL_TOKEN" | tail -n 1 | tr -d '\r')"
+
+          if [ -z "$DEPLOYMENT_URL" ]; then
+            echo "Failed to capture production deployment URL."
+            exit 1
+          fi
+
+          echo "deployment_url=$DEPLOYMENT_URL" >> "$GITHUB_OUTPUT"
+          echo "Production deployment URL: $DEPLOYMENT_URL"
+
+      - name: Show production deployment URL
+        shell: bash
+        run: |
+          echo "Canonical production smoke URL: ${SMOKE_APP_URL_PROD:-$SMOKE_APP_URL}"
+          echo "Deployment URL: ${{ steps.deploy_production.outputs.deployment_url }}"
+
+      - name: Run smoke against deployed production artifact
+        shell: bash
+        env:
+          SMOKE_APP_URL: ${{ steps.deploy_production.outputs.deployment_url }}
+        run: |
+          cd "$PROJECT_DIR"
+          echo "Running postdeploy smoke against deployment URL: $SMOKE_APP_URL"
+          npm run gate:tracking-spine:homolog
+
+      - name: Run smoke against canonical production URL
+        shell: bash
+        env:
+          SMOKE_APP_URL: ${{ vars.SMOKE_APP_URL_PROD || vars.SMOKE_APP_URL }}
+        run: |
+          cd "$PROJECT_DIR"
+          echo "Running postdeploy smoke against canonical production URL: $SMOKE_APP_URL"
+          npm run gate:tracking-spine:homolog

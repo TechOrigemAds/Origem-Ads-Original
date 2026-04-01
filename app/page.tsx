@@ -1,12 +1,19 @@
+import { redirect } from "next/navigation";
 import { DM_Sans, Syne } from "next/font/google";
-import FinalCtaSection from "@/components/landing/FinalCtaSection";
-import LandingAuthModal from "@/components/landing/LandingAuthModal";
+import { createClient } from "@/lib/supabase/server";
+import { DEFAULT_POST_AUTH_REDIRECT } from "@/lib/auth-redirect";
+import "@/app/landing-theme.css";
+
 import HeroSection from "@/components/landing/HeroSection";
 import HowItWorksSection from "@/components/landing/HowItWorksSection";
-import LandingFooter from "@/components/landing/LandingFooter";
-import LandingNavbar from "@/components/landing/LandingNavbar";
 import PainSection from "@/components/landing/PainSection";
 import PricingSection from "@/components/landing/PricingSection";
+import FAQSection from "@/components/landing/FAQSection";
+import FinalCtaSection from "@/components/landing/FinalCtaSection";
+import LandingFooter from "@/components/landing/LandingFooter";
+import LandingNavbar from "@/components/landing/LandingNavbar";
+import LandingAuthModal from "@/components/landing/LandingAuthModal";
+import LandingRadarMock from "@/components/landing/LandingRadarMock";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -21,36 +28,44 @@ const syne = Syne({
   weight: ["500", "600", "700", "800"],
 });
 
-export default function Home() {
+export default async function Home() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user) {
+    redirect(DEFAULT_POST_AUTH_REDIRECT);
+  }
+
   return (
     <main
-      className={`${dmSans.variable} ${syne.variable} relative min-h-screen overflow-x-clip bg-[#050b18] font-[var(--font-landing-body)] text-slate-100`}
+      className={`${dmSans.variable} ${syne.variable} landing-theme relative isolate min-h-screen overflow-x-hidden bg-[var(--oa-bg)] font-[var(--font-landing-body)] text-[var(--oa-text-primary)]`}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 [background-image:linear-gradient(rgba(59,130,246,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(59,130,246,0.05)_1px,transparent_1px)] [background-size:60px_60px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -right-20 -top-40 z-0 h-[600px] w-[600px] rounded-full bg-blue-500/15 blur-[120px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -left-32 bottom-[18%] z-0 h-[520px] w-[520px] rounded-full bg-emerald-400/10 blur-[120px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed right-[12%] top-[48%] z-0 h-[420px] w-[420px] rounded-full bg-blue-400/10 blur-[120px]"
-      />
+      <div className="absolute inset-0 -z-30 bg-[var(--oa-surface-lowest)]" />
+
+      <div className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_top_center,color-mix(in_srgb,var(--oa-spotlight)_34%,transparent)_0%,transparent_30%),linear-gradient(180deg,var(--oa-surface-lowest)_0%,var(--oa-surface)_34%,var(--oa-surface-low)_70%,var(--oa-surface-lowest)_100%)]" />
+
+      <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--oa-spotlight)_18%,transparent)_0%,transparent_180px)]" />
 
       <LandingNavbar />
 
       <div className="relative z-10">
         <HeroSection />
-        <PainSection />
+
+        <section className="relative px-4 pb-12 sm:px-6 lg:px-8 lg:pb-16">
+          <div className="mx-auto max-w-[1200px]">
+            <div className="-mt-1 sm:-mt-2">
+              <LandingRadarMock />
+            </div>
+          </div>
+        </section>
+
         <HowItWorksSection />
-        <PricingSection variant="landing" />
+        <PainSection />
+        <PricingSection />
         <FinalCtaSection />
+        <FAQSection />
         <LandingFooter />
       </div>
 

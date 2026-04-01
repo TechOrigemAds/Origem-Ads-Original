@@ -43,16 +43,9 @@ export type InsightItem = {
   generated_at?: string | null;
 };
 
-export type RadarMetrics = {
-  wasted_total?: number | null;
-  avg_confidence?: number | null;
-  predicted_revenue?: number | null;
-};
-
 export type RadarApiResponse = {
   radar?: RadarItem[];
   projection?: ProjectionItem[];
   insights?: InsightItem[];
-  metrics?: RadarMetrics;
   error?: string;
 };

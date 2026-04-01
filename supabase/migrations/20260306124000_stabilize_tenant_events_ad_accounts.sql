@@ -5,9 +5,7 @@
 -- 3) ad_accounts canonical platform contract
 
 begin;
-
 create extension if not exists pgcrypto;
-
 -- ---------------------------------------------------------------------------
 -- 1) Tenant bootstrap hardening
 -- ---------------------------------------------------------------------------
@@ -16,7 +14,6 @@ create table if not exists public.tenants (
   name text not null default 'workspace',
   created_at timestamptz not null default now()
 );
-
 alter table public.tenants
   add column if not exists name text,
   add column if not exists created_at timestamptz,
@@ -25,7 +22,6 @@ alter table public.tenants
   add column if not exists store_domain text,
   add column if not exists webhook_secret text,
   add column if not exists attribution_window_days int;
-
 update public.tenants
 set
   name = coalesce(nullif(name, ''), 'workspace'),
@@ -45,7 +41,6 @@ where name is null
    or webhook_secret = ''
    or attribution_window_days is null
    or attribution_window_days <= 0;
-
 alter table public.tenants
   alter column name set default 'workspace',
   alter column name set not null,
@@ -54,7 +49,6 @@ alter table public.tenants
   alter column platform set default 'shopify',
   alter column webhook_secret set default md5(random()::text || clock_timestamp()::text),
   alter column attribution_window_days set default 7;
-
 do $$
 begin
   if not exists (
@@ -74,11 +68,9 @@ exception
     raise notice 'auth.users unavailable, skipping tenants_owner_id_fkey.';
 end
 $$;
-
 create unique index if not exists idx_tenants_owner_id_unique
   on public.tenants (owner_id)
   where owner_id is not null;
-
 do $$
 begin
   if not exists (
@@ -93,30 +85,24 @@ begin
   end if;
 end
 $$;
-
 create table if not exists public.user_tenants (
   user_id uuid not null,
   tenant_id uuid not null,
   created_at timestamptz not null default now(),
   primary key (user_id, tenant_id)
 );
-
 alter table public.user_tenants
   add column if not exists user_id uuid,
   add column if not exists tenant_id uuid,
   add column if not exists created_at timestamptz;
-
 update public.user_tenants
 set created_at = coalesce(created_at, now())
 where created_at is null;
-
 alter table public.user_tenants
   alter column created_at set default now(),
   alter column created_at set not null;
-
 create index if not exists idx_user_tenants_tenant_id
   on public.user_tenants (tenant_id);
-
 create table if not exists public.tenant_members (
   tenant_id uuid not null,
   user_id uuid not null,
@@ -125,14 +111,12 @@ create table if not exists public.tenant_members (
   created_at timestamptz not null default now(),
   primary key (tenant_id, user_id)
 );
-
 alter table public.tenant_members
   add column if not exists tenant_id uuid,
   add column if not exists user_id uuid,
   add column if not exists role text,
   add column if not exists is_default boolean,
   add column if not exists created_at timestamptz;
-
 update public.tenant_members
 set
   role = case
@@ -146,7 +130,6 @@ where role is null
    or lower(role) not in ('owner', 'admin', 'member')
    or is_default is null
    or created_at is null;
-
 alter table public.tenant_members
   alter column role set default 'owner',
   alter column role set not null,
@@ -154,10 +137,8 @@ alter table public.tenant_members
   alter column is_default set not null,
   alter column created_at set default now(),
   alter column created_at set not null;
-
 create index if not exists idx_tenant_members_user_id
   on public.tenant_members (user_id);
-
 do $$
 begin
   if to_regclass('public.user_tenants') is not null then
@@ -218,7 +199,6 @@ begin
   end if;
 end
 $$;
-
 do $$
 begin
   if to_regclass('public.tenant_members') is not null
@@ -250,7 +230,6 @@ begin
   end if;
 end
 $$;
-
 -- ---------------------------------------------------------------------------
 -- 2) public.events compatibility normalization
 -- ---------------------------------------------------------------------------
@@ -284,7 +263,6 @@ begin
   execute 'grant select on public.events to authenticated, service_role';
 end
 $$;
-
 -- ---------------------------------------------------------------------------
 -- 3) ad_accounts canonical platform contract
 -- ---------------------------------------------------------------------------
@@ -301,7 +279,6 @@ as $$
     else lower(trim(p_value))
   end;
 $$;
-
 create or replace function public.normalize_ad_accounts_platform_alias()
 returns trigger
 language plpgsql
@@ -342,7 +319,6 @@ begin
   return new;
 end;
 $$;
-
 do $$
 begin
   if to_regclass('public.ad_accounts') is null then
@@ -537,5 +513,4 @@ begin
   execute function public.normalize_ad_accounts_platform_alias();
 end
 $$;
-
 commit;

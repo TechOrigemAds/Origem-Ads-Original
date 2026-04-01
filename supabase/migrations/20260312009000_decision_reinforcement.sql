@@ -1,5 +1,4 @@
 begin;
-
 create table if not exists public.decision_reinforcement_stats (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -13,7 +12,6 @@ create table if not exists public.decision_reinforcement_stats (
   avg_delta_profit numeric,
   created_at timestamptz default now()
 );
-
 alter table public.decision_reinforcement_stats
   add column if not exists tenant_id uuid references public.tenants(id) on delete cascade,
   add column if not exists action_type text,
@@ -25,16 +23,12 @@ alter table public.decision_reinforcement_stats
   add column if not exists avg_delta_roas numeric,
   add column if not exists avg_delta_profit numeric,
   add column if not exists created_at timestamptz default now();
-
 create index if not exists idx_reinforcement_tenant
   on public.decision_reinforcement_stats(tenant_id);
-
 create index if not exists idx_reinforcement_action
   on public.decision_reinforcement_stats(action_type);
-
 alter table public.decision_reinforcement_stats enable row level security;
 alter table public.decision_reinforcement_stats force row level security;
-
 drop policy if exists decision_reinforcement_stats_select
   on public.decision_reinforcement_stats;
 create policy decision_reinforcement_stats_select
@@ -42,7 +36,6 @@ create policy decision_reinforcement_stats_select
   for select
   to authenticated
   using (public.is_tenant_member(tenant_id));
-
 drop policy if exists decision_reinforcement_stats_insert
   on public.decision_reinforcement_stats;
 create policy decision_reinforcement_stats_insert
@@ -50,7 +43,6 @@ create policy decision_reinforcement_stats_insert
   for insert
   to authenticated
   with check (public.is_tenant_member(tenant_id));
-
 create or replace function public.compute_decision_reinforcement()
 returns integer
 language plpgsql
@@ -109,7 +101,6 @@ begin
   return v_processed;
 end;
 $$;
-
 create or replace function public.run_decision_reinforcement()
 returns integer
 language plpgsql
@@ -120,14 +111,10 @@ begin
   return public.compute_decision_reinforcement();
 end;
 $$;
-
 revoke all on function public.compute_decision_reinforcement() from public;
 grant execute on function public.compute_decision_reinforcement() to authenticated, service_role;
-
 revoke all on function public.run_decision_reinforcement() from public;
 grant execute on function public.run_decision_reinforcement() to authenticated, service_role;
-
 grant select on public.decision_reinforcement_stats to authenticated;
 grant select, insert, update, delete on public.decision_reinforcement_stats to service_role;
-
 commit;

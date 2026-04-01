@@ -1,5 +1,4 @@
 begin;
-
 create table if not exists public.onboarding_setups (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -12,7 +11,6 @@ create table if not exists public.onboarding_setups (
   updated_at timestamptz not null default now(),
   unique (tenant_id)
 );
-
 alter table public.onboarding_setups
   add column if not exists tenant_id uuid,
   add column if not exists setup_mode text default 'assisted',
@@ -22,7 +20,6 @@ alter table public.onboarding_setups
   add column if not exists confirmed_at timestamptz,
   add column if not exists created_at timestamptz default now(),
   add column if not exists updated_at timestamptz default now();
-
 update public.onboarding_setups
 set
   setup_mode = coalesce(nullif(setup_mode, ''), 'assisted'),
@@ -35,7 +32,6 @@ where
   or recommended_actions is null
   or created_at is null
   or updated_at is null;
-
 alter table public.onboarding_setups
   alter column tenant_id set not null,
   alter column setup_mode set not null,
@@ -46,10 +42,8 @@ alter table public.onboarding_setups
   alter column created_at set default now(),
   alter column updated_at set not null,
   alter column updated_at set default now();
-
 create index if not exists idx_onboarding_setups_tenant
   on public.onboarding_setups(tenant_id);
-
 do $$
 begin
   if not exists (
@@ -64,7 +58,6 @@ begin
   end if;
 end
 $$;
-
 create or replace function public.tg_onboarding_setups_set_updated_at_v1()
 returns trigger
 language plpgsql
@@ -74,18 +67,14 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_onboarding_setups_set_updated_at_v1
   on public.onboarding_setups;
-
 create trigger trg_onboarding_setups_set_updated_at_v1
 before update on public.onboarding_setups
 for each row
 execute function public.tg_onboarding_setups_set_updated_at_v1();
-
 alter table public.onboarding_setups enable row level security;
 alter table public.onboarding_setups force row level security;
-
 drop policy if exists onboarding_setups_tenant_select
   on public.onboarding_setups;
 create policy onboarding_setups_tenant_select
@@ -93,7 +82,6 @@ create policy onboarding_setups_tenant_select
   for select
   to authenticated
   using (public.is_tenant_member(tenant_id));
-
 drop policy if exists onboarding_setups_tenant_insert
   on public.onboarding_setups;
 create policy onboarding_setups_tenant_insert
@@ -101,7 +89,6 @@ create policy onboarding_setups_tenant_insert
   for insert
   to authenticated
   with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists onboarding_setups_tenant_update
   on public.onboarding_setups;
 create policy onboarding_setups_tenant_update
@@ -110,7 +97,6 @@ create policy onboarding_setups_tenant_update
   to authenticated
   using (public.is_tenant_member(tenant_id))
   with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists onboarding_setups_service_role_all
   on public.onboarding_setups;
 create policy onboarding_setups_service_role_all
@@ -119,7 +105,6 @@ create policy onboarding_setups_service_role_all
   to service_role
   using (true)
   with check (true);
-
 create or replace function public.save_onboarding_setup(
   p_setup_mode text,
   p_recommended_actions jsonb,
@@ -175,13 +160,9 @@ begin
     updated_at = now();
 end;
 $$;
-
 revoke all on function public.save_onboarding_setup(text, jsonb, text, text) from public;
 grant execute on function public.save_onboarding_setup(text, jsonb, text, text) to authenticated, service_role;
-
 grant select on public.onboarding_setups to authenticated;
 grant select, insert, update, delete on public.onboarding_setups to service_role;
-
 grant execute on function public.tg_onboarding_setups_set_updated_at_v1() to service_role;
-
 commit;

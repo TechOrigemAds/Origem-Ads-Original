@@ -1,5 +1,4 @@
 begin;
-
 create or replace function serve.default_review_priority_v1(p_reason_code text)
 returns int
 language sql
@@ -14,7 +13,6 @@ as $$
     else 50
   end;
 $$;
-
 create or replace function serve.enqueue_review_item_v1(
   p_tenant_id uuid,
   p_conversation_id text,
@@ -97,7 +95,6 @@ begin
   return v_row;
 end;
 $$;
-
 create or replace function serve.tg_enqueue_state_review_v1()
 returns trigger
 language plpgsql
@@ -166,7 +163,6 @@ begin
   return new;
 end;
 $$;
-
 create or replace function serve.process_conversation_batch_v1(p_limit int default 200)
 returns jsonb
 language plpgsql
@@ -213,7 +209,6 @@ begin
   );
 end;
 $$;
-
 create or replace function public.tg_apply_sale_outcome_v1()
 returns trigger
 language plpgsql
@@ -245,11 +240,9 @@ begin
   return new;
 end;
 $$;
-
 grant execute on function serve.default_review_priority_v1(text) to service_role;
 grant execute on function serve.enqueue_review_item_v1(uuid, text, text, text, text, int, jsonb) to service_role;
 grant execute on function serve.tg_enqueue_state_review_v1() to service_role;
 grant execute on function serve.process_conversation_batch_v1(int) to service_role;
 grant execute on function public.tg_apply_sale_outcome_v1() to service_role;
-
 commit;

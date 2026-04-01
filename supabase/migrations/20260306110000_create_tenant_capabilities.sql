@@ -2,7 +2,6 @@
 -- Add tenant-scoped capabilities table with idempotent guards.
 
 begin;
-
 create table if not exists public.tenant_capabilities (
   tenant_id uuid not null,
   capability text not null,
@@ -12,7 +11,6 @@ create table if not exists public.tenant_capabilities (
   updated_at timestamptz not null default now(),
   primary key (tenant_id, capability)
 );
-
 alter table public.tenant_capabilities
   add column if not exists tenant_id uuid,
   add column if not exists capability text,
@@ -20,7 +18,6 @@ alter table public.tenant_capabilities
   add column if not exists metadata jsonb,
   add column if not exists created_at timestamptz,
   add column if not exists updated_at timestamptz;
-
 update public.tenant_capabilities
 set
   capability = lower(trim(capability)),
@@ -36,13 +33,11 @@ where capability is not null
     or created_at is null
     or updated_at is null
   );
-
 alter table public.tenant_capabilities
   alter column is_enabled set default false,
   alter column metadata set default '{}'::jsonb,
   alter column created_at set default now(),
   alter column updated_at set default now();
-
 do $$
 begin
   if to_regclass('public.tenants') is not null
@@ -60,7 +55,6 @@ begin
   end if;
 end
 $$;
-
 do $$
 begin
   if not exists (
@@ -75,11 +69,8 @@ begin
   end if;
 end
 $$;
-
 create index if not exists idx_tenant_capabilities_capability
   on public.tenant_capabilities (capability);
-
 create index if not exists idx_tenant_capabilities_enabled
   on public.tenant_capabilities (tenant_id, is_enabled);
-
 commit;

@@ -1,5 +1,4 @@
 begin;
-
 create or replace function serve.process_decision_job_v1(
   p_job_id uuid,
   p_worker_id text,
@@ -224,7 +223,6 @@ exception
     return jsonb_build_object('status', 'failed', 'job_id', p_job_id, 'error', left(sqlerrm, 2000));
 end;
 $$;
-
 create or replace function serve.run_decision_worker_tick_v1(
   p_worker_id text,
   p_worker_type text default 'decision-worker',
@@ -248,7 +246,6 @@ begin
   return serve.process_decision_job_v1(v_job.job_id, p_worker_id, 'heuristic', p_worker_version, p_top_n);
 end;
 $$;
-
 create or replace function serve.apply_decision_v1(
   p_decision_id text,
   p_actor text default 'manual'
@@ -312,7 +309,6 @@ begin
   );
 end;
 $$;
-
 create or replace function feat.record_decision_outcome_v1(
   p_decision_id text,
   p_result_metric numeric,
@@ -368,7 +364,6 @@ begin
   return v_row;
 end;
 $$;
-
 create or replace function serve.get_stale_workers_v1(
   p_stale_after interval default interval '2 minutes'
 )
@@ -393,7 +388,6 @@ as $$
   where ws.last_heartbeat < now() - p_stale_after
   order by ws.last_heartbeat asc;
 $$;
-
 create or replace function public.run_decision_worker_tick_v1(
   p_worker_id text,
   p_worker_type text default 'decision-worker',
@@ -408,7 +402,6 @@ set search_path = serve, public
 as $$
   select serve.run_decision_worker_tick_v1(p_worker_id, p_worker_type, p_worker_version, p_top_n, p_max_attempts);
 $$;
-
 create or replace function public.apply_decision_v1(
   p_decision_id text,
   p_actor text default 'manual'
@@ -418,7 +411,6 @@ language sql
 security definer
 set search_path = serve, public
 as $$ select serve.apply_decision_v1(p_decision_id, p_actor); $$;
-
 create or replace function public.record_decision_outcome_v1(
   p_decision_id text,
   p_result_metric numeric,
@@ -441,5 +433,4 @@ as $$
     p_measured_at
   );
 $$;
-
 commit;

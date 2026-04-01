@@ -1,5 +1,4 @@
 begin;
-
 create or replace function public.resolve_identity_edges(
   p_tenant_id uuid default null,
   p_limit integer default 1000
@@ -168,10 +167,8 @@ begin
   limit v_limit;
 end;
 $$;
-
 revoke all on function public.resolve_identity_edges(uuid, integer) from public;
 grant execute on function public.resolve_identity_edges(uuid, integer) to service_role;
-
 create or replace function public.deterministic_attribution(
   p_tenant_id uuid default null,
   p_limit integer default 1000
@@ -240,8 +237,6 @@ begin
   return next;
 end;
 $$;
-
 revoke all on function public.deterministic_attribution(uuid, integer) from public;
 grant execute on function public.deterministic_attribution(uuid, integer) to service_role;
-
 commit;

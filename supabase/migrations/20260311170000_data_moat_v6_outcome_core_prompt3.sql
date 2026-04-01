@@ -1,5 +1,4 @@
 begin;
-
 alter table public.sales
   add column if not exists conversation_id text,
   add column if not exists lead_id text,
@@ -10,15 +9,12 @@ alter table public.sales
   add column if not exists service_name text,
   add column if not exists outcome_source text,
   add column if not exists closed_at timestamptz;
-
 create index if not exists idx_sales_tenant_conversation_id
   on public.sales (tenant_id, conversation_id)
   where conversation_id is not null;
-
 create index if not exists idx_sales_tenant_lead_id
   on public.sales (tenant_id, lead_id)
   where lead_id is not null;
-
 create table if not exists norm.processed_sale_outcomes (
   tenant_id uuid not null references public.tenants(id) on delete cascade,
   outcome_key text not null,
@@ -32,13 +28,10 @@ create table if not exists norm.processed_sale_outcomes (
   metadata jsonb not null default '{}'::jsonb,
   primary key (tenant_id, outcome_key)
 );
-
 create index if not exists idx_norm_processed_sale_outcomes_sale_id
   on norm.processed_sale_outcomes (sale_id);
-
 create index if not exists idx_norm_processed_sale_outcomes_processed_at
   on norm.processed_sale_outcomes (processed_at desc);
-
 create or replace function public.tg_sales_fill_outcome_context_v1()
 returns trigger
 language plpgsql
@@ -64,13 +57,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_sales_fill_outcome_context_v1 on public.sales;
 create trigger trg_sales_fill_outcome_context_v1
 before insert or update on public.sales
 for each row
 execute function public.tg_sales_fill_outcome_context_v1();
-
 create or replace function serve.apply_sale_outcome_v1(
   p_sale_id uuid,
   p_actor text default 'system'
@@ -353,7 +344,6 @@ begin
   );
 end;
 $$;
-
 create or replace function public.apply_sale_outcome_v1(
   p_sale_id uuid,
   p_actor text default 'system'
@@ -365,7 +355,6 @@ set search_path = serve, public
 as $$
   select serve.apply_sale_outcome_v1(p_sale_id, p_actor);
 $$;
-
 create or replace function public.tg_apply_sale_outcome_v1()
 returns trigger
 language plpgsql
@@ -377,14 +366,12 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_apply_sale_outcome_v1 on public.sales;
 create trigger trg_apply_sale_outcome_v1
 after insert or update of status, value, revenue, sale_value, converted, conversation_id, lead_id, closed_at, outcome_source
 on public.sales
 for each row
 execute function public.tg_apply_sale_outcome_v1();
-
 create or replace function public.run_prompt3_smoke_v1(p_run_id text default null)
 returns jsonb
 language plpgsql
@@ -620,17 +607,14 @@ begin
   );
 end;
 $$;
-
 alter table norm.processed_sale_outcomes enable row level security;
 alter table norm.processed_sale_outcomes force row level security;
-
 drop policy if exists norm_processed_sale_outcomes_tenant_access on norm.processed_sale_outcomes;
 create policy norm_processed_sale_outcomes_tenant_access
 on norm.processed_sale_outcomes
 for select
 to authenticated
 using (public.is_tenant_member(tenant_id));
-
 drop policy if exists norm_processed_sale_outcomes_service_role_all on norm.processed_sale_outcomes;
 create policy norm_processed_sale_outcomes_service_role_all
 on norm.processed_sale_outcomes
@@ -638,11 +622,9 @@ for all
 to service_role
 using (true)
 with check (true);
-
 grant select on norm.processed_sale_outcomes to authenticated;
 grant select, insert, update, delete on norm.processed_sale_outcomes to service_role;
 grant execute on function serve.apply_sale_outcome_v1(uuid, text) to service_role;
 grant execute on function public.apply_sale_outcome_v1(uuid, text) to service_role;
 grant execute on function public.run_prompt3_smoke_v1(text) to service_role;
-
 commit;

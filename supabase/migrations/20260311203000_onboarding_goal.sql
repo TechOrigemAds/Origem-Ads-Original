@@ -1,5 +1,4 @@
 begin;
-
 create table if not exists public.business_goals (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -12,7 +11,6 @@ create table if not exists public.business_goals (
   updated_at timestamptz not null default now(),
   unique (tenant_id)
 );
-
 alter table public.business_goals
   add column if not exists tenant_id uuid,
   add column if not exists primary_goal text,
@@ -22,7 +20,6 @@ alter table public.business_goals
   add column if not exists monthly_ad_spend numeric,
   add column if not exists created_at timestamptz default now(),
   add column if not exists updated_at timestamptz default now();
-
 update public.business_goals
 set
   primary_goal = coalesce(nullif(primary_goal, ''), 'scale_profit'),
@@ -32,7 +29,6 @@ where primary_goal is null
    or primary_goal = ''
    or created_at is null
    or updated_at is null;
-
 alter table public.business_goals
   alter column tenant_id set not null,
   alter column primary_goal set not null,
@@ -40,7 +36,6 @@ alter table public.business_goals
   alter column created_at set default now(),
   alter column updated_at set not null,
   alter column updated_at set default now();
-
 do $$
 begin
   if not exists (
@@ -99,10 +94,8 @@ begin
   end if;
 end
 $$;
-
 create index if not exists idx_business_goals_tenant
   on public.business_goals(tenant_id);
-
 create or replace function public.tg_business_goals_set_updated_at_v1()
 returns trigger
 language plpgsql
@@ -112,30 +105,25 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_business_goals_set_updated_at_v1 on public.business_goals;
 create trigger trg_business_goals_set_updated_at_v1
 before update on public.business_goals
 for each row
 execute function public.tg_business_goals_set_updated_at_v1();
-
 alter table public.business_goals enable row level security;
 alter table public.business_goals force row level security;
-
 drop policy if exists business_goals_tenant_select on public.business_goals;
 create policy business_goals_tenant_select
 on public.business_goals
 for select
 to authenticated
 using (public.is_tenant_member(tenant_id));
-
 drop policy if exists business_goals_tenant_insert on public.business_goals;
 create policy business_goals_tenant_insert
 on public.business_goals
 for insert
 to authenticated
 with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists business_goals_tenant_update on public.business_goals;
 create policy business_goals_tenant_update
 on public.business_goals
@@ -143,7 +131,6 @@ for update
 to authenticated
 using (public.is_tenant_member(tenant_id))
 with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists business_goals_service_role_all on public.business_goals;
 create policy business_goals_service_role_all
 on public.business_goals
@@ -151,7 +138,6 @@ for all
 to service_role
 using (true)
 with check (true);
-
 create or replace function public.save_business_goal(
   p_primary_goal text,
   p_baseline_roas numeric default null,
@@ -224,13 +210,9 @@ begin
         updated_at = now();
 end;
 $$;
-
 revoke all on function public.save_business_goal(text, numeric, numeric, numeric, numeric) from public;
 grant execute on function public.save_business_goal(text, numeric, numeric, numeric, numeric) to authenticated, service_role;
-
 grant select on public.business_goals to authenticated;
 grant select, insert, update, delete on public.business_goals to service_role;
-
 grant execute on function public.tg_business_goals_set_updated_at_v1() to service_role;
-
 commit;

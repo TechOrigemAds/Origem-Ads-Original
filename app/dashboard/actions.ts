@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function markDashboardHandoffSeenAction() {
@@ -20,6 +21,18 @@ export async function dismissDashboardHandoffAction() {
   if (error) {
     throw new Error(`dismiss_dashboard_handoff_failed: ${error.message}`);
   }
+}
+
+export async function signOutAction() {
+  const supabase = await createClient();
+
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    throw new Error(`sign_out_failed: ${error.message}`);
+  }
+
+  redirect("/login");
 }
 
 const ALLOWED_ACTIVATION_ACTIONS = new Set([

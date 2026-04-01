@@ -2,9 +2,7 @@
 -- Auditoria: conversation_events/event_stream OK.
 
 begin;
-
 create extension if not exists pgcrypto;
-
 do $$
 begin
   if to_regclass('public.event_stream') is null then
@@ -18,7 +16,6 @@ begin
   raise notice '[conversation_features] auditoria: ok';
 end
 $$;
-
 create table if not exists public.conversation_features (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -30,7 +27,6 @@ create table if not exists public.conversation_features (
   budget_sent boolean not null default false,
   created_at timestamptz not null default now()
 );
-
 alter table public.conversation_features
   add column if not exists tenant_id uuid,
   add column if not exists phone_hash text,
@@ -40,7 +36,6 @@ alter table public.conversation_features
   add column if not exists budget_requested boolean,
   add column if not exists budget_sent boolean,
   add column if not exists created_at timestamptz;
-
 do $$
 declare
   v_check record;
@@ -202,7 +197,6 @@ begin
   end if;
 end
 $$;
-
 update public.conversation_features
 set
   messages_count = coalesce(messages_count, 0),
@@ -215,7 +209,6 @@ where messages_count is null
    or budget_requested is null
    or budget_sent is null
    or created_at is null;
-
 alter table public.conversation_features
   alter column messages_count set default 0,
   alter column messages_count set not null,
@@ -227,7 +220,6 @@ alter table public.conversation_features
   alter column budget_sent set not null,
   alter column created_at set default now(),
   alter column created_at set not null;
-
 do $$
 begin
   if to_regclass('public.tenants') is not null then
@@ -255,19 +247,14 @@ begin
   end if;
 end
 $$;
-
 create index if not exists idx_conv_features_tenant
   on public.conversation_features (tenant_id);
-
 create index if not exists idx_conv_features_phone
   on public.conversation_features (tenant_id, phone_hash);
-
 create unique index if not exists idx_conv_features_tenant_phone_conv
   on public.conversation_features (tenant_id, phone_hash, conversation_id);
-
 alter table public.conversation_features enable row level security;
 alter table public.conversation_features force row level security;
-
 drop policy if exists conversation_features_tenant_conversations on public.conversation_features;
 create policy conversation_features_tenant_conversations
   on public.conversation_features
@@ -275,7 +262,6 @@ create policy conversation_features_tenant_conversations
   to authenticated
   using (public.is_tenant_member(tenant_id))
   with check (public.is_tenant_member(tenant_id));
-
 drop policy if exists conversation_features_service_role_all on public.conversation_features;
 create policy conversation_features_service_role_all
   on public.conversation_features
@@ -283,13 +269,11 @@ create policy conversation_features_service_role_all
   to service_role
   using (true)
   with check (true);
-
 revoke all on table public.conversation_features from public;
 revoke all on table public.conversation_features from anon;
 revoke all on table public.conversation_features from authenticated;
 grant select, insert, update, delete on table public.conversation_features to authenticated;
 grant select, insert, update, delete on table public.conversation_features to service_role;
-
 -- Populate inicial do tenant demo.
 with demo_agg as (
   select
@@ -380,5 +364,4 @@ where not exists (
     and coalesce(cf.phone_hash, '') = coalesce(d.phone_hash, '')
     and coalesce(cf.conversation_id, '') = coalesce(d.conversation_id, '')
 );
-
 commit;

@@ -1,5 +1,4 @@
 begin;
-
 create table if not exists serve.review_queue (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
@@ -30,14 +29,11 @@ create table if not exists serve.review_queue (
     )
   )
 );
-
 create unique index if not exists uq_serve_review_queue_open_dedupe
   on serve.review_queue (tenant_id, dedupe_key)
   where status = 'open';
-
 create index if not exists idx_serve_review_queue_open_priority_created
   on serve.review_queue (status, priority asc, created_at asc);
-
 create or replace function serve.compute_review_dedupe_key_v1(
   p_tenant_id uuid,
   p_conversation_id text,
@@ -61,7 +57,6 @@ as $$
     'hex'
   );
 $$;
-
 create or replace function serve.enqueue_review_item_v1(
   p_tenant_id uuid,
   p_conversation_id text,
@@ -144,7 +139,6 @@ begin
   return v_row;
 end;
 $$;
-
 create or replace function serve.resolve_review_item_v1(
   p_review_id uuid,
   p_actor text,
@@ -195,7 +189,6 @@ begin
   );
 end;
 $$;
-
 create or replace view serve.review_queue_open_v1
 as
 select
@@ -213,7 +206,6 @@ select
 from serve.review_queue rq
 where rq.status = 'open'
 order by rq.priority asc, rq.created_at asc;
-
 create or replace function serve.tg_review_queue_updated_at_v1()
 returns trigger
 language plpgsql
@@ -223,13 +215,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_review_queue_updated_at_v1 on serve.review_queue;
 create trigger trg_review_queue_updated_at_v1
 before update on serve.review_queue
 for each row
 execute function serve.tg_review_queue_updated_at_v1();
-
 create or replace function serve.tg_enqueue_conversation_review_v1()
 returns trigger
 language plpgsql
@@ -273,13 +263,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_enqueue_conversation_review_v1 on norm.processed_conversation_events;
 create trigger trg_enqueue_conversation_review_v1
 after insert or update of metadata on norm.processed_conversation_events
 for each row
 execute function serve.tg_enqueue_conversation_review_v1();
-
 create or replace function serve.tg_enqueue_sale_review_v1()
 returns trigger
 language plpgsql
@@ -304,13 +292,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_enqueue_sale_review_v1 on norm.processed_sale_outcomes;
 create trigger trg_enqueue_sale_review_v1
 after insert or update of metadata on norm.processed_sale_outcomes
 for each row
 execute function serve.tg_enqueue_sale_review_v1();
-
 create or replace function serve.tg_enqueue_state_review_v1()
 returns trigger
 language plpgsql
@@ -371,13 +357,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_enqueue_state_review_v1 on norm.conversation_state;
 create trigger trg_enqueue_state_review_v1
 after insert or update of current_stage, converted, sale_value on norm.conversation_state
 for each row
 execute function serve.tg_enqueue_state_review_v1();
-
 create or replace function public.enqueue_review_item_v1(
   p_tenant_id uuid,
   p_conversation_id text,
@@ -402,7 +386,6 @@ as $$
     p_payload
   );
 $$;
-
 create or replace function public.resolve_review_item_v1(
   p_review_id uuid,
   p_actor text,
@@ -415,7 +398,6 @@ set search_path = serve, public
 as $$
   select serve.resolve_review_item_v1(p_review_id, p_actor, p_note);
 $$;
-
 create or replace function public.run_prompt4_smoke_v1(p_run_id text default null)
 returns jsonb
 language plpgsql
@@ -593,17 +575,14 @@ begin
   );
 end;
 $$;
-
 alter table serve.review_queue enable row level security;
 alter table serve.review_queue force row level security;
-
 drop policy if exists serve_review_queue_tenant_access on serve.review_queue;
 create policy serve_review_queue_tenant_access
 on serve.review_queue
 for select
 to authenticated
 using (public.is_tenant_member(tenant_id));
-
 drop policy if exists serve_review_queue_service_role_all on serve.review_queue;
 create policy serve_review_queue_service_role_all
 on serve.review_queue
@@ -611,7 +590,6 @@ for all
 to service_role
 using (true)
 with check (true);
-
 grant select on serve.review_queue, serve.review_queue_open_v1 to authenticated;
 grant select, insert, update, delete on serve.review_queue to service_role;
 grant execute on function serve.enqueue_review_item_v1(uuid, text, text, text, text, int, jsonb) to service_role;
@@ -619,5 +597,4 @@ grant execute on function serve.resolve_review_item_v1(uuid, text, text) to serv
 grant execute on function public.enqueue_review_item_v1(uuid, text, text, text, text, int, jsonb) to service_role;
 grant execute on function public.resolve_review_item_v1(uuid, text, text) to service_role;
 grant execute on function public.run_prompt4_smoke_v1(text) to service_role;
-
 commit;

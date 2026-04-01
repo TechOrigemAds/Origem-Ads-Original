@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { runDeterministicAttribution } from "@/workers/attribution-deterministic";
+import { run_attribution_pipeline } from "@/workers/attribution/worker";
 
 export const runtime = "nodejs";
 
@@ -126,19 +126,24 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await runDeterministicAttribution(tenantId);
+    const result = await run_attribution_pipeline({
+      tenantId,
+    });
 
     return NextResponse.json(
       {
+        resolved: result.resolved,
         inserted: result.inserted,
         skipped: result.skipped,
+        refreshed: result.refreshed,
+        refreshError: result.refreshError,
       },
       { status: 200 }
     );
   } catch (error) {
     return NextResponse.json(
       {
-        error: "Failed to run deterministic attribution.",
+        error: "Failed to run attribution pipeline.",
         details: getErrorMessage(error),
       },
       { status: 500 }

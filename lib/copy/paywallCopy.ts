@@ -8,7 +8,7 @@ export const paywallCopy = {
   note: {
     title: "O que muda a partir daqui",
     body:
-      "A primeira leitura prova que já existe algo útil na sua conta. O dashboard é a continuação dessa leitura, não uma promessa solta.",
+      "A primeira leitura prova que já existe algo útil na sua conta. O painel é a continuação dessa leitura, não uma promessa solta.",
   },
   bullets: [
     "acompanhar o que parece funcionar",

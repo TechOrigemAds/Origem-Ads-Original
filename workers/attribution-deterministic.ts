@@ -5,6 +5,9 @@ type OrderRow = {
   id: string;
   revenue: number | null;
   phonehash: string | null;
+  trackingId: string | null;
+  orderId: string | null;
+  externalOrderId: string | null;
 };
 
 type EdgeRow = {
@@ -47,6 +50,8 @@ type InsertAttributionInput = {
   orderId: string;
   externalAdId: string;
   campaignId: string | null;
+  trackingId: string | null;
+  explanation?: string;
 };
 
 type InsertAttributionResult =
@@ -57,6 +62,7 @@ type InsertAttributionResult =
 const DETERMINISTIC_ENGINE_TYPE = "deterministic";
 const DETERMINISTIC_ENGINE_VERSION = "1.0";
 const DETERMINISTIC_EXPLANATION = "direct tracking link match";
+const DIRECT_TRACKING_EXPLANATION = "direct tracking_id match via canonical orders";
 
 function toNonEmptyString(value: unknown): string | null {
   if (typeof value !== "string") {
@@ -133,14 +139,66 @@ async function fetchOrders(
     select: string;
     revenueField: "revenue" | "order_value" | null;
     phoneField: "phonehash" | "phone_hash" | null;
+    orderIdField: "order_id" | null;
+    externalOrderField: "external_order_id" | null;
   }> = [
-    { select: "id, revenue, phonehash", revenueField: "revenue", phoneField: "phonehash" },
-    { select: "id, revenue, phone_hash", revenueField: "revenue", phoneField: "phone_hash" },
-    { select: "id, order_value, phonehash", revenueField: "order_value", phoneField: "phonehash" },
-    { select: "id, order_value, phone_hash", revenueField: "order_value", phoneField: "phone_hash" },
-    { select: "id, revenue", revenueField: "revenue", phoneField: null },
-    { select: "id, order_value", revenueField: "order_value", phoneField: null },
-    { select: "id", revenueField: null, phoneField: null },
+    {
+      select: "id, revenue, phonehash, tracking_id, order_id, external_order_id",
+      revenueField: "revenue",
+      phoneField: "phonehash",
+      orderIdField: "order_id",
+      externalOrderField: "external_order_id",
+    },
+    {
+      select: "id, revenue, phone_hash, tracking_id, order_id, external_order_id",
+      revenueField: "revenue",
+      phoneField: "phone_hash",
+      orderIdField: "order_id",
+      externalOrderField: "external_order_id",
+    },
+    {
+      select: "id, order_value, phonehash, tracking_id, order_id, external_order_id",
+      revenueField: "order_value",
+      phoneField: "phonehash",
+      orderIdField: "order_id",
+      externalOrderField: "external_order_id",
+    },
+    {
+      select: "id, order_value, phone_hash, tracking_id, order_id, external_order_id",
+      revenueField: "order_value",
+      phoneField: "phone_hash",
+      orderIdField: "order_id",
+      externalOrderField: "external_order_id",
+    },
+    {
+      select: "id, revenue, tracking_id, order_id, external_order_id",
+      revenueField: "revenue",
+      phoneField: null,
+      orderIdField: "order_id",
+      externalOrderField: "external_order_id",
+    },
+    {
+      select: "id, order_value, tracking_id, order_id, external_order_id",
+      revenueField: "order_value",
+      phoneField: null,
+      orderIdField: "order_id",
+      externalOrderField: "external_order_id",
+    },
+    {
+      select: "id, revenue",
+      revenueField: "revenue",
+      phoneField: null,
+      orderIdField: null,
+      externalOrderField: null,
+    },
+    {
+      select: "id, order_value",
+      revenueField: "order_value",
+      phoneField: null,
+      orderIdField: null,
+      externalOrderField: null,
+    },
+    { select: "id", revenueField: null, phoneField: null, orderIdField: null, externalOrderField: null },
   ];
 
   const schemaErrors: string[] = [];
@@ -177,10 +235,23 @@ async function fetchOrders(
         const phonehash =
           attempt.phoneField === null ? null : toNonEmptyString(row[attempt.phoneField]);
 
+        const orderId =
+          attempt.orderIdField === null ? null : toNonEmptyString(row[attempt.orderIdField]);
+
+        const externalOrderId =
+          attempt.externalOrderField === null
+            ? null
+            : toNonEmptyString(row[attempt.externalOrderField]);
+
+        const trackingId = toNonEmptyString(row.tracking_id);
+
         return {
           id,
           revenue,
           phonehash,
+          trackingId,
+          orderId,
+          externalOrderId,
         } as OrderRow;
       })
       .filter((row): row is OrderRow => row !== null);
@@ -195,6 +266,54 @@ async function fetchOrders(
         ? `Unable to query orders with known column sets: ${schemaErrors.join(" | ")}`
         : "Unable to query orders with known column sets.",
   };
+}
+
+function extractTrackingIdFromOrder(order: OrderRow): string | null {
+  const candidates = [order.trackingId, order.externalOrderId];
+
+  for (const candidate of candidates) {
+    const normalized = toNonEmptyString(candidate);
+    if (!normalized) {
+      continue;
+    }
+
+    if (normalized.startsWith("trk:")) {
+      const trackingId = normalized.slice(4).trim();
+      if (trackingId.length > 0) {
+        return trackingId;
+      }
+    }
+
+    if (normalized.includes("-")) {
+      return normalized;
+    }
+  }
+
+  return null;
+}
+
+async function findTrackingSessionAd(params: {
+  supabase: SupabaseClient;
+  tenantId: string;
+  trackingId: string;
+}): Promise<{ adId: string | null; error: string | null }> {
+  const { supabase, tenantId, trackingId } = params;
+
+  const { data, error } = await supabase
+    .from("tracking_sessions")
+    .select("ad_id")
+    .eq("tenant_id", tenantId)
+    .eq("tracking_id", trackingId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    return { adId: null, error: error.message };
+  }
+
+  const row = (data ?? null) as { ad_id?: string | null } | null;
+  return { adId: toNonEmptyString(row?.ad_id), error: null };
 }
 
 async function fetchPendingOrders(
@@ -623,7 +742,8 @@ async function findTrackingLink(
 async function insertDeterministicAttribution(
   params: InsertAttributionInput
 ): Promise<InsertAttributionResult> {
-  const { supabase, tenantId, orderId, externalAdId, campaignId } = params;
+  const { supabase, tenantId, orderId, externalAdId, campaignId, trackingId } = params;
+  const explanation = toNonEmptyString(params.explanation) ?? DETERMINISTIC_EXPLANATION;
 
   const { data: existingRow, error: existingError } = await supabase
     .from("attribution_results")
@@ -651,7 +771,8 @@ async function insertDeterministicAttribution(
     campaign_id: campaignId,
     credit: 1,
     confidence_score: 1,
-    explanation: DETERMINISTIC_EXPLANATION,
+    tracking_id: trackingId,
+    explanation,
   };
 
   const { error: insertFullError } = await supabase
@@ -674,10 +795,11 @@ async function insertDeterministicAttribution(
     campaign_id: campaignId,
     credit: 1,
     confidence_score: 1,
+    tracking_id: trackingId,
     metadata: {
       engine_version: DETERMINISTIC_ENGINE_VERSION,
       campaign_id: campaignId,
-      explanation: DETERMINISTIC_EXPLANATION,
+      explanation,
     },
   };
 
@@ -700,10 +822,11 @@ async function insertDeterministicAttribution(
     external_ad_id: externalAdId,
     credit: 1,
     confidence_score: 1,
+    tracking_id: trackingId,
     metadata: {
       engine_version: DETERMINISTIC_ENGINE_VERSION,
       campaign_id: campaignId,
-      explanation: DETERMINISTIC_EXPLANATION,
+      explanation,
     },
   };
 
@@ -752,7 +875,11 @@ export async function runDeterministicAttribution(
     step: "fetch_pending_orders",
     orderId: null,
     result: "ok",
-    details: { tenantId: normalizedTenantId, count: pendingOrders.length },
+    details: {
+      tenantId: normalizedTenantId,
+      count: pendingOrders.length,
+      revenue_source: "orders",
+    },
   });
 
   let inserted = 0;
@@ -768,8 +895,88 @@ export async function runDeterministicAttribution(
       details: {
         revenue: order.revenue,
         phonehash: order.phonehash,
+        order_id: order.orderId,
+        external_order_id: order.externalOrderId,
       },
     });
+
+    const directTrackingId = extractTrackingIdFromOrder(order);
+
+    if (directTrackingId) {
+      const directSessionResult = await findTrackingSessionAd({
+        supabase,
+        tenantId: normalizedTenantId,
+        trackingId: directTrackingId,
+      });
+
+      if (directSessionResult.error) {
+        logStep({
+          step: "tracking_id_direct",
+          orderId,
+          result: "error",
+          reason: directSessionResult.error,
+        });
+      } else if (directSessionResult.adId) {
+        const directInsertResult = await insertDeterministicAttribution({
+          supabase,
+          tenantId: normalizedTenantId,
+          orderId,
+          externalAdId: directSessionResult.adId,
+          campaignId: null,
+          trackingId: directTrackingId,
+          explanation: DIRECT_TRACKING_EXPLANATION,
+        });
+
+        if (directInsertResult.ok && directInsertResult.inserted) {
+          inserted += 1;
+          logStep({
+            step: "tracking_id_direct",
+            orderId,
+            result: "inserted",
+            details: {
+              trackingId: directTrackingId,
+              externalAdId: directSessionResult.adId,
+            },
+          });
+          continue;
+        }
+
+        if (directInsertResult.ok && !directInsertResult.inserted) {
+          skipped += 1;
+          logStep({
+            step: "tracking_id_direct",
+            orderId,
+            result: "skipped",
+            reason: directInsertResult.reason,
+            details: {
+              trackingId: directTrackingId,
+            },
+          });
+          continue;
+        }
+
+        skipped += 1;
+        logStep({
+          step: "tracking_id_direct",
+          orderId,
+          result: "skipped",
+          reason: directInsertResult.error,
+          details: {
+            trackingId: directTrackingId,
+          },
+        });
+        continue;
+      } else {
+        logStep({
+          step: "tracking_id_direct",
+          orderId,
+          result: "not_found",
+          details: {
+            trackingId: directTrackingId,
+          },
+        });
+      }
+    }
 
     const phoneToClickEdgeResult = await findEdgeByTargetWithEdgeTypeFallback({
       supabase,
@@ -952,6 +1159,7 @@ export async function runDeterministicAttribution(
       orderId,
       externalAdId,
       campaignId,
+      trackingId: directTrackingId,
     });
 
     if (!insertResult.ok) {

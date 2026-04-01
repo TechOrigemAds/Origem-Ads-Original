@@ -3,7 +3,6 @@
 -- Incremental and idempotent: only updates public.adinsightfeed.
 
 begin;
-
 create or replace view public.adinsightfeed
 with (security_invoker = true)
 as
@@ -139,7 +138,5 @@ where
     nullif(current_setting('request.jwt.claim.tenant_id', true), '')
   )
 order by created_at desc;
-
 grant select on public.adinsightfeed to authenticated, service_role;
-
 commit;

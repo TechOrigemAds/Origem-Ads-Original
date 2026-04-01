@@ -1,5 +1,4 @@
 begin;
-
 create or replace function public.dismiss_dashboard_handoff()
 returns void
 language plpgsql
@@ -21,8 +20,6 @@ begin
   where tenant_id = v_tenant;
 end;
 $$;
-
 revoke all on function public.dismiss_dashboard_handoff() from public;
 grant execute on function public.dismiss_dashboard_handoff() to authenticated, service_role;
-
 commit;

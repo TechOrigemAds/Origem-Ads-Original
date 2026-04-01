@@ -47,7 +47,9 @@ export function createControlRoomSession(email: string): string | null {
   return `${normalizedEmail}.${signature}`;
 }
 
-export function verifyControlRoomSession(sessionValue: string | null | undefined): boolean {
+export function verifyControlRoomSession(
+  sessionValue: string | null | undefined
+): boolean {
   const { adminEmail, secret } = getControlRoomConfig();
 
   if (!sessionValue || !secret || !adminEmail) {

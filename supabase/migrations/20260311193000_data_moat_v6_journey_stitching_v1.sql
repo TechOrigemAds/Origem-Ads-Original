@@ -1,47 +1,34 @@
 begin;
-
 alter table public.tracking_sessions
   add column if not exists journey_id uuid;
-
 alter table public.conversation_events
   add column if not exists journey_id uuid;
-
 alter table norm.conversation_state
   add column if not exists journey_id uuid;
-
 alter table public.conversation_features
   add column if not exists journey_id uuid;
-
 alter table public.sales
   add column if not exists journey_id uuid;
-
 alter table norm.processed_sale_outcomes
   add column if not exists journey_id uuid;
-
 create index if not exists idx_tracking_sessions_tenant_journey
   on public.tracking_sessions (tenant_id, journey_id)
   where journey_id is not null;
-
 create index if not exists idx_conversation_events_tenant_journey
   on public.conversation_events (tenant_id, journey_id)
   where journey_id is not null;
-
 create index if not exists idx_norm_conversation_state_tenant_journey
   on norm.conversation_state (tenant_id, journey_id)
   where journey_id is not null;
-
 create index if not exists idx_conversation_features_tenant_journey
   on public.conversation_features (tenant_id, journey_id)
   where journey_id is not null;
-
 create index if not exists idx_sales_tenant_journey
   on public.sales (tenant_id, journey_id)
   where journey_id is not null;
-
 create index if not exists idx_processed_sale_outcomes_tenant_journey
   on norm.processed_sale_outcomes (tenant_id, journey_id)
   where journey_id is not null;
-
 create or replace function serve.resolve_conversation_id_v1(p_event public.conversation_events)
 returns text
 language sql
@@ -57,7 +44,6 @@ as $$
     p_event.id::text
   );
 $$;
-
 create or replace function serve.resolve_journey_id_v1(
   p_tenant_id uuid,
   p_tracking_id text default null,
@@ -214,7 +200,6 @@ begin
   return gen_random_uuid();
 end;
 $$;
-
 create or replace function serve.resolve_conversation_from_journey_v1(
   p_tenant_id uuid,
   p_journey_id uuid,
@@ -322,7 +307,6 @@ begin
   return v_conversation_id;
 end;
 $$;
-
 create or replace function serve.propagate_journey_id_v1(
   p_tenant_id uuid,
   p_journey_id uuid,
@@ -437,7 +421,6 @@ begin
   end if;
 end;
 $$;
-
 create or replace function public.tg_set_journey_tracking_session_v1()
 returns trigger
 language plpgsql
@@ -459,13 +442,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_set_journey_tracking_session_v1 on public.tracking_sessions;
 create trigger trg_set_journey_tracking_session_v1
 before insert or update on public.tracking_sessions
 for each row
 execute function public.tg_set_journey_tracking_session_v1();
-
 create or replace function public.tg_set_journey_conversation_event_v1()
 returns trigger
 language plpgsql
@@ -504,13 +485,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_set_journey_conversation_event_v1 on public.conversation_events;
 create trigger trg_set_journey_conversation_event_v1
 before insert or update on public.conversation_events
 for each row
 execute function public.tg_set_journey_conversation_event_v1();
-
 create or replace function public.tg_set_journey_conversation_state_v1()
 returns trigger
 language plpgsql
@@ -532,13 +511,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_set_journey_conversation_state_v1 on norm.conversation_state;
 create trigger trg_set_journey_conversation_state_v1
 before insert or update on norm.conversation_state
 for each row
 execute function public.tg_set_journey_conversation_state_v1();
-
 create or replace function public.tg_set_journey_conversation_features_v1()
 returns trigger
 language plpgsql
@@ -560,13 +537,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_set_journey_conversation_features_v1 on public.conversation_features;
 create trigger trg_set_journey_conversation_features_v1
 before insert or update on public.conversation_features
 for each row
 execute function public.tg_set_journey_conversation_features_v1();
-
 create or replace function public.tg_set_journey_processed_sale_outcome_v1()
 returns trigger
 language plpgsql
@@ -605,13 +580,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_set_journey_processed_sale_outcome_v1 on norm.processed_sale_outcomes;
 create trigger trg_set_journey_processed_sale_outcome_v1
 before insert or update on norm.processed_sale_outcomes
 for each row
 execute function public.tg_set_journey_processed_sale_outcome_v1();
-
 create or replace function public.tg_sales_fill_outcome_context_v1()
 returns trigger
 language plpgsql
@@ -668,7 +641,6 @@ begin
   return new;
 end;
 $$;
-
 create or replace function public.tg_propagate_sales_journey_v1()
 returns trigger
 language plpgsql
@@ -699,13 +671,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_propagate_sales_journey_v1 on public.sales;
 create trigger trg_propagate_sales_journey_v1
 after insert or update of journey_id, tracking_id, conversation_id, lead_id on public.sales
 for each row
 execute function public.tg_propagate_sales_journey_v1();
-
 create or replace function public.tg_propagate_conversation_journey_v1()
 returns trigger
 language plpgsql
@@ -749,13 +719,11 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists trg_propagate_conversation_journey_v1 on public.conversation_events;
 create trigger trg_propagate_conversation_journey_v1
 after insert or update of journey_id on public.conversation_events
 for each row
 execute function public.tg_propagate_conversation_journey_v1();
-
 create or replace function public.resolve_journey_id_v1(
   p_tenant_id uuid,
   p_tracking_id text default null,
@@ -778,7 +746,6 @@ as $$
     p_ref_timestamp
   );
 $$;
-
 create or replace function public.propagate_journey_id_v1(
   p_tenant_id uuid,
   p_journey_id uuid,
@@ -807,7 +774,6 @@ as $$
     p_outcome_key
   );
 $$;
-
 create or replace function public.run_journey_stitching_smoke_v1(p_run_id text default null)
 returns jsonb
 language plpgsql
@@ -1034,12 +1000,10 @@ begin
   );
 end;
 $$;
-
 grant execute on function serve.resolve_journey_id_v1(uuid, text, text, text, text, timestamptz) to service_role;
 grant execute on function serve.resolve_conversation_from_journey_v1(uuid, uuid, text, text, timestamptz) to service_role;
 grant execute on function serve.propagate_journey_id_v1(uuid, uuid, text, text, text, text, uuid, uuid, text) to service_role;
 grant execute on function public.resolve_journey_id_v1(uuid, text, text, text, text, timestamptz) to service_role;
 grant execute on function public.propagate_journey_id_v1(uuid, uuid, text, text, text, text, uuid, uuid, text) to service_role;
 grant execute on function public.run_journey_stitching_smoke_v1(text) to service_role;
-
 commit;
