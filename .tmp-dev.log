@@ -1,0 +1,117 @@
+
+> dashboard@0.1.0 dev
+> next dev
+
+▲ Next.js 16.1.6 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.15.7:3000
+- Environments: .env.local
+
+✓ Starting...
+Creating turbopack project {
+  dir: 'C:\\Users\\João Bosco\\Origem Ads MVP\\dashboard',
+  testMode: true
+}
+✓ Ready in 3.2s
+ GET / 200 in 3.1s (compile: 1978ms, proxy.ts: 274ms, render: 838ms)
+ GET / 307 in 2.5s (compile: 52ms, proxy.ts: 2.0s, render: 393ms)
+ GET /dashboard/tracking-links/new 200 in 1025ms (compile: 519ms, proxy.ts: 275ms, render: 231ms)
+ GET /api/tracking-links 200 in 1713ms (compile: 143ms, proxy.ts: 7ms, render: 1563ms)
+ GET /brand/origem-mark.png 404 in 274ms (compile: 162ms, proxy.ts: 9ms, render: 103ms)
+⨯ The requested resource isn't a valid image for /brand/origem-mark.png received null
+ GET /dashboard/tracking-links 200 in 586ms (compile: 221ms, proxy.ts: 323ms, render: 42ms)
+ GET /brand/origem-mark.png 404 in 99ms (compile: 17ms, proxy.ts: 10ms, render: 71ms)
+⨯ The requested resource isn't a valid image for /brand/origem-mark.png received null
+ GET /api/tracking-links 200 in 1409ms (compile: 10ms, proxy.ts: 21ms, render: 1377ms)
+ GET /api/tracking-links 200 in 1656ms (compile: 26ms, proxy.ts: 21ms, render: 1609ms)
+ GET / 200 in 360ms (compile: 16ms, proxy.ts: 15ms, render: 329ms)
+ GET / 307 in 1996ms (compile: 120ms, proxy.ts: 1356ms, render: 520ms)
+ GET /dashboard/tracking-links/new 200 in 731ms (compile: 39ms, proxy.ts: 466ms, render: 226ms)
+ GET /brand/origem-mark.png 404 in 132ms (compile: 44ms, proxy.ts: 19ms, render: 69ms)
+⨯ The requested resource isn't a valid image for /brand/origem-mark.png received null
+ GET / 200 in 240ms (compile: 11ms, proxy.ts: 10ms, render: 219ms)
+✓ Compiled in 691ms
+ GET / 200 in 2.1s (compile: 981ms, proxy.ts: 357ms, render: 786ms)
+ GET / 200 in 2.7s (compile: 18ms, proxy.ts: 24ms, render: 2.7s)
+ GET /dashboard/tracking-links 200 in 4.4s (compile: 240ms, proxy.ts: 3.9s, render: 180ms)
+ GET / 200 in 2.7s (compile: 11ms, proxy.ts: 13ms, render: 2.7s)
+ GET / 200 in 2.6s (compile: 23ms, proxy.ts: 40ms, render: 2.5s)
+ GET / 200 in 2.4s (compile: 11ms, proxy.ts: 14ms, render: 2.4s)
+ GET / 200 in 2.3s (compile: 1582ms, proxy.ts: 40ms, render: 674ms)
+ GET / 200 in 589ms (compile: 314ms, proxy.ts: 32ms, render: 243ms)
+ GET / 200 in 153ms (compile: 14ms, proxy.ts: 18ms, render: 120ms)
+ GET /dashboard/tracking-links 200 in 329ms (compile: 9ms, proxy.ts: 267ms, render: 54ms)
+ GET /dashboard/tracking-links 200 in 318ms (compile: 12ms, proxy.ts: 231ms, render: 76ms)
+ GET /dashboard/tracking-links 200 in 300ms (compile: 11ms, proxy.ts: 247ms, render: 42ms)
+ GET / 200 in 529ms (compile: 7ms, proxy.ts: 8ms, render: 514ms)
+ GET / 200 in 333ms (compile: 10ms, proxy.ts: 16ms, render: 307ms)
+ GET / 200 in 661ms (compile: 101ms, proxy.ts: 178ms, render: 382ms)
+[sale] canonical_order_persisted {
+  tenant_id: 'dfc5e7ed-a0ae-49df-a381-cb877a05c076',
+  tracking_id: '85dcf9df-b47f-4838-abc3-a4e2755107fb',
+  order_key: 'trk:85dcf9df-b47f-4838-abc3-a4e2755107fb',
+  revenue: 123.45
+}
+ POST /api/sale 201 in 3.1s (compile: 524ms, proxy.ts: 11ms, render: 2.6s)
+ GET / 200 in 371ms (compile: 48ms, proxy.ts: 58ms, render: 265ms)
+attribution_pipeline_start {
+  tenantId: '3f3e0bb2-c484-4ffc-ab0f-70c3a844ac79',
+  limit: 50,
+  revenue_source: 'orders'
+}
+attribution_revenue_reconcile_result { tenantId: '3f3e0bb2-c484-4ffc-ab0f-70c3a844ac79', updated: 0 }
+attribution_refresh_result {
+  tenantId: '3f3e0bb2-c484-4ffc-ab0f-70c3a844ac79',
+  refreshed: true,
+  refreshError: null
+}
+ GET /api/cron/attribution?tenant_id=3f3e0bb2-c484-4ffc-ab0f-70c3a844ac79&limit=50 200 in 2.0s (compile: 508ms, proxy.ts: 12ms, render: 1515ms)
+{
+  step: 'fetch_pending_orders',
+  orderId: null,
+  result: 'ok',
+  details: {
+    tenantId: '3f3e0bb2-c484-4ffc-ab0f-70c3a844ac79',
+    count: 1,
+    revenue_source: 'orders'
+  }
+}
+{
+  step: 'order_start',
+  orderId: '39462608-b729-4a98-867a-d1fb10d073ee',
+  result: 'processing',
+  details: {
+    revenue: 77.7,
+    phonehash: null,
+    order_id: 'trk:7720ad67-3f8a-4d55-9105-e4cbe1d0f016',
+    external_order_id: 'trk:7720ad67-3f8a-4d55-9105-e4cbe1d0f016'
+  }
+}
+{
+  step: 'tracking_id_direct',
+  orderId: '39462608-b729-4a98-867a-d1fb10d073ee',
+  result: 'inserted',
+  details: {
+    trackingId: '7720ad67-3f8a-4d55-9105-e4cbe1d0f016',
+    externalAdId: '97802377-3ded-4518-990a-6f196bf92141'
+  }
+}
+ POST /api/attribution/run 200 in 2.6s (compile: 1010ms, proxy.ts: 6ms, render: 1552ms)
+ GET /api/dashboard/overview 200 in 2.1s (compile: 528ms, proxy.ts: 92ms, render: 1458ms)
+ GET /api/radar 200 in 2.3s (compile: 203ms, proxy.ts: 34ms, render: 2.1s)
+ GET /api/dashboard/overview 200 in 1274ms (compile: 11ms, proxy.ts: 7ms, render: 1256ms)
+ GET /api/radar 200 in 1594ms (compile: 4ms, proxy.ts: 5ms, render: 1585ms)
+ GET /api/radar 200 in 1681ms (compile: 9ms, proxy.ts: 6ms, render: 1666ms)
+ GET /api/radar 200 in 1804ms (compile: 4ms, proxy.ts: 6ms, render: 1794ms)
+attribution_pipeline_start {
+  tenantId: '858ca913-c69e-4602-b23a-ba644011ac67',
+  limit: 1000,
+  revenue_source: 'orders'
+}
+attribution_revenue_reconcile_result { tenantId: '858ca913-c69e-4602-b23a-ba644011ac67', updated: 0 }
+attribution_refresh_result {
+  tenantId: '858ca913-c69e-4602-b23a-ba644011ac67',
+  refreshed: true,
+  refreshError: null
+}
+ POST /api/attribution/run 200 in 3.6s (compile: 1606ms, proxy.ts: 236ms, render: 1744ms)

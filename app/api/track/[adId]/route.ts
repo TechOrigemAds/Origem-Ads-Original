@@ -26,6 +26,7 @@ async function resolveTrackingLinkId(params: {
     .select("id, ref_code, link_code")
     .eq("tenant_id", tenantId)
     .eq("ad_id", adId)
+    .eq("active", true)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();

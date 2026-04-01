@@ -9,6 +9,10 @@ export type TrackingLinksSelectBuilder = PromiseLike<TrackingLinksQueryResult> &
     column: string,
     value: string | boolean
   ) => TrackingLinksSelectBuilder;
+  is: (
+    column: string,
+    value: string | boolean | null
+  ) => TrackingLinksSelectBuilder;
 };
 
 export type TrackingLinksReadableClient = {
@@ -88,7 +92,8 @@ export async function getActiveTrackingLinksCount(
     .from("tracking_links")
     .select("id", { count: "exact", head: true })
     .eq("tenant_id", tenantId)
-    .eq("active", true);
+    .eq("active", true)
+    .is("archived_at", null);
 
   if (result?.error) {
     return 0;

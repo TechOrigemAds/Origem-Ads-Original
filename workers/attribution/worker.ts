@@ -31,6 +31,7 @@ export type AttributionPipelineResult = {
   resolved: number;
   inserted: number;
   skipped: number;
+  reconcileUpdated: number;
   refreshed: boolean;
   refreshError: string | null;
 };
@@ -351,23 +352,26 @@ export async function run_attribution_pipeline(params?: {
 
   let refreshed = false;
   let refreshError: string | null = null;
+  let reconcileUpdated = 0;
 
-  if (attributed.inserted > 0) {
-    const reconcileResult = await reconcile_attributed_revenue({
-      supabase,
-      tenantId,
-      limit,
-    });
+  const reconcileResult = await reconcile_attributed_revenue({
+    supabase,
+    tenantId,
+    limit,
+  });
 
-    if (reconcileResult.error) {
-      throw new Error(`reconcile_attributed_revenue failed: ${reconcileResult.error}`);
-    }
+  if (reconcileResult.error) {
+    throw new Error(`reconcile_attributed_revenue failed: ${reconcileResult.error}`);
+  }
 
-    console.info("attribution_revenue_reconcile_result", {
-      tenantId,
-      updated: reconcileResult.updated,
-    });
+  reconcileUpdated = reconcileResult.updated;
+  console.info("attribution_revenue_reconcile_result", {
+    tenantId,
+    inserted: attributed.inserted,
+    updated: reconcileUpdated,
+  });
 
+  if (attributed.inserted > 0 || reconcileUpdated > 0) {
     const refreshResult = await refresh_ad_performance_mv({ supabase });
     refreshed = refreshResult.refreshed;
     refreshError = refreshResult.error;
@@ -390,6 +394,7 @@ export async function run_attribution_pipeline(params?: {
     resolved: resolved.rows.length,
     inserted: attributed.inserted,
     skipped: attributed.skipped,
+    reconcileUpdated,
     refreshed,
     refreshError,
   };

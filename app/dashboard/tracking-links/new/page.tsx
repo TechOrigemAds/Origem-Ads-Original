@@ -21,9 +21,14 @@ type DestinationType = "whatsapp" | "url";
 type TrackingLinkItem = {
   id: string;
   active: boolean | null;
+  archived_at?: string | null;
   public_tracking_url?: string | null;
   slug?: string | null;
 };
+
+function isOperationalTrackingLink(item: TrackingLinkItem): boolean {
+  return item.active !== false && item.archived_at == null;
+}
 
 type TrackingLinksIndexResponse = {
   items?: TrackingLinkItem[];
@@ -108,7 +113,7 @@ export default function NewTrackingLinkPage() {
   );
 
   const activeTrackedLinksCount = useMemo(
-    () => trackingItems.filter((item) => item.active !== false).length,
+    () => trackingItems.filter((item) => isOperationalTrackingLink(item)).length,
     [trackingItems]
   );
 

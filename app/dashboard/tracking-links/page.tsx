@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ProductNav from "@/components/layout/ProductNav";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 type TrackingLinkItem = {
   id: string;
   name: string | null;
   slug: string | null;
   active: boolean | null;
+  archived_at?: string | null;
   destination_type: string | null;
   phone_number: string | null;
   destination_url: string | null;
@@ -26,8 +28,27 @@ type TrackingLinkItem = {
   public_tracking_url: string | null;
 };
 
+function isOperationalTrackingLink(item: TrackingLinkItem): boolean {
+  return item.active !== false && item.archived_at == null;
+}
+
+function isVisibleInMainList(item: TrackingLinkItem): boolean {
+  return item.archived_at == null;
+}
+
+function canDeactivate(item: TrackingLinkItem): boolean {
+  return item.active !== false && item.archived_at == null;
+}
+
 type TrackingLinksResponse = {
   items?: TrackingLinkItem[];
+  error?: string;
+};
+
+type TrackingLinkPatchResponse = {
+  item?: TrackingLinkItem;
+  code?: string;
+  limit?: number;
   error?: string;
 };
 
@@ -232,15 +253,33 @@ export default function DashboardTrackingLinksPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [destinationFilter, setDestinationFilter] =
     useState<DestinationFilter>("all");
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const supabase = useMemo(() => getSupabaseBrowserClient(), []);
 
   const loadTrackingLinks = useCallback(async () => {
     setLoading(true);
     setErrorMessage(null);
+    setSuccessMessage(null);
 
     try {
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
+      if (sessionError || !session?.access_token) {
+        setItems([]);
+        setErrorMessage("Sessão expirada. Faça login novamente.");
+        return;
+      }
+
       const response = await fetch("/api/tracking-links", {
         method: "GET",
         cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
       });
 
       const payload =
@@ -259,16 +298,21 @@ export default function DashboardTrackingLinksPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [supabase]);
 
   useEffect(() => {
     loadTrackingLinks();
   }, [loadTrackingLinks]);
 
+  const visibleItems = useMemo(
+    () => items.filter((item) => isVisibleInMainList(item)),
+    [items]
+  );
+
   const filteredItems = useMemo(() => {
     const normalized = search.trim().toLowerCase();
 
-    return items.filter((item) => {
+    return visibleItems.filter((item) => {
       const matchesSearch =
         normalized.length === 0 ||
         [
@@ -299,15 +343,15 @@ export default function DashboardTrackingLinksPage() {
 
       return matchesSearch && matchesStatus && matchesDestination;
     });
-  }, [items, search, statusFilter, destinationFilter]);
+  }, [visibleItems, search, statusFilter, destinationFilter]);
 
   const summary = useMemo(() => {
-    const total = items.length;
-    const activeCount = items.filter((item) => item.active !== false).length;
-    const whatsappCount = items.filter(
+    const total = visibleItems.length;
+    const activeCount = visibleItems.filter((item) => isOperationalTrackingLink(item)).length;
+    const whatsappCount = visibleItems.filter(
       (item) => item.destination_type === "whatsapp"
     ).length;
-    const linkedCount = items.filter((item) => hasBinding(item)).length;
+    const linkedCount = visibleItems.filter((item) => hasBinding(item)).length;
 
     return {
       total,
@@ -315,7 +359,7 @@ export default function DashboardTrackingLinksPage() {
       whatsappCount,
       linkedCount,
     };
-  }, [items]);
+  }, [visibleItems]);
 
   async function handleCopy(item: TrackingLinkItem) {
     if (!item.public_tracking_url) return;
@@ -326,6 +370,76 @@ export default function DashboardTrackingLinksPage() {
       window.setTimeout(() => setCopiedId(null), 1800);
     } catch {
       setErrorMessage("Não foi possível copiar o link.");
+    }
+  }
+
+  async function handleToggleActive(item: TrackingLinkItem) {
+    const action = canDeactivate(item) ? "deactivate" : "reactivate";
+
+    if (action === "deactivate") {
+      const confirmed = window.confirm(
+        "Ao desativar esta origem, um slot do seu plano será liberado para criar ou ativar outra. Deseja continuar?"
+      );
+
+      if (!confirmed) {
+        return;
+      }
+    }
+
+    setUpdatingId(item.id);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    try {
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
+      if (sessionError || !session?.access_token) {
+        setErrorMessage("Sessão expirada. Faça login novamente.");
+        return;
+      }
+
+      const response = await fetch(`/api/tracking-links/${item.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ action }),
+      });
+
+      const payload =
+        (await response.json().catch(() => null)) as TrackingLinkPatchResponse | null;
+
+      if (!response.ok) {
+        if (payload?.code === "TRACKING_LINK_LIMIT_REACHED") {
+          const limitLabel =
+            typeof payload.limit === "number" && Number.isFinite(payload.limit)
+              ? payload.limit
+              : "o limite do seu plano";
+          setErrorMessage(
+            payload.error ||
+              `Você atingiu ${limitLabel} links ativos no plano. Desative outra origem antes de reativar esta.`
+          );
+          return;
+        }
+
+        setErrorMessage(payload?.error || "NÃ£o foi possÃ­vel atualizar a origem.");
+        return;
+      }
+
+      await loadTrackingLinks();
+      setSuccessMessage(
+        action === "deactivate"
+          ? "Origem desativada com sucesso. Um slot foi liberado no seu plano."
+          : "Origem reativada com sucesso."
+      );
+    } catch {
+      setErrorMessage("Erro de conexÃ£o ao atualizar a origem.");
+    } finally {
+      setUpdatingId(null);
     }
   }
 
@@ -471,13 +585,19 @@ export default function DashboardTrackingLinksPage() {
           </div>
         ) : null}
 
+        {successMessage ? (
+          <div className="mt-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+            {successMessage}
+          </div>
+        ) : null}
+
         {loading ? (
           <div className="mt-6 rounded-3xl border border-white/10 bg-white/[0.03] p-6 text-sm text-slate-300">
             Carregando suas origens rastreáveis...
           </div>
         ) : null}
 
-        {!loading && items.length === 0 ? (
+        {!loading && visibleItems.length === 0 ? (
           <section className="mt-6 rounded-3xl border border-white/10 bg-white/[0.03] p-8">
             <p className="text-lg font-semibold text-white">
               Você ainda não tem origens
@@ -504,7 +624,7 @@ export default function DashboardTrackingLinksPage() {
           </section>
         ) : null}
 
-        {!loading && items.length > 0 && filteredItems.length === 0 ? (
+        {!loading && visibleItems.length > 0 && filteredItems.length === 0 ? (
           <section className="mt-6 rounded-3xl border border-white/10 bg-white/[0.03] p-8">
             <p className="text-lg font-semibold text-white">
               Nenhuma origem encontrada
@@ -656,6 +776,19 @@ export default function DashboardTrackingLinksPage() {
                             Abrir origem
                           </a>
                         ) : null}
+
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(item)}
+                          disabled={updatingId === item.id}
+                          className="rounded-xl border border-white/15 px-4 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {updatingId === item.id
+                            ? "Atualizando..."
+                            : canDeactivate(item)
+                              ? "Desativar origem"
+                              : "Reativar origem"}
+                        </button>
                       </div>
                     </article>
                   );
@@ -802,6 +935,19 @@ export default function DashboardTrackingLinksPage() {
                           Abrir
                         </a>
                       ) : null}
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(item)}
+                        disabled={updatingId === item.id}
+                        className="rounded-xl border border-white/15 px-4 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {updatingId === item.id
+                          ? "Atualizando..."
+                          : canDeactivate(item)
+                            ? "Desativar origem"
+                            : "Reativar origem"}
+                      </button>
                     </div>
                   </article>
                 );

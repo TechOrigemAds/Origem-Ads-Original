@@ -103,7 +103,7 @@ product: {
       "Veja quais anúncios trazem clientes",
       "e quais estão queimando dinheiro.",
     ],
-    subtitle: "Configure uma vez. Depois o radar mostra o que pausar, ajustar ou escalar.",
+    subtitle: "Crie seu primeiro link. Depois fica claro o que pausar, ajustar ou aumentar.",
     primaryCtaLabel: "Ver minha primeira leitura",
     secondaryCtaLabel: "Como funciona?",
     microcopy: "",
@@ -210,19 +210,19 @@ product: {
         id: "faq-1",
         question: "É seguro conectar minhas contas?",
         answer:
-          "Sim. O Origem Ads trabalha com autenticação e permissões controladas para leitura operacional, sem expor seu negócio em uma interface improvisada.",
+          "Sim. O Origem Ads trabalha com autenticação e permissões somente de leitura. O Origem Ads nunca movimenta seu dinheiro, pausa campanha ou altera qualquer configuração — só lê, analisa e recomenda.",
       },
       {
         id: "faq-2",
-        question: "Preciso de um CRM complexo?",
+        question: "Preciso ter experiência com tráfego pago?",
         answer:
-          "Não. A proposta da landing é justamente reduzir fricção. Você conecta o mínimo necessário para o sistema começar a identificar desperdício, ajuste e oportunidade.",
+          "Não. O sistema traduz os dados em recomendações diretas: o que pausar, o que escalar e onde está o desperdício. Você não precisa saber interpretar métricas — o Origem Ads faz isso por você.",
       },
       {
         id: "faq-3",
         question: "Em quanto tempo vejo resultados?",
         answer:
-          "A primeira leitura aparece rápido. O ganho real vem quando você usa as recomendações para pausar o que sangra verba e escalar o que já demonstra retorno.",
+          "A primeira análise fica disponível em minutos após a conexão. O impacto no orçamento começa a aparecer assim que você age nas recomendações — a maioria dos clientes identifica desperdício já na primeira semana.",
       },
     ],
   },

@@ -4,12 +4,16 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import ProductNav from "@/components/layout/ProductNav";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 type TrackingLinkItem = {
   id: string;
   name: string | null;
   slug: string | null;
   active: boolean | null;
+  archived_at?: string | null;
+  archived_reason?: string | null;
+  archived_by?: string | null;
   destination_type: string | null;
   phone_number: string | null;
   destination_url: string | null;
@@ -31,6 +35,21 @@ type TrackingLinksResponse = {
   items?: TrackingLinkItem[];
   error?: string;
 };
+
+type TrackingLinkPatchResponse = {
+  item?: TrackingLinkItem;
+  code?: string;
+  limit?: number;
+  error?: string;
+};
+
+function isOperationalTrackingLink(item: TrackingLinkItem): boolean {
+  return item.active !== false && item.archived_at == null;
+}
+
+function canDeactivate(item: TrackingLinkItem): boolean {
+  return item.active !== false && item.archived_at == null;
+}
 
 function formatDateTime(value: string | null): string {
   if (!value) return "—";
@@ -269,11 +288,16 @@ function SummaryCard({
 export default function TrackingLinkDetailPage() {
   const params = useParams<{ id: string }>();
   const id = typeof params?.id === "string" ? params.id : "";
+  const supabase = useMemo(() => getSupabaseBrowserClient(), []);
 
   const [loading, setLoading] = useState(true);
   const [item, setItem] = useState<TrackingLinkItem | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [updatingAction, setUpdatingAction] = useState<"deactivate" | "reactivate" | null>(
+    null
+  );
 
   useEffect(() => {
     let active = true;
@@ -281,11 +305,27 @@ export default function TrackingLinkDetailPage() {
     async function load() {
       setLoading(true);
       setErrorMessage(null);
+      setSuccessMessage(null);
 
       try {
+        const {
+          data: { session },
+          error: sessionError,
+        } = await supabase.auth.getSession();
+
+        if (sessionError || !session?.access_token) {
+          if (!active) return;
+          setItem(null);
+          setErrorMessage("Sessão expirada. Faça login novamente.");
+          return;
+        }
+
         const response = await fetch("/api/tracking-links", {
           method: "GET",
           cache: "no-store",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
         });
 
         const payload =
@@ -321,12 +361,18 @@ export default function TrackingLinkDetailPage() {
       }
     }
 
+    if (!id) {
+      setLoading(false);
+      setErrorMessage("ID da origem inválido.");
+      return;
+    }
+
     void load();
 
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, supabase]);
 
   const readiness = useMemo(
     () => (item ? readinessState(item) : null),
@@ -349,6 +395,81 @@ export default function TrackingLinkDetailPage() {
       window.setTimeout(() => setCopiedKey(null), 1800);
     } catch {
       setErrorMessage("Não foi possível copiar o conteúdo.");
+    }
+  }
+
+  async function handleToggleActive() {
+    if (!item) return;
+
+    const action = canDeactivate(item) ? "deactivate" : "reactivate";
+
+    if (action === "deactivate") {
+      const confirmed = window.confirm(
+        "Ao desativar esta origem, um slot do seu plano será liberado para criar ou ativar outra. Deseja continuar?"
+      );
+
+      if (!confirmed) {
+        return;
+      }
+    }
+
+    setUpdatingAction(action);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    try {
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
+      if (sessionError || !session?.access_token) {
+        setErrorMessage("Sessão expirada. Faça login novamente.");
+        return;
+      }
+
+      const response = await fetch(`/api/tracking-links/${item.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ action }),
+      });
+
+      const payload =
+        (await response.json().catch(() => null)) as TrackingLinkPatchResponse | null;
+
+      if (!response.ok) {
+        if (payload?.code === "TRACKING_LINK_LIMIT_REACHED") {
+          const limitLabel =
+            typeof payload.limit === "number" && Number.isFinite(payload.limit)
+              ? payload.limit
+              : "o limite do seu plano";
+          setErrorMessage(
+            payload.error ||
+              `Você atingiu ${limitLabel} links ativos no plano. Desative outra origem antes de reativar esta.`
+          );
+          return;
+        }
+
+        setErrorMessage(payload?.error || "NÃ£o foi possÃ­vel atualizar esta origem.");
+        return;
+      }
+
+      if (payload?.item) {
+        setItem(payload.item);
+      }
+
+      setSuccessMessage(
+        action === "deactivate"
+          ? "Origem desativada com sucesso. Um slot foi liberado no seu plano."
+          : "Origem reativada com sucesso."
+      );
+    } catch {
+      setErrorMessage("Erro de conexÃ£o ao atualizar esta origem.");
+    } finally {
+      setUpdatingAction(null);
     }
   }
 
@@ -385,13 +506,19 @@ export default function TrackingLinkDetailPage() {
 
                   <span
                     className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${
-                      item.active !== false
+                      isOperationalTrackingLink(item)
                         ? "bg-emerald-500/15 text-emerald-300"
                         : "bg-slate-500/15 text-slate-300"
                     }`}
                   >
-                    {item.active !== false ? "Origem ativa" : "Origem inativa"}
+                    {isOperationalTrackingLink(item) ? "Origem ativa" : "Origem inativa"}
                   </span>
+
+                  {item.archived_at ? (
+                    <span className="inline-flex rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-200">
+                      Arquivada
+                    </span>
+                  ) : null}
                 </div>
               ) : null}
             </div>
@@ -410,12 +537,33 @@ export default function TrackingLinkDetailPage() {
               >
                 Criar nova origem
               </Link>
+
+              {!loading && item ? (
+                <button
+                  type="button"
+                  onClick={handleToggleActive}
+                  disabled={updatingAction !== null}
+                  className="rounded-xl border border-white/15 px-4 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {updatingAction
+                    ? "Atualizando..."
+                    : canDeactivate(item)
+                      ? "Desativar origem"
+                      : "Reativar origem"}
+                </button>
+              ) : null}
             </div>
           </div>
 
           {errorMessage ? (
             <div className="mt-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">
               {errorMessage}
+            </div>
+          ) : null}
+
+          {successMessage ? (
+            <div className="mt-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+              {successMessage}
             </div>
           ) : null}
 
@@ -713,8 +861,8 @@ export default function TrackingLinkDetailPage() {
                           readiness.tone === "emerald"
                             ? "bg-emerald-300"
                             : readiness.tone === "amber"
-                            ? "bg-amber-300"
-                            : "bg-slate-500"
+                              ? "bg-amber-300"
+                              : "bg-slate-500"
                         }`}
                       />
                       <p className="text-sm font-medium text-white">
@@ -755,7 +903,7 @@ export default function TrackingLinkDetailPage() {
                       </p>
                     </div>
                   </div>
-                </section> 
+                </section>
 
                 <section className="rounded-3xl border border-cyan-400/20 bg-cyan-500/10 p-5">
                   <p className="text-sm font-semibold text-cyan-200">
