@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Reveal from "@/components/landing/Reveal";
 import { landingCopy } from "@/lib/copy/landingCopy";
 
@@ -59,8 +60,8 @@ export default function HeroSection() {
                     <span aria-hidden="true">→</span>
                   </button>
 
-                  <a
-                    href="#como-funciona"
+                  <Link
+                    href="/primeiro-link"
                     className="inline-flex w-full items-center justify-center rounded-xl border px-6 py-3.5 text-sm font-semibold transition-all hover:-translate-y-0.5 sm:w-auto"
                     style={{
                       borderColor: "rgba(255,255,255,0.10)",
@@ -69,7 +70,7 @@ export default function HeroSection() {
                     }}
                   >
                     {hero.secondaryCtaLabel ?? ""}
-                  </a>
+                  </Link>
                 </div>
               </div>
             </Reveal>
