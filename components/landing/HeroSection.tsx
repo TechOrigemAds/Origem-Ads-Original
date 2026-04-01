@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Reveal from "@/components/landing/Reveal";
 import { landingCopy } from "@/lib/copy/landingCopy";
 
@@ -47,17 +48,20 @@ export default function HeroSection() {
                   Crie seu primeiro link. Depois fica claro o que pausar, ajustar ou aumentar.
                 </p>
 
-          <Link
-            href="/primeiro-link"
-            className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/0 px-7 py-3.5 text-base font-medium text-slate-100 transition-all hover:border-blue-300/40 hover:bg-white/5"
-          >
-            {hero.secondaryCtaLabel}
-          </Link>
-        </div>
-      </Reveal>
+                <div className="mt-8 flex w-full max-w-[560px] flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:items-center sm:justify-center">
+                  <button
+                    type="button"
+                    data-auth-open="signup"
+                    data-auth-plan="protecao"
+                    data-auth-source="hero-primary"
+                    className="landing-cta inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold sm:w-auto"
+                  >
+                    {hero.primaryCtaLabel ?? ""}
+                    <span aria-hidden="true">→</span>
+                  </button>
 
-                  <a
-                    href="#como-funciona"
+                  <Link
+                    href="/primeiro-link"
                     className="inline-flex w-full items-center justify-center rounded-xl border px-6 py-3.5 text-sm font-semibold transition-all hover:-translate-y-0.5 sm:w-auto"
                     style={{
                       borderColor: "rgba(255,255,255,0.10)",
@@ -66,7 +70,7 @@ export default function HeroSection() {
                     }}
                   >
                     {hero.secondaryCtaLabel ?? ""}
-                  </a>
+                  </Link>
                 </div>
               </div>
             </Reveal>
