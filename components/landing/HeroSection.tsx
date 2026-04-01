@@ -49,12 +49,12 @@ export default function HeroSection() {
             <span aria-hidden="true">&rarr;</span>
           </Link>
 
-          <a
-            href="#como-funciona"
+          <Link
+            href="/primeiro-link"
             className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/0 px-7 py-3.5 text-base font-medium text-slate-100 transition-all hover:border-blue-300/40 hover:bg-white/5"
           >
             {hero.secondaryCtaLabel}
-          </a>
+          </Link>
         </div>
       </Reveal>
 
