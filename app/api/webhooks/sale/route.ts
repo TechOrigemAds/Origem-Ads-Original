@@ -77,6 +77,7 @@ async function insertCanonicalOrder(
   const payloadAttempts: Array<Record<string, unknown>> = [
     {
       tenant_id: tenantId,
+      tracking_id: trackingId,
       order_id: orderKey,
       external_order_id: trackingOrderKey,
       revenue,
@@ -87,6 +88,7 @@ async function insertCanonicalOrder(
     },
     {
       tenant_id: tenantId,
+      tracking_id: trackingId,
       order_id: orderKey,
       revenue,
       order_value: revenue,
@@ -96,6 +98,7 @@ async function insertCanonicalOrder(
     },
     {
       tenant_id: tenantId,
+      tracking_id: trackingId,
       order_id: orderKey,
       revenue,
       created_at: nowIso,

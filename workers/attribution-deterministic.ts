@@ -5,6 +5,7 @@ type OrderRow = {
   id: string;
   revenue: number | null;
   phonehash: string | null;
+  trackingId: string | null;
   orderId: string | null;
   externalOrderId: string | null;
 };
@@ -49,6 +50,7 @@ type InsertAttributionInput = {
   orderId: string;
   externalAdId: string;
   campaignId: string | null;
+  trackingId: string | null;
   explanation?: string;
 };
 
@@ -141,42 +143,42 @@ async function fetchOrders(
     externalOrderField: "external_order_id" | null;
   }> = [
     {
-      select: "id, revenue, phonehash, order_id, external_order_id",
+      select: "id, revenue, phonehash, tracking_id, order_id, external_order_id",
       revenueField: "revenue",
       phoneField: "phonehash",
       orderIdField: "order_id",
       externalOrderField: "external_order_id",
     },
     {
-      select: "id, revenue, phone_hash, order_id, external_order_id",
+      select: "id, revenue, phone_hash, tracking_id, order_id, external_order_id",
       revenueField: "revenue",
       phoneField: "phone_hash",
       orderIdField: "order_id",
       externalOrderField: "external_order_id",
     },
     {
-      select: "id, order_value, phonehash, order_id, external_order_id",
+      select: "id, order_value, phonehash, tracking_id, order_id, external_order_id",
       revenueField: "order_value",
       phoneField: "phonehash",
       orderIdField: "order_id",
       externalOrderField: "external_order_id",
     },
     {
-      select: "id, order_value, phone_hash, order_id, external_order_id",
+      select: "id, order_value, phone_hash, tracking_id, order_id, external_order_id",
       revenueField: "order_value",
       phoneField: "phone_hash",
       orderIdField: "order_id",
       externalOrderField: "external_order_id",
     },
     {
-      select: "id, revenue, order_id, external_order_id",
+      select: "id, revenue, tracking_id, order_id, external_order_id",
       revenueField: "revenue",
       phoneField: null,
       orderIdField: "order_id",
       externalOrderField: "external_order_id",
     },
     {
-      select: "id, order_value, order_id, external_order_id",
+      select: "id, order_value, tracking_id, order_id, external_order_id",
       revenueField: "order_value",
       phoneField: null,
       orderIdField: "order_id",
@@ -241,10 +243,13 @@ async function fetchOrders(
             ? null
             : toNonEmptyString(row[attempt.externalOrderField]);
 
+        const trackingId = toNonEmptyString(row.tracking_id);
+
         return {
           id,
           revenue,
           phonehash,
+          trackingId,
           orderId,
           externalOrderId,
         } as OrderRow;
@@ -264,7 +269,7 @@ async function fetchOrders(
 }
 
 function extractTrackingIdFromOrder(order: OrderRow): string | null {
-  const candidates = [order.orderId, order.externalOrderId];
+  const candidates = [order.trackingId, order.externalOrderId];
 
   for (const candidate of candidates) {
     const normalized = toNonEmptyString(candidate);
@@ -737,7 +742,7 @@ async function findTrackingLink(
 async function insertDeterministicAttribution(
   params: InsertAttributionInput
 ): Promise<InsertAttributionResult> {
-  const { supabase, tenantId, orderId, externalAdId, campaignId } = params;
+  const { supabase, tenantId, orderId, externalAdId, campaignId, trackingId } = params;
   const explanation = toNonEmptyString(params.explanation) ?? DETERMINISTIC_EXPLANATION;
 
   const { data: existingRow, error: existingError } = await supabase
@@ -766,6 +771,7 @@ async function insertDeterministicAttribution(
     campaign_id: campaignId,
     credit: 1,
     confidence_score: 1,
+    tracking_id: trackingId,
     explanation,
   };
 
@@ -789,6 +795,7 @@ async function insertDeterministicAttribution(
     campaign_id: campaignId,
     credit: 1,
     confidence_score: 1,
+    tracking_id: trackingId,
     metadata: {
       engine_version: DETERMINISTIC_ENGINE_VERSION,
       campaign_id: campaignId,
@@ -815,6 +822,7 @@ async function insertDeterministicAttribution(
     external_ad_id: externalAdId,
     credit: 1,
     confidence_score: 1,
+    tracking_id: trackingId,
     metadata: {
       engine_version: DETERMINISTIC_ENGINE_VERSION,
       campaign_id: campaignId,
@@ -915,6 +923,7 @@ export async function runDeterministicAttribution(
           orderId,
           externalAdId: directSessionResult.adId,
           campaignId: null,
+          trackingId: directTrackingId,
           explanation: DIRECT_TRACKING_EXPLANATION,
         });
 
@@ -1150,6 +1159,7 @@ export async function runDeterministicAttribution(
       orderId,
       externalAdId,
       campaignId,
+      trackingId: directTrackingId,
     });
 
     if (!insertResult.ok) {
