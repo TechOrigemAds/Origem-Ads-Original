@@ -1,0 +1,80 @@
+:root {
+  --oa-surface-lowest: #0e0e0e;
+  --oa-surface: #131313;
+  --oa-surface-low: #1c1b1b;
+  --oa-surface-high: #2a2a2a;
+  --oa-on-surface: #e5e2e1;
+  --oa-on-surface-variant: #d5c4ab;
+  --oa-primary-light: #ffdca1;
+  --oa-primary: #ffb800;
+  --oa-on-primary: #271900;
+  --oa-outline-variant: #514532;
+  --oa-spotlight: #3a3939;
+
+  --oa-bg: var(--oa-surface-lowest);
+  --oa-header-bg: color-mix(in srgb, var(--oa-surface-lowest) 86%, black 14%);
+
+  --oa-card: var(--oa-surface);
+  --oa-card-border: color-mix(in srgb, var(--oa-outline-variant) 66%, transparent 34%);
+  --oa-card-inner: var(--oa-surface-lowest);
+
+  --oa-text-primary: var(--oa-on-surface);
+  --oa-text-secondary: var(--oa-on-surface-variant);
+  --oa-text-muted: color-mix(in srgb, var(--oa-on-surface-variant) 72%, transparent 28%);
+
+  --oa-amber: var(--oa-primary);
+  --oa-amber-hover: var(--oa-primary-light);
+  --oa-amber-soft: color-mix(in srgb, var(--oa-primary) 12%, transparent 88%);
+  --oa-amber-glow: color-mix(in srgb, var(--oa-primary) 18%, transparent 82%);
+  --oa-amber-border-soft: color-mix(in srgb, var(--oa-outline-variant) 90%, transparent 10%);
+
+  --oa-red: #ef4444;
+  --oa-red-soft: rgba(239, 68, 68, 0.1);
+
+  --oa-green: #22c55e;
+  --oa-green-soft: rgba(34, 197, 94, 0.1);
+
+  --oa-shadow-header: 0 10px 36px rgba(0, 0, 0, 0.34);
+  --oa-shadow-cta: 0 10px 28px rgba(0, 0, 0, 0.24);
+  --oa-shadow-hero: 0 24px 50px rgba(0, 0, 0, 0.3);
+}
+
+.landing-theme {
+  background: var(--oa-bg);
+  color: var(--oa-text-primary);
+}
+
+.landing-header {
+  background: var(--oa-header-bg);
+  box-shadow: var(--oa-shadow-header);
+  backdrop-filter: blur(12px);
+}
+
+.landing-hero-card {
+  background: var(--oa-card);
+  border: 1px solid var(--oa-card-border);
+  box-shadow: var(--oa-shadow-hero);
+}
+
+.landing-hero-glow {
+  background: var(--oa-amber-soft);
+  filter: blur(48px);
+}
+
+.landing-cta {
+  background: var(--oa-amber);
+  color: var(--oa-on-primary);
+  box-shadow: var(--oa-shadow-cta);
+  transition: background-color 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.landing-cta:hover {
+  background: var(--oa-amber-hover);
+  filter: brightness(1.01);
+}
+
+.landing-selection ::selection,
+.landing-selection::selection {
+  background: var(--oa-amber);
+  color: #000;
+}

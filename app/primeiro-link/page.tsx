@@ -47,7 +47,7 @@ export default async function PrimeiroLinkPage() {
           </Link>
 
           <div className="flex items-center gap-3">
-            <a
+            <Link
               href="/#planos"
               className="hidden rounded-xl border px-4 py-2 text-sm font-semibold transition-all hover:-translate-y-0.5 sm:inline-flex"
               style={{
@@ -57,7 +57,7 @@ export default async function PrimeiroLinkPage() {
               }}
             >
               Ver planos
-            </a>
+            </Link>
 
             <button
               type="button"
@@ -140,11 +140,13 @@ export default async function PrimeiroLinkPage() {
             </div>
 
             <div className="mt-5 space-y-3">
-              {[
-                ["Instagram", "76%", false],
-                ["WhatsApp", "52%", false],
-                ["Stories", "33%", true],
-              ].map(([label, width, green]) => (
+              {(
+                [
+                  ["Instagram", "76%", false],
+                  ["WhatsApp", "52%", false],
+                  ["Stories", "33%", true],
+                ] as [string, string, boolean][]
+              ).map(([label, width, green]) => (
                 <div key={label} className="flex items-center gap-3">
                   <span className="w-20 text-[11px] text-[var(--oa-text-secondary)]">
                     {label}
@@ -399,13 +401,13 @@ export default async function PrimeiroLinkPage() {
               <span aria-hidden="true">→</span>
             </button>
 
-            <a
+            <Link
               href="/#planos"
               className="inline-flex items-center justify-center rounded-xl border px-7 py-4 text-xs font-bold uppercase tracking-[0.14em] text-[var(--oa-text-secondary)] transition-all hover:bg-[var(--oa-surface-high)]"
               style={{ borderColor: "rgba(81,69,50,0.40)" }}
             >
               Voltar e ver os planos
-            </a>
+            </Link>
           </div>
 
           <p className="mt-10 text-[11px] uppercase tracking-[0.18em] text-[color-mix(in_srgb,var(--oa-text-secondary)_60%,transparent)]">
