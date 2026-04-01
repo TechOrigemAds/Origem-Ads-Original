@@ -9,10 +9,20 @@ import DatabaseMonitor from "@/components/dev/DatabaseMonitor";
 import LiveEventConsole from "@/components/dev/LiveEventConsole";
 import ErrorMonitor from "@/components/dev/ErrorMonitor";
 import AlertSystem from "@/components/dev/AlertSystem";
+import CanonicalTrackingHealth from "@/components/dev/CanonicalTrackingHealth";
+import AttributionHealth from "@/components/dev/AttributionHealth";
+import RadarServingHealth from "@/components/dev/RadarServingHealth";
+import TrackingSpineHealth from "@/components/dev/TrackingSpineHealth";
+import CanonicalGate from "@/components/dev/CanonicalGate";
+import LinkDebugTool from "@/components/dev/LinkDebugTool";
+import SmokeTrackingTool from "@/components/dev/SmokeTrackingTool";
 import type {
   ControlRoomSnapshot,
   ErrorMonitorItem,
   LiveEventItem,
+  AttributionHealthData,
+  HealthStatus,
+  LinkDebugRow,
 } from "@/components/dev/types";
 import {
   CONTROL_ROOM_COOKIE_NAME,
@@ -42,6 +52,49 @@ type IntegrationLogRow = {
   payload: Record<string, unknown> | null;
   created_at: string | null;
   level: string | null;
+};
+
+type AttributionTrackingHealthRow = {
+  attribution_total: number | null;
+  attribution_with_tracking_id: number | null;
+  attribution_without_tracking_id: number | null;
+  broken_attribution_count: number | null;
+};
+
+type TrackingLinkDebugRow = {
+  id: string | null;
+  slug: string | null;
+  ref_code: string | null;
+  ad_id: string | null;
+  updated_at: string | null;
+};
+
+type TrackingSessionDebugRow = {
+  tracking_id: string | null;
+  ad_id: string | null;
+  created_at: string | null;
+};
+
+type ClickEventDebugRow = {
+  tracking_link_id: string | null;
+  ref_code: string | null;
+  click_id: string | null;
+  ad_id: string | null;
+  created_at: string | null;
+};
+
+type OrderDebugRow = {
+  order_id: string | null;
+  tracking_id: string | null;
+  external_order_id: string | null;
+  created_at: string | null;
+};
+
+type AttributionDebugRow = {
+  tracking_id: string | null;
+  order_id: string | null;
+  created_at: string | null;
+  attributed_revenue: number | null;
 };
 
 const FALLBACK_SNAPSHOT: ControlRoomSnapshot = {
@@ -100,10 +153,66 @@ const FALLBACK_SNAPSHOT: ControlRoomSnapshot = {
     },
   ],
   errors: [],
+  canonicalTrackingHealth: {
+    totalLinks: 0,
+    operationalActiveLinks: 0,
+    inactiveLinks: 0,
+    archivedLinks: 0,
+    status: "warning",
+  },
+  attributionHealth: {
+    attributionTotal: 0,
+    withTrackingId: 0,
+    withoutTrackingId: 0,
+    brokenAttributionCount: 0,
+    status: "warning",
+  },
+  radarServingHealth: {
+    radarRows: 0,
+    dashboardRows: 0,
+    rowsWithDecision: 0,
+    status: "warning",
+  },
+  trackingSpineHealth: {
+    trackingSessions24h: 0,
+    clickEvents24h: 0,
+    orders24h: 0,
+    attribution24h: 0,
+    status: "warning",
+  },
+  canonicalGate: {
+    canonicalCount: 0,
+    fallbackCount: 0,
+    missingCount: 0,
+    status: "warning",
+  },
+  executiveSummary: {
+    status: "WARNING",
+    fallback: 0,
+    broken: 0,
+    missing: 0,
+  },
+  linkDebug: {
+    generatedAt: new Date().toISOString(),
+    rows: [],
+  },
+  smokeTracking: {
+    status: "WARNING",
+    trackingSessions24h: 0,
+    clickEvents24h: 0,
+    orders24h: 0,
+    attribution24h: 0,
+    checkedAt: new Date().toISOString(),
+  },
 };
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+function toNumber(value: number | null | undefined): number {
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function toSingle(value: string | string[] | undefined): string | null {
@@ -158,6 +267,8 @@ async function safeCount(
     sinceColumn?: string;
     sinceIso?: string;
     equals?: Record<string, string | number | boolean>;
+    isNull?: string[];
+    notNull?: string[];
   }
 ): Promise<number> {
   if (!admin) {
@@ -174,6 +285,18 @@ async function safeCount(
     if (options?.equals) {
       for (const [key, value] of Object.entries(options.equals)) {
         query = query.eq(key, value);
+      }
+    }
+
+    if (options?.isNull) {
+      for (const key of options.isNull) {
+        query = query.is(key, null);
+      }
+    }
+
+    if (options?.notNull) {
+      for (const key of options.notNull) {
+        query = query.not(key, "is", null);
       }
     }
 
@@ -288,6 +411,326 @@ async function loadRecentErrors(admin: SupabaseAdminClient | null): Promise<Erro
   }
 }
 
+async function loadCanonicalTrackingHealth(
+  admin: SupabaseAdminClient | null
+): Promise<ControlRoomSnapshot["canonicalTrackingHealth"]> {
+  if (!admin) {
+    return FALLBACK_SNAPSHOT.canonicalTrackingHealth;
+  }
+
+  const [totalLinks, operationalActiveLinks, inactiveLinks, archivedLinks] = await Promise.all([
+    safeCount(admin, "tracking_links"),
+    safeCount(admin, "tracking_links", {
+      equals: { active: true },
+      isNull: ["archived_at"],
+    }),
+    safeCount(admin, "tracking_links", {
+      equals: { active: false },
+    }),
+    safeCount(admin, "tracking_links", {
+      notNull: ["archived_at"],
+    }),
+  ]);
+
+  const status: HealthStatus =
+    totalLinks === 0
+      ? "warning"
+      : operationalActiveLinks === 0
+        ? "critical"
+        : archivedLinks > 0 || inactiveLinks > 0
+          ? "warning"
+          : "ok";
+
+  return {
+    totalLinks,
+    operationalActiveLinks,
+    inactiveLinks,
+    archivedLinks,
+    status,
+  };
+}
+
+async function loadAttributionHealth(
+  admin: SupabaseAdminClient | null
+): Promise<AttributionHealthData> {
+  if (!admin) {
+    return FALLBACK_SNAPSHOT.attributionHealth;
+  }
+
+  try {
+    const { data, error } = await admin
+      .from("attribution_tracking_health_v")
+      .select(
+        "attribution_total,attribution_with_tracking_id,attribution_without_tracking_id,broken_attribution_count"
+      );
+
+    if (error || !data || data.length === 0) {
+      return FALLBACK_SNAPSHOT.attributionHealth;
+    }
+
+    const rows = data as AttributionTrackingHealthRow[];
+
+    const attributionTotal = rows.reduce((sum, row) => sum + toNumber(row.attribution_total), 0);
+    const withTrackingId = rows.reduce(
+      (sum, row) => sum + toNumber(row.attribution_with_tracking_id),
+      0
+    );
+    const withoutTrackingId = rows.reduce(
+      (sum, row) => sum + toNumber(row.attribution_without_tracking_id),
+      0
+    );
+    const brokenAttributionCount = rows.reduce(
+      (sum, row) => sum + toNumber(row.broken_attribution_count),
+      0
+    );
+
+    const status: HealthStatus =
+      brokenAttributionCount > 0 ? "critical" : withoutTrackingId > 0 ? "warning" : "ok";
+
+    return {
+      attributionTotal,
+      withTrackingId,
+      withoutTrackingId,
+      brokenAttributionCount,
+      status,
+    };
+  } catch {
+    return FALLBACK_SNAPSHOT.attributionHealth;
+  }
+}
+
+async function loadRadarServingHealth(
+  admin: SupabaseAdminClient | null
+): Promise<ControlRoomSnapshot["radarServingHealth"]> {
+  if (!admin) {
+    return FALLBACK_SNAPSHOT.radarServingHealth;
+  }
+
+  const [radarRows, dashboardRows, rowsWithDecision] = await Promise.all([
+    safeCount(admin, "ad_profit_radar"),
+    safeCount(admin, "dashboard_cache"),
+    safeCount(admin, "ad_profit_radar", {
+      notNull: ["decision"],
+    }),
+  ]);
+
+  const status: HealthStatus =
+    radarRows === 0 && dashboardRows === 0
+      ? "critical"
+      : rowsWithDecision === 0
+        ? "warning"
+        : "ok";
+
+  return {
+    radarRows,
+    dashboardRows,
+    rowsWithDecision,
+    status,
+  };
+}
+
+async function loadTrackingSpineHealth(
+  admin: SupabaseAdminClient | null
+): Promise<ControlRoomSnapshot["trackingSpineHealth"]> {
+  if (!admin) {
+    return FALLBACK_SNAPSHOT.trackingSpineHealth;
+  }
+
+  const since24hIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+  const [trackingSessions24h, clickEvents24h, orders24h, attribution24h] = await Promise.all([
+    safeCount(admin, "tracking_sessions", {
+      sinceColumn: "created_at",
+      sinceIso: since24hIso,
+    }),
+    safeCount(admin, "click_events", {
+      sinceColumn: "created_at",
+      sinceIso: since24hIso,
+    }),
+    safeCount(admin, "orders", {
+      sinceColumn: "created_at",
+      sinceIso: since24hIso,
+    }),
+    safeCount(admin, "attribution_results", {
+      sinceColumn: "created_at",
+      sinceIso: since24hIso,
+    }),
+  ]);
+
+  const status: HealthStatus =
+    trackingSessions24h > 0 && clickEvents24h === 0
+      ? "critical"
+      : orders24h > 0 && attribution24h === 0
+        ? "warning"
+        : "ok";
+
+  return {
+    trackingSessions24h,
+    clickEvents24h,
+    orders24h,
+    attribution24h,
+    status,
+  };
+}
+
+function loadCanonicalGate(
+  attributionHealth: AttributionHealthData
+): ControlRoomSnapshot["canonicalGate"] {
+  const canonicalCount = attributionHealth.withTrackingId;
+  const missingCount = attributionHealth.brokenAttributionCount;
+  const fallbackCount = Math.max(0, attributionHealth.withoutTrackingId - missingCount);
+
+  const status: ControlRoomSnapshot["canonicalGate"]["status"] =
+    missingCount > 0 ? "critical" : fallbackCount > 0 ? "warning" : "pass";
+
+  return {
+    canonicalCount,
+    fallbackCount,
+    missingCount,
+    status,
+  };
+}
+
+function loadExecutiveSummary(
+  canonicalGate: ControlRoomSnapshot["canonicalGate"],
+  attributionHealth: AttributionHealthData
+): ControlRoomSnapshot["executiveSummary"] {
+  return {
+    status:
+      canonicalGate.status === "critical"
+        ? "CRITICAL"
+        : canonicalGate.status === "warning"
+          ? "WARNING"
+          : "PASS",
+    fallback: canonicalGate.fallbackCount,
+    broken: attributionHealth.brokenAttributionCount,
+    missing: canonicalGate.missingCount,
+  };
+}
+
+function loadSmokeTracking(
+  trackingSpineHealth: ControlRoomSnapshot["trackingSpineHealth"]
+): ControlRoomSnapshot["smokeTracking"] {
+  return {
+    status:
+      trackingSpineHealth.status === "critical"
+        ? "CRITICAL"
+        : trackingSpineHealth.status === "warning"
+          ? "WARNING"
+          : "PASS",
+    trackingSessions24h: trackingSpineHealth.trackingSessions24h,
+    clickEvents24h: trackingSpineHealth.clickEvents24h,
+    orders24h: trackingSpineHealth.orders24h,
+    attribution24h: trackingSpineHealth.attribution24h,
+    checkedAt: new Date().toISOString(),
+  };
+}
+
+async function loadLinkDebugSnapshot(
+  admin: SupabaseAdminClient | null
+): Promise<ControlRoomSnapshot["linkDebug"]> {
+  if (!admin) {
+    return FALLBACK_SNAPSHOT.linkDebug;
+  }
+
+  try {
+    const [trackingLinksResult, trackingSessionsResult, clickEventsResult, ordersResult, attributionResult] =
+      await Promise.all([
+        admin
+          .from("tracking_links")
+          .select("id,slug,ref_code,ad_id,updated_at")
+          .order("updated_at", { ascending: false })
+          .limit(40),
+        admin
+          .from("tracking_sessions")
+          .select("tracking_id,ad_id,created_at")
+          .order("created_at", { ascending: false })
+          .limit(40),
+        admin
+          .from("click_events")
+          .select("tracking_link_id,ref_code,click_id,ad_id,created_at")
+          .order("created_at", { ascending: false })
+          .limit(40),
+        admin
+          .from("orders")
+          .select("order_id,tracking_id,external_order_id,created_at")
+          .order("created_at", { ascending: false })
+          .limit(40),
+        admin
+          .from("attribution_results")
+          .select("tracking_id,order_id,created_at,attributed_revenue")
+          .order("created_at", { ascending: false })
+          .limit(40),
+      ]);
+
+    const rows: LinkDebugRow[] = [];
+
+    if (!trackingLinksResult.error && trackingLinksResult.data) {
+      for (const row of trackingLinksResult.data as TrackingLinkDebugRow[]) {
+        rows.push({
+          source: "tracking_links",
+          primary: `slug=${row.slug ?? "-"} id=${row.id ?? "-"}`,
+          secondary: `ref=${row.ref_code ?? "-"} ad=${row.ad_id ?? "-"}`,
+          timestamp: row.updated_at ?? new Date().toISOString(),
+        });
+      }
+    }
+
+    if (!trackingSessionsResult.error && trackingSessionsResult.data) {
+      for (const row of trackingSessionsResult.data as TrackingSessionDebugRow[]) {
+        rows.push({
+          source: "tracking_sessions",
+          primary: `tracking_id=${row.tracking_id ?? "-"}`,
+          secondary: `ad_id=${row.ad_id ?? "-"}`,
+          timestamp: row.created_at ?? new Date().toISOString(),
+        });
+      }
+    }
+
+    if (!clickEventsResult.error && clickEventsResult.data) {
+      for (const row of clickEventsResult.data as ClickEventDebugRow[]) {
+        rows.push({
+          source: "click_events",
+          primary: `tracking_link_id=${row.tracking_link_id ?? "-"} click_id=${row.click_id ?? "-"}`,
+          secondary: `ref=${row.ref_code ?? "-"} ad=${row.ad_id ?? "-"}`,
+          timestamp: row.created_at ?? new Date().toISOString(),
+        });
+      }
+    }
+
+    if (!ordersResult.error && ordersResult.data) {
+      for (const row of ordersResult.data as OrderDebugRow[]) {
+        rows.push({
+          source: "orders",
+          primary: `order_id=${row.order_id ?? "-"} tracking_id=${row.tracking_id ?? "-"}`,
+          secondary: `external=${row.external_order_id ?? "-"}`,
+          timestamp: row.created_at ?? new Date().toISOString(),
+        });
+      }
+    }
+
+    if (!attributionResult.error && attributionResult.data) {
+      for (const row of attributionResult.data as AttributionDebugRow[]) {
+        rows.push({
+          source: "attribution_results",
+          primary: `tracking_id=${row.tracking_id ?? "-"} order_id=${row.order_id ?? "-"}`,
+          secondary: `attributed_revenue=${toNumber(row.attributed_revenue).toFixed(2)}`,
+          timestamp: row.created_at ?? new Date().toISOString(),
+        });
+      }
+    }
+
+    return {
+      generatedAt: new Date().toISOString(),
+      rows: rows
+        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+        .slice(0, 160),
+    };
+  } catch {
+    return FALLBACK_SNAPSHOT.linkDebug;
+  }
+}
+
 async function loadSnapshot(): Promise<ControlRoomSnapshot> {
   const admin = getSupabaseAdminClient();
 
@@ -317,6 +760,11 @@ async function loadSnapshot(): Promise<ControlRoomSnapshot> {
     dashboardCacheUpdates1m,
     liveEvents,
     errors,
+    canonicalTrackingHealth,
+    attributionHealth,
+    radarServingHealth,
+    trackingSpineHealth,
+    linkDebug,
   ] = await Promise.all([
     safeCount(admin, "tracking_sessions", {
       sinceColumn: "created_at",
@@ -364,6 +812,11 @@ async function loadSnapshot(): Promise<ControlRoomSnapshot> {
     }),
     loadRecentEvents(admin),
     loadRecentErrors(admin),
+    loadCanonicalTrackingHealth(admin),
+    loadAttributionHealth(admin),
+    loadRadarServingHealth(admin),
+    loadTrackingSpineHealth(admin),
+    loadLinkDebugSnapshot(admin),
   ]);
 
   const requestsPerSecond = Number(
@@ -411,6 +864,10 @@ async function loadSnapshot(): Promise<ControlRoomSnapshot> {
     clamp(98 - errorRate * 2.4 - requestsPerSecond * 0.25, 60, 99.9).toFixed(2)
   );
 
+  const canonicalGate = loadCanonicalGate(attributionHealth);
+  const executiveSummary = loadExecutiveSummary(canonicalGate, attributionHealth);
+  const smokeTracking = loadSmokeTracking(trackingSpineHealth);
+
   return {
     generatedAt: new Date().toISOString(),
     systemVitals: {
@@ -433,6 +890,14 @@ async function loadSnapshot(): Promise<ControlRoomSnapshot> {
     },
     liveEvents,
     errors,
+    canonicalTrackingHealth,
+    attributionHealth,
+    radarServingHealth,
+    trackingSpineHealth,
+    canonicalGate,
+    executiveSummary,
+    linkDebug,
+    smokeTracking,
   };
 }
 
@@ -543,10 +1008,33 @@ export default async function ControlRoomPage({
         <ControlRoomHeader
           adminEmail={resolvedAdminEmail}
           generatedAt={snapshot.generatedAt}
+          executiveSummary={snapshot.executiveSummary}
         />
 
         <SystemVitals data={snapshot.systemVitals} />
         <PipelineGraph />
+
+        <div className="grid gap-6 xl:grid-cols-2">
+          <CanonicalTrackingHealth data={snapshot.canonicalTrackingHealth} />
+          <AttributionHealth data={snapshot.attributionHealth} />
+        </div>
+
+        <TrackingSpineHealth data={snapshot.trackingSpineHealth} />
+
+        <div className="grid gap-6 xl:grid-cols-2">
+          <RadarServingHealth data={snapshot.radarServingHealth} />
+          <CanonicalGate data={snapshot.canonicalGate} />
+        </div>
+
+        <section className="rounded-xl border border-cyan-400/25 bg-card/85 p-6 shadow-[0_0_28px_rgba(34,211,238,0.12)]">
+          <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-cyan-200">
+            Operational Tools
+          </h2>
+          <div className="mt-4 grid gap-6 xl:grid-cols-2">
+            <LinkDebugTool data={snapshot.linkDebug} />
+            <SmokeTrackingTool data={snapshot.smokeTracking} />
+          </div>
+        </section>
 
         <div className="grid gap-6 xl:grid-cols-3">
           <ApiTrafficRadar data={snapshot.apiTraffic} />

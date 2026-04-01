@@ -1,9 +1,22 @@
+import type { ControlRoomExecutiveSummary } from "@/components/dev/types";
+
 type ControlRoomHeaderProps = {
   adminEmail: string;
   generatedAt: string;
+  executiveSummary: ControlRoomExecutiveSummary;
 };
 
-export default function ControlRoomHeader({ adminEmail, generatedAt }: ControlRoomHeaderProps) {
+function statusClassName(status: ControlRoomExecutiveSummary["status"]): string {
+  if (status === "CRITICAL") return "border-red-400/30 bg-red-500/10 text-red-200";
+  if (status === "WARNING") return "border-amber-400/30 bg-amber-500/10 text-amber-200";
+  return "border-emerald-400/30 bg-emerald-500/10 text-emerald-300";
+}
+
+export default function ControlRoomHeader({
+  adminEmail,
+  generatedAt,
+  executiveSummary,
+}: ControlRoomHeaderProps) {
   return (
     <header className="rounded-xl border border-cyan-400/30 bg-card/85 p-6 shadow-[0_0_35px_rgba(34,211,238,0.18)] backdrop-blur">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -18,10 +31,18 @@ export default function ControlRoomHeader({ adminEmail, generatedAt }: ControlRo
         </div>
 
         <div className="space-y-2 text-right">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+          <div
+            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${statusClassName(
+              executiveSummary.status
+            )}`}
+          >
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-300" />
-            Secure Link Active
+            {executiveSummary.status}
           </div>
+          <p className="text-xs text-slate-300">
+            fallback: {executiveSummary.fallback} | broken: {executiveSummary.broken} | missing:{" "}
+            {executiveSummary.missing}
+          </p>
           <p className="text-xs text-slate-400">admin: {adminEmail}</p>
           <p className="text-xs text-slate-400">snapshot: {new Date(generatedAt).toLocaleString()}</p>
         </div>
