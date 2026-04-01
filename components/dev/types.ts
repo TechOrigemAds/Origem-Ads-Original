@@ -139,6 +139,28 @@ export type BrokenAttributionsSnapshot = {
   rows: BrokenAttributionItem[];
 };
 
+export type IntegrationLogsPruneBreakdown = {
+  info: number;
+  warn: number;
+  error: number;
+  other: number;
+};
+
+export type IntegrationLogsPrunePreview = {
+  olderThanDays: number;
+  candidateCount: number;
+  oldestCandidateAt: string | null;
+  newestCandidateAt: string | null;
+  breakdown: IntegrationLogsPruneBreakdown;
+};
+
+export type IntegrationLogsPruneResult = {
+  olderThanDays: number;
+  deletedCount: number;
+  oldestDeletedAt: string | null;
+  newestDeletedAt: string | null;
+};
+
 export type ControlRoomSnapshot = {
   generatedAt: string;
   systemVitals: SystemVitalsData;

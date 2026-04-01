@@ -16,6 +16,7 @@ import TrackingSpineHealth from "@/components/dev/TrackingSpineHealth";
 import CanonicalGate from "@/components/dev/CanonicalGate";
 import LinkDebugTool from "@/components/dev/LinkDebugTool";
 import SmokeTrackingTool from "@/components/dev/SmokeTrackingTool";
+import PruneIntegrationLogsTool from "@/components/dev/PruneIntegrationLogsTool";
 import BrokenAttributionsPanel from "@/components/dev/BrokenAttributionsPanel";
 import RefreshSnapshotButton from "@/components/dev/RefreshSnapshotButton";
 import type {
@@ -1230,9 +1231,10 @@ export default async function ControlRoomPage({
             </h2>
             <RefreshSnapshotButton />
           </div>
-          <div className="mt-4 grid gap-6 xl:grid-cols-2">
+          <div className="mt-4 grid gap-6 xl:grid-cols-3">
             <LinkDebugTool data={snapshot.linkDebug} />
             <SmokeTrackingTool data={snapshot.smokeTracking} />
+            <PruneIntegrationLogsTool />
           </div>
           <div className="mt-6">
             <BrokenAttributionsPanel
