@@ -44,8 +44,7 @@ export default function HeroSection() {
                   className="mt-6 max-w-[760px] text-[15px] leading-relaxed sm:text-base lg:text-[1.08rem]"
                   style={{ color: "var(--oa-text-secondary)" }}
                 >
-                  Configure uma vez. Depois o radar mostra o que pausar,
-                  ajustar ou escalar.
+                  Crie seu primeiro link. Depois fica claro o que pausar, ajustar ou aumentar.
                 </p>
 
                 <div className="mt-8 flex w-full max-w-[560px] flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:items-center sm:justify-center">

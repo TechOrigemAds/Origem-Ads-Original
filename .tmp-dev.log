@@ -115,3 +115,42 @@ attribution_refresh_result {
   refreshError: null
 }
  POST /api/attribution/run 200 in 3.6s (compile: 1606ms, proxy.ts: 236ms, render: 1744ms)
+⨯ ./lib/copy/landingCopy.ts:226:4
+Parsing ecmascript source code failed
+[0m [90m 224 |[39m     answer[33m:[39m
+ [90m 225 |[39m       [32m"A primeira análise fica disponível em minutos após a conexão. O impacto no orçamento começa a aparecer assim que você age nas recomendações — a maioria dos clientes identifica desperdício já na primeira semana."[39m[33m,[39m
+[31m[1m>[22m[39m[90m 226 |[39m   }
+ [90m     |[39m    [31m[1m^[22m[39m[0m
+
+Expected ',', got '<eof>'
+
+Import traces:
+  #1 [Server Component]:
+    ./lib/copy/landingCopy.ts
+    ./app/layout.tsx
+
+  #2 [Server Component]:
+    ./lib/copy/landingCopy.ts
+    ./components/landing/FinalCtaSection.tsx
+    ./app/page.tsx
+
+
+ GET / 500 in 2.1s (compile: 1396ms, proxy.ts: 88ms, render: 664ms)
+✓ Compiled in 121ms
+ GET / 200 in 599ms (compile: 194ms, proxy.ts: 8ms, render: 396ms)
+✓ Compiled in 194ms
+ GET / 200 in 2.0s (compile: 309ms, proxy.ts: 62ms, render: 1631ms)
+ GET / 200 in 1457ms (compile: 41ms, proxy.ts: 26ms, render: 1389ms)
+ GET / 200 in 1150ms (compile: 85ms, proxy.ts: 239ms, render: 826ms)
+ GET / 200 in 160ms (compile: 28ms, proxy.ts: 24ms, render: 108ms)
+ GET / 200 in 555ms (compile: 192ms, proxy.ts: 14ms, render: 350ms)
+ GET / 200 in 228ms (compile: 9ms, proxy.ts: 11ms, render: 208ms)
+ GET / 200 in 150ms (compile: 7ms, proxy.ts: 11ms, render: 132ms)
+ GET / 200 in 93ms (compile: 7ms, proxy.ts: 12ms, render: 74ms)
+○ Compiling /legal/terms ...
+ GET /brand/origem-mark.png 404 in 438ms (compile: 269ms, proxy.ts: 23ms, render: 146ms)
+ GET /legal/terms 200 in 6.6s (compile: 5.4s, proxy.ts: 10ms, render: 1189ms)
+ GET /legal/privacy 200 in 5.0s (compile: 4.2s, proxy.ts: 10ms, render: 814ms)
+⨯ The requested resource isn't a valid image for /brand/origem-mark.png received null
+ GET /brand/origem-mark.png 404 in 161ms (compile: 40ms, proxy.ts: 28ms, render: 93ms)
+⨯ The requested resource isn't a valid image for /brand/origem-mark.png received null
