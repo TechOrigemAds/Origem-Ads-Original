@@ -123,6 +123,10 @@ export type BrokenAttributionItem = {
   orderId: string | null;
   cause: BrokenAttributionCause;
   createdAt: string;
+  isAcknowledgedHistoricalDebt: boolean;
+  acknowledgedAt: string | null;
+  acknowledgedBy: string | null;
+  acknowledgmentNote: string | null;
 };
 
 export type BrokenAttributionsSnapshot = {

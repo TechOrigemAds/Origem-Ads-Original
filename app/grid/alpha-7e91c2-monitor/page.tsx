@@ -106,6 +106,7 @@ type BrokenAttributionRow = {
   tenant_id: string | null;
   order_id: string | null;
   created_at: string | null;
+  metadata: Record<string, unknown> | null;
 };
 
 type OrderLookupRow = {
@@ -784,6 +785,23 @@ function classifyBrokenAttribution(
   return "causa_nao_classificada";
 }
 
+function readAckValue(
+  metadata: Record<string, unknown> | null | undefined,
+  key: "acknowledged_at" | "acknowledged_by" | "note"
+): string | null {
+  if (!metadata || typeof metadata !== "object") {
+    return null;
+  }
+
+  const controlRoomAck = metadata.control_room_ack;
+  if (!controlRoomAck || typeof controlRoomAck !== "object") {
+    return null;
+  }
+
+  const rawValue = (controlRoomAck as Record<string, unknown>)[key];
+  return typeof rawValue === "string" && rawValue.trim().length > 0 ? rawValue : null;
+}
+
 async function loadBrokenAttributions(
   admin: SupabaseAdminClient | null
 ): Promise<ControlRoomSnapshot["brokenAttributions"]> {
@@ -794,7 +812,7 @@ async function loadBrokenAttributions(
   try {
     const { data: brokenData, error: brokenError } = await admin
       .from("attribution_results")
-      .select("id,tenant_id,order_id,created_at")
+      .select("id,tenant_id,order_id,created_at,metadata")
       .is("tracking_id", null)
       .order("created_at", { ascending: false })
       .limit(20);
@@ -850,6 +868,18 @@ async function loadBrokenAttributions(
         orderId,
         cause: classifyBrokenAttribution(row, order),
         createdAt: row.created_at ?? new Date().toISOString(),
+        isAcknowledgedHistoricalDebt:
+          Boolean(
+            row.metadata &&
+              typeof row.metadata === "object" &&
+              row.metadata.control_room_ack &&
+              typeof row.metadata.control_room_ack === "object" &&
+              (row.metadata.control_room_ack as Record<string, unknown>).kind ===
+                "known_historical_debt"
+          ) || false,
+        acknowledgedAt: readAckValue(row.metadata, "acknowledged_at"),
+        acknowledgedBy: readAckValue(row.metadata, "acknowledged_by"),
+        acknowledgmentNote: readAckValue(row.metadata, "note"),
       };
     });
 
