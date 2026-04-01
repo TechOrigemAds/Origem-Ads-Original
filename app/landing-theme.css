@@ -78,3 +78,92 @@
   background: var(--oa-amber);
   color: #000;
 }
+
+.control-room-theme {
+  background:
+    radial-gradient(circle at top center, color-mix(in srgb, var(--oa-amber-glow) 90%, transparent) 0%, transparent 34%),
+    linear-gradient(180deg, var(--oa-surface-lowest) 0%, var(--oa-surface) 36%, var(--oa-surface-low) 72%, var(--oa-surface-lowest) 100%);
+  color: var(--oa-text-primary);
+}
+
+.control-room-grid {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--oa-outline-variant) 26%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--oa-outline-variant) 26%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  opacity: 0.32;
+}
+
+.control-room-card {
+  background: color-mix(in srgb, var(--oa-card) 92%, black 8%);
+  border: 1px solid var(--oa-card-border);
+  box-shadow: var(--oa-shadow-hero);
+  backdrop-filter: blur(12px);
+}
+
+.control-room-card-soft {
+  background: color-mix(in srgb, var(--oa-card) 78%, transparent 22%);
+  border: 1px solid color-mix(in srgb, var(--oa-card-border) 88%, transparent 12%);
+  backdrop-filter: blur(12px);
+}
+
+.control-room-eyebrow {
+  color: var(--oa-text-muted);
+}
+
+.control-room-status-chip {
+  border-width: 1px;
+}
+
+.control-room-status-pass {
+  border-color: color-mix(in srgb, var(--oa-green) 40%, transparent 60%);
+  background: color-mix(in srgb, var(--oa-green) 12%, transparent 88%);
+  color: color-mix(in srgb, var(--oa-green) 75%, white 25%);
+}
+
+.control-room-status-warning {
+  border-color: color-mix(in srgb, var(--oa-primary) 44%, transparent 56%);
+  background: color-mix(in srgb, var(--oa-primary) 12%, transparent 88%);
+  color: color-mix(in srgb, var(--oa-primary-light) 74%, white 26%);
+}
+
+.control-room-status-critical {
+  border-color: color-mix(in srgb, var(--oa-red) 40%, transparent 60%);
+  background: color-mix(in srgb, var(--oa-red) 12%, transparent 88%);
+  color: color-mix(in srgb, var(--oa-red) 72%, white 28%);
+}
+
+.control-room-button-secondary {
+  border: 1px solid color-mix(in srgb, var(--oa-card-border) 92%, transparent 8%);
+  background: color-mix(in srgb, var(--oa-amber-soft) 100%, transparent);
+  color: var(--oa-text-primary);
+  transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.control-room-button-secondary:hover {
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--oa-amber-soft) 140%, transparent);
+  border-color: color-mix(in srgb, var(--oa-primary) 30%, var(--oa-card-border) 70%);
+}
+
+.control-room-button-danger {
+  border: 1px solid color-mix(in srgb, var(--oa-red) 32%, transparent 68%);
+  background: color-mix(in srgb, var(--oa-red) 10%, transparent 90%);
+  color: color-mix(in srgb, var(--oa-red) 72%, white 28%);
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+
+.control-room-button-danger:hover {
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--oa-red) 14%, transparent 86%);
+}
+
+.control-room-input {
+  border: 1px solid color-mix(in srgb, var(--oa-card-border) 92%, transparent 8%);
+  background: color-mix(in srgb, var(--oa-card-inner) 82%, black 18%);
+  color: var(--oa-text-primary);
+}
+
+.control-room-input::placeholder {
+  color: color-mix(in srgb, var(--oa-text-muted) 78%, transparent 22%);
+}

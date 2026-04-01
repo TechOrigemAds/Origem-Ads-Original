@@ -49,7 +49,7 @@ export default function BrokenAttributionsPanel({
       return;
     }
 
-    if (!window.confirm(`Reprocessar atribuição para order_id ${row.orderId}?`)) {
+    if (!window.confirm(`Reprocessar atribuição do tenant e conferir o order_id ${row.orderId}?`)) {
       return;
     }
 
@@ -84,9 +84,7 @@ export default function BrokenAttributionsPanel({
 
       setFeedbackById((prev) => ({
         ...prev,
-        [row.attributionId]: `${payload.status ?? "no-op"} | inserted=${payload.inserted ?? 0} skipped=${
-          payload.skipped ?? 0
-        }${payload.reason ? ` | ${payload.reason}` : ""}`,
+        [row.attributionId]: `${payload.status ?? "no-op"} | inserted=${payload.inserted ?? 0} skipped=${payload.skipped ?? 0}${payload.reason ? ` | ${payload.reason}` : ""}`,
       }));
     } catch (error) {
       setFeedbackById((prev) => ({
@@ -99,7 +97,10 @@ export default function BrokenAttributionsPanel({
   }
 
   async function acknowledge(row: BrokenAttributionItem) {
-    const noteRaw = window.prompt("Nota opcional curta (historical debt):", row.acknowledgmentNote ?? "");
+    const noteRaw = window.prompt(
+      "Nota opcional curta (historical debt):",
+      row.acknowledgmentNote ?? ""
+    );
     if (noteRaw === null) {
       return;
     }
@@ -147,43 +148,42 @@ export default function BrokenAttributionsPanel({
   }
 
   return (
-    <section className="rounded-xl border border-cyan-400/25 bg-card/85 p-6 shadow-[0_0_28px_rgba(34,211,238,0.12)]">
+    <section className="control-room-card-soft rounded-2xl p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-cyan-200">
-          Show Broken Attributions
+        <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--oa-text-secondary)]">
+          Broken Attributions
         </h2>
-        <p className="text-xs text-slate-400">
-          snapshot: {new Date(generatedAt).toLocaleString("pt-BR", { hour12: false })} | rows:{" "}
-          {visibleRows.length}/{rows.length}
+        <p className="text-xs text-[var(--oa-text-muted)]">
+          snapshot: {new Date(generatedAt).toLocaleString("pt-BR", { hour12: false })} · rows: {visibleRows.length}/{rows.length}
         </p>
       </div>
-      <label className="mt-3 inline-flex items-center gap-2 text-xs text-slate-300">
+      <label className="mt-3 inline-flex items-center gap-2 text-xs text-[var(--oa-text-secondary)]">
         <input
           type="checkbox"
           checked={hideAcknowledged}
           onChange={(event) => setHideAcknowledged(event.target.checked)}
-          className="h-4 w-4 rounded border-slate-600 bg-slate-900"
+          className="h-4 w-4 rounded border-[var(--oa-card-border)] bg-[color:var(--oa-card-inner)]"
         />
         Hide acknowledged historical debt
       </label>
 
       <div className="mt-4 space-y-3">
         {visibleRows.length === 0 ? (
-          <div className="rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+          <div className="rounded-xl border border-[color:var(--oa-green)]/30 bg-[var(--oa-green-soft)] px-4 py-3 text-sm text-[var(--oa-text-primary)]">
             Nenhuma linha quebrada encontrada.
           </div>
         ) : (
           visibleRows.map((row) => (
             <article
               key={row.attributionId}
-              className="rounded-lg border border-slate-700/70 bg-slate-900/70 p-3 text-xs sm:p-4"
+              className="rounded-xl border border-[var(--oa-card-border)] bg-[color:var(--oa-card-inner)]/70 p-3 text-xs sm:p-4"
             >
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <span
                   className={`rounded-full border px-2 py-1 text-[10px] uppercase tracking-[0.12em] ${
                     row.isAcknowledgedHistoricalDebt
-                      ? "border-amber-400/40 bg-amber-500/10 text-amber-200"
-                      : "border-red-400/40 bg-red-500/10 text-red-200"
+                      ? "control-room-status-chip control-room-status-warning"
+                      : "control-room-status-chip control-room-status-critical"
                   }`}
                 >
                   {row.isAcknowledgedHistoricalDebt
@@ -192,39 +192,15 @@ export default function BrokenAttributionsPanel({
                 </span>
               </div>
 
-              <div className="grid gap-1 text-slate-200">
-                <p className="break-all">
-                  <span className="text-slate-400">attribution_id:</span> {row.attributionId}
-                </p>
-                <p className="break-all">
-                  <span className="text-slate-400">tenant_id:</span> {row.tenantId}
-                </p>
-                <p className="break-all">
-                  <span className="text-slate-400">order_id:</span> {row.orderId ?? "-"}
-                </p>
-                <p>
-                  <span className="text-slate-400">cause:</span> {row.cause}
-                </p>
-                <p>
-                  <span className="text-slate-400">created_at:</span>{" "}
-                  {new Date(row.createdAt).toLocaleString("pt-BR", { hour12: false })}
-                </p>
-                {row.acknowledgedAt ? (
-                  <p>
-                    <span className="text-slate-400">acknowledged_at:</span>{" "}
-                    {new Date(row.acknowledgedAt).toLocaleString("pt-BR", { hour12: false })}
-                  </p>
-                ) : null}
-                {row.acknowledgedBy ? (
-                  <p>
-                    <span className="text-slate-400">acknowledged_by:</span> {row.acknowledgedBy}
-                  </p>
-                ) : null}
-                {row.acknowledgmentNote ? (
-                  <p>
-                    <span className="text-slate-400">note:</span> {row.acknowledgmentNote}
-                  </p>
-                ) : null}
+              <div className="grid gap-1 text-[var(--oa-text-primary)]">
+                <p className="break-all"><span className="text-[var(--oa-text-muted)]">attribution_id:</span> {row.attributionId}</p>
+                <p className="break-all"><span className="text-[var(--oa-text-muted)]">tenant_id:</span> {row.tenantId}</p>
+                <p className="break-all"><span className="text-[var(--oa-text-muted)]">order_id:</span> {row.orderId ?? "-"}</p>
+                <p><span className="text-[var(--oa-text-muted)]">cause:</span> {row.cause}</p>
+                <p><span className="text-[var(--oa-text-muted)]">created_at:</span> {new Date(row.createdAt).toLocaleString("pt-BR", { hour12: false })}</p>
+                {row.acknowledgedAt ? <p><span className="text-[var(--oa-text-muted)]">acknowledged_at:</span> {new Date(row.acknowledgedAt).toLocaleString("pt-BR", { hour12: false })}</p> : null}
+                {row.acknowledgedBy ? <p><span className="text-[var(--oa-text-muted)]">acknowledged_by:</span> {row.acknowledgedBy}</p> : null}
+                {row.acknowledgmentNote ? <p><span className="text-[var(--oa-text-muted)]">note:</span> {row.acknowledgmentNote}</p> : null}
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -232,17 +208,17 @@ export default function BrokenAttributionsPanel({
                   type="button"
                   onClick={() => runRerun(row)}
                   disabled={busyId === row.attributionId}
-                  className="rounded-md border border-indigo-400/35 bg-indigo-500/10 px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.1em] text-indigo-200 hover:bg-indigo-500/20 disabled:opacity-60"
+                  className="control-room-button-secondary rounded-lg px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] disabled:opacity-60"
                 >
-                  Re-run Attribution for Order
+                  Re-run tenant attribution
                 </button>
                 <button
                   type="button"
                   onClick={() => acknowledge(row)}
                   disabled={busyId === row.attributionId}
-                  className="rounded-md border border-amber-400/35 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.1em] text-amber-200 hover:bg-amber-500/20 disabled:opacity-60"
+                  className="control-room-button-danger rounded-lg px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] disabled:opacity-60"
                 >
-                  Acknowledge Historical Debt
+                  Acknowledge debt
                 </button>
                 <button
                   type="button"
@@ -251,16 +227,12 @@ export default function BrokenAttributionsPanel({
                     await navigator.clipboard.writeText(payload);
                     setCopiedId(row.attributionId);
                   }}
-                  className="rounded-md border border-cyan-400/35 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.1em] text-cyan-200 hover:bg-cyan-500/20"
+                  className="control-room-button-secondary rounded-lg px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.1em]"
                 >
-                  Copy Debug Context
+                  Copy debug context
                 </button>
-                {copiedId === row.attributionId ? (
-                  <span className="text-[11px] text-emerald-300">Copiado</span>
-                ) : null}
-                {feedbackById[row.attributionId] ? (
-                  <span className="text-[11px] text-slate-300">{feedbackById[row.attributionId]}</span>
-                ) : null}
+                {copiedId === row.attributionId ? <span className="text-[11px] text-[var(--oa-primary-light)]">Copiado</span> : null}
+                {feedbackById[row.attributionId] ? <span className="text-[11px] text-[var(--oa-text-secondary)]">{feedbackById[row.attributionId]}</span> : null}
               </div>
             </article>
           ))

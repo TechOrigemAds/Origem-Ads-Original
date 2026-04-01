@@ -14,11 +14,10 @@ export default function RefreshSnapshotButton() {
         setRefreshing(true);
         router.refresh();
       }}
-      className="rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-3 py-2 text-xs font-medium uppercase tracking-[0.12em] text-cyan-200 hover:bg-cyan-500/20"
+      className="control-room-button-secondary rounded-xl px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em]"
       disabled={refreshing}
     >
-      {refreshing ? "Refreshing..." : "Refresh Snapshot"}
+      {refreshing ? "Atualizando..." : "Atualizar snapshot"}
     </button>
   );
 }
-

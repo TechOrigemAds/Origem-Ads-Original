@@ -114,6 +114,22 @@ export type SmokeTrackingState = {
   checkedAt: string;
 };
 
+export type SmokeTrackingRunCheck = {
+  name: string;
+  ok: boolean;
+  details?: Record<string, unknown> | null;
+};
+
+export type SmokeTrackingRunResult = {
+  status: "PASS" | "CRITICAL";
+  startedAt: string;
+  finishedAt: string;
+  durationMs: number;
+  appUrl: string;
+  message: string;
+  checks: SmokeTrackingRunCheck[];
+};
+
 export type BrokenAttributionCause =
   | "order_id_null"
   | "order_id_sem_match_em_orders"
