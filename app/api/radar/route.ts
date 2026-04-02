@@ -10,7 +10,11 @@ const INSIGHTS_LIMIT = 200;
 
 function isSchemaCompatibilityError(code: string | null | undefined): boolean {
   const normalized = (code ?? "").toUpperCase();
-  return normalized === "42P01" || normalized === "42703" || normalized === "PGRST204";
+  return (
+    normalized === "42P01" ||
+    normalized === "42703" ||
+    normalized === "PGRST204"
+  );
 }
 
 function sanitizeRequestForSessionTenant(request: NextRequest): NextRequest {
@@ -30,24 +34,29 @@ function toLegacyRadarRow(row: {
   adId: string;
   spend: number;
   revenue: number;
+  conversions: number;
   profit: number;
   roas: number;
   decision: string;
   source: "ad_profit_radar" | "attribution_results";
+  missingCanonicalSpend: boolean;
 }) {
   return {
     ad_account_id: row.adId,
     account_ref: row.adId,
-    account_name: `Anuncio ${row.adId.slice(0, 8)}`,
+    account_name: `Anúncio ${row.adId.slice(0, 8)}`,
     platform: "meta",
     status: "active",
     investment_30d: row.spend,
     revenue_30d: row.revenue,
-    conversions_30d: 0,
+    conversions_30d: row.conversions,
     roi_30d: row.roas,
     profit_30d: row.profit,
     decision: row.decision.toUpperCase(),
-    confidence: row.source === "attribution_results" ? "low" : "medium",
+    confidence:
+      row.source === "attribution_results" || row.missingCanonicalSpend
+        ? "low"
+        : "medium",
   };
 }
 
@@ -81,10 +90,13 @@ export async function GET(request: NextRequest) {
   ]);
 
   if (radarResult.error) {
-    const status = isSchemaCompatibilityError(radarResult.error.code) ? 503 : 500;
+    const status = isSchemaCompatibilityError(radarResult.error.code)
+      ? 503
+      : 500;
+
     return NextResponse.json(
       {
-        error: "Failed to read ad_profit_radar.",
+        error: "Não foi possível ler ad_profit_radar.",
         source: "ad_profit_radar",
         details: radarResult.error.message,
       },
@@ -93,10 +105,13 @@ export async function GET(request: NextRequest) {
   }
 
   if (projectionResult.error) {
-    const status = isSchemaCompatibilityError(projectionResult.error.code) ? 503 : 500;
+    const status = isSchemaCompatibilityError(projectionResult.error.code)
+      ? 503
+      : 500;
+
     return NextResponse.json(
       {
-        error: "Failed to read ad_profit_projection.",
+        error: "Não foi possível ler ad_profit_projection.",
         source: "ad_profit_projection",
         details: projectionResult.error.message,
       },
@@ -105,10 +120,13 @@ export async function GET(request: NextRequest) {
   }
 
   if (insightResult.error) {
-    const status = isSchemaCompatibilityError(insightResult.error.code) ? 503 : 500;
+    const status = isSchemaCompatibilityError(insightResult.error.code)
+      ? 503
+      : 500;
+
     return NextResponse.json(
       {
-        error: "Failed to read ad_insight_feed.",
+        error: "Não foi possível ler ad_insight_feed.",
         source: "ad_insight_feed",
         details: insightResult.error.message,
       },

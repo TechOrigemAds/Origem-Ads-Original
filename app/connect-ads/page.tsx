@@ -105,45 +105,49 @@ export default async function ConnectAdsPage({
                   ? copy.errors.token_validation_failed
                   : errorCode === "meta_env_missing"
                     ? copy.errors.meta_env_missing
-          : errorCode
-            ? copy.errors.fallback
-            : null;
+                    : errorCode
+                      ? copy.errors.fallback
+                      : null;
+
   const successMessage =
     hasConnectedProvider && connectedCode === "meta" && statusCode === "success"
       ? copy.successMessage
       : null;
 
   return (
-    <main className="min-h-screen bg-[#050b18] px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
+    <main className="relative min-h-screen overflow-hidden bg-[#0E0E0E] px-4 py-8 text-[#E5E2E1] sm:px-6 lg:px-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(90,74,38,0.18),transparent_38%)]"
+      />
+
+      <div className="relative mx-auto max-w-6xl">
         <ProductNav />
 
-        <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
+        <section className="rounded-3xl border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-8 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
           <div className="max-w-3xl">
-            <p className="text-xs uppercase tracking-[0.2em] text-cyan-200">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#D5C4AB]">
               {copy.eyebrow}
             </p>
-            <h1 className="mt-3 text-3xl font-semibold text-white sm:text-4xl">
+            <h1 className="mt-3 text-3xl font-semibold text-[#E5E2E1] sm:text-4xl">
               {copy.title}
             </h1>
-            <p className="mt-3 text-sm text-slate-300">{copy.subtitle}</p>
+            <p className="mt-3 text-sm leading-7 text-[#D5C4AB]/80">
+              {copy.subtitle}
+            </p>
           </div>
 
-          <div className="mt-8 overflow-hidden rounded-full bg-white/10">
-            <div className="h-2 w-2/3 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500" />
-          </div>
-
-          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(260px,0.9fr)]">
+          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,0.9fr)]">
             <div className="space-y-3">
               <form action="/api/connect/meta/auth" method="get">
                 <button
                   type="submit"
-                  className="block w-full rounded-2xl border border-blue-400/40 bg-blue-500/15 px-4 py-4 text-left text-sm font-semibold text-blue-100 transition-colors hover:bg-blue-500/25"
+                  className="block w-full rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/80 px-4 py-4 text-left transition-colors hover:border-[#6B5B43] hover:bg-[#23211F]"
                 >
-                  <span className="block text-base text-white">
+                  <span className="block text-base font-semibold text-[#E5E2E1]">
                     {copy.providers.meta.title}
                   </span>
-                  <span className="mt-1 block text-xs text-blue-100/80">
+                  <span className="mt-1 block text-sm text-[#D5C4AB]/80">
                     {copy.providers.meta.description}
                   </span>
                 </button>
@@ -152,12 +156,12 @@ export default async function ConnectAdsPage({
               <form action="/api/ads/google/connect" method="get">
                 <button
                   type="submit"
-                  className="block w-full rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-4 text-left text-sm font-semibold text-emerald-100 transition-colors hover:bg-emerald-500/25"
+                  className="block w-full rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/80 px-4 py-4 text-left transition-colors hover:border-[#6B5B43] hover:bg-[#23211F]"
                 >
-                  <span className="block text-base text-white">
+                  <span className="block text-base font-semibold text-[#E5E2E1]">
                     {copy.providers.google.title}
                   </span>
-                  <span className="mt-1 block text-xs text-emerald-100/80">
+                  <span className="mt-1 block text-sm text-[#D5C4AB]/80">
                     {copy.providers.google.description}
                   </span>
                 </button>
@@ -176,27 +180,27 @@ export default async function ConnectAdsPage({
               ) : null}
             </div>
 
-            <aside className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+            <aside className="rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/70 p-5">
+              <p className="text-xs uppercase tracking-[0.16em] text-[#D5C4AB]/60">
                 {hasConnectedProvider ? copy.readyEyebrow : copy.pendingEyebrow}
               </p>
-              <h2 className="mt-2 text-xl font-semibold text-white">
+              <h2 className="mt-2 text-xl font-semibold text-[#E5E2E1]">
                 {hasConnectedProvider ? copy.readyTitle : copy.pendingTitle}
               </h2>
-              <p className="mt-2 text-sm text-slate-300">
+              <p className="mt-2 text-sm leading-6 text-[#D5C4AB]/80">
                 {hasConnectedProvider ? copy.readyBody : copy.pendingBody}
               </p>
 
               {hasConnectedProvider ? (
                 <div className="mt-5">
-                  <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                  <p className="text-xs uppercase tracking-[0.16em] text-[#D5C4AB]/60">
                     {copy.connectedProvidersLabel}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {connectedProviders.map((provider) => (
                       <span
                         key={provider}
-                        className="rounded-full border border-cyan-300/30 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-100"
+                        className="rounded-full border border-[#FFB800]/20 bg-[#FFB800]/10 px-3 py-1 text-xs font-semibold text-[#FFDCA1]"
                       >
                         {copy.providers[provider].title}
                       </span>
@@ -204,10 +208,10 @@ export default async function ConnectAdsPage({
                   </div>
                 </div>
               ) : (
-                <ul className="mt-5 space-y-3 text-sm text-slate-200">
+                <ul className="mt-5 space-y-3 text-sm text-[#EDE7DA]">
                   {copy.pendingSteps.map((step) => (
                     <li key={step} className="flex items-start gap-3">
-                      <span className="mt-1 h-1.5 w-1.5 rounded-full bg-cyan-300" />
+                      <span className="mt-2 h-1.5 w-1.5 rounded-full bg-[#FFB800]" />
                       <span>{step}</span>
                     </li>
                   ))}
@@ -217,15 +221,16 @@ export default async function ConnectAdsPage({
               <div className="mt-5 flex flex-col gap-3">
                 {hasConnectedProvider ? (
                   <Link
-                    href="/analyzing"
-                    className="rounded-xl bg-cyan-400 px-4 py-2 text-center text-sm font-semibold text-slate-950"
+                    href="/preview"
+                    className="rounded-xl bg-[#FFB800] px-4 py-2 text-center text-sm font-semibold text-[#271900]"
                   >
                     {copy.primaryCtaLabel}
                   </Link>
                 ) : null}
+
                 <Link
                   href="/help"
-                  className="rounded-xl border border-white/20 px-4 py-2 text-center text-sm text-white"
+                  className="rounded-xl border border-[#514532]/70 px-4 py-2 text-center text-sm text-[#E5E2E1]"
                 >
                   {copy.secondaryCtaLabel}
                 </Link>

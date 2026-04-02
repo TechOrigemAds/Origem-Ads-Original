@@ -55,6 +55,17 @@ function isOperationalTrackingLink(item: TrackingLinkItem): boolean {
   return item.active !== false && item.archived_at == null;
 }
 
+function shortPublicPath(url: string | null): string {
+  if (!url) return "—";
+
+  try {
+    const parsed = new URL(url);
+    return parsed.pathname || url;
+  } catch {
+    return url;
+  }
+}
+
 export default function NewTrackingLinkPage() {
   const [name, setName] = useState("");
   const [destinationType, setDestinationType] =
@@ -67,6 +78,7 @@ export default function NewTrackingLinkPage() {
   const [loadingPlanState, setLoadingPlanState] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const [copyFeedback, setCopyFeedback] = useState<"idle" | "success">("idle");
 
   const [trackingItems, setTrackingItems] = useState<TrackingLinkItem[]>([]);
@@ -174,6 +186,7 @@ export default function NewTrackingLinkPage() {
     setSubmitting(true);
     setErrorMessage(null);
     setCreatedUrl(null);
+    setCreatedId(null);
 
     try {
       const {
@@ -247,6 +260,7 @@ export default function NewTrackingLinkPage() {
       }
 
       setCreatedUrl(payload?.item?.public_tracking_url || null);
+      setCreatedId(payload?.item?.id || null);
       setCopyFeedback("idle");
       await loadTrackingLinksState();
     } catch {
@@ -292,12 +306,13 @@ export default function NewTrackingLinkPage() {
 
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-2xl">
-              <p className={authTheme.overline}>Novo Tracking Link</p>
+              <p className={authTheme.overline}>Primeiro passo</p>
               <h1 className={`mt-3 ${authTheme.heading} sm:text-5xl`}>
-                Criar link rastreável
+                Criar link de rastreamento
               </h1>
-              <p className="mt-4 max-w-lg text-sm leading-6 text-[#D5C4AB]/80 sm:text-base">
-                Dê um nome, escolha o destino e gere o link.
+              <p className="mt-4 max-w-xl text-sm leading-6 text-[#D5C4AB]/80 sm:text-base">
+                Use um link diferente para cada anúncio, campanha ou canal. Depois
+                disso, fica mais claro o que merece atenção na sua leitura.
               </p>
             </div>
 
@@ -305,7 +320,7 @@ export default function NewTrackingLinkPage() {
               href="/dashboard/tracking-links"
               className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
             >
-              Voltar para lista
+              Ver meus links
             </Link>
           </div>
 
@@ -332,7 +347,7 @@ export default function NewTrackingLinkPage() {
                 targetPlanLabel="Lucro"
                 currentUsage={activeTrackedLinksCount}
                 currentLimit={maxTrackedLinksActive}
-                description={`Seu plano atual chegou ao limite de ${maxTrackedLinksActive} links rastreáveis ativos. Faça upgrade para continuar expandindo o que o radar consegue acompanhar.`}
+                description={`Seu plano atual chegou ao limite de ${maxTrackedLinksActive} links rastreáveis ativos. Faça upgrade para continuar expandindo o que a leitura consegue acompanhar.`}
                 ctaHref="/pricing"
                 ctaLabel="Desbloquear mais links"
               />
@@ -348,6 +363,11 @@ export default function NewTrackingLinkPage() {
                   </p>
                   <p className="mt-2 break-all text-sm text-[#E5E2E1]">
                     {createdUrl}
+                  </p>
+                  <p className="mt-3 text-sm leading-6 text-[#D5C4AB]/82">
+                    Use este link no anúncio, post ou bio que você quer acompanhar.
+                    Depois, vá para seus links para revisar status, copiar de novo ou
+                    abrir os detalhes.
                   </p>
                 </div>
 
@@ -369,12 +389,48 @@ export default function NewTrackingLinkPage() {
                     {copyFeedback === "success" ? "Link copiado" : "Copiar link"}
                   </button>
 
+                  {createdId ? (
+                    <Link
+                      href={`/dashboard/tracking-links/${createdId}`}
+                      className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
+                    >
+                      Abrir detalhes
+                    </Link>
+                  ) : null}
+
                   <Link
                     href="/dashboard/tracking-links"
                     className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
                   >
-                    Ver todos os links
+                    Ir para meus links
                   </Link>
+                </div>
+              </div>
+
+              <div className="mt-5 grid gap-3 rounded-[24px] border border-white/10 bg-[#111111]/80 p-4 sm:grid-cols-3">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
+                    O que você fez
+                  </p>
+                  <p className="mt-2 text-sm text-[#E5E2E1]">
+                    Criou um link para acompanhar uma campanha ou canal.
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
+                    Próximo passo
+                  </p>
+                  <p className="mt-2 text-sm text-[#E5E2E1]">
+                    Use o link e volte para revisar seus links quando os sinais começarem a chegar.
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
+                    Caminho do link
+                  </p>
+                  <p className="mt-2 font-mono text-xs text-[#D5C4AB]">
+                    {shortPublicPath(createdUrl)}
+                  </p>
                 </div>
               </div>
             </div>
@@ -394,12 +450,15 @@ export default function NewTrackingLinkPage() {
                     className="mt-2 h-12 w-full rounded-2xl border border-[#514532]/70 bg-[#171717] px-4 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/35 focus:border-[#FFB800]"
                     required
                   />
+                  <p className="mt-2 text-xs text-[#D5C4AB]/65">
+                    Use um nome simples para reconhecer esse link depois.
+                  </p>
                 </label>
 
                 <div className="rounded-[24px] border border-[#514532]/60 bg-[#111111] p-4 sm:p-5">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="text-sm font-medium text-[#E5E2E1]">
-                      Destino
+                      Destino do link
                     </span>
 
                     <div className="inline-flex rounded-full border border-[#514532]/70 bg-[#171717] p-1">
@@ -450,6 +509,9 @@ export default function NewTrackingLinkPage() {
                           rows={4}
                           className="mt-2 w-full rounded-2xl border border-[#514532]/70 bg-[#171717] px-4 py-3 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/35 focus:border-[#FFB800]"
                         />
+                        <p className="mt-2 text-xs text-[#D5C4AB]/65">
+                          Essa mensagem ajuda a manter a entrada mais clara quando a conversa começar.
+                        </p>
                       </label>
                     </div>
                   ) : (

@@ -11,12 +11,14 @@ export type ServingRadarRow = {
   campaignId: string | null;
   spend: number;
   revenue: number;
+  conversions: number;
   profit: number;
   roas: number;
   decision: string;
   radarZone: RadarZone;
   reason: string;
   source: "ad_profit_radar" | "attribution_results";
+  missingCanonicalSpend: boolean;
 };
 
 type RawRow = Record<string, unknown>;
@@ -33,6 +35,7 @@ type AttributionMergeMetrics = {
   canonicalTrackingRows: number;
   fallbackTrackingRows: number;
   missingTrackingRows: number;
+  canonicalSpendMissingRows: number;
 };
 
 function toNumber(value: unknown): number {
@@ -47,6 +50,16 @@ function toText(value: unknown): string | null {
 
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+function isUuid(value: string | null): boolean {
+  if (!value) {
+    return false;
+  }
+
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value
+  );
 }
 
 function isSchemaCompatibilityError(error: PostgrestError | null): boolean {
@@ -165,9 +178,46 @@ export function buildReason(row: {
   return `ROAS ${row.roas.toFixed(2)} ainda sem sinal forte.`;
 }
 
+function mergeServingRows(
+  baseRow: ServingRadarRow,
+  attrRow: ServingRadarRow
+): ServingRadarRow {
+  const spend =
+    baseRow.spend <= 0 && attrRow.spend > 0 ? attrRow.spend : baseRow.spend;
+  const roas =
+    baseRow.roas <= 0 && attrRow.roas > 0 ? attrRow.roas : baseRow.roas;
+
+  return {
+    ...baseRow,
+    revenue:
+      baseRow.revenue <= 0 && attrRow.revenue > 0
+        ? attrRow.revenue
+        : baseRow.revenue,
+    spend,
+    roas,
+    conversions:
+      baseRow.conversions <= 0 && attrRow.conversions > 0
+        ? attrRow.conversions
+        : baseRow.conversions,
+    profit:
+      baseRow.profit <= 0 && attrRow.profit > 0
+        ? attrRow.profit
+        : baseRow.profit,
+    missingCanonicalSpend:
+      baseRow.missingCanonicalSpend ||
+      (baseRow.spend <= 0 && attrRow.missingCanonicalSpend),
+  };
+}
+
 function toServingRow(raw: RawRow): ServingRadarRow | null {
   const spend = toNumber(raw.spend ?? raw.investment_7d);
   const revenue = toNumber(raw.revenue_attributed ?? raw.revenue_7d);
+  const conversions = toNumber(
+    raw.conversions ??
+      raw.conversions_30d ??
+      raw.total_conversions ??
+      raw.orders_count
+  );
   const roas = toNumber(raw.roas ?? raw.roi);
   const profit = toNumber(raw.profit_7d);
   const decision = deriveDecision({
@@ -197,6 +247,7 @@ function toServingRow(raw: RawRow): ServingRadarRow | null {
     campaignId: toText(raw.campaign_id),
     spend,
     revenue,
+    conversions,
     profit,
     roas,
     decision,
@@ -208,6 +259,7 @@ function toServingRow(raw: RawRow): ServingRadarRow | null {
       source: "ad_profit_radar",
     }),
     source: "ad_profit_radar",
+    missingCanonicalSpend: false,
   };
 }
 
@@ -224,6 +276,69 @@ function extractTrackingIdFromLegacyExternalOrderId(
 
   const candidate = externalOrderId.slice(4).trim();
   return candidate.length > 0 ? candidate : null;
+}
+
+async function fetchCanonicalSpend30dByAdId(params: {
+  supabase: SupabaseClient;
+  tenantId: string;
+  adIds: string[];
+}): Promise<Map<string, number>> {
+  const { supabase, tenantId, adIds } = params;
+
+  if (adIds.length === 0) {
+    return new Map();
+  }
+
+  const cutoff = new Date();
+  cutoff.setUTCDate(cutoff.getUTCDate() - 29);
+  const cutoffDate = cutoff.toISOString().slice(0, 10);
+
+  const spendByAdId = new Map<string, number>();
+
+  const addRows = (rows: RawRow[], fillOnlyMissing: boolean) => {
+    for (const row of rows) {
+      const adId = toText(row.ad_id);
+      if (!adId) {
+        continue;
+      }
+
+      const spend = toNumber(row.spend);
+      if (fillOnlyMissing) {
+        const current = spendByAdId.get(adId) ?? 0;
+        if (current <= 0 && spend > 0) {
+          spendByAdId.set(adId, spend);
+        }
+        continue;
+      }
+
+      spendByAdId.set(adId, (spendByAdId.get(adId) ?? 0) + spend);
+    }
+  };
+
+  const adMetricsDaily = await supabase
+    .from("ad_metrics_daily")
+    .select("ad_id,spend,date")
+    .eq("tenant_id", tenantId)
+    .in("ad_id", adIds)
+    .gte("date", cutoffDate);
+
+  if (!adMetricsDaily.error) {
+    addRows((adMetricsDaily.data ?? []) as unknown as RawRow[], false);
+  }
+
+  // Legacy compatibility fallback: only fill gaps where canonical ad_metrics_daily has no spend yet.
+  const adSpendDaily = await supabase
+    .from("ad_spend_daily")
+    .select("ad_id,spend,date")
+    .eq("tenant_id", tenantId)
+    .in("ad_id", adIds)
+    .gte("date", cutoffDate);
+
+  if (!adSpendDaily.error) {
+    addRows((adSpendDaily.data ?? []) as unknown as RawRow[], true);
+  }
+
+  return spendByAdId;
 }
 
 async function fetchRadarBaseRows(params: {
@@ -305,6 +420,7 @@ async function fetchAttributedRows(params: {
         canonicalTrackingRows: 0,
         fallbackTrackingRows: 0,
         missingTrackingRows: 0,
+        canonicalSpendMissingRows: 0,
       },
       error: attributionError.message,
     };
@@ -328,6 +444,7 @@ async function fetchAttributedRows(params: {
         canonicalTrackingRows: 0,
         fallbackTrackingRows: 0,
         missingTrackingRows: 0,
+        canonicalSpendMissingRows: 0,
       },
       error: null,
     };
@@ -346,6 +463,7 @@ async function fetchAttributedRows(params: {
         canonicalTrackingRows: 0,
         fallbackTrackingRows: 0,
         missingTrackingRows: 0,
+        canonicalSpendMissingRows: 0,
       },
       error: ordersError.message,
     };
@@ -373,9 +491,27 @@ async function fetchAttributedRows(params: {
     canonicalTrackingRows: 0,
     fallbackTrackingRows: 0,
     missingTrackingRows: 0,
+    canonicalSpendMissingRows: 0,
   };
 
-  const aggregate = new Map<string, { revenue: number }>();
+  const adIdsFromAttribution = Array.from(
+    new Set(
+      attributionRows
+        .map((row) => toText(row.external_ad_id))
+        .filter((value): value is string => value !== null && isUuid(value))
+    )
+  );
+
+  const adSpendByAdId = await fetchCanonicalSpend30dByAdId({
+    supabase,
+    tenantId,
+    adIds: adIdsFromAttribution,
+  });
+
+  const aggregate = new Map<
+    string,
+    { revenue: number; conversions: number; spend: number }
+  >();
   for (const row of attributionRows) {
     const adId = toText(row.external_ad_id);
     const orderId = toText(row.order_id);
@@ -403,43 +539,67 @@ async function fetchAttributedRows(params: {
     const existing = aggregate.get(adId);
     if (existing) {
       existing.revenue += revenue;
+      existing.conversions += 1;
       continue;
     }
 
-    aggregate.set(adId, { revenue });
+    aggregate.set(adId, {
+      revenue,
+      conversions: 1,
+      spend: adSpendByAdId.get(adId) ?? 0,
+    });
   }
 
   const rows: ServingRadarRow[] = [];
-  for (const [adId, metrics] of aggregate.entries()) {
-    const decision = deriveDecision({
+  for (const [adId, aggregateMetrics] of aggregate.entries()) {
+    const missingCanonicalSpend =
+      (aggregateMetrics.revenue > 0 || aggregateMetrics.conversions > 0) &&
+      aggregateMetrics.spend <= 0;
+
+    const fallbackDecision = deriveDecision({
       decisionRaw: null,
       roas: 0,
       spend: 0,
-      profit: metrics.revenue,
+      profit: aggregateMetrics.revenue,
     });
+    const decision = missingCanonicalSpend ? "observe" : fallbackDecision;
     const radarZone = normalizeZone({
       radarZoneRaw: null,
       decision,
-      profit: metrics.revenue,
+      profit: aggregateMetrics.revenue,
     });
+
+    const reason = missingCanonicalSpend
+      ? "Sinal atribuido detectado, mas o gasto canonico da janela ainda nao foi consolidado."
+      : buildReason({
+          decision,
+          roas: 0,
+          profit: aggregateMetrics.revenue,
+          source: "attribution_results",
+        });
 
     rows.push({
       adId,
       campaignId: null,
-      spend: 0,
-      revenue: metrics.revenue,
-      profit: metrics.revenue,
-      roas: 0,
+      spend: aggregateMetrics.spend,
+      revenue: aggregateMetrics.revenue,
+      conversions: aggregateMetrics.conversions,
+      profit: aggregateMetrics.revenue,
+      roas:
+        aggregateMetrics.spend > 0
+          ? aggregateMetrics.revenue / aggregateMetrics.spend
+          : 0,
       decision,
       radarZone,
-      reason: buildReason({
-        decision,
-        roas: 0,
-        profit: metrics.revenue,
-        source: "attribution_results",
-      }),
+      reason,
       source: "attribution_results",
+      missingCanonicalSpend,
     });
+
+    if (missingCanonicalSpend) {
+      // Explicit operational signal: attributed performance exists without canonical spend in the 30d window.
+      metrics.canonicalSpendMissingRows += 1;
+    }
   }
 
   return { rows, metrics, error: null };
@@ -519,6 +679,12 @@ export async function fetchServingRadarRows(params: {
     );
   }
 
+  if (!attributed.error && attributed.metrics.canonicalSpendMissingRows > 0) {
+    warningParts.push(
+      `Canonical spend missing for ${attributed.metrics.canonicalSpendMissingRows} attributed radar rows; investment_30d/roi_30d kept at 0 conservatively.`
+    );
+  }
+
   if (health.error) {
     warningParts.push(
       `Unable to read attribution_tracking_health_v: ${health.error}`
@@ -545,9 +711,13 @@ export async function fetchServingRadarRows(params: {
   }
 
   for (const attrRow of attributed.rows) {
-    if (!rowsByAdId.has(attrRow.adId)) {
+    const current = rowsByAdId.get(attrRow.adId);
+    if (!current) {
       rowsByAdId.set(attrRow.adId, attrRow);
+      continue;
     }
+
+    rowsByAdId.set(attrRow.adId, mergeServingRows(current, attrRow));
   }
 
   return {
