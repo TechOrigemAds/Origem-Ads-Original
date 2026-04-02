@@ -33,7 +33,7 @@ export default function LegalPageShell({
             >
               <span className="inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#05d4f0]/15 to-[#0077cc]/20">
                 <Image
-                  src="/brand/origem-mark.png"
+                  src="/brand/origem-logo-transparent-cropped.png"
                   alt="Origem Ads"
                   width={36}
                   height={36}
