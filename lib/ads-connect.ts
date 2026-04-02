@@ -10,8 +10,11 @@ type UpsertRuntimeError = {
   hint?: string;
 };
 
+const CONNECT_SUPPORT_ROUTE = "/connect-ads";
+const POST_CONNECT_SUCCESS_ROUTE = "/preview";
+
 function buildConnectErrorRedirect(requestUrl: URL, code: string) {
-  const connectUrl = new URL("/connect-ads", requestUrl.origin);
+  const connectUrl = new URL(CONNECT_SUPPORT_ROUTE, requestUrl.origin);
   connectUrl.searchParams.set("error", code);
   return NextResponse.redirect(connectUrl);
 }
@@ -43,7 +46,7 @@ export async function handleAdsConnect(request: Request, provider: AdsProvider) 
 
   if (userError || !user) {
     const loginUrl = new URL("/login", requestUrl.origin);
-    loginUrl.searchParams.set("next", "/connect-ads");
+    loginUrl.searchParams.set("next", CONNECT_SUPPORT_ROUTE);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -65,7 +68,7 @@ export async function handleAdsConnect(request: Request, provider: AdsProvider) 
     connected_at: nowIso,
     created_by: user.id,
     metadata: {
-      source: "onboarding",
+      source: "connect_support",
       oauth_placeholder: true,
     },
     updated_at: nowIso,
@@ -76,7 +79,6 @@ export async function handleAdsConnect(request: Request, provider: AdsProvider) 
     return error as UpsertRuntimeError | null;
   };
 
-  // Canonical contract: platform is the unique source of truth in ad_accounts.
   let upsertError = await runUpsert(
     {
       ...baseRow,
@@ -86,7 +88,6 @@ export async function handleAdsConnect(request: Request, provider: AdsProvider) 
     "tenant_id,platform"
   );
 
-  // Compatibility: some environments may no longer expose provider column.
   if (isMissingColumn(upsertError, "provider")) {
     upsertError = await runUpsert(
       {
@@ -97,7 +98,6 @@ export async function handleAdsConnect(request: Request, provider: AdsProvider) 
     );
   }
 
-  // Legacy fallback: environments still using tenant_id+provider unique index.
   if (isConflictTargetError(upsertError) || isMissingColumn(upsertError, "platform")) {
     upsertError = await runUpsert(
       {
@@ -116,5 +116,5 @@ export async function handleAdsConnect(request: Request, provider: AdsProvider) 
     return buildConnectErrorRedirect(requestUrl, "save_failed");
   }
 
-  return NextResponse.redirect(new URL("/analyzing", requestUrl.origin));
+  return NextResponse.redirect(new URL(POST_CONNECT_SUCCESS_ROUTE, requestUrl.origin));
 }

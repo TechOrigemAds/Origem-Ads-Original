@@ -17,19 +17,19 @@ export const helpCopy = {
   },
   recommendedFlow: {
     steps: [
-      "Abra a primeira leitura para ver o que merece atenção sem cair em um setup longo.",
-      "Use conexões e telas de apoio só quando precisar destravar mais contexto.",
-      "Volte ao dashboard para revisar o que manter, ajustar, parar ou observar.",
-      "Depois de novas vendas ou mudanças nas campanhas, abra o dashboard de novo para comparar o que mudou.",
+      "Crie um link para o anúncio, campanha ou canal que você quer acompanhar.",
+      "Use esse link no ponto certo para o produto começar a ganhar contexto real.",
+      "Abra a leitura para ver o que merece atenção sem cair em um fluxo técnico.",
+      "Volte ao painel para revisar o que manter, ajustar, parar ou observar.",
     ],
-    primaryCtaLabel: sharedCopy.actions.openDashboard,
-    secondaryCtaLabel: sharedCopy.actions.continueActivation,
+    primaryCtaLabel: sharedCopy.actions.createLink,
+    secondaryCtaLabel: sharedCopy.actions.openLinks,
   },
   returnLoop: {
     steps: [
-      "Use a primeira leitura como ponto de partida, não como tela final.",
+      "Use a leitura como ponto de partida, não como tela final.",
       "Quando mexer nas campanhas, volte para ver se a leitura mudou.",
-      "Revise no dashboard o que merece crescer, o que pede ajuste e o que perdeu força.",
+      "Revise no painel o que merece crescer, o que pede ajuste e o que perdeu força.",
     ],
   },
 } as const;

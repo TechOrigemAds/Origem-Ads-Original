@@ -4,68 +4,73 @@ import ProductNav from "@/components/layout/ProductNav";
 const setupSteps = [
   {
     step: "01",
-    title: "Crie links rastreáveis",
+    title: "Crie um link",
     description:
-      "Cada campanha precisa de uma origem própria. É isso que começa a alimentar o radar com sinais reais.",
+      "O começo útil do produto agora é criar um link para o anúncio, campanha ou canal que você quer acompanhar.",
   },
   {
     step: "02",
-    title: "Cole os links nas campanhas",
+    title: "Use o link no ponto certo",
     description:
-      "Use um link por anúncio, conjunto ou origem que você queira comparar com clareza.",
+      "Coloque esse link onde a conversa ou o clique realmente começam, para o produto ganhar contexto real.",
   },
   {
     step: "03",
-    title: "Acompanhe o que o sistema lê",
+    title: "Volte para a leitura",
     description:
-      "Depois, use a tabela de tracking para ver o que já está sendo rastreado e o que ainda falta organizar.",
+      "Depois, acompanhe o que já merece atenção e o que pode virar decisão com mais clareza.",
   },
 ];
 
 const whyThisMatters = [
-  "Sem Tracking Links, o radar não sabe de onde vieram as conversas.",
-  "Quanto melhor a separação das origens, mais clara fica a decisão do sistema.",
-  "O objetivo agora não é ver tudo. É alimentar corretamente o que realmente importa.",
+  "Sem link em circulação, o produto não ganha contexto suficiente para uma leitura útil.",
+  "Quanto melhor a separação entre campanhas, anúncios e canais, mais clara fica a comparação depois.",
+  "O objetivo agora não é configurar tudo. É começar pelo passo mais concreto.",
 ];
 
 export default function SetupPage() {
   return (
-    <main className="min-h-screen bg-[#050b18] px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl">
+    <main className="relative min-h-screen overflow-hidden bg-[#0E0E0E] px-4 py-8 text-[#E5E2E1] sm:px-6 lg:px-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(90,74,38,0.18),transparent_38%)]"
+      />
+      <div className="relative mx-auto max-w-5xl">
         <ProductNav />
 
-        <section className="rounded-3xl border border-slate-800/80 bg-slate-950/70 p-8 shadow-[0_24px_80px_rgba(2,6,23,0.45)]">
-          <p className="text-xs uppercase tracking-[0.2em] text-cyan-200">
-            Setup inicial
+        <section className="rounded-3xl border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-8 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
+          <p className="text-xs uppercase tracking-[0.2em] text-[#D5C4AB]">
+            Caminho atualizado
           </p>
 
-          <h1 className="mt-3 text-3xl font-semibold text-white sm:text-4xl">
-            Antes do radar, organize o que ele vai ler
+          <h1 className="mt-3 text-3xl font-semibold text-[#E5E2E1] sm:text-4xl">
+            O começo mudou: agora você cria um link primeiro
           </h1>
 
-          <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-300 sm:text-base">
-            O Origem Ads só consegue mostrar com clareza o que pausar, ajustar ou
-            aumentar quando cada origem está rastreável. O primeiro passo útil
-            não é abrir o dashboard vazio. É criar seus Tracking Links.
+          <p className="mt-3 max-w-3xl text-sm leading-7 text-[#D5C4AB]/80 sm:text-base">
+            Esta rota continua existindo por compatibilidade, mas o começo oficial
+            do produto agora é mais direto: crie um link, coloque ele em circulação
+            e depois acompanhe a leitura. Isso reduz atrito e deixa o valor mais
+            claro desde o início.
           </p>
 
           <div className="mt-6 overflow-hidden rounded-full bg-white/10">
-            <div className="h-2 w-1/3 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500" />
+            <div className="h-2 w-1/3 rounded-full bg-gradient-to-r from-[#FFB800] to-[#D99200]" />
           </div>
 
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {setupSteps.map((item) => (
               <div
                 key={item.step}
-                className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"
+                className="rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/70 p-5"
               >
-                <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                <p className="text-xs uppercase tracking-[0.16em] text-[#D5C4AB]/60">
                   {item.step}
                 </p>
-                <h2 className="mt-3 text-lg font-semibold text-white">
+                <h2 className="mt-3 text-lg font-semibold text-[#E5E2E1]">
                   {item.title}
                 </h2>
-                <p className="mt-2 text-sm leading-6 text-slate-300">
+                <p className="mt-2 text-sm leading-6 text-[#D5C4AB]/80">
                   {item.description}
                 </p>
               </div>
@@ -73,15 +78,15 @@ export default function SetupPage() {
           </div>
 
           <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,0.9fr)]">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+            <div className="rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/70 p-5">
+              <p className="text-xs uppercase tracking-[0.16em] text-[#D5C4AB]/60">
                 O que fazer agora
               </p>
 
-              <ul className="mt-4 space-y-3 text-sm leading-6 text-slate-200">
+              <ul className="mt-4 space-y-3 text-sm leading-6 text-[#EDE7DA]">
                 {whyThisMatters.map((item) => (
                   <li key={item} className="flex gap-3">
-                    <span className="mt-1 text-cyan-300">•</span>
+                    <span className="mt-1 text-[#FFB800]">•</span>
                     <span>{item}</span>
                   </li>
                 ))}
@@ -90,41 +95,40 @@ export default function SetupPage() {
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                   href="/dashboard/tracking-links/new"
-                  className="rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950"
+                  className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#271900]"
                 >
                   Criar meu primeiro link
                 </Link>
 
                 <Link
                   href="/dashboard/tracking-links"
-                  className="rounded-xl border border-white/20 px-4 py-2 text-sm text-white"
+                  className="rounded-xl border border-[#514532]/70 px-4 py-2 text-sm text-[#E5E2E1]"
                 >
-                  Ver meus tracking links
+                  Ver meus links
                 </Link>
               </div>
             </div>
 
-            <aside className="rounded-2xl border border-cyan-400/20 bg-cyan-500/10 p-5">
-              <p className="text-xs uppercase tracking-[0.16em] text-cyan-200">
-                Próximo passo opcional
+            <aside className="rounded-2xl border border-[#FFB800]/20 bg-[#FFB800]/10 p-5">
+              <p className="text-xs uppercase tracking-[0.16em] text-[#FFDCA1]">
+                Depois, se precisar
               </p>
 
-              <h2 className="mt-2 text-xl font-semibold text-white">
-                Conectar contas depois
+              <h2 className="mt-2 text-xl font-semibold text-[#E5E2E1]">
+                Conexões entram como apoio
               </h2>
 
-              <p className="mt-2 text-sm leading-6 text-slate-100/90">
-                Se você já quiser preparar uma leitura mais rica, conecte suas contas
-                de mídia depois de organizar os links. Mas o ponto de partida mais útil
-                para o radar é o tracking bem estruturado.
+              <p className="mt-2 text-sm leading-6 text-[#F4EFE6]">
+                Quando fizer sentido, você pode preparar conexões mais avançadas.
+                Mas elas não precisam mais aparecer como o começo da jornada.
               </p>
 
               <div className="mt-5">
                 <Link
-                  href="/connect-ads"
-                  className="inline-flex rounded-xl border border-cyan-200/30 px-4 py-2 text-sm font-medium text-cyan-100"
+                  href="/help"
+                  className="inline-flex rounded-xl border border-[#514532]/70 px-4 py-2 text-sm font-medium text-[#E5E2E1]"
                 >
-                  Conectar contas
+                  Abrir ajuda
                 </Link>
               </div>
             </aside>

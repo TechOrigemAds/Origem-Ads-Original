@@ -4,20 +4,19 @@ export const dashboardCopy = {
   loading: {
     eyebrow: sharedCopy.navigation.dashboard,
     title: "Montando sua leitura",
-    subtitle:
-      "Sinais mais recentes.",
+    subtitle: "Sinais mais recentes.",
   },
   error: {
     eyebrow: sharedCopy.navigation.dashboard,
     title: "Não conseguimos abrir sua leitura",
-    fallbackMessage: "Os dados do dashboard não chegaram como deveriam.",
-    sessionRequired: "Faça login para abrir o dashboard.",
-    invalidResponse: "Resposta inválida do dashboard.",
-    loadFailed: "Erro ao carregar dados do dashboard.",
+    fallbackMessage: "Os dados do painel não chegaram como deveriam.",
+    sessionRequired: "Faça login para abrir o painel.",
+    invalidResponse: "Resposta inválida do painel.",
+    loadFailed: "Erro ao carregar dados do painel.",
     serverContextMessage:
-      "Não foi possível carregar o contexto inicial do dashboard no servidor.",
+      "Não foi possível carregar o contexto inicial do painel no servidor.",
     retryLabel: "Tentar novamente",
-    activationLabel: sharedCopy.actions.continueActivation,
+    activationLabel: sharedCopy.actions.createLink,
     helpLabel: sharedCopy.actions.openHelp,
   },
   header: {
@@ -93,11 +92,11 @@ export const dashboardCopy = {
     eyebrow: sharedCopy.actions.whatNow,
     title: "Sua leitura ainda precisa de mais sinais",
     description:
-      "O sistema precisa de mais cliques no anúncio para fornecer uma leitura completa.",
-    primaryCtaLabel: "Conectar anúncios",
-    secondaryCtaLabel: sharedCopy.actions.continueActivation,
+      "O produto precisa de links em circulação e mais atividade para abrir uma leitura completa.",
+    primaryCtaLabel: sharedCopy.actions.createLink,
+    secondaryCtaLabel: sharedCopy.actions.openLinks,
     followUpNote:
-      "Enquanto isso, conecte o básico e volte aqui para abrir a leitura completa.",
+      "Comece criando um link, coloque ele em circulação e volte aqui para abrir a leitura completa.",
   },
   sections: {
     radar: {

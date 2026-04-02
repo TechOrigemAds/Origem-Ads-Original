@@ -4,11 +4,15 @@
   },
   navigation: {
     dashboard: "Painel",
-    activation: "Ativação",
-    integrations: "Integrações",
-    radar: "Radar",
+    links: "Links",
+    reading: "Leitura",
     help: "Ajuda",
     plans: "Planos",
+    radar: "Leitura",
+
+    // Compatibilidade temporária com fluxo antigo
+    activation: "Links",
+    integrations: "Conexões",
   },
   actions: {
     connect: "Conectar",
@@ -16,10 +20,15 @@
     back: "Voltar",
     nextStep: "Próximo passo",
     whatNow: "O que fazer agora",
-    openDashboard: "Abrir Painel",
+    openDashboard: "Abrir painel",
     openHelp: "Abrir ajuda",
-    continueActivation: "Continuar ativação",
-    openOnboarding: "Abrir primeira leitura",
+    openReading: "Abrir leitura",
+    createLink: "Criar link",
+    openLinks: "Ver meus links",
+
+    // Compatibilidade temporária com fluxo antigo
+    continueActivation: "Criar link",
+    openOnboarding: "Abrir leitura",
   },
   decisions: {
     scale: "Escalar",

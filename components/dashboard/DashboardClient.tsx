@@ -171,17 +171,17 @@ export default function DashboardClient({
               </button>
 
               <Link
-                href="/setup"
+                href="/dashboard/tracking-links/new"
                 className="rounded-xl border border-[#514532]/70 px-4 py-2 text-sm text-[#E5E2E1]"
               >
-                {dashboardCopy.error.activationLabel}
+                Criar link
               </Link>
 
               <Link
                 href="/help"
                 className="rounded-xl border border-[#514532]/70 px-4 py-2 text-sm text-[#E5E2E1]"
               >
-                {dashboardCopy.error.helpLabel}
+                Abrir ajuda
               </Link>
             </div>
           </div>
@@ -296,31 +296,34 @@ export default function DashboardClient({
 
             <section className="rounded-3xl border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-8 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
               <p className="text-xs uppercase tracking-[0.2em] text-[#D5C4AB]/60">
-                {dashboardCopy.empty.eyebrow}
+                Começo do produto
               </p>
               <h2 className="mt-3 text-3xl font-semibold text-[#E5E2E1]">
-                {dashboardCopy.empty.title}
+                Antes do painel, crie seu primeiro link
               </h2>
               <p className="mt-3 max-w-2xl text-sm text-[#D5C4AB]/80">
-                {dashboardCopy.empty.description}
+                O painel fica forte quando seus links começam a alimentar a
+                leitura. O primeiro passo útil agora é criar um link para seu
+                anúncio, campanha ou canal.
               </p>
               <p className="mt-3 max-w-2xl text-sm text-[#D5C4AB]/65">
-                {dashboardCopy.empty.followUpNote}
+                Depois de colocar o link em circulação, volte para acompanhar o
+                que merece atenção e o que pode virar decisão.
               </p>
 
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
-                  href="/connect-ads"
+                  href="/dashboard/tracking-links/new"
                   className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#271900]"
                 >
-                  {dashboardCopy.empty.primaryCtaLabel}
+                  Criar link
                 </Link>
 
                 <Link
-                  href="/setup"
+                  href="/dashboard/tracking-links"
                   className="rounded-xl border border-[#514532]/70 px-4 py-2 text-sm text-[#E5E2E1]"
                 >
-                  {dashboardCopy.empty.secondaryCtaLabel}
+                  Ver meus links
                 </Link>
               </div>
             </section>
@@ -334,7 +337,7 @@ export default function DashboardClient({
                 headline={handoffBannerProps.headline}
                 summary={handoffBannerProps.summary}
                 nextAction={handoffBannerProps.nextAction}
-                confidenceLevel={handoffBannerProps.confidenceLevel}
+                confidenceLevel={handoff.confidenceLevel}
                 onDismiss={handleDismissHandoff}
               />
             ) : null}

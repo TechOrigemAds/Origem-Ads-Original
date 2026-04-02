@@ -6,6 +6,9 @@ import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 export const META_STATE_COOKIE = "meta_oauth_state";
 export const META_SCOPES = ["ads_read", "ads_management", "business_management"];
 
+export const CONNECT_SUPPORT_ROUTE = "/connect-ads";
+export const POST_CONNECT_SUCCESS_ROUTE = "/preview";
+
 const DEFAULT_GRAPH_VERSION = "v22.0";
 
 type MetaConfig = {
@@ -49,18 +52,25 @@ export type MetaAdAccount = {
 
 export type SessionTenantResult =
   | { ok: true; user: User; tenantId: string }
-  | { ok: false; reason: "unauthorized" | "tenant_not_found" | "server_config"; error?: string };
+  | {
+      ok: false;
+      reason: "unauthorized" | "tenant_not_found" | "server_config";
+      error?: string;
+    };
 
 type TenantCandidate = {
   tenant_id?: string | null;
   id?: string | null;
 };
 
-export function getMetaConfig(): { ok: true; config: MetaConfig } | { ok: false; missing: string[] } {
+export function getMetaConfig():
+  | { ok: true; config: MetaConfig }
+  | { ok: false; missing: string[] } {
   const appId = process.env.META_APP_ID?.trim() ?? "";
   const appSecret = process.env.META_APP_SECRET?.trim() ?? "";
   const redirectUri = process.env.META_REDIRECT_URI?.trim() ?? "";
-  const graphVersion = process.env.META_GRAPH_VERSION?.trim() || DEFAULT_GRAPH_VERSION;
+  const graphVersion =
+    process.env.META_GRAPH_VERSION?.trim() || DEFAULT_GRAPH_VERSION;
 
   const missing: string[] = [];
 
@@ -91,8 +101,11 @@ export function getMetaConfig(): { ok: true; config: MetaConfig } | { ok: false;
   };
 }
 
-export function buildConnectAdsUrl(requestUrl: URL, params?: Record<string, string>): URL {
-  const url = new URL("/connect-ads", requestUrl.origin);
+export function buildConnectAdsUrl(
+  requestUrl: URL,
+  params?: Record<string, string>
+): URL {
+  const url = new URL(CONNECT_SUPPORT_ROUTE, requestUrl.origin);
 
   if (params) {
     for (const [key, value] of Object.entries(params)) {
@@ -107,12 +120,14 @@ export function buildConnectAdsUrl(requestUrl: URL, params?: Record<string, stri
 
 export function buildLoginUrl(requestUrl: URL): URL {
   const loginUrl = new URL("/login", requestUrl.origin);
-  loginUrl.searchParams.set("next", "/connect-ads");
+  loginUrl.searchParams.set("next", CONNECT_SUPPORT_ROUTE);
   return loginUrl;
 }
 
 export function buildMetaAuthUrl(config: MetaConfig, state: string): URL {
-  const authUrl = new URL(`https://www.facebook.com/${config.graphVersion}/dialog/oauth`);
+  const authUrl = new URL(
+    `https://www.facebook.com/${config.graphVersion}/dialog/oauth`
+  );
   authUrl.searchParams.set("client_id", config.appId);
   authUrl.searchParams.set("redirect_uri", config.redirectUri);
   authUrl.searchParams.set("response_type", "code");
@@ -146,7 +161,8 @@ export async function resolveUserTenantFromSession(): Promise<SessionTenantResul
     lastError = profileError.message;
   }
 
-  const profileTenantId = (profileRow as TenantCandidate | null)?.tenant_id ?? null;
+  const profileTenantId =
+    (profileRow as TenantCandidate | null)?.tenant_id ?? null;
 
   if (profileTenantId) {
     return {
@@ -156,7 +172,8 @@ export async function resolveUserTenantFromSession(): Promise<SessionTenantResul
     };
   }
 
-  const { data: tenantId, error: tenantError } = await supabase.rpc("get_user_tenant");
+  const { data: tenantId, error: tenantError } =
+    await supabase.rpc("get_user_tenant");
 
   if (!tenantError && tenantId) {
     return {
@@ -183,7 +200,8 @@ export async function resolveUserTenantFromSession(): Promise<SessionTenantResul
     lastError = memberError.message;
   }
 
-  const memberTenantId = (memberRow as TenantCandidate | null)?.tenant_id ?? null;
+  const memberTenantId =
+    (memberRow as TenantCandidate | null)?.tenant_id ?? null;
 
   if (memberTenantId) {
     return {
@@ -227,7 +245,8 @@ export async function resolveUserTenantFromSession(): Promise<SessionTenantResul
     lastError = legacyError.message;
   }
 
-  const legacyTenantId = (legacyRow as TenantCandidate | null)?.tenant_id ?? null;
+  const legacyTenantId =
+    (legacyRow as TenantCandidate | null)?.tenant_id ?? null;
 
   if (legacyTenantId) {
     return {
@@ -248,7 +267,9 @@ function isSchemaFallbackError(errorCode: string | null | undefined): boolean {
   return errorCode === "42P01" || errorCode === "42703";
 }
 
-async function fetchMetaJson<T>(url: URL): Promise<{ data: T | null; error: string | null }> {
+async function fetchMetaJson<T>(
+  url: URL
+): Promise<{ data: T | null; error: string | null }> {
   let response: Response;
 
   try {
@@ -268,7 +289,8 @@ async function fetchMetaJson<T>(url: URL): Promise<{ data: T | null; error: stri
     | null;
 
   if (!response.ok) {
-    const metaError = payload && "error" in payload ? payload.error?.message : null;
+    const metaError =
+      payload && "error" in payload ? payload.error?.message : null;
     return {
       data: null,
       error: metaError || `Meta API request failed (${response.status})`,
@@ -299,7 +321,9 @@ export async function exchangeCodeForLongLivedToken(params: {
     }
   | { error: string }
 > {
-  const shortTokenUrl = new URL(`https://graph.facebook.com/${params.config.graphVersion}/oauth/access_token`);
+  const shortTokenUrl = new URL(
+    `https://graph.facebook.com/${params.config.graphVersion}/oauth/access_token`
+  );
   shortTokenUrl.searchParams.set("client_id", params.config.appId);
   shortTokenUrl.searchParams.set("client_secret", params.config.appSecret);
   shortTokenUrl.searchParams.set("redirect_uri", params.config.redirectUri);
@@ -308,7 +332,9 @@ export async function exchangeCodeForLongLivedToken(params: {
   const shortTokenResult = await fetchMetaJson<MetaTokenPayload>(shortTokenUrl);
 
   if (shortTokenResult.error || !shortTokenResult.data?.access_token) {
-    return { error: shortTokenResult.error || "Failed to exchange Meta authorization code" };
+    return {
+      error: shortTokenResult.error || "Failed to exchange Meta authorization code",
+    };
   }
 
   const shortToken = shortTokenResult.data.access_token;
@@ -317,7 +343,9 @@ export async function exchangeCodeForLongLivedToken(params: {
       ? shortTokenResult.data.expires_in
       : null;
 
-  const longTokenUrl = new URL(`https://graph.facebook.com/${params.config.graphVersion}/oauth/access_token`);
+  const longTokenUrl = new URL(
+    `https://graph.facebook.com/${params.config.graphVersion}/oauth/access_token`
+  );
   longTokenUrl.searchParams.set("grant_type", "fb_exchange_token");
   longTokenUrl.searchParams.set("client_id", params.config.appId);
   longTokenUrl.searchParams.set("client_secret", params.config.appSecret);
@@ -349,7 +377,9 @@ export async function listMetaAdAccounts(params: {
   accessToken: string;
   graphVersion: string;
 }): Promise<{ accounts: MetaAdAccount[]; error: string | null }> {
-  const url = new URL(`https://graph.facebook.com/${params.graphVersion}/me/adaccounts`);
+  const url = new URL(
+    `https://graph.facebook.com/${params.graphVersion}/me/adaccounts`
+  );
   url.searchParams.set("access_token", params.accessToken);
   url.searchParams.set("fields", "id,name,currency,account_status");
   url.searchParams.set("limit", "200");
@@ -467,7 +497,10 @@ function isStatusConstraintError(error: UpsertRuntimeError | null): boolean {
   }
 
   if (error.code === "23514") {
-    return mentionsColumn(error, "status") || errorText(error).includes("ad_accounts_status_check");
+    return (
+      mentionsColumn(error, "status") ||
+      errorText(error).includes("ad_accounts_status_check")
+    );
   }
 
   return false;
