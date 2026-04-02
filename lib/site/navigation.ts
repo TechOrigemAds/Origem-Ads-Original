@@ -1,6 +1,4 @@
-﻿import { navigationCopy } from "@/lib/copy/navigationCopy";
-
-export type SiteNavItem = {
+﻿export type SiteNavItem = {
   href: string;
   label: string;
   aliases?: string[];
@@ -20,63 +18,96 @@ export type HelpTopic = {
 export const productPrimaryNav: SiteNavItem[] = [
   {
     href: "/dashboard",
-    label: navigationCopy.primaryNav.dashboard,
-    aliases: ["/dashboard/radar"],
+    label: "Painel",
   },
   {
-    href: "/setup",
-    label: navigationCopy.primaryNav.activation,
-    aliases: ["/setup", "/analyzing", "/preview", "/paywall", "/onboarding"],
+    href: "/dashboard/tracking-links",
+    label: "Links",
+    aliases: ["/dashboard/tracking-links"],
   },
   {
-    href: "/connect-ads",
-    label: navigationCopy.primaryNav.integrations,
-    aliases: ["/connect-ads", "/dashboard/ads", "/dashboard/tracking-links/new"],
+    href: "/preview",
+    label: "Leitura",
+    aliases: ["/preview", "/paywall", "/analyzing", "/dashboard/radar"],
   },
   {
     href: "/help",
-    label: navigationCopy.primaryNav.help,
+    label: "Ajuda",
+    aliases: ["/help"],
   },
 ];
 
 export const productSecondaryNav: SiteNavItem[] = [
   {
     href: "/pricing",
-    label: navigationCopy.secondaryNav.plans,
+    label: "Planos",
+    aliases: ["/pricing"],
   },
 ];
 
 export const helpQuickLinks: SiteQuickLink[] = [
   {
-    href: "/dashboard",
-    label: navigationCopy.helpQuickLinks.dashboard.label,
-    description: navigationCopy.helpQuickLinks.dashboard.description,
+    href: "/dashboard/tracking-links/new",
+    label: "Criar link",
+    description:
+      "Crie um link para o seu anúncio, campanha ou canal e comece pelo concreto.",
   },
   {
-    href: "/connect-ads",
-    label: navigationCopy.helpQuickLinks.integrations.label,
-    description: navigationCopy.helpQuickLinks.integrations.description,
-  },
-  {
-    href: "/dashboard/ads",
-    label: navigationCopy.helpQuickLinks.metaFallback.label,
-    description: navigationCopy.helpQuickLinks.metaFallback.description,
-  },
-  {
-    href: "/setup",
-    label: navigationCopy.helpQuickLinks.activation.label,
-    description: navigationCopy.helpQuickLinks.activation.description,
+    href: "/dashboard/tracking-links",
+    label: "Ver meus links",
+    description:
+      "Acompanhe seus links, veja status, copie, teste e organize o que já está em circulação.",
   },
   {
     href: "/preview",
-    label: navigationCopy.helpQuickLinks.onboarding.label,
-    description: navigationCopy.helpQuickLinks.onboarding.description,
+    label: "Abrir leitura",
+    description:
+      "Veja o que merece atenção, o que revisar e o que pode virar decisão.",
+  },
+  {
+    href: "/dashboard",
+    label: "Ir para o painel",
+    description:
+      "Volte para a visão principal e acompanhe o que mudou depois da primeira leitura.",
   },
   {
     href: "/pricing",
-    label: navigationCopy.helpQuickLinks.plans.label,
-    description: navigationCopy.helpQuickLinks.plans.description,
+    label: "Ver planos",
+    description:
+      "Compare o que cada plano libera e escolha como continuar com mais contexto.",
+  },
+  {
+    href: "/help",
+    label: "Abrir ajuda",
+    description:
+      "Encontre o próximo passo sem cair em linguagem técnica ou em telas confusas.",
   },
 ];
 
-export const helpTopics: HelpTopic[] = [...navigationCopy.helpTopics];
+export const helpTopics: HelpTopic[] = [
+  {
+    title: "Começo rápido",
+    description:
+      "Primeiro crie um link. Depois fica claro o que acompanhar e o que merece atenção.",
+  },
+  {
+    title: "Links e campanhas",
+    description:
+      "Use um link diferente para cada anúncio, campanha, canal ou ponto de entrada que você quiser comparar.",
+  },
+  {
+    title: "Leitura",
+    description:
+      "A leitura mostra o que revisar, ajustar, aumentar ou parar com base no que o produto já encontrou.",
+  },
+  {
+    title: "Painel",
+    description:
+      "O painel não é o começo. Ele vira sua rotina depois que os links e a leitura já começaram a alimentar o produto.",
+  },
+  {
+    title: "Planos e continuidade",
+    description:
+      "Os planos vendem resultado e continuidade, não mecanismo técnico.",
+  },
+];

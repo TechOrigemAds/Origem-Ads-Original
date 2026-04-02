@@ -2,13 +2,19 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   buildLegalAcceptanceMetadata,
+  DEFAULT_POST_SIGNUP_REDIRECT,
   getPostAuthRedirect,
   hasAcceptedLegal,
   normalizePlan,
   resolveOAuthRedirect,
 } from "@/lib/auth-redirect";
 
-function buildErrorRedirect(origin: string, pathname: "/login" | "/signup", error: string, plan?: string | null) {
+function buildErrorRedirect(
+  origin: string,
+  pathname: "/login" | "/signup",
+  error: string,
+  plan?: string | null
+) {
   const target = new URL(pathname, origin);
   target.searchParams.set("error", error);
 
@@ -19,7 +25,12 @@ function buildErrorRedirect(origin: string, pathname: "/login" | "/signup", erro
   return NextResponse.redirect(target);
 }
 
-function buildNoticeRedirect(origin: string, pathname: "/login" | "/signup", notice: string, plan?: string | null) {
+function buildNoticeRedirect(
+  origin: string,
+  pathname: "/login" | "/signup",
+  notice: string,
+  plan?: string | null
+) {
   const target = new URL(pathname, origin);
   target.searchParams.set("notice", notice);
 
@@ -56,10 +67,17 @@ export async function GET(request: NextRequest) {
     plan,
   });
 
-  if (redirectTarget.startsWith("/setup")) {
+  const isSignupFlow = redirectTarget.startsWith(DEFAULT_POST_SIGNUP_REDIRECT);
+
+  if (isSignupFlow) {
     if (!legalAccepted) {
       await supabase.auth.signOut();
-      return buildNoticeRedirect(origin, "/signup", "continue_google_signup", plan);
+      return buildNoticeRedirect(
+        origin,
+        "/signup",
+        "continue_google_signup",
+        plan
+      );
     }
 
     await supabase.auth.updateUser({

@@ -7,7 +7,11 @@ export const ONBOARDING_STEPS = [
   "insight",
 ] as const;
 
-export const PRIMARY_ONBOARDING_STEPS = ["goal", "integration", "insight"] as const;
+export const PRIMARY_ONBOARDING_STEPS = [
+  "goal",
+  "integration",
+  "insight",
+] as const;
 
 export type OnboardingStepId = (typeof ONBOARDING_STEPS)[number];
 export type PrimaryOnboardingStepId = (typeof PRIMARY_ONBOARDING_STEPS)[number];
@@ -28,14 +32,18 @@ export function createInitialOnboardingProgress(): OnboardingProgressState {
   };
 }
 
-export function isPrimaryOnboardingStep(value: unknown): value is PrimaryOnboardingStepId {
+export function isPrimaryOnboardingStep(
+  value: unknown
+): value is PrimaryOnboardingStepId {
   return (
     typeof value === "string" &&
     PRIMARY_ONBOARDING_STEPS.includes(value as PrimaryOnboardingStepId)
   );
 }
 
-export function toPrimaryOnboardingStep(step: OnboardingStepId): PrimaryOnboardingStepId {
+export function toPrimaryOnboardingStep(
+  step: OnboardingStepId
+): PrimaryOnboardingStepId {
   if (step === "integration" || step === "setup" || step === "sync") {
     return "integration";
   }
@@ -47,8 +55,12 @@ export function toPrimaryOnboardingStep(step: OnboardingStepId): PrimaryOnboardi
   return "goal";
 }
 
-export function getStepIndex(step: OnboardingStepId | PrimaryOnboardingStepId): number {
-  return PRIMARY_ONBOARDING_STEPS.indexOf(toPrimaryOnboardingStep(step as OnboardingStepId));
+export function getStepIndex(
+  step: OnboardingStepId | PrimaryOnboardingStepId
+): number {
+  return PRIMARY_ONBOARDING_STEPS.indexOf(
+    toPrimaryOnboardingStep(step as OnboardingStepId)
+  );
 }
 
 export function isStepCompleted(
@@ -59,7 +71,11 @@ export function isStepCompleted(
 }
 
 export function stepToPath(step: OnboardingStepId): string {
-  return `/onboarding/${step}`;
+  if (step === "insight") {
+    return "/preview";
+  }
+
+  return "/dashboard/tracking-links/new";
 }
 
 export function resolveNextOnboardingStep(
@@ -77,7 +93,10 @@ export function resolveNextOnboardingStep(
   }
 
   const currentIndex = getStepIndex(baseStep);
-  const nextIndex = Math.min(currentIndex + 1, PRIMARY_ONBOARDING_STEPS.length - 1);
+  const nextIndex = Math.min(
+    currentIndex + 1,
+    PRIMARY_ONBOARDING_STEPS.length - 1
+  );
   return PRIMARY_ONBOARDING_STEPS[nextIndex];
 }
 
@@ -85,9 +104,15 @@ export function resolveNextOnboardingPath(
   state: OnboardingProgressState,
   fromStep?: OnboardingStepId
 ): string {
-  return stepToPath(resolveNextOnboardingStep(state, fromStep));
+  const nextStep = resolveNextOnboardingStep(state, fromStep);
+
+  if (nextStep === "insight") {
+    return "/preview";
+  }
+
+  return "/dashboard/tracking-links/new";
 }
 
 export function resolveLegacyActivationPath(): string {
-  return "/connect-ads";
+  return "/dashboard/tracking-links/new";
 }

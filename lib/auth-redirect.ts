@@ -26,11 +26,22 @@ const SURFACE_PLAN_LABELS: Record<SurfacePlan, string> = {
   lucro: "Lucro",
 };
 
-export function normalizeAuthIntent(value: string | null | undefined): AuthIntent {
+const LEGACY_REDIRECT_MAP: Record<string, string> = {
+  "/setup": DEFAULT_POST_AUTH_REDIRECT,
+  "/connect-ads": DEFAULT_POST_AUTH_REDIRECT,
+  "/onboarding": DEFAULT_POST_AUTH_REDIRECT,
+  "/analyzing": "/preview",
+};
+
+export function normalizeAuthIntent(
+  value: string | null | undefined
+): AuthIntent {
   return value === "signup" ? "signup" : "login";
 }
 
-export function normalizePlan(value: string | null | undefined): SurfacePlan | null {
+export function normalizePlan(
+  value: string | null | undefined
+): SurfacePlan | null {
   if (!value) return null;
 
   if (value === "análise" || value === "proteção" || value === "lucro") {
@@ -44,7 +55,9 @@ export function normalizePlan(value: string | null | undefined): SurfacePlan | n
   return null;
 }
 
-export function getLegacyPlan(value: string | null | undefined): SupportedPlan | null {
+export function getLegacyPlan(
+  value: string | null | undefined
+): SupportedPlan | null {
   const surfacePlan = normalizePlan(value);
   if (!surfacePlan) return null;
   return SURFACE_TO_LEGACY_PLAN[surfacePlan];
@@ -60,16 +73,25 @@ export function getSignupRedirect(plan: string | null | undefined): string {
   const normalizedPlan = normalizePlan(plan);
 
   if (normalizedPlan) {
-    return `${DEFAULT_POST_SIGNUP_REDIRECT}?plan=${encodeURIComponent(normalizedPlan)}`;
+    return `${DEFAULT_POST_SIGNUP_REDIRECT}?plan=${encodeURIComponent(
+      normalizedPlan
+    )}`;
   }
 
   return DEFAULT_POST_SIGNUP_REDIRECT;
 }
 
-export function sanitizeRelativeRedirect(value: string | null | undefined): string | null {
+export function sanitizeRelativeRedirect(
+  value: string | null | undefined
+): string | null {
   if (!value) return null;
 
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\") || /[\r\n]/.test(value)) {
+  if (
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.startsWith("/\\") ||
+    /[\r\n]/.test(value)
+  ) {
     return null;
   }
 
@@ -81,8 +103,21 @@ export function sanitizeRelativeRedirect(value: string | null | undefined): stri
     return null;
   }
 
-  if (!decoded.startsWith("/") || decoded.startsWith("//") || decoded.startsWith("/\\") || /[\r\n]/.test(decoded)) {
+  if (
+    !decoded.startsWith("/") ||
+    decoded.startsWith("//") ||
+    decoded.startsWith("/\\") ||
+    /[\r\n]/.test(decoded)
+  ) {
     return null;
+  }
+
+  return value;
+}
+
+function normalizeLegacyRedirect(value: string): string {
+  if (value in LEGACY_REDIRECT_MAP) {
+    return LEGACY_REDIRECT_MAP[value];
   }
 
   return value;
@@ -95,16 +130,7 @@ export function getPostAuthRedirect(value: string | null | undefined): string {
     return DEFAULT_POST_AUTH_REDIRECT;
   }
 
-  if (
-    safeRedirect === "/dashboard" ||
-    safeRedirect === "/setup" ||
-    safeRedirect === "/preview" ||
-    safeRedirect === "/onboarding"
-  ) {
-    return DEFAULT_POST_AUTH_REDIRECT;
-  }
-
-  return safeRedirect;
+  return normalizeLegacyRedirect(safeRedirect);
 }
 
 export function hasAcceptedLegal(value: string | null | undefined): boolean {
@@ -167,7 +193,10 @@ export function resolveOAuthRedirect(params: {
   return getPostAuthRedirect(params.next);
 }
 
-export function buildLegalAcceptanceMetadata(method: AuthMethod, name?: string | null) {
+export function buildLegalAcceptanceMetadata(
+  method: AuthMethod,
+  name?: string | null
+) {
   return {
     legal_acceptance_method: method,
     legal_acceptance_at: new Date().toISOString(),

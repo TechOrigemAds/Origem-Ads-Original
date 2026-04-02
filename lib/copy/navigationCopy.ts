@@ -2,63 +2,73 @@
 
 export const navigationCopy = {
   brandLabel: sharedCopy.brand.name,
-  brandSubtitle: "",
+  brandSubtitle: "Clareza para decidir",
   primaryNav: {
     dashboard: sharedCopy.navigation.dashboard,
-    integrations: sharedCopy.navigation.integrations,
-    activation: sharedCopy.navigation.activation,
+    links: "Links",
+    reading: "Leitura",
     help: sharedCopy.navigation.help,
   },
   secondaryNav: {
     plans: sharedCopy.navigation.plans,
   },
   helpQuickLinks: {
+    createLink: {
+      label: "Criar link",
+      description:
+        "Crie um link para seu anúncio, campanha ou canal e comece pelo que é concreto.",
+    },
+    links: {
+      label: "Ver meus links",
+      description:
+        "Acompanhe seus links, veja status, copie, teste e organize o que já está em circulação.",
+    },
+    reading: {
+      label: "Abrir leitura",
+      description:
+        "Veja o que merece atenção, o que revisar e o que pode virar decisão.",
+    },
     dashboard: {
-      label: "Abrir dashboard",
+      label: "Abrir painel",
       description:
-        "Volte para ver o resultado, o que perdeu força e o que vale ajustar.",
-    },
-    integrations: {
-      label: "Abrir integrações",
-      description:
-        "Conecte Meta ou Google quando precisar alimentar sua leitura.",
-    },
-    metaFallback: {
-      label: "Revisar conexões Meta",
-      description:
-        "Use esta tela de apoio quando precisar conferir contas conectadas ou refazer a conexão.",
-    },
-    activation: {
-      label: "Continuar ativação",
-      description:
-        "Retome o caminho principal para abrir sua primeira leitura sem cair em um labirinto.",
-    },
-    onboarding: {
-      label: "Abrir primeira leitura",
-      description:
-        "Se quiser recomeçar a jornada principal, este é o atalho mais curto.",
+        "Volte para acompanhar o que mudou depois que seus links começaram a alimentar o produto.",
     },
     plans: {
       label: "Ver planos",
       description:
-        "Veja os planos quando quiser continuar depois da primeira leitura.",
+        "Compare os planos quando quiser continuar com mais contexto e profundidade.",
+    },
+    help: {
+      label: "Abrir ajuda",
+      description:
+        "Encontre o próximo passo sem cair em linguagem técnica ou em telas confusas.",
     },
   },
   helpTopics: [
     {
       title: "Por onde começar",
       description:
-        "Conta nova começa em Ativação. Depois disso, use integrações e telas de apoio só quando precisar.",
+        "Comece criando um link. Depois fica claro o que acompanhar e o que merece atenção.",
     },
     {
-      title: "Como voltar ao fluxo",
+      title: "Links e campanhas",
       description:
-        "A navegação principal leva para dashboard, ativação, integrações, ajuda e planos sem te prender em um fluxo longo.",
+        "Use um link diferente para cada anúncio, campanha, canal ou ponto de entrada que você quiser comparar.",
     },
     {
-      title: "Quando usar cada tela",
+      title: "Leitura",
       description:
-        "Dashboard mostra o que merece atenção. Integrações alimentam a leitura. Ajuda encurta o caminho quando surgir dúvida.",
+        "A leitura mostra o que revisar, ajustar, aumentar ou parar com base no que o produto já encontrou.",
+    },
+    {
+      title: "Painel",
+      description:
+        "O painel não é o começo. Ele vira sua rotina depois que os links e a leitura já começaram a alimentar o produto.",
+    },
+    {
+      title: "Planos e continuidade",
+      description:
+        "Os planos vendem resultado e continuidade, não mecanismo técnico.",
     },
   ],
 } as const;
