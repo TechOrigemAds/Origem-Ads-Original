@@ -17,13 +17,13 @@ export default function LandingNavbar() {
         </Link>
 
         <div className="hidden items-center gap-7 md:flex">
-          <a
-            href="#como-funciona"
+          <Link
+            href="/first-signal"
             className="text-sm transition-colors hover:text-[var(--oa-text-primary)]"
             style={{ color: "var(--oa-text-secondary)" }}
           >
             Como funciona
-          </a>
+          </Link>
 
           <a
             href="#planos"
@@ -95,14 +95,14 @@ export default function LandingNavbar() {
           }}
         >
           <div className="flex flex-col gap-4">
-            <a
-              href="#como-funciona"
+            <Link
+              href="/first-signal"
               className="text-sm transition-colors hover:text-[var(--oa-text-primary)]"
               style={{ color: "var(--oa-text-secondary)" }}
               onClick={() => setOpen(false)}
             >
               Como funciona
-            </a>
+            </Link>
 
             <a
               href="#planos"

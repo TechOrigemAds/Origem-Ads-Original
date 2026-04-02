@@ -1,46 +1,57 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import type { SmokeTrackingRunResult, SmokeTrackingState } from "@/components/dev/types";
+import { useState } from "react";
+import type { SmokeTrackingState } from "@/components/dev/types";
 
 type SmokeTrackingToolProps = {
   data: SmokeTrackingState;
 };
 
+type SmokeTrackingCheck = {
+  name: string;
+  ok: boolean;
+  details?: unknown | null;
+};
+
+type SmokeTrackingRun = {
+  status: "PASS" | "WARNING" | "CRITICAL";
+  message: string;
+  startedAt: string;
+  finishedAt: string;
+  durationMs: number;
+  checks: SmokeTrackingCheck[];
+};
+
 type ApiSuccess = {
-  status: "ok";
-  run: SmokeTrackingRunResult;
+  run: SmokeTrackingRun;
 };
 
 type ApiFailure = {
   error?: string;
-  run?: SmokeTrackingRunResult;
+  run?: SmokeTrackingRun | null;
 };
 
-function statusClassName(
-  status: SmokeTrackingState["status"] | SmokeTrackingRunResult["status"]
-): string {
-  if (status === "CRITICAL") return "control-room-status-chip control-room-status-critical";
-  if (status === "WARNING") return "control-room-status-chip control-room-status-warning";
-  return "control-room-status-chip control-room-status-pass";
+function statusClassName(status: "PASS" | "WARNING" | "CRITICAL"): string {
+  if (status === "CRITICAL") {
+    return "border border-red-400/40 bg-red-500/10 text-red-200";
+  }
+
+  if (status === "WARNING") {
+    return "border border-amber-400/40 bg-amber-500/10 text-amber-200";
+  }
+
+  return "border border-emerald-400/40 bg-emerald-500/10 text-emerald-200";
 }
 
 export default function SmokeTrackingTool({ data }: SmokeTrackingToolProps) {
   const router = useRouter();
   const [running, setRunning] = useState(false);
-  const [runResult, setRunResult] = useState<SmokeTrackingRunResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [runResult, setRunResult] = useState<SmokeTrackingRun | null>(null);
 
-  const passedChecks = useMemo(
-    () => runResult?.checks.filter((check) => check.ok).length ?? 0,
-    [runResult]
-  );
-
-  const failedChecks = useMemo(
-    () => runResult?.checks.filter((check) => !check.ok) ?? [],
-    [runResult]
-  );
+  const passedChecks = runResult?.checks.filter((check) => check.ok).length ?? 0;
+  const failedChecks = runResult?.checks.filter((check) => !check.ok) ?? [];
 
   async function handleRun() {
     setRunning(true);
@@ -54,15 +65,23 @@ export default function SmokeTrackingTool({ data }: SmokeTrackingToolProps) {
 
       const payload = (await response.json()) as ApiSuccess | ApiFailure;
 
-      if (!response.ok || !("run" in payload) || !payload.run) {
-        setRunResult(payload.run ?? null);
-        setErrorMessage(payload.error ?? "Falha ao executar o smoke tracking.");
+      const runFromPayload = "run" in payload ? payload.run ?? null : null;
+      const errorFromPayload =
+        "error" in payload && typeof payload.error === "string"
+          ? payload.error
+          : "Falha ao executar o smoke tracking.";
+
+      if (!response.ok || !runFromPayload) {
+        setRunResult(runFromPayload);
+        setErrorMessage(errorFromPayload);
         return;
       }
 
-      setRunResult(payload.run);
+      setRunResult(runFromPayload);
+      setErrorMessage(null);
       router.refresh();
     } catch (error) {
+      setRunResult(null);
       setErrorMessage(
         error instanceof Error ? error.message : "Falha ao executar o smoke tracking."
       );
@@ -82,6 +101,7 @@ export default function SmokeTrackingTool({ data }: SmokeTrackingToolProps) {
             Executa a trilha crítica real do tracking spine direto pela Control Room.
           </p>
         </div>
+
         <span
           className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] ${statusClassName(
             data.status
@@ -96,8 +116,10 @@ export default function SmokeTrackingTool({ data }: SmokeTrackingToolProps) {
           tracking_sessions: {data.trackingSessions24h} · click_events: {data.clickEvents24h} ·
           orders: {data.orders24h} · attribution: {data.attribution24h}
         </p>
+
         <p className="text-[var(--oa-text-muted)]">
-          visão agregada em {new Date(data.checkedAt).toLocaleString("pt-BR", { hour12: false })}
+          visão agregada em{" "}
+          {new Date(data.checkedAt).toLocaleString("pt-BR", { hour12: false })}
         </p>
 
         <button
@@ -110,13 +132,25 @@ export default function SmokeTrackingTool({ data }: SmokeTrackingToolProps) {
         </button>
 
         {errorMessage ? (
-          <div className="rounded-xl border border-[color:var(--oa-red)]/30 bg-[var(--oa-red-soft)] px-3 py-2 text-[12px] text-[var(--oa-text-primary)]">
+          <div
+            className="rounded-xl px-3 py-2 text-[12px] text-[var(--oa-text-primary)]"
+            style={{
+              border: "1px solid rgba(239, 68, 68, 0.3)",
+              background: "var(--oa-red-soft)",
+            }}
+          >
             {errorMessage}
           </div>
         ) : null}
 
         {runResult ? (
-          <div className="rounded-xl border border-[var(--oa-card-border)] bg-[color:var(--oa-card-inner)]/70 p-3 text-[12px] text-[var(--oa-text-secondary)]">
+          <div
+            className="rounded-xl p-3 text-[12px] text-[var(--oa-text-secondary)]"
+            style={{
+              border: "1px solid var(--oa-card-border)",
+              background: "color-mix(in srgb, var(--oa-card-inner) 70%, transparent 30%)",
+            }}
+          >
             <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] ${statusClassName(
@@ -130,18 +164,29 @@ export default function SmokeTrackingTool({ data }: SmokeTrackingToolProps) {
                 checks ok: {passedChecks}/{runResult.checks.length}
               </span>
             </div>
+
             <p className="mt-2 text-[var(--oa-text-primary)]">{runResult.message}</p>
+
             <p className="mt-1 text-[var(--oa-text-muted)]">
-              iniciado: {new Date(runResult.startedAt).toLocaleString("pt-BR", { hour12: false })} · finalizado: {new Date(runResult.finishedAt).toLocaleString("pt-BR", { hour12: false })}
+              iniciado:{" "}
+              {new Date(runResult.startedAt).toLocaleString("pt-BR", { hour12: false })} ·
+              finalizado:{" "}
+              {new Date(runResult.finishedAt).toLocaleString("pt-BR", { hour12: false })}
             </p>
+
             {failedChecks.length > 0 ? (
               <div className="mt-3 space-y-2">
                 {failedChecks.map((check) => (
                   <div
                     key={check.name}
-                    className="rounded-lg border border-[color:var(--oa-red)]/20 bg-[var(--oa-red-soft)] px-3 py-2"
+                    className="rounded-lg px-3 py-2"
+                    style={{
+                      border: "1px solid rgba(239, 68, 68, 0.2)",
+                      background: "var(--oa-red-soft)",
+                    }}
                   >
                     <p className="font-semibold text-[var(--oa-text-primary)]">{check.name}</p>
+
                     {check.details ? (
                       <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words text-[11px] text-[var(--oa-text-secondary)]">
                         {JSON.stringify(check.details, null, 2)}

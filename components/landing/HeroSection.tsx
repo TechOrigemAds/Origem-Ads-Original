@@ -45,7 +45,8 @@ export default function HeroSection() {
                   className="mt-6 max-w-[760px] text-[15px] leading-relaxed sm:text-base lg:text-[1.08rem]"
                   style={{ color: "var(--oa-text-secondary)" }}
                 >
-                  Crie seu primeiro link. Depois fica claro o que pausar, ajustar ou aumentar.
+                  Configure uma vez. Depois o radar mostra o que pausar,
+                  ajustar ou escalar.
                 </p>
 
                 <div className="mt-8 flex w-full max-w-[560px] flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:items-center sm:justify-center">
@@ -61,7 +62,7 @@ export default function HeroSection() {
                   </button>
 
                   <Link
-                    href="/primeiro-link"
+                    href="/first-signal"
                     className="inline-flex w-full items-center justify-center rounded-xl border px-6 py-3.5 text-sm font-semibold transition-all hover:-translate-y-0.5 sm:w-auto"
                     style={{
                       borderColor: "rgba(255,255,255,0.10)",

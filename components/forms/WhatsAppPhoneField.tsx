@@ -51,7 +51,6 @@ function splitInitialValue(
 
   const digits = onlyDigits(initialValue);
 
-  // tenta casar pelo maior dial code disponível
   const countryDialCodes = defaultCountries
     .map((country) => parseCountry(country))
     .map((country) => country.dialCode)
@@ -111,13 +110,13 @@ export default function WhatsAppPhoneField({
         {label}
       </label>
 
-      <div className="grid gap-3 sm:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="grid gap-3 sm:grid-cols-[160px_minmax(0,1fr)]">
         <div>
           <span className="mb-2 block text-xs uppercase tracking-[0.18em] text-white/45">
             DDI
           </span>
 
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-2.5 py-2">
             <CountrySelector
               selectedCountry={country.iso2}
               onSelect={(selectedCountry) => {
@@ -132,17 +131,28 @@ export default function WhatsAppPhoneField({
                 }
               }}
               countries={defaultCountries}
-              preferredCountries={["br", "us", "pt", "ar", "mx", "gb", "es", "fr", "de", "it"]}
+              preferredCountries={[
+                "br",
+                "us",
+                "pt",
+                "ar",
+                "mx",
+                "gb",
+                "es",
+                "fr",
+                "de",
+                "it",
+              ]}
               hideDropdown={false}
               disabled={disabled}
               buttonStyle={{
                 width: "100%",
-                height: "44px",
+                height: "40px",
                 border: "0",
                 background: "transparent",
                 color: "#fff",
                 justifyContent: "flex-start",
-                gap: "10px",
+                gap: "8px",
                 fontSize: "14px",
                 fontWeight: 500,
                 padding: "0",
@@ -193,7 +203,8 @@ export default function WhatsAppPhoneField({
           />
 
           <p className="mt-2 text-xs text-white/50">
-            Comece com o código de área. Ex.: {country.iso2 === "br" ? "11 99999-9999" : "DDD / área + número"}.
+            Comece com o código de área. Ex.:{" "}
+            {country.iso2 === "br" ? "11 99999-9999" : "DDD / área + número"}.
           </p>
         </div>
       </div>
