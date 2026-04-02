@@ -119,8 +119,16 @@ async function resolveTenantIdForUser(params: {
   };
 }
 
-export async function requireTenantContext(request: NextRequest): Promise<AuthResult> {
-  const supabase = getSupabaseAdminClient();
+export async function requireTenantContext(
+  request: NextRequest
+): Promise<AuthResult> {
+  let supabase: SupabaseClient | null = null;
+
+  try {
+    supabase = getSupabaseAdminClient();
+  } catch {
+    supabase = null;
+  }
 
   if (!supabase) {
     return {
@@ -167,7 +175,10 @@ export async function requireTenantContext(request: NextRequest): Promise<AuthRe
   if (tenantResolution.fatalError) {
     return {
       ok: false,
-      response: NextResponse.json({ error: tenantResolution.fatalError }, { status: 500 }),
+      response: NextResponse.json(
+        { error: tenantResolution.fatalError },
+        { status: 500 }
+      ),
     };
   }
 
