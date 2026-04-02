@@ -1,27 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function FirstSignalPage() {
-  const [loading, setLoading] = useState(false);
-  const router = useRouter();
-
-  async function handleCreateLink() {
-    if (loading) return;
-    setLoading(true);
-
-    try {
-      await fetch("/api/tracking-links", {
-        method: "POST",
-      });
-
-    router.push("/first-link-ready");    } catch (error) {
-      console.error(error);
-      setLoading(false);
-    }
-  }
-
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#09111f] text-white">
       <style jsx>{`
@@ -35,7 +16,8 @@ export default function FirstSignalPage() {
         }
 
         @keyframes pulseSoft {
-          0%, 100% {
+          0%,
+          100% {
             opacity: 0.35;
             transform: scale(1);
           }
@@ -46,7 +28,8 @@ export default function FirstSignalPage() {
         }
 
         @keyframes floatSignal {
-          0%, 100% {
+          0%,
+          100% {
             transform: translateY(0px);
           }
           50% {
@@ -86,7 +69,8 @@ export default function FirstSignalPage() {
               </h1>
 
               <p className="max-w-xl text-base leading-relaxed text-white/60 md:text-lg">
-                Assim que alguém clicar no seu link, você começa a ver o que funciona.
+                Assim que alguém clicar no seu link, você começa a ver o que
+                funciona.
               </p>
 
               <p className="pt-2 text-[11px] font-medium uppercase tracking-[0.24em] text-emerald-300/80">
@@ -107,20 +91,28 @@ export default function FirstSignalPage() {
             </div>
 
             <div className="mx-auto flex w-full max-w-sm flex-col gap-4 md:mx-0">
-              <button
-                onClick={handleCreateLink}
-                disabled={loading}
-                className="group relative overflow-hidden rounded-2xl bg-emerald-400 px-6 py-4 text-lg font-semibold text-black transition hover:bg-emerald-300 disabled:opacity-60"
+              <Link
+                href="/?auth=signup&plan=protecao"
+                className="group relative overflow-hidden rounded-2xl bg-emerald-400 px-6 py-4 text-center text-lg font-semibold text-black transition hover:bg-emerald-300"
               >
                 <span className="relative z-10 inline-flex items-center gap-2">
-                  {loading ? "Criando..." : "Criar meu primeiro link"}
-                  <span className="transition-transform group-hover:translate-x-1">→</span>
+                  Ver minha primeira leitura
+                  <span className="transition-transform group-hover:translate-x-1">
+                    →
+                  </span>
                 </span>
                 <div className="absolute inset-0 bg-white/10 opacity-0 transition-opacity group-hover:opacity-100" />
-              </button>
+              </Link>
+
+              <Link
+                href="/#planos"
+                className="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] px-6 py-4 text-sm font-medium text-white/82 transition hover:bg-white/[0.07]"
+              >
+                Ver planos
+              </Link>
 
               <p className="text-xs text-white/45">
-                Você envia esse link nos seus anúncios ou WhatsApp.
+                A criação real do seu primeiro link acontece depois do acesso.
               </p>
 
               <p className="text-xs text-white/28">
@@ -164,7 +156,7 @@ export default function FirstSignalPage() {
               <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 rounded-full border border-white/8 bg-white/[0.03] px-4 py-2 backdrop-blur-md">
                 <span className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-emerald-300/80">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-                  aguardando primeiros sinais
+                  demo pública do primeiro sinal
                 </span>
               </div>
             </div>

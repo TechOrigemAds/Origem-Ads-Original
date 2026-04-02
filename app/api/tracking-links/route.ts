@@ -41,6 +41,22 @@ function sanitizeNullable(value: unknown): string | null {
   return trimmed ? trimmed : null;
 }
 
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value
+  );
+}
+
+function sanitizeUuidNullable(value: unknown): string | null {
+  const raw = sanitizeNullable(value);
+
+  if (!raw) {
+    return null;
+  }
+
+  return isUuid(raw) ? raw : null;
+}
+
 function normalizePhone(value: unknown): string | null {
   const raw = sanitizeNullable(value);
 
@@ -162,7 +178,10 @@ async function resolveTenantPlanAndCapabilities(params: {
   const { supabase, tenantId } = params;
 
   // 1) tenta tabela tenants
-  let tenantResult: { data: unknown; error: unknown } = { data: null, error: null };
+  let tenantResult: { data: unknown; error: unknown } = {
+    data: null,
+    error: null,
+  };
   try {
     tenantResult = await supabase
       .from("tenants")
@@ -356,6 +375,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const providedAdId = sanitizeNullable(body.ad_id);
+
+  if (providedAdId && !isUuid(providedAdId)) {
+    return NextResponse.json(
+      {
+        error:
+          "ad_id inválido. Informe um UUID real de anúncio ou deixe esse campo vazio.",
+        code: "INVALID_AD_ID",
+      },
+      { status: 400 }
+    );
+  }
+
   const baseSlug = slugify(name);
   const slug = `${baseSlug || "origem"}-${Math.random()
     .toString(36)
@@ -383,7 +415,7 @@ export async function POST(request: NextRequest) {
     ad_account_id: sanitizeNullable(body.ad_account_id),
     campaign_id: sanitizeNullable(body.campaign_id),
     adset_id: sanitizeNullable(body.adset_id),
-    ad_id: sanitizeNullable(body.ad_id),
+    ad_id: sanitizeUuidNullable(body.ad_id),
   };
 
   const { data, error } = await supabase

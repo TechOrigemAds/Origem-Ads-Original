@@ -111,14 +111,14 @@ export default function PruneIntegrationLogsTool() {
   }
 
   return (
-    <section className="rounded-xl border border-cyan-400/25 bg-card/85 p-6 shadow-[0_0_28px_rgba(34,211,238,0.12)]">
-      <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-cyan-200">
-        Prune Old Integration Logs
+    <section className="control-room-card-soft rounded-2xl p-5">
+      <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--oa-text-secondary)]">
+        Prune Integration Logs
       </h2>
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="flex-1">
-          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.1em] text-slate-400">
+          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.1em] text-[var(--oa-text-muted)]">
             olderThanDays (min 7)
           </span>
           <input
@@ -127,14 +127,14 @@ export default function PruneIntegrationLogsTool() {
             max={3650}
             value={olderThanDays}
             onChange={(event) => setOlderThanDays(event.target.value)}
-            className="w-full rounded-lg border border-slate-700/70 bg-slate-900/70 px-3 py-2 text-sm text-slate-100 outline-none"
+            className="control-room-input w-full rounded-xl px-3 py-2 text-sm outline-none"
           />
         </label>
         <button
           type="button"
           onClick={runPreview}
           disabled={busy !== null}
-          className="rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-3 py-2 text-xs font-medium uppercase tracking-[0.12em] text-cyan-200 hover:bg-cyan-500/20 disabled:opacity-60"
+          className="control-room-button-secondary rounded-xl px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] disabled:opacity-60"
         >
           Preview
         </button>
@@ -142,28 +142,27 @@ export default function PruneIntegrationLogsTool() {
           type="button"
           onClick={runPrune}
           disabled={!canPrune || busy !== null}
-          className="rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-xs font-medium uppercase tracking-[0.12em] text-amber-200 hover:bg-amber-500/20 disabled:opacity-60"
+          className="control-room-button-danger rounded-xl px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] disabled:opacity-60"
         >
           Prune
         </button>
       </div>
 
-      <p className="mt-3 text-xs text-slate-300">{statusText}</p>
+      <p className="mt-3 text-xs text-[var(--oa-text-secondary)]">{statusText}</p>
 
       {preview ? (
-        <div className="mt-3 rounded-lg border border-slate-700/70 bg-slate-900/70 p-3 text-xs text-slate-200">
+        <div className="mt-3 rounded-xl border border-[var(--oa-card-border)] bg-[color:var(--oa-card-inner)]/70 p-3 text-xs text-[var(--oa-text-secondary)]">
           <p>candidateCount: {preview.candidateCount}</p>
           <p>oldestCandidateAt: {preview.oldestCandidateAt ?? "-"}</p>
           <p>newestCandidateAt: {preview.newestCandidateAt ?? "-"}</p>
           <p>
-            breakdown: info={preview.breakdown.info} warn={preview.breakdown.warn} error=
-            {preview.breakdown.error} other={preview.breakdown.other}
+            breakdown: info={preview.breakdown.info} warn={preview.breakdown.warn} error={preview.breakdown.error} other={preview.breakdown.other}
           </p>
         </div>
       ) : null}
 
       {pruneResult ? (
-        <div className="mt-3 rounded-lg border border-emerald-400/35 bg-emerald-500/10 p-3 text-xs text-emerald-100">
+        <div className="mt-3 rounded-xl border border-[color:var(--oa-green)]/30 bg-[var(--oa-green-soft)] p-3 text-xs text-[var(--oa-text-primary)]">
           <p>deletedCount: {pruneResult.deletedCount}</p>
           <p>oldestDeletedAt: {pruneResult.oldestDeletedAt ?? "-"}</p>
           <p>newestDeletedAt: {pruneResult.newestDeletedAt ?? "-"}</p>

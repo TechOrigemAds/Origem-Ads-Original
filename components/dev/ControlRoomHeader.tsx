@@ -7,9 +7,9 @@ type ControlRoomHeaderProps = {
 };
 
 function statusClassName(status: ControlRoomExecutiveSummary["status"]): string {
-  if (status === "CRITICAL") return "border-red-400/30 bg-red-500/10 text-red-200";
-  if (status === "WARNING") return "border-amber-400/30 bg-amber-500/10 text-amber-200";
-  return "border-emerald-400/30 bg-emerald-500/10 text-emerald-300";
+  if (status === "CRITICAL") return "control-room-status-chip control-room-status-critical";
+  if (status === "WARNING") return "control-room-status-chip control-room-status-warning";
+  return "control-room-status-chip control-room-status-pass";
 }
 
 export default function ControlRoomHeader({
@@ -18,34 +18,37 @@ export default function ControlRoomHeader({
   executiveSummary,
 }: ControlRoomHeaderProps) {
   return (
-    <header className="rounded-xl border border-cyan-400/30 bg-card/85 p-6 shadow-[0_0_35px_rgba(34,211,238,0.18)] backdrop-blur">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <p className="text-xs uppercase tracking-[0.35em] text-cyan-300/80">Mission Control</p>
-          <h1 className="mt-2 text-2xl font-semibold text-white md:text-3xl">
-            Origem Ads Network Operations Center
+    <header className="control-room-card rounded-3xl p-6 sm:p-7">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-2xl">
+          <p className="control-room-eyebrow text-xs uppercase tracking-[0.35em]">Sala de Operação</p>
+          <h1 className="mt-3 text-3xl font-semibold text-[var(--oa-text-primary)] md:text-4xl">
+            Origem Ads · visão crítica do motor
           </h1>
-          <p className="mt-2 text-sm text-slate-300">
-            Founder access only. Observability layer: tracking, pipeline, decisions, and alerts.
+          <p className="mt-3 text-sm leading-6 text-[var(--oa-text-secondary)] sm:text-[15px]">
+            Tracking, atribuição, radar e ações operacionais no mesmo lugar. A base do tracking e
+            da atribuição é real. Métricas de infra estimadas continuam marcadas como leitura de
+            apoio.
           </p>
         </div>
 
-        <div className="space-y-2 text-right">
+        <div className="space-y-2 lg:text-right">
           <div
-            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${statusClassName(
+            className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] ${statusClassName(
               executiveSummary.status
             )}`}
           >
-            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-300" />
+            <span className="h-2 w-2 rounded-full bg-current opacity-80" />
             {executiveSummary.status}
           </div>
-          <p className="text-xs text-slate-300">
-            fallback: {executiveSummary.fallback} | active incident: {executiveSummary.brokenActive} |
-            historical debt: {executiveSummary.brokenAcknowledgedHistoricalDebt} | missing:{" "}
-            {executiveSummary.missing}
+          <p className="text-xs text-[var(--oa-text-secondary)]">
+            fallback: {executiveSummary.fallback} · incidentes ativos: {executiveSummary.brokenActive} ·
+            dívida histórica: {executiveSummary.brokenAcknowledgedHistoricalDebt} · missing: {executiveSummary.missing}
           </p>
-          <p className="text-xs text-slate-400">admin: {adminEmail}</p>
-          <p className="text-xs text-slate-400">snapshot: {new Date(generatedAt).toLocaleString()}</p>
+          <p className="text-xs text-[var(--oa-text-muted)]">admin: {adminEmail}</p>
+          <p className="text-xs text-[var(--oa-text-muted)]">
+            snapshot: {new Date(generatedAt).toLocaleString("pt-BR", { hour12: false })}
+          </p>
         </div>
       </div>
     </header>

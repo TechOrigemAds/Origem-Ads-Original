@@ -36,6 +36,7 @@ import {
 } from "@/lib/control-room-auth";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
+import "@/app/landing-theme.css";
 
 export const dynamic = "force-dynamic";
 
@@ -1117,21 +1118,17 @@ export default async function ControlRoomPage({
 
   if (!hasSessionAccess && !legacyEmail) {
     return (
-      <main className="relative min-h-screen overflow-hidden bg-[#030712] text-slate-100">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(34,211,238,0.12),transparent_38%),radial-gradient(circle_at_80%_0%,rgba(99,102,241,0.16),transparent_42%),radial-gradient(circle_at_50%_100%,rgba(16,185,129,0.12),transparent_40%)]" />
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(30,41,59,0.25)_1px,transparent_1px),linear-gradient(90deg,rgba(30,41,59,0.25)_1px,transparent_1px)] bg-[size:46px_46px]" />
+      <main className="landing-theme landing-selection control-room-theme relative min-h-screen overflow-hidden text-[var(--oa-text-primary)]">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_center,color-mix(in_srgb,var(--oa-amber-glow)_100%,transparent)_0%,transparent_36%)]" />
+        <div className="control-room-grid pointer-events-none absolute inset-0" />
 
         <div className="relative mx-auto flex min-h-screen w-full max-w-[520px] items-center px-4 py-10">
-          <section className="w-full rounded-3xl border border-cyan-400/20 bg-slate-950/85 p-8 shadow-[0_30px_90px_rgba(2,6,23,0.45)] backdrop-blur">
-            <p className="text-xs uppercase tracking-[0.35em] text-cyan-300/80">
-              Sala de comando
-            </p>
+          <section className="control-room-card w-full rounded-3xl p-8">
+            <p className="control-room-eyebrow text-xs uppercase tracking-[0.35em]">Sala de Operação</p>
 
-            <h1 className="mt-3 text-3xl font-semibold text-white">
-              Acesso restrito do administrador
-            </h1>
+            <h1 className="mt-3 text-3xl font-semibold text-[var(--oa-text-primary)]">Acesso restrito do administrador</h1>
 
-            <p className="mt-3 text-sm text-slate-300">
+            <p className="mt-3 text-sm text-[var(--oa-text-secondary)]">
               Entre com o email e a senha da sala secreta para abrir o monitoramento interno do
               Origem Ads.
             </p>
@@ -1149,7 +1146,7 @@ export default async function ControlRoomPage({
                   type="email"
                   name="email"
                   defaultValue={adminEmail}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none placeholder:text-white/25"
+                  className="control-room-input w-full rounded-xl px-4 py-3 text-sm outline-none"
                   autoComplete="email"
                   required
                 />
@@ -1162,29 +1159,29 @@ export default async function ControlRoomPage({
                 <input
                   type="password"
                   name="password"
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none placeholder:text-white/25"
+                  className="control-room-input w-full rounded-xl px-4 py-3 text-sm outline-none"
                   autoComplete="current-password"
                   required
                 />
               </div>
 
               {errorMessage ? (
-                <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                <p className="rounded-xl border border-[color:var(--oa-red)]/30 bg-[var(--oa-red-soft)] px-3 py-2 text-xs text-[var(--oa-text-primary)]">
                   {errorMessage}
                 </p>
               ) : null}
 
               <button
                 type="submit"
-                className="w-full rounded-xl bg-cyan-400 px-4 py-3 text-sm font-semibold text-slate-950"
+                className="landing-cta w-full rounded-xl px-4 py-3 text-sm font-semibold"
               >
                 Entrar na sala de comando
               </button>
             </form>
 
-            <div className="mt-4 flex items-center justify-between gap-3 text-xs text-slate-400">
+            <div className="mt-4 flex items-center justify-between gap-3 text-xs text-[var(--oa-text-muted)]">
               <span>Acesso apenas para o admin configurado.</span>
-              <Link href="/" className="text-cyan-200 hover:text-cyan-100">
+              <Link href="/" className="text-[var(--oa-primary-light)] hover:text-[var(--oa-text-primary)]">
                 Voltar ao site
               </Link>
             </div>
@@ -1198,11 +1195,14 @@ export default async function ControlRoomPage({
   const resolvedAdminEmail = legacyEmail ?? adminEmail;
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#030712] text-slate-100">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(34,211,238,0.12),transparent_38%),radial-gradient(circle_at_80%_0%,rgba(99,102,241,0.16),transparent_42%),radial-gradient(circle_at_50%_100%,rgba(16,185,129,0.12),transparent_40%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(30,41,59,0.25)_1px,transparent_1px),linear-gradient(90deg,rgba(30,41,59,0.25)_1px,transparent_1px)] bg-[size:46px_46px]" />
+    <main className="landing-theme landing-selection control-room-theme relative min-h-screen overflow-hidden text-[var(--oa-text-primary)]">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_center,color-mix(in_srgb,var(--oa-amber-glow)_100%,transparent)_0%,transparent_36%)]" />
+      <div className="control-room-grid pointer-events-none absolute inset-0" />
 
       <div className="relative mx-auto flex w-full max-w-[1400px] flex-col gap-6 px-4 py-6 sm:px-6 md:py-8">
+        <section className="control-room-card-soft rounded-2xl px-4 py-3 text-sm text-[var(--oa-text-secondary)]">
+          Tracking, atribuição, radar e ações de correção usam dados reais. Latência, conexões e cache continuam como leitura estimada até a observabilidade nativa entrar.
+        </section>
         <ControlRoomHeader
           adminEmail={resolvedAdminEmail}
           generatedAt={snapshot.generatedAt}
@@ -1224,9 +1224,9 @@ export default async function ControlRoomPage({
           <CanonicalGate data={snapshot.canonicalGate} />
         </div>
 
-        <section className="rounded-xl border border-cyan-400/25 bg-card/85 p-6 shadow-[0_0_28px_rgba(34,211,238,0.12)]">
+        <section className="control-room-card rounded-2xl p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-cyan-200">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--oa-text-secondary)]">
               Operational Tools
             </h2>
             <RefreshSnapshotButton />

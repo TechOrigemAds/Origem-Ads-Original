@@ -118,14 +118,14 @@ product: {
       {
         id: "step1",
         num: "01",
-        title: "Conecte",
-        desc: "Conecte suas contas e comece sem burocracia técnica.",
+        title: "Crie",
+        desc: "Crie um link diferente para cada anúncio ou campanha.",
       },
       {
         id: "step2",
         num: "02",
-        title: "Veja",
-        desc: "Veja quais anúncios trouxeram clientes e quais só consumiram investimento.",
+        title: "Conecte",
+        desc: "Conecte esse link ao anúncio, ao post, ao story ou à bio.",
       },
       {
         id: "step3",

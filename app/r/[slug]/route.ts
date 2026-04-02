@@ -13,6 +13,18 @@ function toNullableString(value: unknown): string | null {
   return trimmed ? trimmed : null;
 }
 
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value
+  );
+}
+
+function sanitizeUuidNullable(value: unknown): string | null {
+  const raw = toNullableString(value);
+  if (!raw) return null;
+  return isUuid(raw) ? raw : null;
+}
+
 function normalizePhone(value: unknown): string | null {
   const raw = toNullableString(value);
 
@@ -171,7 +183,8 @@ export async function GET(
 
     const trackingId = uuidv4();
     const tenantId = toNullableString(link.tenant_id);
-    const adId = toNullableString(link.ad_id);
+    const rawAdId = toNullableString(link.ad_id);
+    const adId = sanitizeUuidNullable(link.ad_id);
     const trackingLinkId = toNullableString(link.id);
     const destinationType = toNullableString(link.destination_type) || "whatsapp";
     const phoneNumber = normalizePhone(link.phone_number);
@@ -195,6 +208,15 @@ export async function GET(
         { error: "Tracking link invalido (dados obrigatorios ausentes)." },
         { status: 400 }
       );
+    }
+
+    if (rawAdId && !adId) {
+      console.warn("tracking_link_invalid_ad_id_ignored", {
+        tracking_link_id: trackingLinkId,
+        tenant_id: tenantId,
+        slug,
+        raw_ad_id: rawAdId,
+      });
     }
 
     const resolvedAd = await resolveAdIdForPublicRoute({
