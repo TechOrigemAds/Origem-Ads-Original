@@ -27,10 +27,16 @@ type OrderRevenueRow = {
   order_value?: number | string | null;
 };
 
+type OrderTrackingRow = {
+  id: string | null;
+  tracking_id?: string | null;
+};
+
 export type AttributionPipelineResult = {
   resolved: number;
   inserted: number;
   skipped: number;
+  trackingReconcileUpdated: number;
   reconcileUpdated: number;
   refreshed: boolean;
   refreshError: string | null;
@@ -202,6 +208,120 @@ async function fetchOrderRevenueMap(params: {
   };
 }
 
+async function fetchOrderTrackingMap(params: {
+  supabase: SupabaseClient;
+  orderIds: string[];
+}): Promise<{ byOrderId: Map<string, string>; error: string | null }> {
+  const { supabase, orderIds } = params;
+
+  const { data, error } = await supabase.from("orders").select("id,tracking_id").in("id", orderIds);
+
+  if (error) {
+    return { byOrderId: new Map(), error: error.message };
+  }
+
+  const byOrderId = new Map<string, string>();
+
+  for (const row of ((data ?? []) as unknown as OrderTrackingRow[])) {
+    const orderId = normalizeTenantId(row.id);
+    const trackingId = normalizeTenantId(row.tracking_id);
+
+    if (!orderId || !trackingId) {
+      continue;
+    }
+
+    byOrderId.set(orderId, trackingId);
+  }
+
+  return { byOrderId, error: null };
+}
+
+export async function reconcile_attribution_tracking_ids(params: {
+  supabase: SupabaseClient;
+  tenantId?: string | null;
+  limit?: number;
+}): Promise<{ updated: number; error: string | null }> {
+  const { supabase } = params;
+  const tenantId = normalizeTenantId(params.tenantId);
+  const limit = getSafeLimit(params.limit);
+  const candidateLimit = Math.max(200, Math.min(limit * 5, 5000));
+
+  let query = supabase
+    .from("attribution_results")
+    .select("id,order_id,tracking_id")
+    .is("tracking_id", null)
+    .not("order_id", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(candidateLimit);
+
+  if (tenantId) {
+    query = query.eq("tenant_id", tenantId);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    return { updated: 0, error: error.message };
+  }
+
+  const candidates = (data ?? []) as Array<{
+    id: string | null;
+    order_id: string | null;
+    tracking_id: string | null;
+  }>;
+
+  if (candidates.length === 0) {
+    return { updated: 0, error: null };
+  }
+
+  const orderIds = Array.from(
+    new Set(
+      candidates
+        .map((row) => normalizeTenantId(row.order_id))
+        .filter((value): value is string => value !== null)
+    )
+  );
+
+  if (orderIds.length === 0) {
+    return { updated: 0, error: null };
+  }
+
+  const trackingMap = await fetchOrderTrackingMap({ supabase, orderIds });
+
+  if (trackingMap.error) {
+    return { updated: 0, error: trackingMap.error };
+  }
+
+  let updated = 0;
+
+  for (const row of candidates) {
+    const attributionId = normalizeTenantId(row.id);
+    const orderId = normalizeTenantId(row.order_id);
+
+    if (!attributionId || !orderId) {
+      continue;
+    }
+
+    const nextTrackingId = trackingMap.byOrderId.get(orderId);
+    if (!nextTrackingId) {
+      continue;
+    }
+
+    const { error: updateError } = await supabase
+      .from("attribution_results")
+      .update({ tracking_id: nextTrackingId })
+      .eq("id", attributionId);
+
+    if (updateError) {
+      return { updated, error: updateError.message };
+    }
+
+    updated += 1;
+  }
+
+  return { updated, error: null };
+}
+
 export async function reconcile_attributed_revenue(params: {
   supabase: SupabaseClient;
   tenantId?: string | null;
@@ -352,7 +472,25 @@ export async function run_attribution_pipeline(params?: {
 
   let refreshed = false;
   let refreshError: string | null = null;
+  let trackingReconcileUpdated = 0;
   let reconcileUpdated = 0;
+
+  const trackingReconcileResult = await reconcile_attribution_tracking_ids({
+    supabase,
+    tenantId,
+    limit,
+  });
+
+  if (trackingReconcileResult.error) {
+    throw new Error(`reconcile_attribution_tracking_ids failed: ${trackingReconcileResult.error}`);
+  }
+
+  trackingReconcileUpdated = trackingReconcileResult.updated;
+  console.info("attribution_tracking_reconcile_result", {
+    tenantId,
+    inserted: attributed.inserted,
+    updated: trackingReconcileUpdated,
+  });
 
   const reconcileResult = await reconcile_attributed_revenue({
     supabase,
@@ -371,7 +509,12 @@ export async function run_attribution_pipeline(params?: {
     updated: reconcileUpdated,
   });
 
-  if (attributed.inserted > 0 || reconcileUpdated > 0) {
+  const hasMeaningfulUpdates =
+    attributed.inserted > 0 ||
+    trackingReconcileUpdated > 0 ||
+    reconcileUpdated > 0;
+
+  if (hasMeaningfulUpdates) {
     const refreshResult = await refresh_ad_performance_mv({ supabase });
     refreshed = refreshResult.refreshed;
     refreshError = refreshResult.error;
@@ -394,6 +537,7 @@ export async function run_attribution_pipeline(params?: {
     resolved: resolved.rows.length,
     inserted: attributed.inserted,
     skipped: attributed.skipped,
+    trackingReconcileUpdated,
     reconcileUpdated,
     refreshed,
     refreshError,

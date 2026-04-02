@@ -43,9 +43,13 @@ function normalizePhone(value: unknown): string | null {
   return digits;
 }
 
+function buildTrackingRef(trackingId: string): string {
+  return `trk:${trackingId}`;
+}
+
 function interpolateRef(message: string | null, trackingId: string): string | null {
   if (!message) return null;
-  return message.replace(/\{ref\}/g, trackingId);
+  return message.replace(/\{ref\}/g, buildTrackingRef(trackingId));
 }
 
 function addParamIfMissing(url: URL, key: string, value: string | null) {

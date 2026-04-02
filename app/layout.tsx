@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./landing-theme.css";
 import type { Metadata, Viewport } from "next";
 import { landingCopy } from "@/lib/copy/landingCopy";
 
@@ -12,7 +13,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#050b18",
+  themeColor: "#0e0e0e",
 };
 
 export default function RootLayout({
@@ -22,7 +23,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR" className="scroll-smooth">
-      <body className="min-h-screen bg-[#050b18] text-slate-100 antialiased">
+      <body className="landing-theme min-h-screen bg-[var(--oa-bg)] text-[var(--oa-text-primary)] antialiased">
         {children}
       </body>
     </html>

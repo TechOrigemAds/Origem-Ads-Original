@@ -132,12 +132,48 @@ export const PLAN_DEFINITIONS: Record<PlanCode, PlanDefinition> = {
   },
 };
 
+function normalizePlanCodeCandidate(value: string | null | undefined): PlanCode | null {
+  if (!value) {
+    return null;
+  }
+
+  const normalized = value.trim().toLowerCase();
+
+  if (
+    [
+      "lucro",
+      "growth",
+      "pro",
+      "premium",
+      "plus",
+      "profit",
+    ].includes(normalized)
+  ) {
+    return "lucro";
+  }
+
+  if (
+    [
+      "protecao",
+      "proteção",
+      "starter",
+      "basic",
+      "entry",
+      "start",
+    ].includes(normalized)
+  ) {
+    return "protecao";
+  }
+
+  return null;
+}
+
 export function isPlanCode(value: string): value is PlanCode {
-  return value === "protecao" || value === "lucro";
+  return normalizePlanCodeCandidate(value) !== null;
 }
 
 export function resolvePlanCode(value: string | null | undefined): PlanCode {
-  return value === "lucro" ? "lucro" : "protecao";
+  return normalizePlanCodeCandidate(value) ?? "protecao";
 }
 
 export function getPlanDefinition(planCode: PlanCode): PlanDefinition {
@@ -180,7 +216,7 @@ export function normalizeTenantCapabilities(
   const base = getPlanCapabilities(planCode);
 
   if (!overrides) {
-    return base;
+    return { ...base };
   }
 
   const mergedBooleans = ALL_CAPABILITY_KEYS.reduce<Record<CapabilityKey, boolean>>(

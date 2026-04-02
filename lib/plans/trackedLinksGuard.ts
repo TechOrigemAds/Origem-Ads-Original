@@ -42,17 +42,20 @@ export type TrackingLinksGuardResult =
       error: string;
     };
 
+function toSafeNonNegativeInteger(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+
+  return Math.max(0, Math.floor(value));
+}
+
 export function buildTrackingLinksLimitState(
   activeCount: number,
   maxActive: number
 ): TrackingLinksLimitState {
-  const safeActiveCount = Number.isFinite(activeCount)
-    ? Math.max(0, activeCount)
-    : 0;
-
-  const safeMaxActive = Number.isFinite(maxActive)
-    ? Math.max(0, maxActive)
-    : 0;
+  const safeActiveCount = toSafeNonNegativeInteger(activeCount);
+  const safeMaxActive = toSafeNonNegativeInteger(maxActive);
 
   const remaining = Math.max(0, safeMaxActive - safeActiveCount);
 
@@ -60,7 +63,8 @@ export function buildTrackingLinksLimitState(
     activeCount: safeActiveCount,
     maxActive: safeMaxActive,
     remaining,
-    isLimitReached: safeActiveCount >= safeMaxActive,
+    isLimitReached:
+      safeMaxActive > 0 ? safeActiveCount >= safeMaxActive : false,
   };
 }
 
@@ -100,7 +104,7 @@ export async function getActiveTrackingLinksCount(
   }
 
   return typeof result?.count === "number" && Number.isFinite(result.count)
-    ? result.count
+    ? Math.max(0, Math.floor(result.count))
     : 0;
 }
 

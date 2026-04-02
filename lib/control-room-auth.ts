@@ -107,7 +107,7 @@ export function getControlRoomCookieOptions() {
     httpOnly: true,
     sameSite: "lax" as const,
     secure: process.env.NODE_ENV === "production",
-    path: "/grid/alpha-7e91c2-monitor",
+    path: "/",
     maxAge: DEFAULT_COOKIE_MAX_AGE_SECONDS,
   };
 }
