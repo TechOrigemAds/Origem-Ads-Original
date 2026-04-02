@@ -519,7 +519,7 @@ async function run() {
   const attributionLookup = await admin
     .from("attribution_results")
     .select(
-      "id, tenant_id, order_id, click_id, external_ad_id, attributed_revenue, engine_type, created_at"
+      "id, tenant_id, order_id, tracking_id, click_id, external_ad_id, attributed_revenue, engine_type, created_at"
     )
     .eq("tenant_id", seed.tenantId)
     .eq("order_id", orderLookup.data.id)
@@ -537,6 +537,53 @@ async function run() {
       attribution_result_id: attributionLookup.data.id,
     })
   );
+
+  const attributionTrackingId = attributionLookup.data.tracking_id
+    ? String(attributionLookup.data.tracking_id).trim()
+    : null;
+
+  if (!attributionTrackingId || attributionTrackingId !== trackingId) {
+    fail("contract_violation_attribution_tracking_id_missing_or_mismatch", {
+      expected_tracking_id: trackingId,
+      actual_tracking_id: attributionTrackingId,
+      attribution_result_id: attributionLookup.data.id,
+      order_id: attributionLookup.data.order_id,
+      tenant_id: attributionLookup.data.tenant_id,
+    });
+  }
+
+  checks.push(
+    buildCheck("attribution_tracking_id_filled", true, {
+      attribution_result_id: attributionLookup.data.id,
+      expected_tracking_id: trackingId,
+      actual_tracking_id: attributionTrackingId,
+    })
+  );
+
+  const nullTrackingRoundLookup = await admin
+    .from("attribution_results")
+    .select("id", { count: "exact", head: true })
+    .eq("tenant_id", seed.tenantId)
+    .eq("order_id", orderLookup.data.id)
+    .is("tracking_id", null);
+
+  if (nullTrackingRoundLookup.error) {
+    fail("contract_violation_manual_backfill_still_needed", {
+      expected_tracking_id: trackingId,
+      order_id: orderLookup.data.id,
+      tenant_id: seed.tenantId,
+      query_error: nullTrackingRoundLookup.error.message,
+    });
+  }
+
+  if ((nullTrackingRoundLookup.count ?? 0) > 0) {
+    fail("contract_violation_manual_backfill_still_needed", {
+      expected_tracking_id: trackingId,
+      order_id: orderLookup.data.id,
+      tenant_id: seed.tenantId,
+      null_tracking_rows_for_round: nullTrackingRoundLookup.count,
+    });
+  }
 
   logGateHeader("STEP blocked-track-contract");
   const botWindowStart = nowIso();

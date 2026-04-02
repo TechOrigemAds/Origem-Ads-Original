@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireTenantContext } from "@/lib/api-auth";
 import {
+  ALL_CAPABILITY_KEYS,
   normalizeTenantCapabilities,
   resolvePlanCode,
   type CapabilityOverrides,
@@ -19,6 +20,11 @@ type SupabaseLike = {
 type PlanState = {
   planCode: ReturnType<typeof resolvePlanCode>;
   capabilities: CapabilityOverrides;
+};
+
+type KeyValueCapabilitiesState = {
+  planCode: string | null;
+  capabilities: CapabilityOverrides | null;
 };
 
 function slugify(value: string): string {
@@ -66,12 +72,10 @@ function normalizePhone(value: unknown): string | null {
 
   let digits = raw.replace(/\D/g, "");
 
-  // Brasil sem código do país
   if (digits.length === 10 || digits.length === 11) {
     digits = `55${digits}`;
   }
 
-  // aceita apenas formato brasileiro simples do seu fluxo atual
   if (digits.length < 12 || digits.length > 13) {
     return null;
   }
@@ -92,18 +96,55 @@ function toResponseItem(origin: string, row: TrackingLinkRow) {
   };
 }
 
-function extractPlanCodeFromRow(row: GenericRecord | null): string | null {
-  if (!row) {
+function extractObject(value: unknown): GenericRecord | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
     return null;
   }
 
-  const candidates = [
-    row.plan_code,
-    row.plan,
-    row.subscription_plan,
-    row.current_plan,
-  ];
+  return value as GenericRecord;
+}
 
+function extractBoolean(value: unknown): boolean | null {
+  if (typeof value === "boolean") {
+    return value;
+  }
+
+  if (typeof value === "number") {
+    if (value === 1) return true;
+    if (value === 0) return false;
+  }
+
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const normalized = value.trim().toLowerCase();
+
+  if (["true", "1", "yes", "y", "enabled", "active", "on"].includes(normalized)) {
+    return true;
+  }
+
+  if (["false", "0", "no", "n", "disabled", "inactive", "off"].includes(normalized)) {
+    return false;
+  }
+
+  return null;
+}
+
+function extractNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number(value.trim());
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  return null;
+}
+
+function extractPlanCodeFromCandidates(candidates: unknown[]): string | null {
   for (const candidate of candidates) {
     if (typeof candidate === "string" && candidate.trim()) {
       return candidate.trim();
@@ -113,79 +154,328 @@ function extractPlanCodeFromRow(row: GenericRecord | null): string | null {
   return null;
 }
 
-function extractCapabilitiesFromRow(
+function extractPlanCodeFromRow(row: GenericRecord | null): string | null {
+  if (!row) {
+    return null;
+  }
+
+  const metadata = extractObject(row.metadata);
+
+  return extractPlanCodeFromCandidates([
+    row.plan_code,
+    row.plan,
+    row.subscription_plan,
+    row.current_plan,
+    row.profile,
+    metadata?.plan_code,
+    metadata?.plan,
+    metadata?.subscription_plan,
+    metadata?.current_plan,
+    metadata?.profile,
+    typeof metadata?.value === "string" ? metadata.value : null,
+  ]);
+}
+
+function extractCapabilitiesFromWideRow(
   row: GenericRecord | null
 ): CapabilityOverrides | null {
   if (!row) {
     return null;
   }
 
-  const direct = row.capabilities;
-  if (direct && typeof direct === "object" && !Array.isArray(direct)) {
-    return direct as CapabilityOverrides;
-  }
-
-  const booleanCapabilityKeys = [
-    "trial_access",
-    "onboarding_minimal",
-    "tracking_links_enabled",
-    "tracking_table_enabled",
-    "campaign_link_registration_enabled",
-    "whatsapp_basic_tracking_enabled",
-    "basic_radar_enabled",
-    "best_worst_origin_enabled",
-    "basic_decision_signals_enabled",
-    "essential_monitoring_enabled",
-    "money_leak_enabled",
-    "expected_revenue_enabled",
-    "confidence_score_enabled",
-    "advanced_origin_reading_enabled",
-    "creative_comparison_enabled",
-    "whatsapp_alerts_enabled",
-    "continuous_recommendations_enabled",
-    "advanced_signal_density_enabled",
-  ] as const;
-
-  type BooleanCapabilityKey = (typeof booleanCapabilityKeys)[number];
-
-  const extracted: Partial<Record<BooleanCapabilityKey, boolean>> & {
-    max_tracked_links_active?: number;
-  } = {};
-
+  const metadata = extractObject(row.metadata);
+  const extracted: CapabilityOverrides = {};
   let hasAny = false;
 
-  for (const key of booleanCapabilityKeys) {
-    const value = row[key];
-    if (typeof value === "boolean") {
-      extracted[key] = value;
+  for (const key of ALL_CAPABILITY_KEYS) {
+    const direct = extractBoolean(row[key]);
+    const metadataValue = extractBoolean(metadata?.[key]);
+
+    const resolved =
+      typeof direct === "boolean"
+        ? direct
+        : typeof metadataValue === "boolean"
+          ? metadataValue
+          : null;
+
+    if (typeof resolved === "boolean") {
+      extracted[key] = resolved;
       hasAny = true;
     }
   }
 
-  const maxTrackedLinks = row.max_tracked_links_active;
-  if (typeof maxTrackedLinks === "number") {
-    extracted.max_tracked_links_active = maxTrackedLinks;
+  const maxTrackedLinksActive =
+    extractNumber(row.max_tracked_links_active) ??
+    extractNumber(metadata?.max_tracked_links_active);
+
+  if (typeof maxTrackedLinksActive === "number" && maxTrackedLinksActive > 0) {
+    extracted.max_tracked_links_active = maxTrackedLinksActive;
     hasAny = true;
   }
 
-  return hasAny ? (extracted as CapabilityOverrides) : null;
+  return hasAny ? extracted : null;
 }
 
-async function resolveTenantPlanAndCapabilities(params: {
+function extractCapabilityKeyFromRow(row: GenericRecord): string | null {
+  const candidates = [
+    row.capability_key,
+    row.capability_name,
+    row.capability,
+    row.key,
+    row.name,
+    row.slug,
+  ];
+
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) {
+      return candidate.trim().toLowerCase();
+    }
+  }
+
+  return null;
+}
+
+function mergeCapabilityOverrides(
+  base: CapabilityOverrides | null,
+  extra: CapabilityOverrides | null
+): CapabilityOverrides | null {
+  if (!base && !extra) {
+    return null;
+  }
+
+  return {
+    ...(base ?? {}),
+    ...(extra ?? {}),
+  };
+}
+
+function extractCapabilitiesFromKeyValueRows(
+  rows: GenericRecord[]
+): KeyValueCapabilitiesState {
+  let planCode: string | null = null;
+  let capabilities: CapabilityOverrides | null = null;
+
+  for (const row of rows) {
+    const metadata = extractObject(row.metadata);
+    const wideCapabilities = extractCapabilitiesFromWideRow(row);
+
+    if (wideCapabilities) {
+      capabilities = mergeCapabilityOverrides(capabilities, wideCapabilities);
+    }
+
+    const rowPlanCode = extractPlanCodeFromRow(row);
+    if (rowPlanCode) {
+      planCode = rowPlanCode;
+    }
+
+    const capabilityKey = extractCapabilityKeyFromRow(row);
+    const isEnabled =
+      extractBoolean(row.is_enabled) ??
+      extractBoolean(row.enabled) ??
+      extractBoolean(row.active) ??
+      extractBoolean(metadata?.is_enabled) ??
+      extractBoolean(metadata?.enabled) ??
+      extractBoolean(metadata?.active);
+
+    if (capabilityKey) {
+      if (ALL_CAPABILITY_KEYS.includes(capabilityKey as (typeof ALL_CAPABILITY_KEYS)[number])) {
+        if (typeof isEnabled === "boolean") {
+          capabilities = {
+            ...(capabilities ?? {}),
+            [capabilityKey]: isEnabled,
+          };
+        }
+      }
+
+      if (capabilityKey === "max_tracked_links_active") {
+        const maxTrackedLinksActive =
+          extractNumber(row.value) ??
+          extractNumber(row.max_tracked_links_active) ??
+          extractNumber(metadata?.value) ??
+          extractNumber(metadata?.max_tracked_links_active);
+
+        if (typeof maxTrackedLinksActive === "number" && maxTrackedLinksActive > 0) {
+          capabilities = {
+            ...(capabilities ?? {}),
+            max_tracked_links_active: maxTrackedLinksActive,
+          };
+        }
+      }
+
+      if (
+        capabilityKey === "profile" ||
+        capabilityKey === "plan" ||
+        capabilityKey === "plan_code" ||
+        capabilityKey === "subscription_plan" ||
+        capabilityKey === "current_plan"
+      ) {
+        const planFromKeyValue = extractPlanCodeFromCandidates([
+          row.value,
+          row.plan,
+          row.plan_code,
+          row.profile,
+          metadata?.value,
+          metadata?.plan,
+          metadata?.plan_code,
+          metadata?.profile,
+        ]);
+
+        if (planFromKeyValue) {
+          planCode = planFromKeyValue;
+        }
+      }
+    }
+
+    if (metadata) {
+      for (const key of ALL_CAPABILITY_KEYS) {
+        const metadataValue = extractBoolean(metadata[key]);
+        if (typeof metadataValue === "boolean") {
+          capabilities = {
+            ...(capabilities ?? {}),
+            [key]: metadataValue,
+          };
+        }
+      }
+
+      const maxTrackedLinksActive = extractNumber(metadata.max_tracked_links_active);
+      if (typeof maxTrackedLinksActive === "number" && maxTrackedLinksActive > 0) {
+        capabilities = {
+          ...(capabilities ?? {}),
+          max_tracked_links_active: maxTrackedLinksActive,
+        };
+      }
+
+      const metadataPlanCode = extractPlanCodeFromCandidates([
+        metadata.profile,
+        metadata.plan,
+        metadata.plan_code,
+        metadata.subscription_plan,
+        metadata.current_plan,
+      ]);
+
+      if (metadataPlanCode) {
+        planCode = metadataPlanCode;
+      }
+    }
+  }
+
+  return { planCode, capabilities };
+}
+
+function isSubscriptionActive(row: GenericRecord): boolean {
+  const activeFlag =
+    extractBoolean(row.active) ??
+    extractBoolean(row.is_active) ??
+    extractBoolean(row.enabled);
+
+  if (activeFlag === true) {
+    return true;
+  }
+
+  const status = extractPlanCodeFromCandidates([
+    row.status,
+    row.stripe_status,
+    row.subscription_status,
+    row.state,
+  ])?.toLowerCase();
+
+  return Boolean(
+    status &&
+      ["active", "trialing", "trial", "paid"].includes(status)
+  );
+}
+
+async function resolvePlanCodeFromSubscriptions(params: {
   supabase: SupabaseLike;
   tenantId: string;
-}): Promise<PlanState> {
+}): Promise<string | null> {
   const { supabase, tenantId } = params;
 
-  // 1) tenta tabela tenants
+  let subscriptionsResult: { data: unknown; error: unknown } = {
+    data: null,
+    error: null,
+  };
+
+  try {
+    subscriptionsResult = await supabase
+      .from("subscriptions")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .order("updated_at", { ascending: false });
+  } catch {
+    subscriptionsResult = { data: null, error: null };
+  }
+
+  const rows = Array.isArray(subscriptionsResult?.data)
+    ? (subscriptionsResult.data as GenericRecord[])
+    : [];
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  const prioritized = [...rows].sort((a, b) => {
+    const aScore = isSubscriptionActive(a) ? 1 : 0;
+    const bScore = isSubscriptionActive(b) ? 1 : 0;
+    return bScore - aScore;
+  });
+
+  for (const row of prioritized) {
+    const planCode = extractPlanCodeFromRow(row);
+    if (planCode) {
+      return planCode;
+    }
+  }
+
+  return null;
+}
+
+async function resolveTenantCapabilitiesKeyValue(params: {
+  supabase: SupabaseLike;
+  tenantId: string;
+}): Promise<KeyValueCapabilitiesState> {
+  const { supabase, tenantId } = params;
+
+  let capabilitiesResult: { data: unknown; error: unknown } = {
+    data: null,
+    error: null,
+  };
+
+  try {
+    capabilitiesResult = await supabase
+      .from("tenant_capabilities")
+      .select("*")
+      .eq("tenant_id", tenantId);
+  } catch {
+    capabilitiesResult = { data: null, error: null };
+  }
+
+  const rows = Array.isArray(capabilitiesResult?.data)
+    ? (capabilitiesResult.data as GenericRecord[])
+    : [];
+
+  if (rows.length === 0) {
+    return { planCode: null, capabilities: null };
+  }
+
+  return extractCapabilitiesFromKeyValueRows(rows);
+}
+
+async function resolveLegacyTenantState(params: {
+  supabase: SupabaseLike;
+  tenantId: string;
+}): Promise<{ planCode: string | null; capabilities: CapabilityOverrides | null }> {
+  const { supabase, tenantId } = params;
+
   let tenantResult: { data: unknown; error: unknown } = {
     data: null,
     error: null,
   };
+
   try {
     tenantResult = await supabase
       .from("tenants")
-      .select("plan_code, plan, subscription_plan, current_plan, capabilities")
+      .select("*")
       .eq("id", tenantId)
       .maybeSingle();
   } catch {
@@ -194,71 +484,41 @@ async function resolveTenantPlanAndCapabilities(params: {
 
   const tenantRow = (tenantResult?.data ?? null) as GenericRecord | null;
 
-  const tenantPlanCode = extractPlanCodeFromRow(tenantRow);
-  const tenantCapabilities = extractCapabilitiesFromRow(tenantRow);
-
-  if (tenantPlanCode || tenantCapabilities) {
-    const resolvedPlanCode = resolvePlanCode(tenantPlanCode);
-    return {
-      planCode: resolvedPlanCode,
-      capabilities: normalizeTenantCapabilities(
-        resolvedPlanCode,
-        tenantCapabilities
-      ),
-    };
-  }
-
-  // 2) tenta tabela tenant_capabilities
-  let capabilitiesResult: { data: unknown; error: unknown } = {
-    data: null,
-    error: null,
+  return {
+    planCode: extractPlanCodeFromRow(tenantRow),
+    capabilities: extractCapabilitiesFromWideRow(tenantRow),
   };
-  try {
-    capabilitiesResult = await supabase
-      .from("tenant_capabilities")
-      .select(
-        [
-          "plan_code",
-          "plan",
-          "subscription_plan",
-          "current_plan",
-          "trial_access",
-          "onboarding_minimal",
-          "tracking_links_enabled",
-          "tracking_table_enabled",
-          "campaign_link_registration_enabled",
-          "whatsapp_basic_tracking_enabled",
-          "basic_radar_enabled",
-          "best_worst_origin_enabled",
-          "basic_decision_signals_enabled",
-          "essential_monitoring_enabled",
-          "money_leak_enabled",
-          "expected_revenue_enabled",
-          "confidence_score_enabled",
-          "advanced_origin_reading_enabled",
-          "creative_comparison_enabled",
-          "whatsapp_alerts_enabled",
-          "continuous_recommendations_enabled",
-          "advanced_signal_density_enabled",
-          "max_tracked_links_active",
-        ].join(",")
-      )
-      .eq("tenant_id", tenantId)
-      .maybeSingle();
-  } catch {
-    capabilitiesResult = { data: null, error: null };
-  }
+}
 
-  const capabilitiesRow = (capabilitiesResult?.data ?? null) as GenericRecord | null;
+async function resolveTenantPlanAndCapabilities(params: {
+  supabase: SupabaseLike;
+  tenantId: string;
+}): Promise<PlanState> {
+  const { supabase, tenantId } = params;
 
-  const rowPlanCode = extractPlanCodeFromRow(capabilitiesRow);
-  const rowCapabilities = extractCapabilitiesFromRow(capabilitiesRow);
+  const [subscriptionPlanCode, keyValueState, legacyTenantState] = await Promise.all([
+    resolvePlanCodeFromSubscriptions({ supabase, tenantId }),
+    resolveTenantCapabilitiesKeyValue({ supabase, tenantId }),
+    resolveLegacyTenantState({ supabase, tenantId }),
+  ]);
 
-  const resolvedPlanCode = resolvePlanCode(rowPlanCode);
+  const resolvedPlanCode = resolvePlanCode(
+    subscriptionPlanCode ??
+      keyValueState.planCode ??
+      legacyTenantState.planCode
+  );
+
+  const mergedCapabilities = mergeCapabilityOverrides(
+    legacyTenantState.capabilities,
+    keyValueState.capabilities
+  );
 
   return {
     planCode: resolvedPlanCode,
-    capabilities: normalizeTenantCapabilities(resolvedPlanCode, rowCapabilities),
+    capabilities: normalizeTenantCapabilities(
+      resolvedPlanCode,
+      mergedCapabilities
+    ),
   };
 }
 

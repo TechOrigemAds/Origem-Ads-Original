@@ -30,9 +30,9 @@ export default function FirstLinkReadyPage() {
     router.push("/dashboard/radar");
   }
 
-  function handleCreateAnother() {
-    router.push("/first-signal");
-  }
+ function handleCreateAnother() {
+  router.push("/dashboard/tracking-links/new");
+}
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#0c111d] text-white">
