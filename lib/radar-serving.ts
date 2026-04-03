@@ -87,13 +87,14 @@ function deriveDecision(params: {
   spend: number;
   profit: number;
 }): string {
+  // Guard rail: without canonical spend, never escalate to pause/money-leak.
+  if (params.spend <= 0) {
+    return "observe";
+  }
+
   const direct = toText(params.decisionRaw)?.toLowerCase();
   if (direct) {
     return direct;
-  }
-
-  if (params.spend <= 0) {
-    return params.profit > 0 ? "adjust" : "observe";
   }
 
   if (params.roas >= 3) {
@@ -187,25 +188,63 @@ function mergeServingRows(
   const roas =
     baseRow.roas <= 0 && attrRow.roas > 0 ? attrRow.roas : baseRow.roas;
 
+  const revenue =
+    baseRow.revenue <= 0 && attrRow.revenue > 0
+      ? attrRow.revenue
+      : baseRow.revenue;
+  const conversions =
+    baseRow.conversions <= 0 && attrRow.conversions > 0
+      ? attrRow.conversions
+      : baseRow.conversions;
+  const profit =
+    baseRow.profit <= 0 && attrRow.profit > 0
+      ? attrRow.profit
+      : baseRow.profit;
+  const missingCanonicalSpend =
+    baseRow.missingCanonicalSpend ||
+    (baseRow.spend <= 0 && attrRow.missingCanonicalSpend);
+
+  // Conservative interpretation: attributed signal without canonical spend is observe/keep_watching.
+  const hasAttributedSignalWithoutSpend =
+    spend <= 0 && (revenue > 0 || conversions > 0 || missingCanonicalSpend);
+
+  const decision = hasAttributedSignalWithoutSpend
+    ? "observe"
+    : deriveDecision({
+        decisionRaw: null,
+        roas,
+        spend,
+        profit,
+      });
+
+  const radarZone = hasAttributedSignalWithoutSpend
+    ? "keep_watching"
+    : normalizeZone({
+        radarZoneRaw: null,
+        decision,
+        profit,
+      });
+
+  const reason = hasAttributedSignalWithoutSpend
+    ? "Sinal atribuido detectado, mas o gasto canonico da janela ainda nao foi consolidado."
+    : buildReason({
+        decision,
+        roas,
+        profit,
+        source: baseRow.source,
+      });
+
   return {
     ...baseRow,
-    revenue:
-      baseRow.revenue <= 0 && attrRow.revenue > 0
-        ? attrRow.revenue
-        : baseRow.revenue,
+    revenue,
     spend,
     roas,
-    conversions:
-      baseRow.conversions <= 0 && attrRow.conversions > 0
-        ? attrRow.conversions
-        : baseRow.conversions,
-    profit:
-      baseRow.profit <= 0 && attrRow.profit > 0
-        ? attrRow.profit
-        : baseRow.profit,
-    missingCanonicalSpend:
-      baseRow.missingCanonicalSpend ||
-      (baseRow.spend <= 0 && attrRow.missingCanonicalSpend),
+    conversions,
+    profit,
+    decision,
+    radarZone,
+    reason,
+    missingCanonicalSpend,
   };
 }
 

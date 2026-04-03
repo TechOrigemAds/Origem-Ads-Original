@@ -1,22 +1,22 @@
 ﻿export const journeyCopy = {
   setup: {
-    eyebrow: "Setup oficial",
-    title: "Agora vamos alimentar o radar.",
+    eyebrow: "Caminho atualizado",
+    title: "O começo agora é criar um link.",
     subtitle:
-      "O proximo passo nao e abrir o dashboard vazio. E criar os links que vao rastrear campanhas, alimentar a tabela e dar base real para o radar.",
+      "O próximo passo útil não é abrir um painel vazio nem cair em um setup longo. É criar o link que vai colocar seu anúncio, campanha ou canal em circulação e dar base real para a leitura.",
     points: [
-      "Crie o primeiro Tracking Link para comecar a rastrear a origem das conversas.",
-      "Veja na tabela o que ja esta sendo monitorado e quais campanhas estao ligadas a cada link.",
-      "Com o tracking rodando, o radar passa a mostrar o que escalar, ajustar ou pausar.",
+      "Crie o primeiro link para começar pelo que é concreto.",
+      "Use a library para ver o que já está em circulação e o que ainda pede organização.",
+      "Com os links rodando, a leitura passa a mostrar o que ajustar, observar, parar ou escalar.",
     ],
     primaryCtaLabel: "Criar meu primeiro link",
-    secondaryCtaLabel: "Ver Tracking Links",
+    secondaryCtaLabel: "Ver meus links",
   },
   connectAds: {
-    eyebrow: "Passo 2 de 3",
-    title: "Conecte suas campanhas",
+    eyebrow: "Conexões como apoio",
+    title: "Conecte suas campanhas quando quiser mais contexto.",
     subtitle:
-      "E assim que o Origem Ads encontra o que vale manter, o que vale rever e onde pode haver desperdicio.",
+      "As conexões ajudam a enriquecer a leitura, mas não são mais o começo obrigatório da jornada. Primeiro o produto começa pelo link. Depois, se fizer sentido, você conecta fontes para aprofundar.",
     providers: {
       meta: {
         title: "Conectar Meta",
@@ -26,61 +26,62 @@
       google: {
         title: "Conectar Google",
         description:
-          "Use quando parte da sua verba tambem passa por campanhas do Google.",
+          "Use quando parte da sua verba também passa por campanhas do Google.",
       },
     },
-    readyEyebrow: "Conexao confirmada",
-    readyTitle: "Agora sua primeira leitura ja pode seguir",
+    readyEyebrow: "Conexão confirmada",
+    readyTitle: "Agora sua leitura pode ganhar mais contexto",
     readyBody:
-      "Pelo menos uma fonte ja esta conectada de verdade. Agora sim faz sentido abrir a proxima etapa.",
-    pendingEyebrow: "Antes de seguir",
-    pendingTitle: "Confirme pelo menos uma conexao",
+      "Pelo menos uma fonte já está conectada de verdade. Isso ajuda a enriquecer as próximas leituras sem tirar você do fluxo principal.",
+    pendingEyebrow: "Quando fizer sentido",
+    pendingTitle: "Conecte uma fonte para enriquecer a leitura",
     pendingBody:
-      "Sem uma conta conectada de verdade, a proxima etapa parece chute. Conecte Meta ou Google primeiro e so depois siga.",
+      "Você já pode seguir com a jornada principal pelos links. Quando quiser mais contexto por campanha e conta, conecte Meta ou Google e depois volte para a leitura.",
     pendingSteps: [
-      "Use um dos botoes acima para conectar uma fonte real.",
-      "Se voce voltar para a tela de anuncios, confirme se a conta apareceu conectada.",
-      "Assim que a conexao existir de verdade, esta etapa libera a proxima leitura.",
+      "Use um dos botões acima para conectar uma fonte real.",
+      "Depois confirme se a conta apareceu conectada.",
+      "Com a conexão pronta, volte para a leitura com mais contexto disponível.",
     ],
-    connectedProvidersLabel: "Fontes ja confirmadas",
-    successMessage: "Conexao confirmada. Agora sua jornada pode seguir sem sair do fluxo principal.",
-    primaryCtaLabel: "Continuar para a leitura",
+    connectedProvidersLabel: "Fontes conectadas",
+    successMessage:
+      "Conexão confirmada. Agora sua leitura pode seguir com mais contexto.",
+    primaryCtaLabel: "Abrir leitura",
     secondaryCtaLabel: "Abrir ajuda",
     errors: {
       tenant_not_found:
-        "Nao foi possivel identificar sua conta. Faca login de novo e tente mais uma vez.",
+        "Não foi possível identificar sua conta. Faça login de novo e tente mais uma vez.",
       ad_accounts_missing:
-        "A conexao ainda nao esta pronta deste lado. Tente novamente em instantes.",
+        "A conexão ainda não está pronta deste lado. Tente novamente em instantes.",
       save_failed:
-        "Nao conseguimos guardar a conexao agora. Tente novamente em instantes.",
+        "Não conseguimos guardar a conexão agora. Tente novamente em instantes.",
       invalid_state:
-        "A conexao voltou sem confirmacao suficiente. Tente iniciar de novo.",
-      oauth_denied: "A conexao foi cancelada antes de terminar.",
+        "A conexão voltou sem confirmação suficiente. Tente iniciar de novo.",
+      oauth_denied: "A conexão foi cancelada antes de terminar.",
       token_exchange_failed:
-        "Nao foi possivel concluir a conexao agora. Tente novamente em instantes.",
+        "Não foi possível concluir a conexão agora. Tente novamente em instantes.",
       token_validation_failed:
-        "A conexao foi recebida, mas ainda nao ficou pronta para seguir.",
-      meta_env_missing: "A conexao Meta ainda nao esta pronta neste ambiente.",
-      fallback: "Nao foi possivel concluir a conexao agora. Tente novamente.",
+        "A conexão foi recebida, mas ainda não ficou pronta para seguir.",
+      meta_env_missing: "A conexão Meta ainda não está pronta neste ambiente.",
+      fallback: "Não foi possível concluir a conexão agora. Tente novamente.",
     },
   },
   analyzing: {
-    eyebrow: "Passo 3 de 3",
+    eyebrow: "Leitura inicial",
     title: "Vamos abrir sua primeira leitura com honestidade.",
     subtitle:
-      "Aqui voce so segue quando quiser. Sem loading encenado e sem te prender em espera falsa.",
+      "Aqui você segue quando quiser. Sem loading encenado, sem espera falsa e sem empurrar você para uma etapa técnica que não é mais o começo do produto.",
     steps: [
-      "Campanhas recebidas",
+      "Links em circulação",
       "Primeiros sinais avaliados",
       "Leitura pronta para abrir",
     ],
-    readyTitle: "Sua primeira leitura ja pode ser aberta",
+    readyTitle: "Sua primeira leitura já pode ser aberta",
     readyBody:
-      "Ja existe sinal suficiente para mostrar o que merece atencao agora.",
+      "Já existe sinal suficiente para mostrar o que merece atenção agora.",
     waitingTitle: "Ainda estamos recebendo os primeiros sinais",
     waitingBody:
-      "Sua leitura inicial pode levar um pouco mais para ficar clara. Mesmo assim, voce ja pode abrir a primeira leitura e ver o que merece atencao.",
-    primaryCtaLabel: "Abrir primeira leitura",
-    secondaryCtaLabel: "Voltar para conexoes",
+      "Sua leitura inicial pode levar um pouco mais para ficar clara. Mesmo assim, você já pode abrir a leitura e ver o que merece atenção.",
+    primaryCtaLabel: "Abrir leitura",
+    secondaryCtaLabel: "Ver meus links",
   },
 } as const;

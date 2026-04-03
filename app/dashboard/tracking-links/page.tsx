@@ -312,6 +312,30 @@ export default function DashboardTrackingLinksPage() {
     };
   }, [items]);
 
+  const journeyBanner = useMemo(() => {
+    if (summary.total === 0) return null;
+
+    if (summary.readyCount > 0) {
+      return {
+        title: "Sua primeira leitura ja pode ser aberta",
+        description:
+          "Voce ja tem link suficiente com contexto para seguir para a leitura com mais clareza.",
+        hint: `${summary.readyCount} prontos de ${summary.total} links (${summary.activeCount} ativos agora).`,
+        secondaryCtaLabel: "Criar novo link",
+        secondaryCtaHref: "/dashboard/tracking-links/new",
+      };
+    }
+
+    return {
+      title: "Seu primeiro link ja esta pronto",
+      description:
+        "Coloque esse link em circulacao e volte para acompanhar a leitura com mais clareza.",
+      hint: `${summary.activeCount} links ativos de ${summary.total} no total.`,
+      secondaryCtaLabel: "Criar novo link",
+      secondaryCtaHref: "/dashboard/tracking-links/new",
+    };
+  }, [summary.activeCount, summary.readyCount, summary.total]);
+
   async function handleCopy(item: TrackingLinkItem) {
     if (!item.public_tracking_url) return;
 
@@ -428,7 +452,7 @@ export default function DashboardTrackingLinksPage() {
                   href="/preview"
                   className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
                 >
-                  Ver leitura
+                  Ver primeira leitura
                 </Link>
               </div>
             </div>
@@ -457,6 +481,40 @@ export default function DashboardTrackingLinksPage() {
             </div>
           </div>
         </section>
+
+        {journeyBanner ? (
+          <section className="mt-6 rounded-[24px] border border-[#7B5D1D]/60 bg-[linear-gradient(180deg,rgba(255,184,0,0.12),rgba(255,184,0,0.04))] p-5 shadow-[0_14px_40px_rgba(0,0,0,0.24)]">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="max-w-3xl">
+                <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/85">
+                  Proximo passo
+                </p>
+                <h2 className="mt-2 text-xl font-semibold tracking-tight text-[#F7F3EE] sm:text-2xl">
+                  {journeyBanner.title}
+                </h2>
+                <p className="mt-2 text-sm text-[#E5E2E1]/90 sm:text-base">
+                  {journeyBanner.description}
+                </p>
+                <p className="mt-2 text-xs text-[#D5C4AB]/78">{journeyBanner.hint}</p>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href="/preview"
+                  className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
+                >
+                  Ver primeira leitura
+                </Link>
+                <Link
+                  href={journeyBanner.secondaryCtaHref}
+                  className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
+                >
+                  {journeyBanner.secondaryCtaLabel}
+                </Link>
+              </div>
+            </div>
+          </section>
+        ) : null}
 
         <section className="mt-6 rounded-[28px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(24,24,24,0.94),rgba(16,16,16,0.94))] p-5 shadow-[0_18px_50px_rgba(0,0,0,0.28)]">
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_auto_auto] lg:items-end">
@@ -629,7 +687,7 @@ export default function DashboardTrackingLinksPage() {
                             href="/preview"
                             className="rounded-xl bg-[#FFB800] px-4 py-2 text-center text-sm font-semibold text-[#2A1A00]"
                           >
-                            Ver leitura
+                            Ver primeira leitura
                           </Link>
                         ) : (
                           <Link
@@ -747,7 +805,7 @@ export default function DashboardTrackingLinksPage() {
                           href="/preview"
                           className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
                         >
-                          Ver leitura
+                          Ver primeira leitura
                         </Link>
                       ) : (
                         <Link

@@ -365,9 +365,13 @@ export default function NewTrackingLinkPage() {
                     {createdUrl}
                   </p>
                   <p className="mt-3 text-sm leading-6 text-[#D5C4AB]/82">
-                    Use este link no anúncio, post ou bio que você quer acompanhar.
-                    Depois, vá para seus links para revisar status, copiar de novo ou
-                    abrir os detalhes.
+                    Use este link no anuncio, post ou bio que voce quer acompanhar.
+                    Depois, acompanhe seus links e veja a primeira leitura quando os
+                    sinais comecarem a chegar.
+                  </p>
+                  <p className="mt-2 text-sm leading-6 text-[#D5C4AB]/72">
+                    A leitura e o proximo passo natural, mas ela fica melhor quando
+                    esse link comeca a circular com mais contexto.
                   </p>
                 </div>
 
@@ -389,21 +393,28 @@ export default function NewTrackingLinkPage() {
                     {copyFeedback === "success" ? "Link copiado" : "Copiar link"}
                   </button>
 
+                  <Link
+                    href="/dashboard/tracking-links"
+                    className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
+                  >
+                    Ir para meus links
+                  </Link>
+
+                  <Link
+                    href="/preview"
+                    className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
+                  >
+                    Ver primeira leitura
+                  </Link>
+
                   {createdId ? (
                     <Link
                       href={`/dashboard/tracking-links/${createdId}`}
-                      className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
+                      className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#D5C4AB] transition-colors hover:bg-[#222222]"
                     >
                       Abrir detalhes
                     </Link>
                   ) : null}
-
-                  <Link
-                    href="/dashboard/tracking-links"
-                    className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
-                  >
-                    Ir para meus links
-                  </Link>
                 </div>
               </div>
 
@@ -413,7 +424,7 @@ export default function NewTrackingLinkPage() {
                     O que você fez
                   </p>
                   <p className="mt-2 text-sm text-[#E5E2E1]">
-                    Criou um link para acompanhar uma campanha ou canal.
+                    Criou um link pronto para uso no anuncio, post ou bio.
                   </p>
                 </div>
                 <div>
@@ -421,12 +432,15 @@ export default function NewTrackingLinkPage() {
                     Próximo passo
                   </p>
                   <p className="mt-2 text-sm text-[#E5E2E1]">
-                    Use o link e volte para revisar seus links quando os sinais começarem a chegar.
+                    Ir para seus links e acompanhar a primeira leitura quando os sinais comecarem a chegar.
                   </p>
                 </div>
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
-                    Caminho do link
+                    Caminho na jornada
+                  </p>
+                  <p className="mt-2 text-sm text-[#E5E2E1]">
+                    Link criado, meus links, primeira leitura.
                   </p>
                   <p className="mt-2 font-mono text-xs text-[#D5C4AB]">
                     {shortPublicPath(createdUrl)}

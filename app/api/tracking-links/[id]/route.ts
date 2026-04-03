@@ -199,6 +199,170 @@ function isOperationalActiveLink(row: GenericRecord | null): boolean {
   return row.active !== false && row.archived_at == null;
 }
 
+function readString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
+function readNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireTenantContext(request);
+
+  if (!auth.ok) {
+    return auth.response;
+  }
+
+  const { id } = await params;
+  if (!id) {
+    return NextResponse.json(
+      { error: "ID do tracking link é obrigatório." },
+      { status: 400 }
+    );
+  }
+
+  const supabase = auth.context.supabase as SupabaseClient;
+  const tenantId = auth.context.tenantId;
+
+  const { data: itemData, error: itemError } = await supabase
+    .from("tracking_links")
+    .select("*")
+    .eq("tenant_id", tenantId)
+    .eq("id", id)
+    .maybeSingle();
+
+  if (itemError) {
+    return NextResponse.json(
+      { error: itemError.message || "Falha ao carregar tracking link." },
+      { status: 500 }
+    );
+  }
+
+  if (!itemData) {
+    return NextResponse.json({ error: "Tracking link não encontrado." }, { status: 404 });
+  }
+
+  const item = itemData as GenericRecord;
+  const adId = readString(item.ad_id);
+
+  let latestTrackingSession: Record<string, unknown> | null = null;
+  if (adId) {
+    const { data: sessionData, error: sessionError } = await supabase
+      .from("tracking_sessions")
+      .select("tracking_id, ad_id, created_at, expires_at")
+      .eq("tenant_id", tenantId)
+      .eq("ad_id", adId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (sessionError) {
+      return NextResponse.json(
+        { error: sessionError.message || "Falha ao carregar sessão recente." },
+        { status: 500 }
+      );
+    }
+
+    latestTrackingSession = sessionData
+      ? {
+          tracking_id: readString(sessionData.tracking_id),
+          ad_id: readString(sessionData.ad_id),
+          created_at: readString(sessionData.created_at),
+          expires_at: readString(sessionData.expires_at),
+        }
+      : null;
+  }
+
+  const latestTrackingId = readString(latestTrackingSession?.tracking_id);
+
+  let latestSale: Record<string, unknown> | null = null;
+  let latestOrderId: string | null = null;
+  if (latestTrackingId) {
+    const trackingOrderKey = `trk:${latestTrackingId}`;
+    const { data: orderData, error: orderError } = await supabase
+      .from("orders")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .or(`tracking_id.eq.${latestTrackingId},external_order_id.eq.${trackingOrderKey}`)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (orderError) {
+      return NextResponse.json(
+        { error: orderError.message || "Falha ao carregar venda recente." },
+        { status: 500 }
+      );
+    }
+
+    if (orderData) {
+      const orderRow = orderData as GenericRecord;
+      latestOrderId = readString(orderRow.id);
+      latestSale = {
+        revenue: readNumber(orderRow.revenue) ?? readNumber(orderRow.order_value),
+        value: readNumber(orderRow.order_value) ?? readNumber(orderRow.revenue),
+        confirmed_at: readString(orderRow.confirmed_at),
+        created_at: readString(orderRow.created_at),
+        external_id:
+          readString(orderRow.external_order_id) ?? readString(orderRow.order_id),
+        unique_external_id: readString(orderRow.unique_external_id),
+      };
+    }
+  }
+
+  let latestAttribution: Record<string, unknown> | null = null;
+  if (latestTrackingId || latestOrderId) {
+    let attributionQuery = supabase
+      .from("attribution_results")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    if (latestTrackingId && latestOrderId) {
+      attributionQuery = attributionQuery.or(
+        `tracking_id.eq.${latestTrackingId},order_id.eq.${latestOrderId}`
+      );
+    } else if (latestTrackingId) {
+      attributionQuery = attributionQuery.eq("tracking_id", latestTrackingId);
+    } else if (latestOrderId) {
+      attributionQuery = attributionQuery.eq("order_id", latestOrderId);
+    }
+
+    const { data: attributionData, error: attributionError } =
+      await attributionQuery.maybeSingle();
+
+    if (attributionError) {
+      return NextResponse.json(
+        { error: attributionError.message || "Falha ao carregar atribuição recente." },
+        { status: 500 }
+      );
+    }
+
+    if (attributionData) {
+      const attributionRow = attributionData as GenericRecord;
+      latestAttribution = {
+        created_at: readString(attributionRow.created_at),
+        computed_at: readString(attributionRow.computed_at),
+        order_id: readString(attributionRow.order_id),
+        click_id: readString(attributionRow.click_id),
+        tracking_id: readString(attributionRow.tracking_id),
+      };
+    }
+  }
+
+  return NextResponse.json({
+    item: toResponseItem(request.nextUrl.origin, item as TrackingLinkRow),
+    latest_tracking_session: latestTrackingSession,
+    latest_sale: latestSale,
+    latest_attribution: latestAttribution,
+  });
+}
+
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }

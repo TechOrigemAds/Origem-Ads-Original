@@ -31,8 +31,35 @@ type TrackingLinkItem = {
   public_tracking_url: string | null;
 };
 
-type TrackingLinksResponse = {
-  items?: TrackingLinkItem[];
+type LatestTrackingSession = {
+  tracking_id: string | null;
+  ad_id: string | null;
+  created_at: string | null;
+  expires_at: string | null;
+};
+
+type LatestSale = {
+  revenue: number | null;
+  value: number | null;
+  confirmed_at: string | null;
+  created_at: string | null;
+  external_id: string | null;
+  unique_external_id: string | null;
+};
+
+type LatestAttribution = {
+  created_at: string | null;
+  computed_at: string | null;
+  order_id: string | null;
+  click_id: string | null;
+  tracking_id: string | null;
+};
+
+type TrackingLinkDetailResponse = {
+  item?: TrackingLinkItem;
+  latest_tracking_session?: LatestTrackingSession | null;
+  latest_sale?: LatestSale | null;
+  latest_attribution?: LatestAttribution | null;
   error?: string;
 };
 
@@ -43,29 +70,37 @@ type TrackingLinkPatchResponse = {
   error?: string;
 };
 
+type SaleApiResponse = {
+  success?: boolean;
+  duplicate?: boolean;
+  error?: string;
+};
+
 function isOperationalTrackingLink(item: TrackingLinkItem): boolean {
   return item.active !== false && item.archived_at == null;
 }
 
 function canDeactivate(item: TrackingLinkItem): boolean {
-  return item.active !== false && item.archived_at == null;
+  return isOperationalTrackingLink(item);
 }
 
 function formatDateTime(value: string | null): string {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "-";
   return new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
     timeStyle: "short",
   }).format(date);
 }
 
-function formatDate(value: string | null): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(date);
+function formatMoney(value: number | null): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "-";
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: 2,
+  }).format(value);
 }
 
 function timeAgo(value: string | null): string {
@@ -74,41 +109,34 @@ function timeAgo(value: string | null): string {
   if (Number.isNaN(date.getTime())) return "Sem atividade";
   const diffMs = Date.now() - date.getTime();
   const diffMinutes = Math.max(1, Math.round(diffMs / (1000 * 60)));
-  if (diffMinutes < 60) return `há ${diffMinutes} min`;
+  if (diffMinutes < 60) return `ha ${diffMinutes} min`;
   const diffHours = Math.round(diffMinutes / 60);
-  if (diffHours < 24) return `há ${diffHours} h`;
+  if (diffHours < 24) return `ha ${diffHours} h`;
   const diffDays = Math.round(diffHours / 24);
-  if (diffDays < 30) return `há ${diffDays} d`;
+  if (diffDays < 30) return `ha ${diffDays} d`;
   const diffMonths = Math.round(diffDays / 30);
-  return `há ${diffMonths} mês${diffMonths > 1 ? "es" : ""}`;
-}
-
-function initialsFromName(value: string | null): string {
-  const base = (value || "Link").trim();
-  const parts = base.split(/\s+/).filter(Boolean).slice(0, 2);
-  if (parts.length === 0) return "LI";
-  return parts.map((part) => part.charAt(0).toUpperCase()).join("").slice(0, 2);
+  return `ha ${diffMonths} mes${diffMonths > 1 ? "es" : ""}`;
 }
 
 function formatDestination(item: TrackingLinkItem): string {
   if (item.destination_type === "whatsapp") {
-    return item.phone_number ? `WhatsApp · ${item.phone_number}` : "WhatsApp";
+    return item.phone_number ? `WhatsApp - ${item.phone_number}` : "WhatsApp";
   }
   return item.destination_url || "URL externa";
 }
 
 function destinationPreview(item: TrackingLinkItem | null): string {
-  if (!item) return "—";
+  if (!item) return "-";
   if (item.destination_type === "whatsapp") {
     return item.phone_number
       ? `https://wa.me/${item.phone_number.replace(/\D/g, "")}`
-      : "WhatsApp não configurado";
+      : "WhatsApp nao configurado";
   }
-  return item.destination_url || "URL não configurada";
+  return item.destination_url || "URL nao configurada";
 }
 
 function exampleMessage(prefillMessage: string | null): string {
-  if (!prefillMessage) return "Olá! Vim pelo anúncio. [ref: XXXXXXX]";
+  if (!prefillMessage) return "Ola! Vim pelo anuncio. [ref: XXXXXXX]";
   if (prefillMessage.includes("{ref}")) {
     return prefillMessage.replace(/\{ref\}/g, "XXXXXXX");
   }
@@ -121,12 +149,6 @@ function sourceLabel(item: TrackingLinkItem): string {
   return "Origem direta";
 }
 
-function mediumLabel(item: TrackingLinkItem): string {
-  if (item.utm_medium?.trim()) return item.utm_medium.trim();
-  if (item.destination_type === "whatsapp") return "Click to WhatsApp";
-  return "Link rastreável";
-}
-
 function campaignLabel(item: TrackingLinkItem): string {
   if (item.utm_campaign?.trim()) return item.utm_campaign.trim();
   if (item.campaign_id?.trim()) return `Campanha ${item.campaign_id.trim()}`;
@@ -135,7 +157,7 @@ function campaignLabel(item: TrackingLinkItem): string {
 
 function shortPublicPath(item: TrackingLinkItem): string {
   if (item.slug) return `/r/${item.slug}`;
-  return item.public_tracking_url || "Sem URL pública";
+  return item.public_tracking_url || "Sem URL publica";
 }
 
 function hasBinding(item: TrackingLinkItem): boolean {
@@ -149,20 +171,21 @@ function hasBinding(item: TrackingLinkItem): boolean {
 }
 
 function hasDestination(item: TrackingLinkItem): boolean {
-  if (item.destination_type === "whatsapp") {
-    return Boolean(item.phone_number?.trim());
-  }
-  if (item.destination_type === "url") {
-    return Boolean(item.destination_url?.trim());
-  }
+  if (item.destination_type === "whatsapp") return Boolean(item.phone_number?.trim());
+  if (item.destination_type === "url") return Boolean(item.destination_url?.trim());
   return false;
 }
 
 function isReadyForReading(item: TrackingLinkItem): boolean {
-  return isOperationalTrackingLink(item) && Boolean(item.public_tracking_url) && hasDestination(item) && hasBinding(item);
+  return (
+    isOperationalTrackingLink(item) &&
+    Boolean(item.public_tracking_url) &&
+    hasDestination(item) &&
+    hasBinding(item)
+  );
 }
 
-function chipClasses(tone: "emerald" | "amber" | "slate" | "gold") {
+function chipClasses(tone: "emerald" | "amber" | "slate" | "gold"): string {
   if (tone === "emerald") return "border-emerald-400/20 bg-emerald-500/10 text-emerald-300";
   if (tone === "amber") return "border-amber-400/20 bg-amber-400/10 text-amber-200";
   if (tone === "gold") return "border-[#7B5D1D]/60 bg-[#FFB800]/10 text-[#F7D77A]";
@@ -174,29 +197,26 @@ function readinessState(item: TrackingLinkItem): {
   description: string;
   tone: "emerald" | "amber" | "slate";
 } {
-  const hasPublicLink = Boolean(item.public_tracking_url);
-  const completeDestination = hasDestination(item);
-  const completeBinding = hasBinding(item);
-
   if (isReadyForReading(item)) {
     return {
       label: "Pronto para leitura",
-      description: "O link está ativo, com destino definido e contexto suficiente para sustentar uma leitura melhor depois.",
+      description: "Este link ja pode seguir para a leitura.",
       tone: "emerald",
     };
   }
 
-  if (item.active !== false && hasPublicLink && completeDestination) {
+  if (item.active !== false && Boolean(item.public_tracking_url) && hasDestination(item)) {
     return {
-      label: "Coletando sinais",
-      description: "O link já pode captar sinais, mas ainda vale amarrar melhor a campanha ou o anúncio.",
+      label: "Falta fechar campanha",
+      description:
+        "Este link ainda precisa de vinculo para gerar uma leitura mais confiavel.",
       tone: "amber",
     };
   }
 
   return {
     label: "Precisa completar",
-    description: "Ainda falta destino, vínculo ou ativação para esse link ganhar leitura mais confiável.",
+    description: "Veja o que falta antes de colocar este link em circulacao.",
     tone: "slate",
   };
 }
@@ -205,41 +225,75 @@ function decisionLabel(item: TrackingLinkItem): {
   label: string;
   explanation: string;
   tone: "emerald" | "amber" | "slate";
+  ctaLabel: string;
+  ctaHref: string;
 } {
   const ready = readinessState(item);
 
   if (ready.tone === "emerald") {
     return {
       label: "Seguir para a leitura",
-      explanation:
-        "Este link já está bem montado para alimentar a próxima leitura e começar a mostrar o que merece atenção.",
+      explanation: "Este link ja pode seguir para a leitura e orientar seu proximo passo.",
       tone: "emerald",
+      ctaLabel: "Ver primeira leitura",
+      ctaHref: "/preview",
     };
   }
 
   if (ready.tone === "amber") {
     return {
-      label: "Amarrar melhor a campanha",
-      explanation:
-        "O link já existe e já pode captar sinal, mas vale fechar melhor o contexto para a leitura ficar mais clara depois.",
+      label: "Completar campanha antes de escalar",
+      explanation: "Complete a campanha antes de usar mais este link.",
       tone: "amber",
+      ctaLabel: "Criar novo link",
+      ctaHref: "/dashboard/tracking-links/new",
     };
   }
 
   return {
     label: "Completar antes de usar mais",
-    explanation:
-      "Sem vínculo ou destino bem definido, este link ainda não ajuda tanto a leitura do produto.",
+    explanation: "Sem destino e vinculo, este link ainda nao sustenta uma leitura clara.",
     tone: "slate",
+    ctaLabel: "Criar novo link",
+    ctaHref: "/dashboard/tracking-links/new",
   };
 }
 
-function SummaryCard({ label, value, hint }: { label: string; value: string; hint: string }) {
+function SummaryCard({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+}) {
   return (
     <div className="rounded-[22px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(24,24,24,0.94),rgba(16,16,16,0.94))] p-4 shadow-[0_14px_40px_rgba(0,0,0,0.24)]">
       <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">{label}</p>
       <p className="mt-3 text-xl font-semibold text-[#F7F3EE]">{value}</p>
       <p className="mt-2 text-sm text-[#D5C4AB]/75">{hint}</p>
+    </div>
+  );
+}
+
+function HumanBindingSummary({ item }: { item: TrackingLinkItem }) {
+  const summary = hasBinding(item)
+    ? "Este link ja tem vinculo com campanha/anuncio e ajuda a leitura ficar mais confiavel."
+    : "Este link ainda nao tem vinculo completo. Vale preencher campanha/anuncio para melhorar a leitura.";
+
+  return (
+    <div className="rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
+      <p className="text-sm text-[#D5C4AB]/82">{summary}</p>
+    </div>
+  );
+}
+
+function TechnicalField({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
+      <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">{label}</p>
+      <p className="mt-2 break-all text-sm text-[#F7F3EE]">{value}</p>
     </div>
   );
 }
@@ -250,11 +304,15 @@ export default function TrackingLinkDetailPage() {
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
 
   const [loading, setLoading] = useState(true);
-  const [item, setItem] = useState<TrackingLinkItem | null>(null);
+  const [detail, setDetail] = useState<TrackingLinkDetailResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [updatingAction, setUpdatingAction] = useState<"deactivate" | "reactivate" | null>(null);
+  const [saleValueInput, setSaleValueInput] = useState("");
+  const [saleSubmitting, setSaleSubmitting] = useState(false);
+  const [saleErrorMessage, setSaleErrorMessage] = useState<string | null>(null);
+  const [saleSuccessMessage, setSaleSuccessMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -272,12 +330,12 @@ export default function TrackingLinkDetailPage() {
 
         if (sessionError || !session?.access_token) {
           if (!active) return;
-          setItem(null);
-          setErrorMessage("Sessão expirada. Faça login novamente.");
+          setDetail(null);
+          setErrorMessage("Sessao expirada. Faca login novamente.");
           return;
         }
 
-        const response = await fetch("/api/tracking-links", {
+        const response = await fetch(`/api/tracking-links/${id}`, {
           method: "GET",
           cache: "no-store",
           headers: {
@@ -286,31 +344,28 @@ export default function TrackingLinkDetailPage() {
         });
 
         const payload =
-          (await response.json().catch(() => null)) as TrackingLinksResponse | null;
+          (await response.json().catch(() => null)) as TrackingLinkDetailResponse | null;
 
         if (!response.ok) {
           if (!active) return;
-          setItem(null);
-          setErrorMessage(payload?.error || "Não foi possível carregar este link.");
+          setDetail(null);
+          setErrorMessage(payload?.error || "Nao foi possivel carregar este link.");
           return;
         }
 
-        const items = Array.isArray(payload?.items) ? payload.items : [];
-        const found = items.find((entry) => entry.id === id) || null;
+        if (!payload?.item) {
+          if (!active) return;
+          setDetail(null);
+          setErrorMessage("Link nao encontrado.");
+          return;
+        }
 
         if (!active) return;
-
-        if (!found) {
-          setItem(null);
-          setErrorMessage("Link não encontrado.");
-          return;
-        }
-
-        setItem(found);
+        setDetail(payload);
       } catch {
         if (!active) return;
-        setItem(null);
-        setErrorMessage("Erro de conexão ao carregar o link.");
+        setDetail(null);
+        setErrorMessage("Erro de conexao ao carregar o link.");
       } finally {
         if (active) setLoading(false);
       }
@@ -318,7 +373,7 @@ export default function TrackingLinkDetailPage() {
 
     if (!id) {
       setLoading(false);
-      setErrorMessage("ID do link inválido.");
+      setErrorMessage("ID do link invalido.");
       return;
     }
 
@@ -328,10 +383,44 @@ export default function TrackingLinkDetailPage() {
     };
   }, [id, supabase]);
 
+  const item = detail?.item ?? null;
+  const latestSession = detail?.latest_tracking_session ?? null;
+  const latestSale = detail?.latest_sale ?? null;
+  const latestAttribution = detail?.latest_attribution ?? null;
+
   const readiness = useMemo(() => (item ? readinessState(item) : null), [item]);
   const decision = useMemo(() => (item ? decisionLabel(item) : null), [item]);
   const destinationOut = useMemo(() => destinationPreview(item), [item]);
   const readyForReading = useMemo(() => (item ? isReadyForReading(item) : false), [item]);
+  const saleTrackingId = latestSession?.tracking_id?.trim() || null;
+  const saleAdId = latestSession?.ad_id?.trim() || null;
+  const latestSaleRecordedAt = latestSale?.confirmed_at || latestSale?.created_at || null;
+  const latestSaleValue =
+    typeof latestSale?.revenue === "number" && Number.isFinite(latestSale.revenue)
+      ? latestSale.revenue
+      : typeof latestSale?.value === "number" && Number.isFinite(latestSale.value)
+        ? latestSale.value
+        : null;
+  const latestReadingUpdateAt = latestAttribution?.created_at || latestAttribution?.computed_at || null;
+  const hasLatestSale = Boolean(latestSaleRecordedAt || latestSaleValue !== null);
+  const saleSessionExpired = useMemo(() => {
+    const expiresAt = latestSession?.expires_at;
+    if (!expiresAt) return false;
+    const expiresAtTime = new Date(expiresAt).getTime();
+    if (Number.isNaN(expiresAtTime)) return true;
+    return expiresAtTime <= Date.now();
+  }, [latestSession?.expires_at]);
+
+  const saleContextReady = Boolean(saleTrackingId && saleAdId && !saleSessionExpired);
+
+  const saleBlockedReason = useMemo(() => {
+    if (!latestSession) return "Ainda nao ha conversa recente pronta para confirmar venda.";
+    if (!saleTrackingId) return "Ainda nao ha conversa recente pronta para confirmar venda.";
+    if (!saleAdId) return "Ainda nao ha conversa recente pronta para confirmar venda.";
+    if (saleSessionExpired)
+      return "A ultima conversa deste link expirou. Gere uma conversa nova antes de confirmar venda.";
+    return null;
+  }, [latestSession, saleAdId, saleSessionExpired, saleTrackingId]);
 
   async function handleCopy(value: string | null, key: string) {
     if (!value) return;
@@ -340,7 +429,7 @@ export default function TrackingLinkDetailPage() {
       setCopiedKey(key);
       window.setTimeout(() => setCopiedKey(null), 1800);
     } catch {
-      setErrorMessage("Não foi possível copiar o conteúdo.");
+      setErrorMessage("Nao foi possivel copiar o conteudo.");
     }
   }
 
@@ -351,7 +440,7 @@ export default function TrackingLinkDetailPage() {
 
     if (action === "deactivate") {
       const confirmed = window.confirm(
-        "Ao desativar este link, um slot do seu plano será liberado para criar ou ativar outro. Deseja continuar?"
+        "Ao desativar esta origem, um slot do seu plano sera liberado para criar ou ativar outra. Deseja continuar?"
       );
       if (!confirmed) return;
     }
@@ -367,7 +456,7 @@ export default function TrackingLinkDetailPage() {
       } = await supabase.auth.getSession();
 
       if (sessionError || !session?.access_token) {
-        setErrorMessage("Sessão expirada. Faça login novamente.");
+        setErrorMessage("Sessao expirada. Faca login novamente.");
         return;
       }
 
@@ -391,17 +480,22 @@ export default function TrackingLinkDetailPage() {
               : "o limite do seu plano";
           setErrorMessage(
             payload.error ||
-              `Você atingiu ${limitLabel} links ativos no plano. Desative outro link antes de reativar este.`
+              `Voce atingiu ${limitLabel} links ativos no plano. Desative outro link antes de reativar este.`
           );
           return;
         }
 
-        setErrorMessage(payload?.error || "Não foi possível atualizar este link.");
+        setErrorMessage(payload?.error || "Nao foi possivel atualizar este link.");
         return;
       }
 
       if (payload?.item) {
-        setItem(payload.item);
+        setDetail((prev) => ({
+          item: payload.item,
+          latest_tracking_session: prev?.latest_tracking_session ?? null,
+          latest_sale: prev?.latest_sale ?? null,
+          latest_attribution: prev?.latest_attribution ?? null,
+        }));
       }
 
       setSuccessMessage(
@@ -410,9 +504,87 @@ export default function TrackingLinkDetailPage() {
           : "Link reativado com sucesso."
       );
     } catch {
-      setErrorMessage("Erro de conexão ao atualizar este link.");
+      setErrorMessage("Erro de conexao ao atualizar este link.");
     } finally {
       setUpdatingAction(null);
+    }
+  }
+
+  async function handleSaleSubmit() {
+    if (!item || !saleContextReady || !saleTrackingId || !saleAdId) {
+      setSaleErrorMessage("Ainda nao ha conversa recente pronta para confirmar venda.");
+      return;
+    }
+
+    const normalized = saleValueInput.replace(",", ".").trim();
+    const revenue = Number(normalized);
+
+    if (!normalized || !Number.isFinite(revenue) || revenue <= 0) {
+      setSaleErrorMessage("Informe um valor de venda valido e maior que zero.");
+      return;
+    }
+
+    setSaleSubmitting(true);
+    setSaleErrorMessage(null);
+    setSaleSuccessMessage(null);
+    setErrorMessage(null);
+
+    try {
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
+      if (sessionError || !session?.access_token) {
+        setSaleErrorMessage("Sessao expirada. Faca login novamente.");
+        return;
+      }
+
+      const saleResponse = await fetch("/api/sale", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          tracking_id: saleTrackingId,
+          ad_id: saleAdId,
+          revenue,
+        }),
+      });
+
+      const salePayload =
+        (await saleResponse.json().catch(() => null)) as SaleApiResponse | null;
+
+      if (!saleResponse.ok) {
+        setSaleErrorMessage(salePayload?.error || "Nao foi possivel confirmar esta venda.");
+        return;
+      }
+
+      setSaleSuccessMessage("Venda recebida.");
+      setSaleValueInput("");
+
+      const detailResponse = await fetch(`/api/tracking-links/${item.id}`, {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
+
+      const detailPayload =
+        (await detailResponse.json().catch(() => null)) as TrackingLinkDetailResponse | null;
+
+      if (!detailResponse.ok || !detailPayload?.item) {
+        setErrorMessage("Venda recebida, mas nao foi possivel atualizar os detalhes agora.");
+        return;
+      }
+
+      setDetail(detailPayload);
+    } catch {
+      setSaleErrorMessage("Erro de conexao ao confirmar venda.");
+    } finally {
+      setSaleSubmitting(false);
     }
   }
 
@@ -424,57 +596,56 @@ export default function TrackingLinkDetailPage() {
       <div className="relative mx-auto max-w-7xl">
         <ProductNav />
 
-        <section className="overflow-hidden rounded-[30px] border border-[#514532]/75 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_24%),linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-8 shadow-[0_26px_80px_rgba(0,0,0,0.34)]">
+        <section className="overflow-hidden rounded-[30px] border border-[#514532]/75 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_24%),linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-6 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-8">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,184,0,0.28),transparent)]" />
+
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl">
               <p className="text-[11px] uppercase tracking-[0.22em] text-[#F7D77A]">Detalhes do link</p>
-
               <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#F7F3EE] sm:text-4xl">
                 {loading ? "Carregando..." : item?.name || "Link sem nome"}
               </h1>
-
               <p className="mt-3 max-w-2xl text-sm text-[#D5C4AB]/80 sm:text-base">
-                Veja como este link está montado, confirme o vínculo com a campanha e prepare uma base mais clara para a próxima leitura.
+                {item && decision
+                  ? decision.explanation
+                  : "Veja o que falta, o que esse link ja permite ler e qual e o proximo passo agora."}
               </p>
 
               {!loading && item && decision ? (
                 <div className="mt-5 flex flex-wrap items-center gap-3">
-                  <span className={`inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold ${chipClasses(decision.tone === "emerald" ? "emerald" : decision.tone === "amber" ? "amber" : "slate")}`}>
+                  <span className={`inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold ${chipClasses(decision.tone)}`}>
                     {decision.label}
                   </span>
-
-                  <span className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${
-                    isOperationalTrackingLink(item)
-                      ? "bg-emerald-500/15 text-emerald-300"
-                      : "bg-slate-500/15 text-slate-300"
-                  }`}>
+                  <span
+                    className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${
+                      isOperationalTrackingLink(item)
+                        ? "bg-emerald-500/15 text-emerald-300"
+                        : "bg-slate-500/15 text-slate-300"
+                    }`}
+                  >
                     {isOperationalTrackingLink(item) ? "Link ativo" : "Link inativo"}
                   </span>
-
-                  {item.archived_at ? (
-                    <span className="inline-flex rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-200">
-                      Arquivado
-                    </span>
-                  ) : null}
+                  <span className={`inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold ${chipClasses(item.destination_type === "whatsapp" ? "gold" : "slate")}`}>
+                    {item.destination_type === "whatsapp" ? "Canal WhatsApp" : "Canal URL"}
+                  </span>
                 </div>
               ) : null}
             </div>
 
             <div className="flex flex-wrap gap-3">
-              <Link href="/dashboard/tracking-links" className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]">
+              <Link
+                href="/dashboard/tracking-links"
+                className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
+              >
                 Voltar para meus links
               </Link>
 
-              {readyForReading ? (
-                <Link href="/preview" className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]">
-                  Ver leitura
-                </Link>
-              ) : (
-                <Link href="/dashboard/tracking-links/new" className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]">
-                  Criar novo link
-                </Link>
-              )}
+              <Link
+                href={readyForReading ? "/preview" : "/dashboard/tracking-links/new"}
+                className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
+              >
+                {readyForReading ? "Ver primeira leitura" : "Criar novo link"}
+              </Link>
 
               {!loading && item ? (
                 <button
@@ -483,18 +654,22 @@ export default function TrackingLinkDetailPage() {
                   disabled={updatingAction !== null}
                   className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {updatingAction
-                    ? "Atualizando..."
-                    : canDeactivate(item)
-                      ? "Desativar"
-                      : "Reativar"}
+                  {updatingAction ? "Atualizando..." : canDeactivate(item) ? "Desativar" : "Reativar"}
                 </button>
               ) : null}
             </div>
           </div>
 
-          {errorMessage ? <div className="mt-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">{errorMessage}</div> : null}
-          {successMessage ? <div className="mt-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-200">{successMessage}</div> : null}
+          {errorMessage ? (
+            <div className="mt-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">
+              {errorMessage}
+            </div>
+          ) : null}
+          {successMessage ? (
+            <div className="mt-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+              {successMessage}
+            </div>
+          ) : null}
 
           {loading ? (
             <div className="mt-8 rounded-2xl border border-[#514532]/70 bg-[#171717] p-6 text-sm text-[#D5C4AB]/80">
@@ -503,54 +678,155 @@ export default function TrackingLinkDetailPage() {
           ) : null}
 
           {!loading && item && readiness && decision ? (
-            <div className="mt-8 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+            <div className="mt-8 grid gap-6 lg:grid-cols-[1.35fr_0.65fr]">
               <div className="space-y-6">
-                <section className="grid gap-6 lg:grid-cols-[0.92fr_1.08fr]">
-                  <div className="rounded-[28px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(24,24,24,0.94),rgba(16,16,16,0.94))] p-5">
-                    <div className="flex h-full min-h-[320px] flex-col justify-between rounded-2xl border border-[#514532]/60 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_44%),linear-gradient(180deg,rgba(27,27,27,0.94),rgba(17,17,17,0.94))] p-5">
-                      <div className="flex items-center justify-between">
-                        <span className="rounded-full border border-[#514532]/60 bg-[#171717] px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/70">{mediumLabel(item)}</span>
-                        <span className={`rounded-full border px-3 py-1 text-[11px] font-medium ${chipClasses(item.destination_type === "whatsapp" ? "gold" : "slate")}`}>
-                          {item.destination_type === "whatsapp" ? "WhatsApp" : "URL"}
-                        </span>
-                      </div>
+                <section className="rounded-[28px] border border-[#7B5D1D]/70 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.12),transparent_45%),linear-gradient(180deg,rgba(34,27,10,0.75),rgba(17,14,8,0.95))] p-6 shadow-[0_18px_60px_rgba(0,0,0,0.34)]">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/90">O que fazer agora</p>
+                  <h2 className="mt-2 text-2xl font-semibold text-[#F7F3EE] sm:text-[30px]">{decision.label}</h2>
+                  <p className="mt-3 text-sm leading-6 text-[#E8D8BF]/90">{readiness.description}</p>
 
-                      <div className="mt-8">
-                        <p className="text-[11px] uppercase tracking-[0.18em] text-[#D5C4AB]/55">Referência visual</p>
-                        <div className="mt-4 flex h-36 w-36 items-center justify-center rounded-3xl border border-[#514532]/65 bg-[#171717] text-5xl font-semibold text-[#F7F3EE]">
-                          {initialsFromName(item.name)}
-                        </div>
-
-                        <p className="mt-5 text-lg font-semibold text-[#F7F3EE]">{item.name || "Link sem nome"}</p>
-                        <p className="mt-1 text-sm text-[#D5C4AB]/75">{campaignLabel(item)}</p>
-                      </div>
-
-                      <div className="mt-8 rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
-                        <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">URL pública</p>
-                        <p className="mt-2 break-all font-mono text-xs text-[#D5C4AB]">{item.public_tracking_url || "Ainda sem URL pública"}</p>
-                      </div>
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-[#7B5D1D]/65 bg-black/20 p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">O que falta</p>
+                      <p className="mt-2 text-sm text-[#F7F3EE]">
+                        {hasDestination(item)
+                          ? hasBinding(item)
+                            ? "Estrutura principal completa."
+                            : "Completar o vinculo da campanha."
+                          : "Definir destino final do link."}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-[#7B5D1D]/65 bg-black/20 p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">Por que importa</p>
+                      <p className="mt-2 text-sm text-[#F7F3EE]">
+                        Quanto mais completo o contexto, mais clara fica a leitura para decidir.
+                      </p>
                     </div>
                   </div>
 
-                  <div className="space-y-6">
-                    <div className="rounded-[28px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(24,24,24,0.94),rgba(16,16,16,0.94))] p-5">
-                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">O que fazer agora</p>
-                      <p className="mt-3 text-2xl font-semibold tracking-tight text-[#F7F3EE]">{decision.label}</p>
-                      <p className="mt-3 text-sm leading-6 text-[#D5C4AB]/82">{decision.explanation}</p>
-
-                      <div className="mt-5 rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
-                        <p className="text-sm font-medium text-[#F7F3EE]">Estado do link</p>
-                        <p className="mt-2 text-sm text-[#D5C4AB]/82">{readiness.description}</p>
-                      </div>
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <SummaryCard label="Canal" value={sourceLabel(item)} hint="Como esse link está sendo identificado hoje." />
-                      <SummaryCard label="Campanha" value={campaignLabel(item)} hint="Nome ou referência principal associada." />
-                      <SummaryCard label="Criado em" value={formatDate(item.created_at)} hint={timeAgo(item.created_at)} />
-                      <SummaryCard label="Prontidão" value={readiness.label} hint="Quanto esse link já ajuda a próxima leitura." />
-                    </div>
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <Link
+                      href={decision.ctaHref}
+                      className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
+                    >
+                      {decision.ctaLabel}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(item.public_tracking_url, "hero-public")}
+                      className="rounded-xl border border-[#7B5D1D]/65 bg-black/20 px-4 py-2 text-sm text-[#F7F3EE] transition-colors hover:bg-[#2A2113]"
+                    >
+                      {copiedKey === "hero-public" ? "Link copiado" : "Copiar link publico"}
+                    </button>
                   </div>
+                </section>
+
+                <section className="rounded-[28px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(24,24,24,0.94),rgba(16,16,16,0.94))] p-5">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
+                    Venda fechada por este link
+                  </p>
+                  <h2 className="mt-2 text-xl font-semibold text-[#F7F3EE]">Confirmar venda</h2>
+                  <p className="mt-2 text-sm text-[#D5C4AB]/82">
+                    Use esta acao quando a conversa deste link virar venda.
+                  </p>
+
+                  <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+                    <label className="block">
+                      <span className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
+                        Valor da venda
+                      </span>
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        inputMode="decimal"
+                        value={saleValueInput}
+                        onChange={(event) => setSaleValueInput(event.target.value)}
+                        disabled={!saleContextReady || saleSubmitting}
+                        placeholder="0,00"
+                        className="mt-2 w-full rounded-xl border border-[#514532]/80 bg-[#171717] px-3 py-2.5 text-sm text-[#F7F3EE] outline-none transition-colors placeholder:text-[#B8A58A]/55 focus:border-[#F7D77A]/45 disabled:cursor-not-allowed disabled:opacity-60"
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={handleSaleSubmit}
+                      disabled={!saleContextReady || saleSubmitting}
+                      className="rounded-xl bg-[#FFB800] px-4 py-2.5 text-sm font-semibold text-[#2A1A00] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {saleSubmitting ? "Confirmando..." : "Confirmar venda"}
+                    </button>
+                  </div>
+
+                  {!saleContextReady && saleBlockedReason ? (
+                    <div className="mt-4 rounded-2xl border border-amber-400/25 bg-amber-400/10 p-3 text-sm text-amber-100">
+                      {saleBlockedReason}
+                    </div>
+                  ) : null}
+
+                  {saleErrorMessage ? (
+                    <div className="mt-4 rounded-2xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">
+                      {saleErrorMessage}
+                    </div>
+                  ) : null}
+
+                  {saleSuccessMessage ? (
+                    <div className="mt-4 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+                      {saleSuccessMessage}
+                    </div>
+                  ) : null}
+                </section>
+
+                <section className="rounded-2xl border border-[#514532]/60 bg-[#151515] p-4">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
+                    Ultimo registro deste link
+                  </p>
+
+                  {!hasLatestSale ? (
+                    <p className="mt-2 text-sm text-[#D5C4AB]/82">
+                      Nenhuma venda confirmada por este link ainda.
+                    </p>
+                  ) : (
+                    <div className="mt-2 space-y-2 text-sm text-[#D5C4AB]/82">
+                      <p className="text-[#F7F3EE]">
+                        Ultima venda recebida{latestSaleRecordedAt ? ` em ${formatDateTime(latestSaleRecordedAt)}` : "."}
+                      </p>
+                      <p>
+                        Ultimo valor registrado:{" "}
+                        <span className="font-semibold text-[#F7F3EE]">{formatMoney(latestSaleValue)}</span>
+                      </p>
+                      {latestReadingUpdateAt ? (
+                        <p>Ultima atualizacao desta leitura em {formatDateTime(latestReadingUpdateAt)}.</p>
+                      ) : (
+                        <p>
+                          Venda recebida. A leitura completa ainda pode levar um pouco mais para refletir tudo.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </section>
+
+                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <SummaryCard
+                    label="Status"
+                    value={isOperationalTrackingLink(item) ? "Ativo" : "Inativo"}
+                    hint="Estado atual de operacao."
+                  />
+                  <SummaryCard
+                    label="Campanha"
+                    value={campaignLabel(item)}
+                    hint={hasBinding(item) ? "Vinculo detectado." : "Vinculo ainda parcial."}
+                  />
+                  <SummaryCard
+                    label="Destino"
+                    value={formatDestination(item)}
+                    hint="Saida atual deste link."
+                  />
+                  <SummaryCard
+                    label="Prontidao"
+                    value={readiness.label}
+                    hint="Quanto ja ajuda na leitura."
+                  />
                 </section>
 
                 <section className="rounded-[28px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(24,24,24,0.94),rgba(16,16,16,0.94))] p-5">
@@ -559,9 +835,12 @@ export default function TrackingLinkDetailPage() {
                       <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">Destino do link</p>
                       <h2 className="mt-2 text-xl font-semibold text-[#F7F3EE]">Para onde esse link leva</h2>
                     </div>
-
-                    <button type="button" onClick={() => handleCopy(item.public_tracking_url, "public")} className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]">
-                      {copiedKey === "public" ? "Link copiado" : "Copiar link público"}
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(item.public_tracking_url, "public")}
+                      className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
+                    >
+                      {copiedKey === "public" ? "Link copiado" : "Copiar link publico"}
                     </button>
                   </div>
 
@@ -569,18 +848,16 @@ export default function TrackingLinkDetailPage() {
                     <div className="rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
                       <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">Destino final</p>
                       <p className="mt-2 text-sm text-[#F7F3EE]">{formatDestination(item)}</p>
-                      <p className="mt-3 text-sm text-[#D5C4AB]/75">
-                        {item.destination_type === "whatsapp"
-                          ? "Entrada orientada a conversa direta."
-                          : "Redirecionamento para página externa."}
-                      </p>
                     </div>
 
                     <div className="rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
-                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">Preview de saída</p>
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">Preview de saida</p>
                       <p className="mt-2 break-all text-sm text-[#F7F3EE]">{destinationOut}</p>
-
-                      <button type="button" onClick={() => handleCopy(destinationOut, "destination")} className="mt-4 rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]">
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(destinationOut, "destination")}
+                        className="mt-4 rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
+                      >
                         {copiedKey === "destination" ? "Destino copiado" : "Copiar destino"}
                       </button>
                     </div>
@@ -589,99 +866,109 @@ export default function TrackingLinkDetailPage() {
                   {item.destination_type === "whatsapp" ? (
                     <div className="mt-4 rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
                       <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">Mensagem pronta</p>
-                      <p className="mt-3 whitespace-pre-wrap text-sm text-[#F7F3EE]">{exampleMessage(item.prefill_message)}</p>
+                      <p className="mt-3 whitespace-pre-wrap text-sm text-[#F7F3EE]">
+                        {exampleMessage(item.prefill_message)}
+                      </p>
                     </div>
                   ) : null}
                 </section>
 
                 <section className="rounded-[28px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(24,24,24,0.94),rgba(16,16,16,0.94))] p-5">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">Organização e vínculo</p>
-
-                  <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {[
-                      ["utm_source", item.utm_source || "—"],
-                      ["utm_medium", item.utm_medium || "—"],
-                      ["utm_campaign", item.utm_campaign || "—"],
-                      ["utm_content", item.utm_content || "—"],
-                      ["utm_term", item.utm_term || "—"],
-                      ["campaign_id", item.campaign_id || "—"],
-                      ["adset_id", item.adset_id || "—"],
-                      ["ad_id", item.ad_id || "—"],
-                    ].map(([label, value]) => (
-                      <div key={label} className="rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
-                        <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">{label}</p>
-                        <p className="mt-2 break-all text-sm text-[#F7F3EE]">{value}</p>
-                      </div>
-                    ))}
-
-                    <div className="rounded-2xl border border-[#514532]/60 bg-[#171717] p-4 md:col-span-2 xl:col-span-3">
-                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">ad_account_id</p>
-                      <p className="mt-2 break-all text-sm text-[#F7F3EE]">{item.ad_account_id || "—"}</p>
-                    </div>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">Organizacao e vinculo</p>
+                  <h3 className="mt-2 text-lg font-semibold text-[#F7F3EE]">Resumo humano</h3>
+                  <div className="mt-4">
+                    <HumanBindingSummary item={item} />
                   </div>
+
+                  <details className="mt-4 rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
+                    <summary className="cursor-pointer text-sm font-medium text-[#F7F3EE]">
+                      Ver detalhes tecnicos de vinculo
+                    </summary>
+                    <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                      <TechnicalField label="utm_source" value={item.utm_source || "-"} />
+                      <TechnicalField label="utm_medium" value={item.utm_medium || "-"} />
+                      <TechnicalField label="utm_campaign" value={item.utm_campaign || "-"} />
+                      <TechnicalField label="utm_content" value={item.utm_content || "-"} />
+                      <TechnicalField label="utm_term" value={item.utm_term || "-"} />
+                      <TechnicalField label="campaign_id" value={item.campaign_id || "-"} />
+                      <TechnicalField label="adset_id" value={item.adset_id || "-"} />
+                      <TechnicalField label="ad_id" value={item.ad_id || "-"} />
+                      <TechnicalField label="ad_account_id" value={item.ad_account_id || "-"} />
+                    </div>
+                  </details>
                 </section>
               </div>
 
               <aside className="space-y-6">
-                <section className="rounded-[28px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(24,24,24,0.94),rgba(16,16,16,0.94))] p-5">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">Linha do tempo do link</p>
-
-                  <div className="mt-5 space-y-4">
+                <section className="rounded-[24px] border border-[#514532]/65 bg-[linear-gradient(180deg,rgba(22,22,22,0.92),rgba(14,14,14,0.94))] p-5">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">Timeline compacta</p>
+                  <div className="mt-4 space-y-4">
                     <div className="relative pl-5">
                       <span className="absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full bg-[#F7D77A]" />
                       <p className="text-sm font-medium text-[#F7F3EE]">Link criado</p>
-                      <p className="mt-1 text-sm text-[#D5C4AB]/75">{formatDateTime(item.created_at)}</p>
+                      <p className="mt-1 text-xs text-[#D5C4AB]/75">{formatDateTime(item.created_at)}</p>
                     </div>
-
                     <div className="relative pl-5">
-                      <span className={`absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full ${isOperationalTrackingLink(item) ? "bg-emerald-300" : "bg-slate-500"}`} />
-                      <p className="text-sm font-medium text-[#F7F3EE]">{isOperationalTrackingLink(item) ? "Link em circulação" : "Link fora de circulação"}</p>
-                      <p className="mt-1 text-sm text-[#D5C4AB]/75">Estado atual que determina se ele segue alimentando o produto.</p>
+                      <span
+                        className={`absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full ${
+                          latestSession?.tracking_id ? "bg-emerald-300" : "bg-slate-500"
+                        }`}
+                      />
+                      <p className="text-sm font-medium text-[#F7F3EE]">Ultima conversa registrada</p>
+                      <p className="mt-1 text-xs text-[#D5C4AB]/75">
+                        {formatDateTime(latestSession?.created_at || null)}
+                      </p>
                     </div>
-
                     <div className="relative pl-5">
-                      <span className={`absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full ${hasBinding(item) ? "bg-emerald-300" : "bg-amber-300"}`} />
-                      <p className="text-sm font-medium text-[#F7F3EE]">{hasBinding(item) ? "Campanha já identificável" : "Campanha ainda pede amarração"}</p>
-                      <p className="mt-1 text-sm text-[#D5C4AB]/75">{hasBinding(item) ? "Já existe contexto melhor para diferenciar esse link." : "Vale fechar melhor o vínculo com anúncio, UTM ou campanha."}</p>
+                      <span
+                        className={`absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full ${
+                          latestSale?.created_at ? "bg-emerald-300" : "bg-slate-500"
+                        }`}
+                      />
+                      <p className="text-sm font-medium text-[#F7F3EE]">Ultima venda</p>
+                      <p className="mt-1 text-xs text-[#D5C4AB]/75">
+                        {latestSale?.created_at
+                          ? `${formatMoney(latestSale.revenue ?? latestSale.value)} em ${formatDateTime(latestSale.created_at)}`
+                          : "Sem venda registrada para este contexto"}
+                      </p>
                     </div>
-
                     <div className="relative pl-5">
-                      <span className={`absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full ${readiness.tone === "emerald" ? "bg-emerald-300" : readiness.tone === "amber" ? "bg-amber-300" : "bg-slate-500"}`} />
-                      <p className="text-sm font-medium text-[#F7F3EE]">Próxima leitura</p>
-                      <p className="mt-1 text-sm text-[#D5C4AB]/75">{readyForReading ? "Esse link já pode sustentar uma leitura mais útil." : "Esse link ainda prepara a base para a próxima leitura."}</p>
+                      <span
+                        className={`absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full ${
+                          latestAttribution?.created_at ? "bg-emerald-300" : "bg-slate-500"
+                        }`}
+                      />
+                      <p className="text-sm font-medium text-[#F7F3EE]">Ultima leitura calculada</p>
+                      <p className="mt-1 text-xs text-[#D5C4AB]/75">
+                        {latestAttribution?.created_at
+                          ? formatDateTime(latestAttribution.created_at)
+                          : "Sem leitura calculada ainda"}
+                      </p>
                     </div>
                   </div>
                 </section>
 
-                <section className="rounded-[28px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(24,24,24,0.94),rgba(16,16,16,0.94))] p-5">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">Resumo técnico</p>
-
+                <details className="rounded-[24px] border border-[#514532]/60 bg-[linear-gradient(180deg,rgba(22,22,22,0.92),rgba(14,14,14,0.94))] p-5">
+                  <summary className="cursor-pointer text-sm font-semibold text-[#D5C4AB]/88">
+                    Resumo tecnico (secundario)
+                  </summary>
                   <div className="mt-4 space-y-3">
-                    <div className="rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
-                      <p className="text-sm text-[#D5C4AB]/75">ID interno</p>
-                      <p className="mt-1 break-all text-sm font-semibold text-[#F7F3EE]">{item.id}</p>
-                    </div>
-
-                    <div className="rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
-                      <p className="text-sm text-[#D5C4AB]/75">Caminho público</p>
-                      <p className="mt-1 break-all text-sm font-semibold text-[#F7F3EE]">{shortPublicPath(item)}</p>
-                    </div>
-
-                    <div className="rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
-                      <p className="text-sm text-[#D5C4AB]/75">Criado em</p>
-                      <p className="mt-1 text-sm font-semibold text-[#F7F3EE]">{formatDateTime(item.created_at)}</p>
-                    </div>
+                    <TechnicalField label="id" value={item.id} />
+                    <TechnicalField label="caminho_publico" value={shortPublicPath(item)} />
+                    <TechnicalField label="canal" value={sourceLabel(item)} />
+                    <TechnicalField label="tracking_id_recente" value={latestSession?.tracking_id || "-"} />
+                    <TechnicalField label="order_id_recente" value={latestAttribution?.order_id || "-"} />
+                    <TechnicalField
+                      label="atualizado"
+                      value={timeAgo(
+                        latestAttribution?.created_at ||
+                          latestSale?.created_at ||
+                          latestSession?.created_at ||
+                          item.created_at
+                      )}
+                    />
                   </div>
-                </section>
-
-                <section className="rounded-[28px] border border-[#7B5D1D]/70 bg-[#FFB800]/10 p-5">
-                  <p className="text-sm font-semibold text-[#F7D77A]">Próximo passo</p>
-                  <p className="mt-2 text-sm leading-6 text-[#F7F3EE]">
-                    {readyForReading
-                      ? "Este link já está bem montado para entrar na próxima leitura e mostrar o que merece atenção."
-                      : "Feche melhor destino e vínculo. Quando esse link estiver pronto, a leitura ganha mais clareza."}
-                  </p>
-                </section>
+                </details>
               </aside>
             </div>
           ) : null}
