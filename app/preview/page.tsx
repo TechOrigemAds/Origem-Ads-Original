@@ -1,7 +1,61 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import ProductNav from "@/components/layout/ProductNav";
+import { evaluateOfficialFlowGateForCurrentTenant } from "@/lib/preview/preview-eligibility";
+import {
+  loadReadingContext,
+  type ReadingSignal,
+  type ReadingSignalTone,
+} from "@/lib/preview/reading-flow";
 
-export default function PreviewPage() {
+function toneClasses(tone: ReadingSignalTone) {
+  if (tone === "good") {
+    return {
+      shell: "border-emerald-400/20 bg-emerald-400/[0.06]",
+      badge: "bg-emerald-400/14 text-emerald-200 ring-1 ring-emerald-300/20",
+      dot: "bg-emerald-300",
+      badgeText: "Bom sinal",
+    };
+  }
+
+  if (tone === "review") {
+    return {
+      shell: "border-amber-400/20 bg-amber-400/[0.06]",
+      badge: "bg-amber-400/14 text-amber-100 ring-1 ring-amber-300/20",
+      dot: "bg-amber-300",
+      badgeText: "Revisar",
+    };
+  }
+
+  return {
+    shell: "border-white/10 bg-white/[0.03]",
+    badge: "bg-white/10 text-white/75 ring-1 ring-white/10",
+    dot: "bg-white/60",
+    badgeText: "Observar",
+  };
+}
+
+export default async function PreviewPage() {
+  const flowGate = await evaluateOfficialFlowGateForCurrentTenant();
+
+  if (flowGate.status === "unauthorized") {
+    redirect("/login?next=%2Fpreview");
+  }
+
+  if (flowGate.hasActiveSubscription) {
+    redirect("/dashboard");
+  }
+
+  const reading = await loadReadingContext();
+
+  if (reading.source === "heuristic") {
+    redirect("/dashboard/tracking-links/new");
+  }
+
+  if (reading.signals.length === 0) {
+    redirect("/dashboard/tracking-links");
+  }
+
   return (
     <main className="min-h-screen bg-[#0D0D0D] px-4 py-8 text-[#F7F3EE] sm:px-6 lg:px-8">
       <div className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.10),transparent_34%)]" />
@@ -17,63 +71,55 @@ export default function PreviewPage() {
             </p>
 
             <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[#F7F3EE] sm:text-5xl">
-              Já apareceu uma diferença real
+              {reading.headline}
             </h1>
 
             <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-[#D5C4AB]/82 sm:text-base">
-              Seus links já começaram a mostrar diferença entre o que traz
-              conversa e o que pede revisão.
+              {reading.supportText}
             </p>
           </div>
 
-          <div className="mx-auto mt-10 max-w-3xl rounded-[30px] border border-[#6E5520]/65 bg-[linear-gradient(180deg,rgba(28,28,28,0.96),rgba(18,18,18,0.96))] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.34)] sm:p-8">
-            <div className="space-y-6">
-              <div>
-                <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/80">
-                  Melhor começo até agora
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-[#F7F3EE]">
-                  Um dos seus links já começou melhor
-                </p>
-                <p className="mt-2 text-sm leading-6 text-[#D5C4AB]/80">
-                  Ele já dá mais sinal de conversa do que os outros e merece sua
-                  atenção primeiro.
-                </p>
-              </div>
+          <div className="mx-auto mt-10 max-w-3xl overflow-hidden rounded-[30px] border border-[#6E5520]/65 bg-[linear-gradient(180deg,rgba(28,28,28,0.96),rgba(18,18,18,0.96))] shadow-[0_24px_80px_rgba(0,0,0,0.34)]">
+            <div className="grid gap-px bg-white/10 sm:grid-cols-2">
+              {reading.signals.map((signal: ReadingSignal) => {
+                const styles = toneClasses(signal.tone);
 
-              <div className="h-px bg-[linear-gradient(90deg,transparent,rgba(255,184,0,0.22),transparent)]" />
+                return (
+                  <div
+                    key={`${signal.eyebrow}-${signal.title}`}
+                    className={`p-6 text-left ${styles.shell}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.18em] text-white/45">
+                          {signal.eyebrow}
+                        </p>
+                        <p className="mt-3 text-2xl font-semibold text-[#F7F3EE]">
+                          {signal.title}
+                        </p>
+                      </div>
 
-              <div>
-                <p className="text-[11px] uppercase tracking-[0.18em] text-[#D5C4AB]/65">
-                  Pede revisão
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-[#F7F3EE]">
-                  Outro ainda precisa de mais contexto
-                </p>
-                <p className="mt-2 text-sm leading-6 text-[#D5C4AB]/80">
-                  Ele ainda não mostrou força suficiente para decidir com
-                  confiança.
-                </p>
-              </div>
+                      <span
+                        className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ${styles.badge}`}
+                      >
+                        <span className={`h-2 w-2 rounded-full ${styles.dot}`} />
+                        {styles.badgeText}
+                      </span>
+                    </div>
 
-              <div className="rounded-2xl border border-[#514532]/60 bg-[#161616] px-4 py-4">
-                <p className="text-lg font-semibold text-[#F7F3EE]">
-                  Você já saiu do escuro.
-                </p>
-              </div>
+                    <p className="mt-5 text-sm leading-6 text-[#D5C4AB]/82">
+                      {signal.summary}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
-          </div>
 
-          <div className="mx-auto mt-8 max-w-2xl text-center">
-            <h2 className="text-2xl font-semibold text-[#F7F3EE]">
-              Ao continuar, você vê com mais clareza
-            </h2>
-
-            <ul className="mt-4 space-y-3 text-sm leading-6 text-[#D5C4AB]/82 sm:text-base">
-              <li>qual link realmente puxa conversa</li>
-              <li>onde vale revisar antes de investir mais</li>
-              <li>o que ajustar, observar ou aumentar</li>
-            </ul>
+            <div className="border-t border-white/10 px-6 py-6 text-center">
+              <p className="text-2xl font-medium text-[#F7F3EE] sm:text-3xl">
+                Você já viu o começo.
+              </p>
+            </div>
           </div>
 
           <div className="mt-10 flex flex-col items-center gap-3">
@@ -81,7 +127,7 @@ export default function PreviewPage() {
               href="/paywall"
               className="inline-flex min-h-14 w-full max-w-md items-center justify-center rounded-2xl bg-[#FFB800] px-6 text-base font-semibold text-[#2A1A00] transition hover:brightness-105"
             >
-              Continuar minha leitura
+              Abrir leitura completa
             </Link>
 
             <Link
