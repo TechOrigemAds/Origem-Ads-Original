@@ -6,7 +6,11 @@ import {
   resolvePlanCode,
   type CapabilityOverrides,
 } from "@/lib/plans/planCapabilities";
-import { assertCanCreateActiveTrackingLink } from "@/lib/plans/trackedLinksGuard";
+import { resolveCommercialPlan } from "@/lib/plans/commercialPlanResolution";
+import {
+  assertCanCreateActiveTrackingLink,
+  type TrackingLinksReadableClient,
+} from "@/lib/plans/trackedLinksGuard";
 
 export const runtime = "nodejs";
 
@@ -14,6 +18,7 @@ type TrackingLinkRow = Record<string, unknown>;
 type GenericRecord = Record<string, unknown>;
 
 type SupabaseLike = {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   from: (table: string) => any;
 };
 
@@ -362,33 +367,10 @@ function extractCapabilitiesFromKeyValueRows(
   return { planCode, capabilities };
 }
 
-function isSubscriptionActive(row: GenericRecord): boolean {
-  const activeFlag =
-    extractBoolean(row.active) ??
-    extractBoolean(row.is_active) ??
-    extractBoolean(row.enabled);
-
-  if (activeFlag === true) {
-    return true;
-  }
-
-  const status = extractPlanCodeFromCandidates([
-    row.status,
-    row.stripe_status,
-    row.subscription_status,
-    row.state,
-  ])?.toLowerCase();
-
-  return Boolean(
-    status &&
-      ["active", "trialing", "trial", "paid"].includes(status)
-  );
-}
-
-async function resolvePlanCodeFromSubscriptions(params: {
+async function resolveSubscriptionRows(params: {
   supabase: SupabaseLike;
   tenantId: string;
-}): Promise<string | null> {
+}): Promise<GenericRecord[]> {
   const { supabase, tenantId } = params;
 
   let subscriptionsResult: { data: unknown; error: unknown } = {
@@ -410,24 +392,7 @@ async function resolvePlanCodeFromSubscriptions(params: {
     ? (subscriptionsResult.data as GenericRecord[])
     : [];
 
-  if (rows.length === 0) {
-    return null;
-  }
-
-  const prioritized = [...rows].sort((a, b) => {
-    const aScore = isSubscriptionActive(a) ? 1 : 0;
-    const bScore = isSubscriptionActive(b) ? 1 : 0;
-    return bScore - aScore;
-  });
-
-  for (const row of prioritized) {
-    const planCode = extractPlanCodeFromRow(row);
-    if (planCode) {
-      return planCode;
-    }
-  }
-
-  return null;
+  return rows;
 }
 
 async function resolveTenantCapabilitiesKeyValue(params: {
@@ -496,17 +461,18 @@ async function resolveTenantPlanAndCapabilities(params: {
 }): Promise<PlanState> {
   const { supabase, tenantId } = params;
 
-  const [subscriptionPlanCode, keyValueState, legacyTenantState] = await Promise.all([
-    resolvePlanCodeFromSubscriptions({ supabase, tenantId }),
+  const [subscriptionRows, keyValueState, legacyTenantState] = await Promise.all([
+    resolveSubscriptionRows({ supabase, tenantId }),
     resolveTenantCapabilitiesKeyValue({ supabase, tenantId }),
     resolveLegacyTenantState({ supabase, tenantId }),
   ]);
 
-  const resolvedPlanCode = resolvePlanCode(
-    subscriptionPlanCode ??
-      keyValueState.planCode ??
-      legacyTenantState.planCode
-  );
+  const commercialPlan = resolveCommercialPlan({
+    subscriptionRows,
+    tenantPlanCode: legacyTenantState.planCode,
+    tenantCapabilitiesPlanCode: keyValueState.planCode,
+  });
+  const resolvedPlanCode = commercialPlan.planCode;
 
   const mergedCapabilities = mergeCapabilityOverrides(
     legacyTenantState.capabilities,
@@ -529,7 +495,7 @@ export async function GET(request: NextRequest) {
     return auth.response;
   }
 
-  const supabase = auth.context.supabase as any;
+  const supabase = auth.context.supabase as unknown as SupabaseLike;
   const tenantId = auth.context.tenantId;
 
   const { data, error } = await supabase
@@ -574,7 +540,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Payload inválido." }, { status: 400 });
   }
 
-  const supabase = auth.context.supabase as any;
+  const supabase = auth.context.supabase as unknown as SupabaseLike;
   const tenantId = auth.context.tenantId;
 
   const planState = await resolveTenantPlanAndCapabilities({
@@ -589,7 +555,7 @@ export async function POST(request: NextRequest) {
       : Number.MAX_SAFE_INTEGER;
 
   const limitCheck = await assertCanCreateActiveTrackingLink({
-    supabase: supabase as any,
+    supabase: supabase as unknown as TrackingLinksReadableClient,
     tenantId,
     maxTrackedLinksActive,
   });
