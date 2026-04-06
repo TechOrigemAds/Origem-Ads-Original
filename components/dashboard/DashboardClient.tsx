@@ -37,6 +37,23 @@ function getApiErrorMessage(payload: unknown, fallback: string): string {
   return fallback;
 }
 
+function SummaryChip({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number;
+}) {
+  return (
+    <div className="rounded-2xl border border-[#514532]/70 bg-[#171717]/85 px-4 py-3">
+      <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
+        {label}
+      </p>
+      <p className="mt-2 text-lg font-semibold text-[#F7F3EE]">{value}</p>
+    </div>
+  );
+}
+
 export default function DashboardClient({
   handoff,
   activation,
@@ -108,30 +125,30 @@ export default function DashboardClient({
       await dismissDashboardHandoffAction();
       setDismissed(true);
     } catch {
-      // Keep banner visible when dismiss persistence fails.
+      // keep banner visible if dismiss persistence fails
     }
   }
 
   if (loading) {
     return (
-      <main className="relative min-h-screen overflow-hidden bg-[#0E0E0E] px-4 py-10 sm:px-6 lg:px-8">
+      <main className="relative min-h-screen overflow-hidden bg-[#0D0D0D] px-4 py-8 sm:px-6 lg:px-8">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(90,74,38,0.18),transparent_35%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(90,74,38,0.20),transparent_38%)]"
         />
-        <div className="relative mx-auto max-w-6xl">
+        <div className="relative mx-auto max-w-7xl">
           <ProductNav />
-          <div className="rounded-3xl border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-8 text-center shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
-            <p className="text-xs uppercase tracking-[0.2em] text-[#D5C4AB]">
+          <section className="mt-4 rounded-[32px] border border-[#514532]/75 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_24%),linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-8 text-center shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-10">
+            <p className="text-xs uppercase tracking-[0.22em] text-[#F7D77A]">
               {dashboardCopy.loading.eyebrow}
             </p>
-            <h1 className="mt-3 text-3xl font-semibold text-[#E5E2E1]">
+            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[#F7F3EE] sm:text-5xl">
               {dashboardCopy.loading.title}
             </h1>
-            <p className="mt-3 text-sm text-[#D5C4AB]/80">
+            <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-[#D5C4AB]/80 sm:text-base">
               {dashboardCopy.loading.subtitle}
             </p>
-          </div>
+          </section>
         </div>
       </main>
     );
@@ -139,33 +156,35 @@ export default function DashboardClient({
 
   if (error || !overview) {
     return (
-      <main className="relative min-h-screen overflow-hidden bg-[#0E0E0E] px-4 py-10 sm:px-6 lg:px-8">
+      <main className="relative min-h-screen overflow-hidden bg-[#0D0D0D] px-4 py-8 sm:px-6 lg:px-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(244,63,94,0.10),transparent_32%),radial-gradient(circle_at_bottom_right,rgba(255,184,0,0.10),transparent_40%)]"
         />
-        <div className="relative mx-auto max-w-6xl">
+        <div className="relative mx-auto max-w-7xl">
           <ProductNav />
-          <div className="mx-auto max-w-3xl rounded-3xl border border-rose-400/25 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-8 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
-            <p className="text-xs uppercase tracking-[0.2em] text-rose-200">
+          <section className="mx-auto mt-4 max-w-3xl rounded-[32px] border border-rose-400/25 bg-[linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-8 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-10">
+            <p className="text-xs uppercase tracking-[0.22em] text-rose-200">
               {dashboardCopy.error.eyebrow}
             </p>
-            <h1 className="mt-3 text-3xl font-semibold text-[#E5E2E1]">
+            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[#F7F3EE] sm:text-5xl">
               {dashboardCopy.error.title}
             </h1>
-            <p className="mt-3 text-sm text-rose-200">
+            <p className="mt-4 text-sm leading-7 text-rose-200">
               {error || dashboardCopy.error.fallbackMessage}
             </p>
 
             {serverWarning ? (
-              <p className="mt-3 text-sm text-amber-200">{serverWarning}</p>
+              <p className="mt-3 text-sm leading-6 text-amber-200">
+                {serverWarning}
+              </p>
             ) : null}
 
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={() => void loadDashboard()}
-                className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#271900]"
+                className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
               >
                 {dashboardCopy.error.retryLabel}
               </button>
@@ -184,7 +203,7 @@ export default function DashboardClient({
                 Abrir ajuda
               </Link>
             </div>
-          </div>
+          </section>
         </div>
       </main>
     );
@@ -211,7 +230,7 @@ export default function DashboardClient({
       : null;
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#0E0E0E] px-4 py-8 sm:px-6 lg:px-8">
+    <main className="relative min-h-screen overflow-hidden bg-[#0D0D0D] px-4 py-8 sm:px-6 lg:px-8">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(90,74,38,0.20),transparent_38%)]"
@@ -220,67 +239,44 @@ export default function DashboardClient({
       <div className="relative mx-auto max-w-7xl">
         <ProductNav />
 
-        <header className="mb-6 rounded-3xl border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-[#D5C4AB]">
+        <section className="mt-4 overflow-hidden rounded-[32px] border border-[#514532]/75 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_24%),linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-8 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-10">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,184,0,0.28),transparent)]" />
+
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-3xl">
+              <p className="text-xs uppercase tracking-[0.22em] text-[#F7D77A]">
                 {dashboardCopy.header.eyebrow}
               </p>
-              <h1 className="mt-2 text-3xl font-semibold text-[#E5E2E1] sm:text-4xl">
-                {dashboardCopy.header.summaryTitle}
+              <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[#F7F3EE] sm:text-5xl">
+                Veja o que merece atenção agora
               </h1>
-              <p className="mt-3 max-w-3xl text-sm text-[#D5C4AB]/80">
-                {dashboardCopy.header.subtitle}
+              <p className="mt-4 max-w-2xl text-sm leading-7 text-[#D5C4AB]/80 sm:text-base">
+                O radar já separa melhor o que pede revisão, o que vale acompanhar e o que mostra sinal mais forte.
               </p>
             </div>
 
-            <div className="rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/80 px-4 py-3">
-              <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/60">
-                {dashboardCopy.header.monitoredAdsLabel}
-              </p>
-              <p className="mt-1 text-2xl font-semibold text-[#E5E2E1]">
-                {viewModel.hero.totalAds}
-              </p>
-            </div>
-          </div>
-        </header>
-
-        {viewModel.hero.serverWarning ? (
-          <div className="mb-6 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
-            {viewModel.hero.serverWarning}
-          </div>
-        ) : null}
-
-        <section className="mb-6 rounded-3xl border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
-          <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]">
-            {dashboardCopy.header.summaryEyebrow}
-          </p>
-
-          <div className="mt-3 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
-            <div>
-              <h2 className="text-xl font-semibold text-[#E5E2E1]">
-                {dashboardCopy.header.summaryTitle}
-              </h2>
-              <p className="mt-2 text-sm text-[#D5C4AB]/80">
-                {dashboardCopy.header.subtitle}
-              </p>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-3">
-              {dashboardCopy.header.summaryCards.map((item) => (
-                <div
-                  key={item.title}
-                  className="rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/70 px-4 py-3"
-                >
-                  <p className="text-sm font-semibold text-[#E5E2E1]">
-                    {item.title}
-                  </p>
-                  <p className="mt-2 text-sm text-[#D5C4AB]/80">{item.body}</p>
-                </div>
-              ))}
+            <div className="grid w-full max-w-xl gap-3 sm:grid-cols-3">
+              <SummaryChip
+                label="Anúncios"
+                value={viewModel.hero.totalAds}
+              />
+              <SummaryChip
+                label="Zona ativa"
+                value={viewModel.table.isFiltered ? "Filtrada" : "Completa"}
+              />
+              <SummaryChip
+                label="Leitura"
+                value={viewModel.kpis.length > 0 ? "Disponível" : "Inicial"}
+              />
             </div>
           </div>
         </section>
+
+        {viewModel.hero.serverWarning ? (
+          <div className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+            {viewModel.hero.serverWarning}
+          </div>
+        ) : null}
 
         {viewModel.emptyState.isEmpty ? (
           <>
@@ -294,27 +290,22 @@ export default function DashboardClient({
               />
             ) : null}
 
-            <section className="rounded-3xl border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-8 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
-              <p className="text-xs uppercase tracking-[0.2em] text-[#D5C4AB]/60">
-                Começo do produto
+            <section className="mt-6 rounded-[32px] border border-[#514532]/75 bg-[linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-8 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-10">
+              <p className="text-xs uppercase tracking-[0.22em] text-[#D5C4AB]/60">
+                Começo do painel
               </p>
-              <h2 className="mt-3 text-3xl font-semibold text-[#E5E2E1]">
-                Antes do painel, crie seu primeiro link
+              <h2 className="mt-4 text-4xl font-semibold tracking-tight text-[#F7F3EE] sm:text-5xl">
+                Antes do radar, crie seu primeiro link
               </h2>
-              <p className="mt-3 max-w-2xl text-sm text-[#D5C4AB]/80">
-                O painel fica forte quando seus links começam a alimentar a
-                leitura. O primeiro passo útil agora é criar um link para seu
-                anúncio, campanha ou canal.
-              </p>
-              <p className="mt-3 max-w-2xl text-sm text-[#D5C4AB]/65">
-                Depois de colocar o link em circulação, volte para acompanhar o
-                que merece atenção e o que pode virar decisão.
+              <p className="mt-4 max-w-2xl text-sm leading-7 text-[#D5C4AB]/80 sm:text-base">
+                O painel fica forte quando seus links começam a alimentar a leitura.
+                O primeiro passo útil agora é criar um link para seu anúncio, campanha ou canal.
               </p>
 
-              <div className="mt-6 flex flex-wrap gap-3">
+              <div className="mt-7 flex flex-wrap gap-3">
                 <Link
                   href="/dashboard/tracking-links/new"
-                  className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#271900]"
+                  className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
                 >
                   Criar link
                 </Link>
@@ -358,29 +349,29 @@ export default function DashboardClient({
 
             <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.95fr)]">
               <div className="space-y-6">
-                <section className="rounded-3xl border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
+                <section className="rounded-[32px] border border-[#514532]/75 bg-[linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-5 shadow-[0_26px_80px_rgba(0,0,0,0.34)]">
                   <DecisionRadar radar={viewModel.radar} onSelect={setSelectedZone} />
                 </section>
 
-                <section className="rounded-3xl border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
+                <section className="rounded-[32px] border border-[#514532]/75 bg-[linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-5 shadow-[0_26px_80px_rgba(0,0,0,0.34)]">
                   <div className="mb-4">
                     <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/60">
                       {dashboardCopy.sections.kpis.eyebrow}
                     </p>
-                    <h2 className="mt-1 text-xl font-semibold text-[#E5E2E1]">
+                    <h2 className="mt-1 text-xl font-semibold text-[#F7F3EE]">
                       {dashboardCopy.sections.kpis.title}
                     </h2>
                   </div>
                   <KpiStrip kpis={viewModel.kpis} />
                 </section>
 
-                <section className="rounded-3xl border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
+                <section className="rounded-[32px] border border-[#514532]/75 bg-[linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-5 shadow-[0_26px_80px_rgba(0,0,0,0.34)]">
                   <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                       <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/60">
                         {dashboardCopy.sections.table.eyebrow}
                       </p>
-                      <h2 className="mt-1 text-xl font-semibold text-[#E5E2E1]">
+                      <h2 className="mt-1 text-xl font-semibold text-[#F7F3EE]">
                         {dashboardCopy.sections.table.title}
                       </h2>
                     </div>
@@ -400,12 +391,12 @@ export default function DashboardClient({
               </div>
 
               <aside className="space-y-6">
-                <section className="rounded-3xl border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
+                <section className="rounded-[32px] border border-[#514532]/75 bg-[linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-5 shadow-[0_26px_80px_rgba(0,0,0,0.34)]">
                   <div className="mb-4">
                     <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/60">
                       {dashboardCopy.sections.insights.eyebrow}
                     </p>
-                    <h2 className="mt-1 text-xl font-semibold text-[#E5E2E1]">
+                    <h2 className="mt-1 text-xl font-semibold text-[#F7F3EE]">
                       {dashboardCopy.sections.insights.title}
                     </h2>
                   </div>
