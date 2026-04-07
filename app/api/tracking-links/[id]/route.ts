@@ -207,6 +207,59 @@ function readNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+function resolveRefCodeHuman(item: GenericRecord): string | null {
+  return readString(item.ref_code) || readString(item.link_code);
+}
+
+function deriveCirculationStatus(params: {
+  item: GenericRecord;
+  latestClickEvent: GenericRecord | null;
+  latestTrackingSession: GenericRecord | null;
+  latestConversation: GenericRecord | null;
+  latestSale: GenericRecord | null;
+  latestAttribution: GenericRecord | null;
+}) {
+  const {
+    item,
+    latestClickEvent,
+    latestTrackingSession,
+    latestConversation,
+    latestSale,
+    latestAttribution,
+  } = params;
+
+  const isActive = item.active !== false && item.archived_at == null;
+  const hasAnySignal = Boolean(
+    latestClickEvent ||
+      latestTrackingSession ||
+      latestConversation ||
+      latestSale ||
+      latestAttribution
+  );
+
+  if (!isActive) {
+    return {
+      code: "inactive",
+      label: "Inativo",
+      note: "Link desativado. Sem circulação nova enquanto estiver inativo.",
+    };
+  }
+
+  if (hasAnySignal) {
+    return {
+      code: "live",
+      label: "Em circulação",
+      note: "Já existe sinal real recente deste link.",
+    };
+  }
+
+  return {
+    code: "waiting_signal",
+    label: "Sem sinal recente",
+    note: "Link ativo, aguardando novos cliques e conversas.",
+  };
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -248,12 +301,45 @@ export async function GET(
 
   const item = itemData as GenericRecord;
   const adId = readString(item.ad_id);
+  const trackingLinkId = readString(item.id);
+  const refCodeHuman = resolveRefCodeHuman(item);
+
+  let latestClickEvent: Record<string, unknown> | null = null;
+  if (trackingLinkId) {
+    const { data: clickData, error: clickError } = await supabase
+      .from("click_events")
+      .select("id, click_id, ref_code, ad_id, clicked_at, created_at")
+      .eq("tenant_id", tenantId)
+      .eq("tracking_link_id", trackingLinkId)
+      .order("clicked_at", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (clickError) {
+      return NextResponse.json(
+        { error: clickError.message || "Falha ao carregar clique recente." },
+        { status: 500 }
+      );
+    }
+
+    if (clickData) {
+      latestClickEvent = {
+        id: readString(clickData.id),
+        click_id: readString(clickData.click_id),
+        ref_code: readString(clickData.ref_code),
+        ad_id: readString(clickData.ad_id),
+        clicked_at: readString(clickData.clicked_at),
+        created_at: readString(clickData.created_at),
+      };
+    }
+  }
 
   let latestTrackingSession: Record<string, unknown> | null = null;
   if (adId) {
     const { data: sessionData, error: sessionError } = await supabase
       .from("tracking_sessions")
-      .select("tracking_id, ad_id, created_at, expires_at")
+      .select("tracking_id, ad_id, created_at, expires_at, journey_id")
       .eq("tenant_id", tenantId)
       .eq("ad_id", adId)
       .order("created_at", { ascending: false })
@@ -273,11 +359,13 @@ export async function GET(
           ad_id: readString(sessionData.ad_id),
           created_at: readString(sessionData.created_at),
           expires_at: readString(sessionData.expires_at),
+          journey_id: readString(sessionData.journey_id),
         }
       : null;
   }
 
   const latestTrackingId = readString(latestTrackingSession?.tracking_id);
+  const latestJourneyId = readString(latestTrackingSession?.journey_id);
 
   let latestSale: Record<string, unknown> | null = null;
   let latestOrderId: string | null = null;
@@ -355,11 +443,72 @@ export async function GET(
     }
   }
 
+  let latestConversation: Record<string, unknown> | null = null;
+  if (latestJourneyId) {
+    const { data: conversationData, error: conversationError } = await supabase
+      .from("conversation_events")
+      .select(
+        "id,conversation_key,role,event_type,message_text,occurred_at,created_at,journey_id,click_id"
+      )
+      .eq("tenant_id", tenantId)
+      .eq("journey_id", latestJourneyId)
+      .order("occurred_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (conversationError) {
+      return NextResponse.json(
+        { error: conversationError.message || "Falha ao carregar contexto de conversa." },
+        { status: 500 }
+      );
+    }
+
+    if (conversationData) {
+      const conversationRow = conversationData as GenericRecord;
+      latestConversation = {
+        id: readString(conversationRow.id),
+        conversation_key: readString(conversationRow.conversation_key),
+        role: readString(conversationRow.role),
+        event_type: readString(conversationRow.event_type),
+        message_text: readString(conversationRow.message_text),
+        occurred_at: readString(conversationRow.occurred_at),
+        created_at: readString(conversationRow.created_at),
+        journey_id: readString(conversationRow.journey_id),
+        click_id: readString(conversationRow.click_id),
+      };
+    }
+  }
+
+  const circulationStatus = deriveCirculationStatus({
+    item,
+    latestClickEvent,
+    latestTrackingSession,
+    latestConversation,
+    latestSale,
+    latestAttribution,
+  });
+
+  const saleContextSummary = {
+    tracking_id: readString(latestTrackingSession?.tracking_id),
+    ad_id: readString(latestTrackingSession?.ad_id),
+    conversation_key: readString(latestConversation?.conversation_key),
+    ref_code_human: refCodeHuman,
+    has_required_context: Boolean(
+      readString(latestTrackingSession?.tracking_id) &&
+        readString(latestTrackingSession?.ad_id)
+    ),
+  };
+
   return NextResponse.json({
     item: toResponseItem(request.nextUrl.origin, item as TrackingLinkRow),
     latest_tracking_session: latestTrackingSession,
     latest_sale: latestSale,
     latest_attribution: latestAttribution,
+    latest_click_event: latestClickEvent,
+    latest_conversation: latestConversation,
+    circulation_status: circulationStatus,
+    ref_code_human: refCodeHuman,
+    sale_context_summary: saleContextSummary,
   });
 }
 

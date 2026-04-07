@@ -344,29 +344,55 @@ export default function DashboardTrackingLinksPage() {
     };
   }, [items]);
 
-  const journeyBanner = useMemo(() => {
-    if (summary.total === 0) return null;
+  const firstActiveLink = useMemo(
+    () => items.find((item) => isOperationalTrackingLink(item)) ?? null,
+    [items]
+  );
+
+  const firstReadyLink = useMemo(
+    () => items.find((item) => isReadyForReading(item)) ?? null,
+    [items]
+  );
+
+  const hasAnyLink = summary.total > 0;
+  const hasAnyReadyLink = summary.readyCount > 0;
+
+  const nextStepCard = useMemo(() => {
+    if (summary.total === 0) {
+      return null;
+    }
 
     if (summary.readyCount > 0) {
       return {
-        title: "Sua primeira leitura já pode ser aberta",
+        eyebrow: "Primeira leitura",
+        title: "Sua primeira leitura já está pronta",
         description:
-          "Você já tem contexto suficiente para seguir para a leitura com mais clareza.",
-        hint: `${summary.readyCount} prontos de ${summary.total} links.`,
-        secondaryCtaLabel: "Criar novo link",
-        secondaryCtaHref: "/dashboard/tracking-links/new",
+          "Agora já existe sinal suficiente para abrir a leitura e ver o que merece seguir, ajustar ou parar.",
+        helper: null,
+        primaryLabel: "Ver primeira leitura",
+        primaryHref: "/preview",
+        secondaryLabel: "Abrir detalhes",
+        secondaryHref: firstReadyLink
+          ? `/dashboard/tracking-links/${firstReadyLink.id}`
+          : "/dashboard/tracking-links",
       };
     }
 
     return {
-      title: "Seu primeiro link já está pronto",
+      eyebrow: "Próximo passo",
+      title: "Seu primeiro link já está em circulação",
       description:
-        "Coloque esse link em circulação e volte para acompanhar a leitura com mais clareza.",
-      hint: `${summary.activeCount} ativos de ${summary.total} no total.`,
-      secondaryCtaLabel: "Criar novo link",
-      secondaryCtaHref: "/dashboard/tracking-links/new",
+        "Agora é hora de usar esse link no anúncio, post, bio ou canal que você quer acompanhar.",
+      helper:
+        "A primeira leitura aparece quando os primeiros sinais reais começarem a chegar.",
+      primaryLabel: "Abrir detalhes",
+      primaryHref: firstActiveLink
+        ? `/dashboard/tracking-links/${firstActiveLink.id}`
+        : "/dashboard/tracking-links",
+      secondaryLabel: "Criar novo link",
+      secondaryHref: "/dashboard/tracking-links/new",
     };
-  }, [summary.activeCount, summary.readyCount, summary.total]);
+  }, [summary.total, summary.readyCount, firstReadyLink, firstActiveLink]);
 
   async function handleCopy(item: TrackingLinkItem) {
     if (!item.public_tracking_url) return;
@@ -472,8 +498,7 @@ export default function DashboardTrackingLinksPage() {
                 Veja o que já está em circulação
               </h1>
               <p className="mt-3 max-w-2xl text-sm text-[#D5C4AB]/80 sm:text-base">
-                Copie, revise e abra a primeira leitura sem perder o contexto do
-                que já entrou em movimento.
+                Crie, copie e acompanhe quando seus links começarem a amadurecer.
               </p>
 
               <div className="mt-6 flex flex-wrap gap-3">
@@ -484,12 +509,14 @@ export default function DashboardTrackingLinksPage() {
                   Criar novo link
                 </Link>
 
-                <Link
-                  href="/preview"
-                  className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
-                >
-                  Ver primeira leitura
-                </Link>
+                {hasAnyReadyLink ? (
+                  <Link
+                    href="/preview"
+                    className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
+                  >
+                    Ver primeira leitura
+                  </Link>
+                ) : null}
               </div>
             </div>
 
@@ -518,37 +545,57 @@ export default function DashboardTrackingLinksPage() {
           </div>
         </section>
 
-        {journeyBanner ? (
-          <section className="mt-6 rounded-[24px] border border-[#7B5D1D]/60 bg-[linear-gradient(180deg,rgba(255,184,0,0.12),rgba(255,184,0,0.04))] p-5 shadow-[0_14px_40px_rgba(0,0,0,0.24)]">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="max-w-3xl">
-                <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/85">
-                  Próximo passo
+        {nextStepCard ? (
+          <section className="mt-6 rounded-[32px] border border-[#6E5520]/75 bg-[radial-gradient(circle_at_left_top,rgba(255,184,0,0.10),transparent_35%),linear-gradient(180deg,rgba(39,27,6,0.96),rgba(18,16,12,0.98))] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.28)] sm:p-8">
+            <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-2xl">
+                <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/90">
+                  {nextStepCard.eyebrow}
                 </p>
-                <h2 className="mt-2 text-xl font-semibold tracking-tight text-[#F7F3EE] sm:text-2xl">
-                  {journeyBanner.title}
+
+                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-[#F7F3EE] sm:text-4xl">
+                  {nextStepCard.title}
                 </h2>
-                <p className="mt-2 text-sm text-[#E5E2E1]/90 sm:text-base">
-                  {journeyBanner.description}
+
+                <p className="mt-4 max-w-xl text-base leading-7 text-[#E9DBBC]/86">
+                  {nextStepCard.description}
                 </p>
-                <p className="mt-2 text-xs text-[#D5C4AB]/78">
-                  {journeyBanner.hint}
-                </p>
+
+                {nextStepCard.helper ? (
+                  <p className="mt-3 text-sm leading-6 text-[#D5C4AB]/62">
+                    {nextStepCard.helper}
+                  </p>
+                ) : null}
+
+                <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-[#D5C4AB]/58">
+                  <span>
+                    {summary.activeCount} ativo
+                    {summary.activeCount === 1 ? "" : "s"} agora
+                  </span>
+                  <span className="h-1 w-1 rounded-full bg-[#6E5520]" />
+                  <span>
+                    {summary.readyCount} pronto
+                    {summary.readyCount === 1 ? "" : "s"} para leitura
+                  </span>
+                </div>
               </div>
 
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/preview"
-                  className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
+                  href={nextStepCard.primaryHref}
+                  className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#FFB800] px-5 text-sm font-semibold text-[#2A1A00] transition hover:brightness-105"
                 >
-                  Ver primeira leitura
+                  {nextStepCard.primaryLabel}
                 </Link>
-                <Link
-                  href={journeyBanner.secondaryCtaHref}
-                  className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
-                >
-                  {journeyBanner.secondaryCtaLabel}
-                </Link>
+
+                {nextStepCard.secondaryLabel && nextStepCard.secondaryHref ? (
+                  <Link
+                    href={nextStepCard.secondaryHref}
+                    className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-[#514532]/80 bg-[#171717] px-5 text-sm text-[#E5E2E1] transition hover:bg-[#1E1E1E]"
+                  >
+                    {nextStepCard.secondaryLabel}
+                  </Link>
+                ) : null}
               </div>
             </div>
           </section>

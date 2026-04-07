@@ -45,9 +45,7 @@ function deriveEyebrow(decision: InsightDecision, index: number): string {
   return index === 0 ? "Leitura inicial" : "Próximo sinal";
 }
 
-function deriveSignalTone(
-  decision: InsightDecision
-): ReadingSignalTone {
+function deriveSignalTone(decision: InsightDecision): ReadingSignalTone {
   if (decision.decisionCode === "SCALE") return "good";
   if (decision.decisionCode === "PAUSE" || decision.decisionCode === "ADJUST") {
     return "review";

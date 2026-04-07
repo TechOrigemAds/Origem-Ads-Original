@@ -10,6 +10,8 @@ type TrackingLinkItem = {
   id: string;
   name: string | null;
   slug: string | null;
+  ref_code?: string | null;
+  link_code?: string | null;
   active: boolean | null;
   archived_at?: string | null;
   archived_reason?: string | null;
@@ -36,6 +38,7 @@ type LatestTrackingSession = {
   ad_id: string | null;
   created_at: string | null;
   expires_at: string | null;
+  journey_id?: string | null;
 };
 
 type LatestSale = {
@@ -55,11 +58,51 @@ type LatestAttribution = {
   tracking_id: string | null;
 };
 
+type LatestConversation = {
+  id: string | null;
+  conversation_key: string | null;
+  role: string | null;
+  event_type: string | null;
+  message_text: string | null;
+  occurred_at: string | null;
+  created_at: string | null;
+  journey_id: string | null;
+  click_id: string | null;
+};
+
+type LatestClickEvent = {
+  id: string | null;
+  click_id: string | null;
+  ref_code: string | null;
+  ad_id: string | null;
+  clicked_at: string | null;
+  created_at: string | null;
+};
+
+type CirculationStatus = {
+  code: string;
+  label: string;
+  note: string;
+};
+
+type SaleContextSummary = {
+  tracking_id: string | null;
+  ad_id: string | null;
+  conversation_key: string | null;
+  ref_code_human: string | null;
+  has_required_context: boolean;
+};
+
 type TrackingLinkDetailResponse = {
   item?: TrackingLinkItem;
   latest_tracking_session?: LatestTrackingSession | null;
   latest_sale?: LatestSale | null;
   latest_attribution?: LatestAttribution | null;
+  latest_click_event?: LatestClickEvent | null;
+  latest_conversation?: LatestConversation | null;
+  circulation_status?: CirculationStatus | null;
+  ref_code_human?: string | null;
+  sale_context_summary?: SaleContextSummary | null;
   error?: string;
 };
 
@@ -116,6 +159,72 @@ function timeAgo(value: string | null): string {
   if (diffDays < 30) return `há ${diffDays} d`;
   const diffMonths = Math.round(diffDays / 30);
   return `há ${diffMonths} mês${diffMonths > 1 ? "es" : ""}`;
+}
+
+const CONVERSATION_FUTURE_TOLERANCE_MS = 2 * 60 * 1000;
+
+function parseTimestamp(value: string | null): number | null {
+  if (!value) return null;
+  const parsed = new Date(value).getTime();
+  if (Number.isNaN(parsed)) return null;
+  return parsed;
+}
+
+function isTimestampCoherent(timestampMs: number | null): boolean {
+  if (timestampMs === null) return false;
+  return timestampMs <= Date.now() + CONVERSATION_FUTURE_TOLERANCE_MS;
+}
+
+function resolveConversationDisplayTimestamp(params: {
+  occurredAt: string | null;
+  createdAt: string | null;
+}): {
+  value: string | null;
+  source: "occurred_at" | "created_at" | "none";
+  futureInconsistent: boolean;
+} {
+  const occurredAtMs = parseTimestamp(params.occurredAt);
+  const createdAtMs = parseTimestamp(params.createdAt);
+  const occurredAtCoherent = isTimestampCoherent(occurredAtMs);
+  const createdAtCoherent = isTimestampCoherent(createdAtMs);
+
+  if (params.occurredAt && occurredAtCoherent) {
+    return {
+      value: params.occurredAt,
+      source: "occurred_at",
+      futureInconsistent: false,
+    };
+  }
+
+  if (params.occurredAt && !occurredAtCoherent) {
+    if (params.createdAt && createdAtCoherent) {
+      return {
+        value: params.createdAt,
+        source: "created_at",
+        futureInconsistent: true,
+      };
+    }
+
+    return {
+      value: null,
+      source: "none",
+      futureInconsistent: true,
+    };
+  }
+
+  if (params.createdAt && createdAtCoherent) {
+    return {
+      value: params.createdAt,
+      source: "created_at",
+      futureInconsistent: false,
+    };
+  }
+
+  return {
+    value: null,
+    source: "none",
+    futureInconsistent: false,
+  };
 }
 
 function formatDestination(item: TrackingLinkItem): string {
@@ -404,6 +513,10 @@ export default function TrackingLinkDetailPage() {
   const latestSession = detail?.latest_tracking_session ?? null;
   const latestSale = detail?.latest_sale ?? null;
   const latestAttribution = detail?.latest_attribution ?? null;
+  const latestClickEvent = detail?.latest_click_event ?? null;
+  const latestConversation = detail?.latest_conversation ?? null;
+  const circulationStatus = detail?.circulation_status ?? null;
+  const saleContextSummary = detail?.sale_context_summary ?? null;
 
   const readiness = useMemo(() => (item ? readinessState(item) : null), [item]);
   const decision = useMemo(() => (item ? decisionLabel(item) : null), [item]);
@@ -415,18 +528,33 @@ export default function TrackingLinkDetailPage() {
 
   const saleTrackingId = latestSession?.tracking_id?.trim() || null;
   const saleAdId = latestSession?.ad_id?.trim() || null;
+  const saleConversationId = latestConversation?.conversation_key?.trim() || null;
+  const referenceCode =
+    (detail?.ref_code_human || item?.ref_code || item?.link_code || "").trim() ||
+    null;
 
   const latestSaleRecordedAt =
     latestSale?.confirmed_at || latestSale?.created_at || null;
-  const latestSaleValue =
-    typeof latestSale?.revenue === "number" && Number.isFinite(latestSale.revenue)
-      ? latestSale.revenue
-      : typeof latestSale?.value === "number" && Number.isFinite(latestSale.value)
-        ? latestSale.value
-        : null;
   const latestReadingUpdateAt =
     latestAttribution?.created_at || latestAttribution?.computed_at || null;
-  const hasLatestSale = Boolean(latestSaleRecordedAt || latestSaleValue !== null);
+  const latestConversationTiming = useMemo(
+    () =>
+      resolveConversationDisplayTimestamp({
+        occurredAt: latestConversation?.occurred_at || null,
+        createdAt: latestConversation?.created_at || null,
+      }),
+    [latestConversation?.created_at, latestConversation?.occurred_at]
+  );
+  const latestConversationAt = latestConversationTiming.value;
+  const latestSignalAt =
+    latestConversationAt ||
+    latestClickEvent?.clicked_at ||
+    latestClickEvent?.created_at ||
+    latestSession?.created_at ||
+    latestSaleRecordedAt ||
+    latestReadingUpdateAt ||
+    item?.created_at ||
+    null;
 
   const saleSessionExpired = useMemo(() => {
     const expiresAt = latestSession?.expires_at;
@@ -743,6 +871,9 @@ export default function TrackingLinkDetailPage() {
                   <p className="mt-3 text-sm leading-6 text-[#E8D8BF]/90">
                     {readiness.description}
                   </p>
+                  <p className="mt-2 text-xs text-[#D5C4AB]/80">
+                    Proximo passo recomendado: {decision.ctaLabel}.
+                  </p>
 
                   <div className="mt-5 grid gap-4 sm:grid-cols-2">
                     <div className="rounded-2xl border border-[#7B5D1D]/65 bg-black/20 p-4">
@@ -788,13 +919,91 @@ export default function TrackingLinkDetailPage() {
 
                 <section className="rounded-[28px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(24,24,24,0.94),rgba(16,16,16,0.94))] p-5">
                   <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
+                    Prova de vida do link
+                  </p>
+                  <h2 className="mt-2 text-xl font-semibold text-[#F7F3EE]">
+                    Sinal mais recente
+                  </h2>
+                  {circulationStatus ? (
+                    <p className="mt-2 text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/70">
+                      {circulationStatus.label}
+                    </p>
+                  ) : null}
+                  <p className="mt-2 text-sm text-[#D5C4AB]/82">
+                    {latestSignalAt
+                      ? `Ultimo sinal em ${formatDateTime(latestSignalAt)} (${timeAgo(
+                          latestSignalAt
+                        )}).`
+                      : "Ainda sem sinal real. Coloque este link em circulacao para gerar conversa."}
+                  </p>
+
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
+                        Sessao recente
+                      </p>
+                      <p className="mt-2 text-sm text-[#F7F3EE]">
+                        {latestSession?.tracking_id
+                          ? formatDateTime(latestSession.created_at)
+                          : "Sem sessao recente"}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
+                        Ultimo sinal de conversa
+                      </p>
+                      <p className="mt-2 text-sm text-[#F7F3EE]">
+                        {latestConversationAt
+                          ? formatDateTime(latestConversationAt)
+                          : latestConversationTiming.futureInconsistent
+                            ? "Horario de conversa inconsistente"
+                            : "Sem conversa recente"}
+                      </p>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="rounded-[28px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(24,24,24,0.94),rgba(16,16,16,0.94))] p-5">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
+                    Referencia curta
+                  </p>
+                  <h2 className="mt-2 text-xl font-semibold text-[#F7F3EE]">
+                    Codigo humano deste link
+                  </h2>
+                  <p className="mt-2 text-sm text-[#D5C4AB]/82">
+                    Use essa referencia para reconhecer a origem da conversa depois.
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[#514532]/60 bg-[#171717] p-4">
+                    <p className="break-all font-mono text-sm text-[#F7F3EE]">
+                      {referenceCode || "Sem referencia curta"}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(referenceCode, "ref-code")}
+                      disabled={!referenceCode}
+                      className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {copiedKey === "ref-code" ? "Referencia copiada" : "Copiar referencia"}
+                    </button>
+                  </div>
+                </section>
+
+                <section className="rounded-[28px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(24,24,24,0.94),rgba(16,16,16,0.94))] p-5">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
                     Venda fechada por este link
                   </p>
                   <h2 className="mt-2 text-xl font-semibold text-[#F7F3EE]">
                     Confirmar venda
                   </h2>
                   <p className="mt-2 text-sm text-[#D5C4AB]/82">
-                    Use esta ação quando a conversa deste link virar venda.
+                    Use esta acao quando uma conversa deste link virar venda.
+                  </p>
+                  <p className="mt-2 text-xs text-[#D5C4AB]/72">
+                    Confirmacao enviada com: tracking_id{" "}
+                    {saleContextSummary?.tracking_id || saleTrackingId || "—"}, ad_id{" "}
+                    {saleContextSummary?.ad_id || saleAdId || "—"}, conversa{" "}
+                    {saleContextSummary?.conversation_key || saleConversationId || "—"}.
                   </p>
 
                   <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
@@ -844,54 +1053,16 @@ export default function TrackingLinkDetailPage() {
                   ) : null}
                 </section>
 
-                <section className="rounded-2xl border border-[#514532]/60 bg-[#151515] p-4">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
-                    Último registro deste link
-                  </p>
-
-                  {!hasLatestSale ? (
-                    <p className="mt-2 text-sm text-[#D5C4AB]/82">
-                      Nenhuma venda confirmada por este link ainda.
-                    </p>
-                  ) : (
-                    <div className="mt-2 space-y-2 text-sm text-[#D5C4AB]/82">
-                      <p className="text-[#F7F3EE]">
-                        Última venda recebida
-                        {latestSaleRecordedAt
-                          ? ` em ${formatDateTime(latestSaleRecordedAt)}`
-                          : "."}
-                      </p>
-                      <p>
-                        Último valor registrado:{" "}
-                        <span className="font-semibold text-[#F7F3EE]">
-                          {formatMoney(latestSaleValue)}
-                        </span>
-                      </p>
-                      {latestReadingUpdateAt ? (
-                        <p>
-                          Última atualização desta leitura em{" "}
-                          {formatDateTime(latestReadingUpdateAt)}.
-                        </p>
-                      ) : (
-                        <p>
-                          Venda recebida. A leitura completa ainda pode levar um
-                          pouco mais para refletir tudo.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </section>
-
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   <SummaryCard
-                    label="Status"
+                    label="Estado do link"
                     value={isOperationalTrackingLink(item) ? "Ativo" : "Inativo"}
-                    hint="Estado atual."
+                    hint="Situacao operacional."
                   />
                   <SummaryCard
                     label="Campanha"
                     value={campaignLabel(item)}
-                    hint={hasBinding(item) ? "Vínculo detectado." : "Vínculo parcial."}
+                    hint={hasBinding(item) ? "Vinculo detectado." : "Vinculo parcial."}
                   />
                   <SummaryCard
                     label="Destino"
@@ -899,9 +1070,9 @@ export default function TrackingLinkDetailPage() {
                     hint="Saída atual."
                   />
                   <SummaryCard
-                    label="Prontidão"
+                    label="Prontidao"
                     value={readiness.label}
-                    hint="Quanto já ajuda na leitura."
+                    hint="Nivel atual para leitura."
                   />
                 </section>
 
@@ -1015,10 +1186,14 @@ export default function TrackingLinkDetailPage() {
                         }`}
                       />
                       <p className="text-sm font-medium text-[#F7F3EE]">
-                        Última conversa registrada
+                        Ultimo evento de conversa
                       </p>
                       <p className="mt-1 text-xs text-[#D5C4AB]/75">
-                        {formatDateTime(latestSession?.created_at || null)}
+                        {latestConversationAt
+                          ? formatDateTime(latestConversationAt)
+                          : latestConversationTiming.futureInconsistent
+                            ? "Horario de conversa inconsistente"
+                            : "Sem evento de conversa recente"}
                       </p>
                     </div>
                     <div className="relative pl-5">
@@ -1027,7 +1202,7 @@ export default function TrackingLinkDetailPage() {
                           latestSale?.created_at ? "bg-emerald-300" : "bg-slate-500"
                         }`}
                       />
-                      <p className="text-sm font-medium text-[#F7F3EE]">Última venda</p>
+                      <p className="text-sm font-medium text-[#F7F3EE]">�sltima venda</p>
                       <p className="mt-1 text-xs text-[#D5C4AB]/75">
                         {latestSale?.created_at
                           ? `${formatMoney(
@@ -1043,7 +1218,7 @@ export default function TrackingLinkDetailPage() {
                         }`}
                       />
                       <p className="text-sm font-medium text-[#F7F3EE]">
-                        Última leitura calculada
+                        �sltima leitura calculada
                       </p>
                       <p className="mt-1 text-xs text-[#D5C4AB]/75">
                         {latestAttribution?.created_at
@@ -1066,8 +1241,16 @@ export default function TrackingLinkDetailPage() {
                     />
                     <TechnicalField label="canal" value={sourceLabel(item)} />
                     <TechnicalField
+                      label="ref_code"
+                      value={referenceCode || "—"}
+                    />
+                    <TechnicalField
                       label="tracking_id_recente"
                       value={latestSession?.tracking_id || "—"}
+                    />
+                    <TechnicalField
+                      label="conversation_key_recente"
+                      value={saleConversationId || "—"}
                     />
                     <TechnicalField
                       label="order_id_recente"
@@ -1092,3 +1275,6 @@ export default function TrackingLinkDetailPage() {
     </main>
   );
 }
+
+
+
