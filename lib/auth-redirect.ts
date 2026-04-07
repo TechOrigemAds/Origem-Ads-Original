@@ -27,7 +27,7 @@ const SURFACE_PLAN_LABELS: Record<SurfacePlan, string> = {
 };
 
 const LEGACY_REDIRECT_MAP: Record<string, string> = {
-  "/setup": DEFAULT_POST_AUTH_REDIRECT,
+  "/dashboard/tracking-links/new": DEFAULT_POST_AUTH_REDIRECT,
   "/connect-ads": DEFAULT_POST_AUTH_REDIRECT,
   "/onboarding": DEFAULT_POST_AUTH_REDIRECT,
   "/analyzing": "/preview",
