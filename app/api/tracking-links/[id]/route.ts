@@ -207,8 +207,27 @@ function readNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+function readObject(value: unknown): GenericRecord | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  return value as GenericRecord;
+}
+
 function resolveRefCodeHuman(item: GenericRecord): string | null {
   return readString(item.ref_code) || readString(item.link_code);
+}
+
+function resolveClickTrackingId(clickRow: GenericRecord | null): string | null {
+  if (!clickRow) return null;
+
+  const directTrackingId = readString(clickRow.tracking_id);
+  if (directTrackingId) {
+    return directTrackingId;
+  }
+
+  const metadata = readObject(clickRow.metadata);
+  return readString(metadata?.tracking_id);
 }
 
 function deriveCirculationStatus(params: {
@@ -305,10 +324,11 @@ export async function GET(
   const refCodeHuman = resolveRefCodeHuman(item);
 
   let latestClickEvent: Record<string, unknown> | null = null;
+  let latestClickTrackingId: string | null = null;
   if (trackingLinkId) {
     const { data: clickData, error: clickError } = await supabase
       .from("click_events")
-      .select("id, click_id, ref_code, ad_id, clicked_at, created_at")
+      .select("*")
       .eq("tenant_id", tenantId)
       .eq("tracking_link_id", trackingLinkId)
       .order("clicked_at", { ascending: false })
@@ -324,19 +344,49 @@ export async function GET(
     }
 
     if (clickData) {
+      const clickRow = clickData as GenericRecord;
+      latestClickTrackingId = resolveClickTrackingId(clickRow);
       latestClickEvent = {
-        id: readString(clickData.id),
-        click_id: readString(clickData.click_id),
-        ref_code: readString(clickData.ref_code),
-        ad_id: readString(clickData.ad_id),
-        clicked_at: readString(clickData.clicked_at),
-        created_at: readString(clickData.created_at),
+        id: readString(clickRow.id),
+        click_id: readString(clickRow.click_id),
+        ref_code: readString(clickRow.ref_code),
+        ad_id: readString(clickRow.ad_id),
+        clicked_at: readString(clickRow.clicked_at),
+        created_at: readString(clickRow.created_at),
       };
     }
   }
 
   let latestTrackingSession: Record<string, unknown> | null = null;
-  if (adId) {
+  if (latestClickTrackingId) {
+    const { data: sessionData, error: sessionError } = await supabase
+      .from("tracking_sessions")
+      .select("tracking_id, ad_id, created_at, expires_at, journey_id")
+      .eq("tenant_id", tenantId)
+      .eq("tracking_id", latestClickTrackingId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (sessionError) {
+      return NextResponse.json(
+        { error: sessionError.message || "Falha ao carregar sessao recente." },
+        { status: 500 }
+      );
+    }
+
+    latestTrackingSession = sessionData
+      ? {
+          tracking_id: readString(sessionData.tracking_id),
+          ad_id: readString(sessionData.ad_id),
+          created_at: readString(sessionData.created_at),
+          expires_at: readString(sessionData.expires_at),
+          journey_id: readString(sessionData.journey_id),
+        }
+      : null;
+  }
+
+  if (!latestTrackingSession && adId) {
     const { data: sessionData, error: sessionError } = await supabase
       .from("tracking_sessions")
       .select("tracking_id, ad_id, created_at, expires_at, journey_id")
@@ -488,15 +538,50 @@ export async function GET(
     latestAttribution,
   });
 
+  const saleContextTrackingId = readString(latestTrackingSession?.tracking_id);
+  const saleContextAdId = readString(latestTrackingSession?.ad_id);
+  const saleContextCreatedAt = readString(latestTrackingSession?.created_at);
+  const saleContextExpiresAt = readString(latestTrackingSession?.expires_at);
+  const saleContextConversationKey = readString(latestConversation?.conversation_key);
+  const expiresAtMs = saleContextExpiresAt ? Date.parse(saleContextExpiresAt) : null;
+  const hasInvalidExpiresAt =
+    saleContextExpiresAt !== null &&
+    (expiresAtMs === null || Number.isNaN(expiresAtMs));
+  const isExpired = !hasInvalidExpiresAt && typeof expiresAtMs === "number"
+    ? expiresAtMs <= Date.now()
+    : false;
+
+  let saleContextStatus = "ready";
+  let saleBlockedReason: string | null = null;
+
+  if (!latestTrackingSession) {
+    saleContextStatus = "missing_session";
+    saleBlockedReason = "Ainda nao ha conversa recente pronta para confirmar venda.";
+  } else if (!saleContextTrackingId || !saleContextAdId) {
+    saleContextStatus = "missing_required_context";
+    saleBlockedReason = "Ainda nao ha conversa recente pronta para confirmar venda.";
+  } else if (hasInvalidExpiresAt) {
+    saleContextStatus = "invalid_expiration";
+    saleBlockedReason =
+      "A sessao mais recente esta com validade inconsistente. Gere uma conversa nova antes de confirmar venda.";
+  } else if (isExpired) {
+    saleContextStatus = "expired";
+    saleBlockedReason =
+      "A ultima conversa deste link expirou. Gere uma conversa nova antes de confirmar venda.";
+  }
+
   const saleContextSummary = {
-    tracking_id: readString(latestTrackingSession?.tracking_id),
-    ad_id: readString(latestTrackingSession?.ad_id),
-    conversation_key: readString(latestConversation?.conversation_key),
+    status: saleContextStatus,
+    tracking_id: saleContextTrackingId,
+    ad_id: saleContextAdId,
+    created_at: saleContextCreatedAt,
+    expires_at: saleContextExpiresAt,
+    blocked_reason: saleBlockedReason,
+    conversation_key: saleContextConversationKey,
     ref_code_human: refCodeHuman,
-    has_required_context: Boolean(
-      readString(latestTrackingSession?.tracking_id) &&
-        readString(latestTrackingSession?.ad_id)
-    ),
+    has_required_context:
+      saleContextStatus === "ready" &&
+      Boolean(saleContextTrackingId && saleContextAdId),
   };
 
   return NextResponse.json({

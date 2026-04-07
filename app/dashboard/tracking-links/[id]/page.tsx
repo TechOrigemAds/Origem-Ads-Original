@@ -86,8 +86,12 @@ type CirculationStatus = {
 };
 
 type SaleContextSummary = {
+  status: string | null;
   tracking_id: string | null;
   ad_id: string | null;
+  created_at: string | null;
+  expires_at: string | null;
+  blocked_reason: string | null;
   conversation_key: string | null;
   ref_code_human: string | null;
   has_required_context: boolean;
@@ -526,12 +530,22 @@ export default function TrackingLinkDetailPage() {
     [item]
   );
 
-  const saleTrackingId = latestSession?.tracking_id?.trim() || null;
-  const saleAdId = latestSession?.ad_id?.trim() || null;
-  const saleConversationId = latestConversation?.conversation_key?.trim() || null;
-  const referenceCode =
-    (detail?.ref_code_human || item?.ref_code || item?.link_code || "").trim() ||
+  const saleTrackingId =
+    saleContextSummary?.tracking_id?.trim() || latestSession?.tracking_id?.trim() || null;
+  const saleAdId =
+    saleContextSummary?.ad_id?.trim() || latestSession?.ad_id?.trim() || null;
+  const saleConversationId =
+    saleContextSummary?.conversation_key?.trim() ||
+    latestConversation?.conversation_key?.trim() ||
     null;
+  const referenceCode =
+    (
+      saleContextSummary?.ref_code_human ||
+      detail?.ref_code_human ||
+      item?.ref_code ||
+      item?.link_code ||
+      ""
+    ).trim() || null;
 
   const latestSaleRecordedAt =
     latestSale?.confirmed_at || latestSale?.created_at || null;
@@ -556,7 +570,7 @@ export default function TrackingLinkDetailPage() {
     item?.created_at ||
     null;
 
-  const saleSessionExpired = useMemo(() => {
+  const fallbackSaleSessionExpired = useMemo(() => {
     const expiresAt = latestSession?.expires_at;
     if (!expiresAt) return false;
     const expiresAtTime = new Date(expiresAt).getTime();
@@ -564,18 +578,25 @@ export default function TrackingLinkDetailPage() {
     return expiresAtTime <= Date.now();
   }, [latestSession?.expires_at]);
 
-  const saleContextReady = Boolean(
-    saleTrackingId && saleAdId && !saleSessionExpired
-  );
+  const saleContextReady =
+    saleContextSummary?.has_required_context ??
+    Boolean(saleTrackingId && saleAdId && !fallbackSaleSessionExpired);
 
   const saleBlockedReason = useMemo(() => {
+    if (saleContextSummary?.blocked_reason) return saleContextSummary.blocked_reason;
     if (!latestSession) return "Ainda não há conversa recente pronta para confirmar venda.";
     if (!saleTrackingId) return "Ainda não há conversa recente pronta para confirmar venda.";
     if (!saleAdId) return "Ainda não há conversa recente pronta para confirmar venda.";
-    if (saleSessionExpired)
+    if (fallbackSaleSessionExpired)
       return "A última conversa deste link expirou. Gere uma conversa nova antes de confirmar venda.";
     return null;
-  }, [latestSession, saleAdId, saleSessionExpired, saleTrackingId]);
+  }, [
+    fallbackSaleSessionExpired,
+    latestSession,
+    saleAdId,
+    saleContextSummary?.blocked_reason,
+    saleTrackingId,
+  ]);
 
   async function handleCopy(value: string | null, key: string) {
     if (!value) return;
@@ -1005,6 +1026,10 @@ export default function TrackingLinkDetailPage() {
                     {saleContextSummary?.ad_id || saleAdId || "—"}, conversa{" "}
                     {saleContextSummary?.conversation_key || saleConversationId || "—"}.
                   </p>
+                  <p className="mt-1 text-xs text-[#D5C4AB]/65">
+                    Sessao base: {formatDateTime(saleContextSummary?.created_at || null)}. Expira
+                    em {formatDateTime(saleContextSummary?.expires_at || null)}.
+                  </p>
 
                   <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
                     <label className="block">
@@ -1202,7 +1227,7 @@ export default function TrackingLinkDetailPage() {
                           latestSale?.created_at ? "bg-emerald-300" : "bg-slate-500"
                         }`}
                       />
-                      <p className="text-sm font-medium text-[#F7F3EE]">�sltima venda</p>
+                      <p className="text-sm font-medium text-[#F7F3EE]">Ultima venda</p>
                       <p className="mt-1 text-xs text-[#D5C4AB]/75">
                         {latestSale?.created_at
                           ? `${formatMoney(
@@ -1218,7 +1243,7 @@ export default function TrackingLinkDetailPage() {
                         }`}
                       />
                       <p className="text-sm font-medium text-[#F7F3EE]">
-                        �sltima leitura calculada
+                        Ultima leitura calculada
                       </p>
                       <p className="mt-1 text-xs text-[#D5C4AB]/75">
                         {latestAttribution?.created_at
@@ -1275,6 +1300,4 @@ export default function TrackingLinkDetailPage() {
     </main>
   );
 }
-
-
 
