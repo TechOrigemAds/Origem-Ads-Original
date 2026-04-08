@@ -1,5 +1,9 @@
 import { createHash } from "crypto";
 import { headers } from "next/headers";
+import {
+  getInsightContext,
+  type InsightComparisonReason,
+} from "@/lib/onboarding/insight-context";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
@@ -56,6 +60,8 @@ export type PreviewEligibilityResult = {
   signalsUsed: string[];
   axis: "ad_account" | "phone" | "domain" | "tenant" | null;
   error: string | null;
+  comparisonReady: boolean;
+  comparisonReason: InsightComparisonReason | null;
 };
 
 export const PREVIEW_BLOCK_REASONS = {
@@ -126,9 +132,7 @@ function hashSignalBlock(value: string): string {
   return createHash("sha256").update(value).digest("hex").slice(0, 24);
 }
 
-async function buildSourceFingerprint(
-  explicitFingerprint?: string | null
-): Promise<string | null> {
+async function buildSourceFingerprint(explicitFingerprint?: string | null): Promise<string | null> {
   const requestHeaders = await headers();
   const explicit = toTrimmedLower(explicitFingerprint);
   const userAgent = toTrimmedLower(requestHeaders.get("user-agent"));
@@ -270,19 +274,16 @@ async function resolveTenantIdForCurrentUser(): Promise<{
     return { tenantId: null, error: "tenant_resolution_failed" };
   }
 
-  const profileTenantId =
-    (profileResult.data as TenantCandidate | null)?.tenant_id ?? null;
+  const profileTenantId = (profileResult.data as TenantCandidate | null)?.tenant_id ?? null;
   if (profileTenantId) return { tenantId: profileTenantId, error: null };
 
   const ownerTenantId = (ownerResult.data as TenantCandidate | null)?.id ?? null;
   if (ownerTenantId) return { tenantId: ownerTenantId, error: null };
 
-  const memberTenantId =
-    (memberResult.data as TenantCandidate | null)?.tenant_id ?? null;
+  const memberTenantId = (memberResult.data as TenantCandidate | null)?.tenant_id ?? null;
   if (memberTenantId) return { tenantId: memberTenantId, error: null };
 
-  const legacyTenantId =
-    (legacyResult.data as TenantCandidate | null)?.tenant_id ?? null;
+  const legacyTenantId = (legacyResult.data as TenantCandidate | null)?.tenant_id ?? null;
   if (legacyTenantId) return { tenantId: legacyTenantId, error: null };
 
   return { tenantId: null, error: "forbidden" };
@@ -317,9 +318,7 @@ async function loadPreviewSignals(tenantId: string): Promise<PreviewSignalSet> {
     ...adRows.map((row) => toTrimmedLower(row.account_id)),
   ]);
 
-  const phoneSignals = uniqueSorted(
-    trackingRows.map((row) => normalizePhone(row.phone_number))
-  );
+  const phoneSignals = uniqueSorted(trackingRows.map((row) => normalizePhone(row.phone_number)));
 
   const domainSignals = uniqueSorted(
     trackingRows.map((row) => normalizeDomain(row.destination_url))
@@ -404,9 +403,27 @@ async function persistPreviewAuditState(params: {
     payload.preview_block_reason = params.blockReason;
   }
 
-  await supabase
-    .from("preview_state")
-    .upsert(payload, { onConflict: "tenant_id,preview_business_key" });
+  await supabase.from("preview_state").upsert(payload, {
+    onConflict: "tenant_id,preview_business_key",
+  });
+}
+
+async function loadComparisonState(): Promise<{
+  comparisonReady: boolean;
+  comparisonReason: InsightComparisonReason | null;
+}> {
+  try {
+    const insight = await getInsightContext();
+    return {
+      comparisonReady: insight.meaningfulComparisonReady,
+      comparisonReason: insight.comparisonReason,
+    };
+  } catch {
+    return {
+      comparisonReady: false,
+      comparisonReason: null,
+    };
+  }
 }
 
 export function resolveOfficialFlowDecision(params: {
@@ -455,6 +472,8 @@ export async function evaluatePreviewEligibilityForCurrentTenant(params?: {
       signalsUsed: [],
       axis: null,
       error: tenantResolution.error,
+      comparisonReady: false,
+      comparisonReason: null,
     };
   }
 
@@ -462,16 +481,12 @@ export async function evaluatePreviewEligibilityForCurrentTenant(params?: {
     const tenantId = tenantResolution.tenantId;
     const signals = await loadPreviewSignals(tenantId);
     const keyResult = buildPreviewBusinessKey(signals);
-    const sourceFingerprint = await buildSourceFingerprint(
-      params?.sourceFingerprint ?? null
-    );
+    const sourceFingerprint = await buildSourceFingerprint(params?.sourceFingerprint ?? null);
     const supabase = await createClient();
 
     const { data, error } = await supabase
       .from("preview_state")
-      .select(
-        "preview_consumed_at,preview_block_reason,preview_started_at,source_fingerprint"
-      )
+      .select("preview_consumed_at,preview_block_reason,preview_started_at,source_fingerprint")
       .eq("tenant_id", tenantId)
       .eq("preview_business_key", keyResult.previewBusinessKey)
       .maybeSingle();
@@ -486,6 +501,8 @@ export async function evaluatePreviewEligibilityForCurrentTenant(params?: {
         signalsUsed: keyResult.signalsUsed,
         axis: keyResult.axis,
         error: error.message,
+        comparisonReady: false,
+        comparisonReason: null,
       };
     }
 
@@ -521,6 +538,8 @@ export async function evaluatePreviewEligibilityForCurrentTenant(params?: {
       signalsUsed: keyResult.signalsUsed,
       axis: keyResult.axis,
       error: null,
+      comparisonReady: false,
+      comparisonReason: null,
     };
   } catch (error) {
     return {
@@ -532,6 +551,8 @@ export async function evaluatePreviewEligibilityForCurrentTenant(params?: {
       signalsUsed: [],
       axis: null,
       error: error instanceof Error ? error.message : "preview_eligibility_failed",
+      comparisonReady: false,
+      comparisonReason: null,
     };
   }
 }
@@ -549,12 +570,15 @@ export async function evaluateOfficialFlowGateForCurrentTenant(params?: {
     };
   }
 
-  const hasActiveSubscription = await hasActiveSubscriptionForTenant(
-    eligibility.tenantId
-  );
+  const hasActiveSubscription = await hasActiveSubscriptionForTenant(eligibility.tenantId);
+  const comparison = hasActiveSubscription
+    ? { comparisonReady: false, comparisonReason: null }
+    : await loadComparisonState();
 
   return {
     ...eligibility,
+    comparisonReady: comparison.comparisonReady,
+    comparisonReason: comparison.comparisonReason,
     hasActiveSubscription,
     decision: resolveOfficialFlowDecision({
       hasActiveSubscription,

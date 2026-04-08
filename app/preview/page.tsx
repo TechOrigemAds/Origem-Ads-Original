@@ -1,20 +1,22 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import ProductNav from "@/components/layout/ProductNav";
-import { evaluateOfficialFlowGateForCurrentTenant } from "@/lib/preview/preview-eligibility";
 import {
-  loadReadingContext,
-  type ReadingSignal,
-  type ReadingSignalTone,
-} from "@/lib/preview/reading-flow";
+  getInsightContext,
+  type InsightComparisonReason,
+  type InsightDecision,
+} from "@/lib/onboarding/insight-context";
+import { evaluateOfficialFlowGateForCurrentTenant } from "@/lib/preview/preview-eligibility";
 
-function toneClasses(tone: ReadingSignalTone) {
+type PreviewTone = "good" | "review" | "observe";
+
+function toneClasses(tone: PreviewTone) {
   if (tone === "good") {
     return {
       shell: "border-emerald-400/20 bg-emerald-400/[0.06]",
       badge: "bg-emerald-400/14 text-emerald-200 ring-1 ring-emerald-300/20",
       dot: "bg-emerald-300",
-      badgeText: "Bom sinal",
+      badgeText: "Melhor sinal",
     };
   }
 
@@ -23,7 +25,7 @@ function toneClasses(tone: ReadingSignalTone) {
       shell: "border-amber-400/20 bg-amber-400/[0.06]",
       badge: "bg-amber-400/14 text-amber-100 ring-1 ring-amber-300/20",
       dot: "bg-amber-300",
-      badgeText: "Revisar",
+      badgeText: "Revisar agora",
     };
   }
 
@@ -32,6 +34,45 @@ function toneClasses(tone: ReadingSignalTone) {
     badge: "bg-white/10 text-white/75 ring-1 ring-white/10",
     dot: "bg-white/60",
     badgeText: "Observar",
+  };
+}
+
+function toPreviewTone(decision: InsightDecision): PreviewTone {
+  if (decision.decisionCode === "SCALE") {
+    return "good";
+  }
+
+  if (decision.decisionCode === "PAUSE" || decision.decisionCode === "ADJUST") {
+    return "review";
+  }
+
+  return "observe";
+}
+
+function resolveFallbackRoute(reason: InsightComparisonReason | null): string {
+  if (reason === "heuristic_source_only") {
+    return "/dashboard/tracking-links/new";
+  }
+
+  return "/dashboard/tracking-links";
+}
+
+function buildSignalCopy(params: {
+  decision: InsightDecision;
+  eyebrow: string;
+}): {
+  eyebrow: string;
+  title: string;
+  summary: string;
+  evidence: string;
+  tone: PreviewTone;
+} {
+  return {
+    eyebrow: params.eyebrow,
+    title: params.decision.title,
+    summary: params.decision.reason,
+    evidence: params.decision.evidence,
+    tone: toPreviewTone(params.decision),
   };
 }
 
@@ -46,15 +87,30 @@ export default async function PreviewPage() {
     redirect("/dashboard");
   }
 
-  const reading = await loadReadingContext();
-
-  if (reading.source === "heuristic") {
-    redirect("/dashboard/tracking-links/new");
+  if (!flowGate.comparisonReady) {
+    redirect(resolveFallbackRoute(flowGate.comparisonReason));
   }
 
-  if (reading.signals.length === 0) {
-    redirect("/dashboard/tracking-links");
+  const insight = await getInsightContext();
+
+  if (!insight.meaningfulComparisonReady || !insight.comparisonPair) {
+    redirect(resolveFallbackRoute(insight.comparisonReason));
   }
+
+  const reviewSignal = buildSignalCopy({
+    decision: insight.comparisonPair.review,
+    eyebrow: "O que pede revisão agora",
+  });
+  const bestSignal = buildSignalCopy({
+    decision: insight.comparisonPair.best,
+    eyebrow: "O que mostra melhor sinal agora",
+  });
+  const extraDecision =
+    insight.decisions.find(
+      (decision) =>
+        decision.id !== insight.comparisonPair?.review.id &&
+        decision.id !== insight.comparisonPair?.best.id
+    ) ?? null;
 
   return (
     <main className="min-h-screen bg-[#0D0D0D] px-4 py-8 text-[#F7F3EE] sm:px-6 lg:px-8">
@@ -67,21 +123,25 @@ export default async function PreviewPage() {
         <section className="mt-4 rounded-[32px] border border-[#514532]/75 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_24%),linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-8 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-10">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-xs uppercase tracking-[0.22em] text-[#F7D77A]">
-              Sua primeira leitura
+              Sua primeira comparação
             </p>
 
             <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[#F7F3EE] sm:text-5xl">
-              {reading.headline}
+              {insight.headline}
             </h1>
 
             <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-[#D5C4AB]/82 sm:text-base">
-              {reading.supportText}
+              {insight.summary}
+            </p>
+
+            <p className="mx-auto mt-4 max-w-2xl text-xs leading-6 text-[#D5C4AB]/62 sm:text-sm">
+              {insight.trustNote}
             </p>
           </div>
 
-          <div className="mx-auto mt-10 max-w-3xl overflow-hidden rounded-[30px] border border-[#6E5520]/65 bg-[linear-gradient(180deg,rgba(28,28,28,0.96),rgba(18,18,18,0.96))] shadow-[0_24px_80px_rgba(0,0,0,0.34)]">
+          <div className="mx-auto mt-10 max-w-4xl overflow-hidden rounded-[30px] border border-[#6E5520]/65 bg-[linear-gradient(180deg,rgba(28,28,28,0.96),rgba(18,18,18,0.96))] shadow-[0_24px_80px_rgba(0,0,0,0.34)]">
             <div className="grid gap-px bg-white/10 sm:grid-cols-2">
-              {reading.signals.map((signal: ReadingSignal) => {
+              {[reviewSignal, bestSignal].map((signal) => {
                 const styles = toneClasses(signal.tone);
 
                 return (
@@ -107,9 +167,9 @@ export default async function PreviewPage() {
                       </span>
                     </div>
 
-                    <p className="mt-5 text-sm leading-6 text-[#D5C4AB]/82">
-                      {signal.summary}
-                    </p>
+                    <p className="mt-5 text-sm leading-6 text-[#D5C4AB]/82">{signal.summary}</p>
+
+                    <p className="mt-4 text-xs leading-6 text-white/55">{signal.evidence}</p>
                   </div>
                 );
               })}
@@ -117,17 +177,30 @@ export default async function PreviewPage() {
 
             <div className="border-t border-white/10 px-6 py-6 text-center">
               <p className="text-2xl font-medium text-[#F7F3EE] sm:text-3xl">
-                Você já viu o começo.
+                Você já viu a primeira comparação útil.
+              </p>
+              <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-[#D5C4AB]/74">
+                A partir daqui, a visão completa organiza suas origens, mostra o que merece atenção contínua e evita que a leitura fique solta na memória.
               </p>
             </div>
           </div>
+
+          {extraDecision ? (
+            <div className="mx-auto mt-6 max-w-3xl rounded-[24px] border border-white/10 bg-white/[0.03] p-5 text-left">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-white/45">
+                Ainda vale acompanhar
+              </p>
+              <p className="mt-2 text-lg font-semibold text-[#F7F3EE]">{extraDecision.title}</p>
+              <p className="mt-3 text-sm leading-6 text-[#D5C4AB]/78">{extraDecision.reason}</p>
+            </div>
+          ) : null}
 
           <div className="mt-10 flex flex-col items-center gap-3">
             <Link
               href="/paywall"
               className="inline-flex min-h-14 w-full max-w-md items-center justify-center rounded-2xl bg-[#FFB800] px-6 text-base font-semibold text-[#2A1A00] transition hover:brightness-105"
             >
-              Abrir leitura completa
+              Abrir visão completa
             </Link>
 
             <Link
