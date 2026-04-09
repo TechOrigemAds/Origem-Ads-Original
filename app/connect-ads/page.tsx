@@ -1,12 +1,38 @@
 import Link from "next/link";
 import ProductNav from "@/components/layout/ProductNav";
 import { journeyCopy } from "@/lib/copy/journeyCopy";
-import { getSupabaseAdminClient } from "@/lib/supabase-admin";
-import { createClient } from "@/lib/supabase/server";
+import { loadPostConnectContext } from "@/lib/connect/load-post-connect-context";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-type ConnectedProvider = "meta" | "google";
-type AdAccountRow = Record<string, unknown>;
+
+type PostConnectWarning =
+  | "post_connect_sync_failed"
+  | "no_tracking_links_to_bind"
+  | "inventory_without_bindings";
+
+type SummaryLike = {
+  headline: string;
+  summary: string;
+  nextAction:
+    | "open_preview"
+    | "review_bindings"
+    | "create_first_link"
+    | "retry_sync"
+    | "wait_for_processing";
+  warnings: PostConnectWarning[];
+  inventory: {
+    adAccountsFound: number;
+    campaignsFound: number;
+    adsFound: number;
+    activeAdsFound: number;
+  };
+  binding: {
+    matchedOrigins: number;
+    unmatchedCampaigns: number;
+    unmatchedAds: number;
+    confidenceScore: number | null;
+  };
+};
 
 function toSingle(value: string | string[] | undefined): string | null {
   if (typeof value === "string") {
@@ -20,59 +46,56 @@ function toSingle(value: string | string[] | undefined): string | null {
   return null;
 }
 
-function normalizeProvider(value: unknown): ConnectedProvider | null {
-  if (value !== "meta" && value !== "google") {
+function resolvePrimaryCtaLabel(summary: SummaryLike | null): string | null {
+  if (!summary) {
     return null;
   }
 
-  return value;
+  switch (summary.nextAction) {
+    case "open_preview":
+      return "Abrir leitura com mais contexto";
+    case "create_first_link":
+      return "Criar meu primeiro link";
+    case "review_bindings":
+      return "Revisar meus links";
+    case "retry_sync":
+      return "Tentar novamente";
+    case "wait_for_processing":
+      return "Atualizar status";
+    default:
+      return null;
+  }
 }
 
-async function getConnectedProviders(): Promise<ConnectedProvider[]> {
-  const supabase = await createClient();
-  const admin = getSupabaseAdminClient();
-
-  if (!admin) {
-    return [];
+function resolveStatusContent(params: {
+  summary: SummaryLike | null;
+  copy: typeof journeyCopy.connectAds;
+}) {
+  if (!params.summary) {
+    return {
+      eyebrow: params.copy.pendingEyebrow,
+      title: params.copy.pendingTitle,
+      body: params.copy.pendingBody,
+    };
   }
 
-  const { data: tenantId, error: tenantError } = await supabase.rpc(
-    "get_user_tenant"
-  );
+  return {
+    eyebrow: "Estado atual",
+    title: params.summary.headline,
+    body: params.summary.summary,
+  };
+}
 
-  if (tenantError || !tenantId) {
-    return [];
+function resolveWarningMessage(warning: PostConnectWarning): string {
+  if (warning === "post_connect_sync_failed") {
+    return "A conexão foi recebida, mas ainda não conseguimos concluir a leitura desta conta.";
   }
 
-  const { data, error } = await admin
-    .from("ad_accounts")
-    .select("*")
-    .eq("tenant_id", tenantId)
-    .order("updated_at", { ascending: false })
-    .limit(10);
-
-  if (error) {
-    return [];
+  if (warning === "no_tracking_links_to_bind") {
+    return "Ainda não existe link em circulação para ligar com as campanhas encontradas.";
   }
 
-  const providers = new Set<ConnectedProvider>();
-
-  for (const row of (data ?? []) as AdAccountRow[]) {
-    const status = typeof row.status === "string" ? row.status.toLowerCase() : "";
-    if (status && status !== "active" && status !== "connected") {
-      continue;
-    }
-
-    const provider = normalizeProvider(
-      typeof row.platform === "string" ? row.platform : row.provider
-    );
-
-    if (provider) {
-      providers.add(provider);
-    }
-  }
-
-  return [...providers];
+  return "Encontramos inventário na conta, mas ainda falta ligar isso às suas origens principais.";
 }
 
 export default async function ConnectAdsPage({
@@ -85,8 +108,33 @@ export default async function ConnectAdsPage({
   const errorCode = toSingle(params.error);
   const connectedCode = toSingle(params.connected);
   const statusCode = toSingle(params.status);
-  const connectedProviders = await getConnectedProviders();
-  const hasConnectedProvider = connectedProviders.length > 0;
+
+  const preferredProvider =
+    connectedCode === "meta" || connectedCode === "google"
+      ? connectedCode
+      : null;
+
+  const context = await loadPostConnectContext({
+    preferredProvider,
+    oauthStatusCode: statusCode,
+  });
+
+  const hasConnectedProvider = context.hasConnectedProvider;
+  const connectedProviders = context.connectedProviders;
+  const summary = context.postConnectSummary;
+
+  const primaryCta =
+    context.destination && summary
+      ? {
+          href: context.destination,
+          label: resolvePrimaryCtaLabel(summary),
+        }
+      : null;
+
+  const statusContent = resolveStatusContent({
+    summary,
+    copy,
+  });
 
   const errorMessage =
     errorCode === "tenant_not_found"
@@ -110,7 +158,9 @@ export default async function ConnectAdsPage({
                       : null;
 
   const successMessage =
-    hasConnectedProvider && connectedCode === "meta" && statusCode === "success"
+    hasConnectedProvider &&
+    (connectedCode === "meta" || connectedCode === "google") &&
+    statusCode === "success"
       ? copy.successMessage
       : null;
 
@@ -182,30 +232,80 @@ export default async function ConnectAdsPage({
 
             <aside className="rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/70 p-5">
               <p className="text-xs uppercase tracking-[0.16em] text-[#D5C4AB]/60">
-                {hasConnectedProvider ? copy.readyEyebrow : copy.pendingEyebrow}
+                {statusContent.eyebrow}
               </p>
               <h2 className="mt-2 text-xl font-semibold text-[#E5E2E1]">
-                {hasConnectedProvider ? copy.readyTitle : copy.pendingTitle}
+                {statusContent.title}
               </h2>
               <p className="mt-2 text-sm leading-6 text-[#D5C4AB]/80">
-                {hasConnectedProvider ? copy.readyBody : copy.pendingBody}
+                {statusContent.body}
               </p>
 
               {hasConnectedProvider ? (
-                <div className="mt-5">
-                  <p className="text-xs uppercase tracking-[0.16em] text-[#D5C4AB]/60">
-                    {copy.connectedProvidersLabel}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {connectedProviders.map((provider) => (
-                      <span
-                        key={provider}
-                        className="rounded-full border border-[#FFB800]/20 bg-[#FFB800]/10 px-3 py-1 text-xs font-semibold text-[#FFDCA1]"
-                      >
-                        {copy.providers[provider].title}
-                      </span>
-                    ))}
+                <div className="mt-5 space-y-4">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.16em] text-[#D5C4AB]/60">
+                      {copy.connectedProvidersLabel}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {connectedProviders.map((provider) => (
+                        <span
+                          key={provider}
+                          className="rounded-full border border-[#FFB800]/20 bg-[#FFB800]/10 px-3 py-1 text-xs font-semibold text-[#FFDCA1]"
+                        >
+                          {copy.providers[provider].title}
+                        </span>
+                      ))}
+                    </div>
                   </div>
+
+                  {summary ? (
+                    <div className="grid gap-3 rounded-xl border border-[#514532]/60 bg-[#151515] p-4 text-sm text-[#EDE7DA]">
+                      <div className="flex items-center justify-between gap-4">
+                        <span>Contas encontradas</span>
+                        <strong className="text-[#F7F3EE]">
+                          {summary.inventory.adAccountsFound}
+                        </strong>
+                      </div>
+                      <div className="flex items-center justify-between gap-4">
+                        <span>Campanhas</span>
+                        <strong className="text-[#F7F3EE]">
+                          {summary.inventory.campaignsFound}
+                        </strong>
+                      </div>
+                      <div className="flex items-center justify-between gap-4">
+                        <span>Anúncios</span>
+                        <strong className="text-[#F7F3EE]">
+                          {summary.inventory.adsFound}
+                        </strong>
+                      </div>
+                      <div className="flex items-center justify-between gap-4">
+                        <span>Origens reconhecidas</span>
+                        <strong className="text-[#F7F3EE]">
+                          {summary.binding.matchedOrigins}
+                        </strong>
+                      </div>
+                      <div className="flex items-center justify-between gap-4">
+                        <span>Campanhas sem vínculo</span>
+                        <strong className="text-[#F7F3EE]">
+                          {summary.binding.unmatchedCampaigns}
+                        </strong>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {summary?.warnings?.length ? (
+                    <div className="space-y-2">
+                      {summary.warnings.map((warning) => (
+                        <p
+                          key={warning}
+                          className="rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-100"
+                        >
+                          {resolveWarningMessage(warning)}
+                        </p>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               ) : (
                 <ul className="mt-5 space-y-3 text-sm text-[#EDE7DA]">
@@ -219,12 +319,12 @@ export default async function ConnectAdsPage({
               )}
 
               <div className="mt-5 flex flex-col gap-3">
-                {hasConnectedProvider ? (
+                {primaryCta?.label ? (
                   <Link
-                    href="/preview"
+                    href={primaryCta.href}
                     className="rounded-xl bg-[#FFB800] px-4 py-2 text-center text-sm font-semibold text-[#271900]"
                   >
-                    {copy.primaryCtaLabel}
+                    {primaryCta.label}
                   </Link>
                 ) : null}
 
