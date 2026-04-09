@@ -57,6 +57,30 @@ function resolveFallbackRoute(reason: InsightComparisonReason | null): string {
   return "/dashboard/tracking-links";
 }
 
+function resolvePartialNextStep(reason: InsightComparisonReason | null): {
+  href: string;
+  label: string;
+} {
+  if (reason === "insufficient_distinct_items") {
+    return {
+      href: "/dashboard/tracking-links/new",
+      label: "Criar nova origem",
+    };
+  }
+
+  if (reason === "no_review_signal" || reason === "no_growth_signal") {
+    return {
+      href: "/connect-ads",
+      label: "Conectar Meta e Google",
+    };
+  }
+
+  return {
+    href: "/dashboard/tracking-links",
+    label: "Ver minhas origens",
+  };
+}
+
 function buildSignalCopy(params: {
   decision: InsightDecision;
   eyebrow: string;
@@ -87,29 +111,101 @@ export default async function PreviewPage() {
     redirect("/dashboard");
   }
 
-  if (!flowGate.comparisonReady) {
+  if (flowGate.previewMode === "none") {
     redirect(resolveFallbackRoute(flowGate.comparisonReason));
   }
 
   const insight = await getInsightContext();
 
-  if (!insight.meaningfulComparisonReady || !insight.comparisonPair) {
+  if (flowGate.previewMode === "full" && (!insight.meaningfulComparisonReady || !insight.comparisonPair)) {
+    redirect(resolveFallbackRoute(insight.comparisonReason));
+  }
+
+  if (flowGate.previewMode === "partial") {
+    const nextStep = resolvePartialNextStep(flowGate.comparisonReason);
+    const partialSignals = flowGate.partialSignals;
+
+    return (
+      <main className="min-h-screen bg-[#0D0D0D] px-4 py-8 text-[#F7F3EE] sm:px-6 lg:px-8">
+        <div className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.10),transparent_34%)]" />
+        <div className="pointer-events-none fixed right-0 top-0 h-[32rem] w-[26rem] bg-[radial-gradient(circle_at_top_right,rgba(255,184,0,0.08),transparent_42%)]" />
+
+        <div className="relative mx-auto max-w-5xl">
+          <ProductNav />
+
+          <section className="mt-4 rounded-[32px] border border-[#514532]/75 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_24%),linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-8 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-10">
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="text-xs uppercase tracking-[0.22em] text-[#F7D77A]">
+                Leitura inicial
+              </p>
+
+              <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[#F7F3EE] sm:text-5xl">
+                Voce ja tem sinais reais para comecar
+              </h1>
+
+              <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-[#D5C4AB]/82 sm:text-base">
+                Esta leitura ainda esta parcial. Ela confirma progresso real, mas ainda faltam sinais para comparar origens com mais seguranca.
+              </p>
+            </div>
+
+            <div className="mx-auto mt-10 grid max-w-4xl gap-4 sm:grid-cols-2">
+              <div className="rounded-2xl border border-white/12 bg-white/[0.03] p-5 text-left">
+                <p className="text-[11px] uppercase tracking-[0.18em] text-white/45">Evidencia</p>
+                <p className="mt-3 text-sm leading-7 text-[#D5C4AB]/85">
+                  {partialSignals.trackingLinksCount} origem(ns), {partialSignals.trackingSessionsCount} sessao(oes), {partialSignals.clickEventsCount} clique(s), {partialSignals.conversationsCount} conversa(s), {partialSignals.salesCount} venda(s) e {partialSignals.attributionResultsCount} atribuicao(oes) registrada(s).
+                </p>
+                <p className="mt-2 text-xs leading-6 text-white/55">
+                  Ja existe movimento real no tenant: {partialSignals.originsWithCommercialSignalCount} origem(ns) com sinal comercial.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-[#6E5520]/70 bg-[linear-gradient(180deg,rgba(255,184,0,0.08),rgba(255,184,0,0.03))] p-5 text-left">
+                <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/90">O que falta agora</p>
+                <p className="mt-3 text-sm leading-7 text-[#E8D8BF]/90">
+                  Para abrir a leitura comparativa forte, ainda faltam sinais em mais de uma origem no mesmo tenant.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-10 flex flex-col items-center gap-3">
+              <Link
+                href={nextStep.href}
+                className="inline-flex min-h-14 w-full max-w-md items-center justify-center rounded-2xl bg-[#FFB800] px-6 text-base font-semibold text-[#2A1A00] transition hover:brightness-105"
+              >
+                {nextStep.label}
+              </Link>
+
+              <Link
+                href="/dashboard/tracking-links"
+                className="inline-flex min-h-12 items-center justify-center rounded-2xl px-4 text-sm text-[#D5C4AB]/78 transition hover:text-[#F7F3EE]"
+              >
+                Ver minhas origens
+              </Link>
+            </div>
+          </section>
+        </div>
+      </main>
+    );
+  }
+
+  const comparisonPair = insight.comparisonPair;
+  if (!comparisonPair) {
     redirect(resolveFallbackRoute(insight.comparisonReason));
   }
 
   const reviewSignal = buildSignalCopy({
-    decision: insight.comparisonPair.review,
+    decision: comparisonPair.review,
     eyebrow: "O que pede revisão agora",
   });
   const bestSignal = buildSignalCopy({
-    decision: insight.comparisonPair.best,
+    decision: comparisonPair.best,
     eyebrow: "O que mostra melhor sinal agora",
   });
   const extraDecision =
     insight.decisions.find(
       (decision) =>
-        decision.id !== insight.comparisonPair?.review.id &&
-        decision.id !== insight.comparisonPair?.best.id
+        decision.id !== comparisonPair.review.id &&
+        decision.id !== comparisonPair.best.id
     ) ?? null;
 
   return (

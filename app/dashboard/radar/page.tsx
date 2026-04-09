@@ -19,6 +19,8 @@ type RadarApiPayload = {
   projection?: unknown;
   insights?: unknown;
   error?: string;
+  total_tracking_links_count?: number | null;
+  active_tracking_links_count?: number | null;
 };
 
 function toArray<T>(value: unknown): T[] {
@@ -52,6 +54,12 @@ export default function DashboardRadarPage() {
   const [projection, setProjection] = useState<ProjectionItem[]>([]);
   const [insights, setInsights] = useState<InsightItem[]>([]);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  const [totalTrackingLinksCount, setTotalTrackingLinksCount] = useState<
+    number | null
+  >(null);
+  const [activeTrackingLinksCount, setActiveTrackingLinksCount] = useState<
+    number | null
+  >(null);
 
   const loadRadar = useCallback(async () => {
     setLoading(true);
@@ -69,6 +77,8 @@ export default function DashboardRadarPage() {
         setRadar([]);
         setProjection([]);
         setInsights([]);
+        setTotalTrackingLinksCount(null);
+        setActiveTrackingLinksCount(null);
         setError("Sessão expirada. Faça login novamente para abrir sua leitura.");
         return;
       }
@@ -88,6 +98,8 @@ export default function DashboardRadarPage() {
         setRadar([]);
         setProjection([]);
         setInsights([]);
+        setTotalTrackingLinksCount(null);
+        setActiveTrackingLinksCount(null);
         setError(
           getApiError(
             payload,
@@ -100,11 +112,23 @@ export default function DashboardRadarPage() {
       setRadar(toArray<RadarItem>(payload?.radar));
       setProjection(toArray<ProjectionItem>(payload?.projection));
       setInsights(toArray<InsightItem>(payload?.insights));
+      setTotalTrackingLinksCount(
+        typeof payload?.total_tracking_links_count === "number"
+          ? payload.total_tracking_links_count
+          : null
+      );
+      setActiveTrackingLinksCount(
+        typeof payload?.active_tracking_links_count === "number"
+          ? payload.active_tracking_links_count
+          : null
+      );
       setLastUpdated(formatRelativeNow());
     } catch {
       setRadar([]);
       setProjection([]);
       setInsights([]);
+      setTotalTrackingLinksCount(null);
+      setActiveTrackingLinksCount(null);
       setError("Erro de conexão ao carregar sua leitura.");
     } finally {
       setLoading(false);
@@ -120,13 +144,29 @@ export default function DashboardRadarPage() {
   const hasProjection = projection.length > 0;
   const hasData = hasRadar || hasInsights || hasProjection;
 
+  const hasAnyTrackingLinks = (totalTrackingLinksCount ?? 0) > 0;
+  const hasAnyActiveTrackingLinks = (activeTrackingLinksCount ?? 0) > 0;
+  const isCollectionPaused = hasData && hasAnyTrackingLinks && !hasAnyActiveTrackingLinks;
+
   const heading = useMemo(() => {
+    if (isCollectionPaused) {
+      return "Nenhuma origem ativa agora.";
+    }
+
     if (!hasData) {
       return "Sua leitura ainda está ganhando contexto.";
     }
 
     return "Veja o que merece atenção agora.";
-  }, [hasData]);
+  }, [hasData, isCollectionPaused]);
+
+  const supportText = useMemo(() => {
+    if (isCollectionPaused) {
+      return "Sua leitura histórica continua disponível, mas não há coleta ativa neste momento.";
+    }
+
+    return "Veja o que merece atenção, o que revisar e onde seguir com mais segurança.";
+  }, [isCollectionPaused]);
 
   return (
     <main className="min-h-screen bg-[#0D0D0D] px-4 py-8 text-[#F7F3EE] sm:px-6 lg:px-8">
@@ -193,11 +233,25 @@ export default function DashboardRadarPage() {
                     {heading}
                   </h1>
                   <p className="mt-3 max-w-2xl text-sm leading-7 text-[#D5C4AB]/82 sm:text-[15px]">
-                    Veja o que merece atenção, o que revisar e onde seguir com mais segurança.
+                    {supportText}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
+                  {typeof activeTrackingLinksCount === "number" ? (
+                    <span
+                      className={`rounded-md border px-3 py-2 text-xs ${
+                        activeTrackingLinksCount > 0
+                          ? "border-emerald-400/20 bg-emerald-500/10 text-emerald-200"
+                          : "border-amber-400/20 bg-amber-400/10 text-amber-100"
+                      }`}
+                    >
+                      {activeTrackingLinksCount} link
+                      {activeTrackingLinksCount === 1 ? "" : "s"} ativo
+                      {activeTrackingLinksCount === 1 ? "" : "s"}
+                    </span>
+                  ) : null}
+
                   {lastUpdated ? (
                     <span className="rounded-md border border-[#514532]/60 bg-[#171717] px-3 py-2 text-xs text-[#D5C4AB]/75">
                       Atualizado às {lastUpdated}
@@ -260,6 +314,32 @@ export default function DashboardRadarPage() {
                 </div>
               ) : (
                 <div className="mt-6 space-y-6">
+                  {isCollectionPaused ? (
+                    <div className="rounded-2xl border border-amber-400/20 bg-amber-400/10 p-5">
+                      <p className="text-sm font-semibold uppercase tracking-[0.16em] text-amber-100">
+                        Coleta pausada
+                      </p>
+                      <p className="mt-2 max-w-3xl text-sm leading-6 text-[#E9DBBC]/86">
+                        Seus links estão inativos. A leitura abaixo continua mostrando
+                        o último contexto consolidado, mas não está recebendo sinais novos agora.
+                      </p>
+                      <div className="mt-4 flex flex-wrap gap-3">
+                        <Link
+                          href="/dashboard/tracking-links"
+                          className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
+                        >
+                          Ver meus links
+                        </Link>
+                        <Link
+                          href="/dashboard/tracking-links/new"
+                          className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
+                        >
+                          Criar novo link
+                        </Link>
+                      </div>
+                    </div>
+                  ) : null}
+
                   <OpportunityBanner
                     radar={radar}
                     projection={projection}
@@ -271,20 +351,53 @@ export default function DashboardRadarPage() {
                     <InsightFeed insights={insights} />
                   </div>
 
-                  <div className="rounded-[24px] border border-[#7B5D1D]/70 bg-[#FFB800]/10 p-5">
-                    <p className="text-sm font-semibold text-[#F7D77A]">Próximo passo</p>
-                    <p className="mt-2 max-w-3xl text-sm leading-6 text-[#F7F3EE]">
-                      Use esta leitura como ponto de partida. Se precisar mexer em alguma campanha ou revisar um link, volte aos seus links e compare o que mudou depois.
-                    </p>
-                    <div className="mt-4 flex flex-wrap gap-3">
-                      <Link href="/paywall" className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]">
-                        Desbloquear visão completa
-                      </Link>
-                      <Link href="/dashboard/tracking-links" className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]">
-                        Voltar para meus links
-                      </Link>
+                  {isCollectionPaused ? (
+                    <div className="rounded-[24px] border border-amber-400/20 bg-amber-400/10 p-5">
+                      <p className="text-sm font-semibold text-amber-100">
+                        Próximo passo
+                      </p>
+                      <p className="mt-2 max-w-3xl text-sm leading-6 text-[#F7F3EE]">
+                        Para voltar à leitura viva, reative um link ou crie uma nova
+                        origem. A leitura acima continua útil como histórico, mas não
+                        representa coleta ativa neste momento.
+                      </p>
+                      <div className="mt-4 flex flex-wrap gap-3">
+                        <Link
+                          href="/dashboard/tracking-links"
+                          className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
+                        >
+                          Reativar um link
+                        </Link>
+                        <Link
+                          href="/dashboard/tracking-links/new"
+                          className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
+                        >
+                          Criar novo link
+                        </Link>
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="rounded-[24px] border border-[#7B5D1D]/70 bg-[#FFB800]/10 p-5">
+                      <p className="text-sm font-semibold text-[#F7D77A]">Próximo passo</p>
+                      <p className="mt-2 max-w-3xl text-sm leading-6 text-[#F7F3EE]">
+                        Use esta leitura como ponto de partida. Se precisar mexer em alguma campanha ou revisar um link, volte aos seus links e compare o que mudou depois.
+                      </p>
+                      <div className="mt-4 flex flex-wrap gap-3">
+                        <Link
+                          href="/paywall"
+                          className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
+                        >
+                          Desbloquear visão completa
+                        </Link>
+                        <Link
+                          href="/dashboard/tracking-links"
+                          className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
+                        >
+                          Voltar para meus links
+                        </Link>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "legacyStats": {
+    "rows": 163,
+    "conversions7d_zero": 163,
+    "conversions7d_null": 0,
+    "spend_gt0_conv0": 126,
+    "roi_gt0": 7,
+    "roi_gt1": 0,
+    "roi_gt3": 0
+  },
+  "canonStats": {
+    "rows": 163,
+    "conversions7d_zero": 163,
+    "conversions7d_null": 0,
+    "spend_gt0_conv0": 126,
+    "revenue_gt0_conv0": 7,
+    "roi_gt0": 7,
+    "roi_gt1": 0,
+    "roi_gt3": 0,
+    "roas_null": 0,
+    "roas_gt0": 7,
+    "roas_gt3": 0
+  }
+}

@@ -48,13 +48,46 @@ type TrackingLinkPatchResponse = {
   error?: string;
 };
 
-type StatusFilter = "all" | "active" | "inactive" | "ready";
+type PreviewAvailabilityResponse = {
+  previewMode: "none" | "partial" | "full";
+  canOpenPreview: boolean;
+  hasSignals: boolean;
+  source: string | null;
+  recommendedHref: string;
+  recommendedLabel: string;
+};
+
+type PreviewCtaState = {
+  mode: "none" | "partial" | "full";
+  href: string;
+  label: string;
+};
+
+function resolvePreviewCtaState(
+  previewAvailability: PreviewAvailabilityResponse | null
+): PreviewCtaState | null {
+  if (!previewAvailability?.recommendedHref) return null;
+  if (previewAvailability.previewMode === "partial") {
+    return { mode: "partial", href: previewAvailability.recommendedHref, label: "Abrir leitura inicial" };
+  }
+  if (previewAvailability.previewMode === "full") {
+    return { mode: "full", href: previewAvailability.recommendedHref, label: "Abrir leitura" };
+  }
+
+  return {
+    mode: "none",
+    href: previewAvailability.recommendedHref,
+    label: "Continuar ativacao",
+  };
+}
+
+type StatusFilter = "all" | "active" | "inactive" | "configured";
 type DestinationFilter = "all" | "whatsapp" | "url";
 
 function formatDate(value: string | null): string {
-  if (!value) return "—";
+  if (!value) return "ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â";
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(date);
 }
 
@@ -64,25 +97,25 @@ function timeAgo(value: string | null): string {
   if (Number.isNaN(date.getTime())) return "Sem atividade";
   const diffMs = Date.now() - date.getTime();
   const diffMinutes = Math.max(1, Math.round(diffMs / (1000 * 60)));
-  if (diffMinutes < 60) return `há ${diffMinutes} min`;
+  if (diffMinutes < 60) return `hÃƒÆ’Ã‚Â¡ ${diffMinutes} min`;
   const diffHours = Math.round(diffMinutes / 60);
-  if (diffHours < 24) return `há ${diffHours} h`;
+  if (diffHours < 24) return `hÃƒÆ’Ã‚Â¡ ${diffHours} h`;
   const diffDays = Math.round(diffHours / 24);
-  if (diffDays < 30) return `há ${diffDays} d`;
+  if (diffDays < 30) return `hÃƒÆ’Ã‚Â¡ ${diffDays} d`;
   const diffMonths = Math.round(diffDays / 30);
-  return `há ${diffMonths} mês${diffMonths > 1 ? "es" : ""}`;
+  return `hÃƒÆ’Ã‚Â¡ ${diffMonths} mÃƒÆ’Ã‚Âªs${diffMonths > 1 ? "es" : ""}`;
 }
 
 function destinationLabel(item: TrackingLinkItem): string {
   if (item.destination_type === "whatsapp") {
-    return item.phone_number ? `WhatsApp · ${item.phone_number}` : "WhatsApp";
+    return item.phone_number ? `WhatsApp Ãƒâ€šÃ‚Â· ${item.phone_number}` : "WhatsApp";
   }
   return item.destination_url || "URL externa";
 }
 
 function shortPublicPath(item: TrackingLinkItem): string {
   if (item.slug) return `/r/${item.slug}`;
-  return item.public_tracking_url || "Sem URL pública";
+  return item.public_tracking_url || "Sem URL pÃƒÆ’Ã‚Âºblica";
 }
 
 function sourceLabel(item: TrackingLinkItem): string {
@@ -116,7 +149,7 @@ function hasDestination(item: TrackingLinkItem): boolean {
   return false;
 }
 
-function isReadyForReading(item: TrackingLinkItem): boolean {
+function isConfiguredLink(item: TrackingLinkItem): boolean {
   return (
     isOperationalTrackingLink(item) &&
     Boolean(item.public_tracking_url) &&
@@ -138,15 +171,15 @@ function initialsFromName(value: string | null): string {
 function creativeSurfaceLabel(item: TrackingLinkItem): string {
   if (item.utm_medium?.trim()) return item.utm_medium.trim();
   if (item.destination_type === "whatsapp") return "Click to WhatsApp";
-  return "Link rastreável";
+  return "Link rastreÃƒÆ’Ã‚Â¡vel";
 }
 
 function rowReadiness(item: TrackingLinkItem): {
   label: string;
   tone: "emerald" | "amber" | "slate";
 } {
-  if (isReadyForReading(item)) {
-    return { label: "Pronto para leitura", tone: "emerald" };
+  if (isConfiguredLink(item)) {
+    return { label: "Configurado", tone: "emerald" };
   }
 
   if (
@@ -234,6 +267,8 @@ export default function DashboardTrackingLinksPage() {
     useState<DestinationFilter>("all");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [previewAvailability, setPreviewAvailability] =
+    useState<PreviewAvailabilityResponse | null>(null);
 
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
 
@@ -250,33 +285,46 @@ export default function DashboardTrackingLinksPage() {
 
       if (sessionError || !session?.access_token) {
         setItems([]);
-        setErrorMessage("Sessão expirada. Faça login novamente.");
+        setPreviewAvailability(null);
+        setErrorMessage("SessÃƒÆ’Ã‚Â£o expirada. FaÃƒÆ’Ã‚Â§a login novamente.");
         return;
       }
 
-      const response = await fetch("/api/tracking-links", {
-        method: "GET",
-        cache: "no-store",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
+      const headers = {
+        Authorization: `Bearer ${session.access_token}`,
+      };
 
-      const payload =
-        (await response.json().catch(() => null)) as
-          | TrackingLinksResponse
-          | null;
+      const [response, previewResponse] = await Promise.all([
+        fetch("/api/tracking-links", {
+          method: "GET",
+          cache: "no-store",
+          headers,
+        }),
+        fetch("/api/preview-availability", {
+          method: "GET",
+          cache: "no-store",
+          headers,
+        }),
+      ]);
+
+      const [payload, previewPayload] = await Promise.all([
+        response.json().catch(() => null) as Promise<TrackingLinksResponse | null>,
+        previewResponse.json().catch(() => null) as Promise<PreviewAvailabilityResponse | null>,
+      ]);
 
       if (!response.ok) {
         setItems([]);
+        setPreviewAvailability(null);
         setErrorMessage(payload?.error || "Falha ao carregar seus links.");
         return;
       }
 
       setItems(Array.isArray(payload?.items) ? payload.items : []);
+      setPreviewAvailability(previewResponse.ok ? previewPayload : null);
     } catch {
       setItems([]);
-      setErrorMessage("Erro de conexão ao carregar seus links.");
+      setPreviewAvailability(null);
+      setErrorMessage("Erro de conexÃƒÆ’Ã‚Â£o ao carregar seus links.");
     } finally {
       setLoading(false);
     }
@@ -314,7 +362,7 @@ export default function DashboardTrackingLinksPage() {
         statusFilter === "all" ||
         (statusFilter === "active" && !isInactive) ||
         (statusFilter === "inactive" && isInactive) ||
-        (statusFilter === "ready" && isReadyForReading(item));
+        (statusFilter === "configured" && isConfiguredLink(item));
 
       const matchesDestination =
         destinationFilter === "all" ||
@@ -334,40 +382,66 @@ export default function DashboardTrackingLinksPage() {
     const inactiveCount = items.filter(
       (item) => !isOperationalTrackingLink(item)
     ).length;
-    const readyCount = items.filter((item) => isReadyForReading(item)).length;
+    const configuredCount = items.filter((item) => isConfiguredLink(item)).length;
 
     return {
       total,
       activeCount,
       inactiveCount,
-      readyCount,
+      configuredCount,
     };
   }, [items]);
 
   const journeyBanner = useMemo(() => {
     if (summary.total === 0) return null;
 
-    if (summary.readyCount > 0) {
+    const previewCta = resolvePreviewCtaState(previewAvailability);
+    if (!previewCta || previewCta.href === "/dashboard/tracking-links") {
+      return null;
+    }
+
+    if (previewCta.mode === "full") {
       return {
-        title: "Sua primeira leitura já pode ser aberta",
+        title: "Sua leitura ja esta pronta para abrir",
         description:
-          "Você já tem contexto suficiente para seguir para a leitura com mais clareza.",
-        hint: `${summary.readyCount} prontos de ${summary.total} links.`,
+          "Voce ja tem sinais suficientes para seguir com mais seguranca.",
+        hint: `${summary.activeCount} ativos - ${summary.configuredCount} configurados.`,
+        primaryCtaLabel: previewCta.label,
+        primaryCtaHref: previewCta.href,
+        secondaryCtaLabel: "Criar novo link",
+        secondaryCtaHref: "/dashboard/tracking-links/new",
+      };
+    }
+
+    if (previewCta.mode === "partial") {
+      return {
+        title: "Sua leitura inicial ja pode ser aberta",
+        description:
+          "Ja existe movimento real. A comparacao forte ainda depende de mais sinais entre origens.",
+        hint: `${summary.activeCount} ativos - ${summary.configuredCount} configurados.`,
+        primaryCtaLabel: previewCta.label,
+        primaryCtaHref: previewCta.href,
         secondaryCtaLabel: "Criar novo link",
         secondaryCtaHref: "/dashboard/tracking-links/new",
       };
     }
 
     return {
-      title: "Seu primeiro link já está pronto",
+      title: "Seu proximo passo e continuar ativacao",
       description:
-        "Coloque esse link em circulação e volte para acompanhar a leitura com mais clareza.",
-      hint: `${summary.activeCount} ativos de ${summary.total} no total.`,
+        "Ainda falta sinal para abrir leitura. Continue com a acao recomendada para evoluir as origens.",
+      hint: `${summary.activeCount} ativos - ${summary.configuredCount} configurados.`,
+      primaryCtaLabel: previewCta.label,
+      primaryCtaHref: previewCta.href,
       secondaryCtaLabel: "Criar novo link",
       secondaryCtaHref: "/dashboard/tracking-links/new",
     };
-  }, [summary.activeCount, summary.readyCount, summary.total]);
-
+  }, [
+    previewAvailability,
+    summary.activeCount,
+    summary.configuredCount,
+    summary.total,
+  ]);
   async function handleCopy(item: TrackingLinkItem) {
     if (!item.public_tracking_url) return;
 
@@ -376,7 +450,7 @@ export default function DashboardTrackingLinksPage() {
       setCopiedId(item.id);
       window.setTimeout(() => setCopiedId(null), 1800);
     } catch {
-      setErrorMessage("Não foi possível copiar o link.");
+      setErrorMessage("NÃƒÆ’Ã‚Â£o foi possÃƒÆ’Ã‚Â­vel copiar o link.");
     }
   }
 
@@ -385,7 +459,7 @@ export default function DashboardTrackingLinksPage() {
 
     if (action === "deactivate") {
       const confirmed = window.confirm(
-        "Ao desativar este link, um slot do seu plano será liberado para criar ou ativar outro. Deseja continuar?"
+        "Ao desativar este link, um slot do seu plano serÃƒÆ’Ã‚Â¡ liberado para criar ou ativar outro. Deseja continuar?"
       );
 
       if (!confirmed) {
@@ -404,7 +478,7 @@ export default function DashboardTrackingLinksPage() {
       } = await supabase.auth.getSession();
 
       if (sessionError || !session?.access_token) {
-        setErrorMessage("Sessão expirada. Faça login novamente.");
+        setErrorMessage("SessÃƒÆ’Ã‚Â£o expirada. FaÃƒÆ’Ã‚Â§a login novamente.");
         return;
       }
 
@@ -430,12 +504,12 @@ export default function DashboardTrackingLinksPage() {
               : "o limite do seu plano";
           setErrorMessage(
             payload.error ||
-              `Você atingiu ${limitLabel} links ativos no plano. Desative outro link antes de reativar este.`
+              `VocÃƒÆ’Ã‚Âª atingiu ${limitLabel} links ativos no plano. Desative outro link antes de reativar este.`
           );
           return;
         }
 
-        setErrorMessage(payload?.error || "Não foi possível atualizar o link.");
+        setErrorMessage(payload?.error || "NÃƒÆ’Ã‚Â£o foi possÃƒÆ’Ã‚Â­vel atualizar o link.");
         return;
       }
 
@@ -446,7 +520,7 @@ export default function DashboardTrackingLinksPage() {
           : "Link reativado com sucesso."
       );
     } catch {
-      setErrorMessage("Erro de conexão ao atualizar o link.");
+      setErrorMessage("Erro de conexÃƒÆ’Ã‚Â£o ao atualizar o link.");
     } finally {
       setUpdatingId(null);
     }
@@ -469,11 +543,10 @@ export default function DashboardTrackingLinksPage() {
                 Seus links
               </p>
               <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#F7F3EE] sm:text-4xl">
-                Veja o que já está em circulação
+                Veja o que jÃƒÆ’Ã‚Â¡ estÃƒÆ’Ã‚Â¡ em circulaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o
               </h1>
               <p className="mt-3 max-w-2xl text-sm text-[#D5C4AB]/80 sm:text-base">
-                Copie, revise e abra a primeira leitura sem perder o contexto do
-                que já entrou em movimento.
+                Copie, revise e organize seus links sem prometer leitura antes da hora.
               </p>
 
               <div className="mt-6 flex flex-wrap gap-3">
@@ -483,13 +556,6 @@ export default function DashboardTrackingLinksPage() {
                 >
                   Criar novo link
                 </Link>
-
-                <Link
-                  href="/preview"
-                  className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
-                >
-                  Ver primeira leitura
-                </Link>
               </div>
             </div>
 
@@ -497,22 +563,22 @@ export default function DashboardTrackingLinksPage() {
               <StatCard
                 label="Links"
                 value={String(summary.total)}
-                hint="Tudo o que você já criou."
+                hint="Tudo o que vocÃƒÆ’Ã‚Âª jÃƒÆ’Ã‚Â¡ criou."
               />
               <StatCard
                 label="Ativos"
                 value={String(summary.activeCount)}
-                hint="Em circulação agora."
+                hint="Com link ativo agora."
               />
               <StatCard
                 label="Inativos"
                 value={String(summary.inactiveCount)}
-                hint="Disponíveis para revisão."
+                hint="DisponÃƒÆ’Ã‚Â­veis para revisÃƒÆ’Ã‚Â£o."
               />
               <StatCard
-                label="Prontos para leitura"
-                value={String(summary.readyCount)}
-                hint="Já com contexto melhor."
+                label="Configurados"
+                value={String(summary.configuredCount)}
+                hint="Estrutura pronta para circular."
               />
             </div>
           </div>
@@ -523,7 +589,7 @@ export default function DashboardTrackingLinksPage() {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="max-w-3xl">
                 <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/85">
-                  Próximo passo
+                  PrÃƒÆ’Ã‚Â³ximo passo
                 </p>
                 <h2 className="mt-2 text-xl font-semibold tracking-tight text-[#F7F3EE] sm:text-2xl">
                   {journeyBanner.title}
@@ -538,10 +604,10 @@ export default function DashboardTrackingLinksPage() {
 
               <div className="flex flex-wrap gap-3">
                 <Link
-                  href="/preview"
+                  href={journeyBanner.primaryCtaHref}
                   className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
                 >
-                  Ver primeira leitura
+                  {journeyBanner.primaryCtaLabel}
                 </Link>
                 <Link
                   href={journeyBanner.secondaryCtaHref}
@@ -595,11 +661,11 @@ export default function DashboardTrackingLinksPage() {
                   Inativos
                 </FilterButton>
                 <FilterButton
-                  value="ready"
+                  value="configured"
                   current={statusFilter}
                   onClick={setStatusFilter}
                 >
-                  Prontos
+                  Configurados
                 </FilterButton>
               </div>
             </div>
@@ -656,10 +722,10 @@ export default function DashboardTrackingLinksPage() {
         {!loading && items.length === 0 ? (
           <section className="mt-6 rounded-[28px] border border-[#514532]/70 bg-[#171717] p-8">
             <p className="text-lg font-semibold text-[#F7F3EE]">
-              Você ainda não tem links
+              VocÃƒÆ’Ã‚Âª ainda nÃƒÆ’Ã‚Â£o tem links
             </p>
             <p className="mt-2 max-w-2xl text-sm text-[#D5C4AB]/80">
-              Crie o primeiro agora para começar a acompanhar melhor de onde vêm
+              Crie o primeiro agora para comeÃƒÆ’Ã‚Â§ar a acompanhar melhor de onde vÃƒÆ’Ã‚Âªm
               suas conversas.
             </p>
 
@@ -691,15 +757,14 @@ export default function DashboardTrackingLinksPage() {
               <div className="grid grid-cols-[1.55fr_1fr_1fr_0.9fr_1fr] gap-4 border-b border-[#514532]/55 px-5 py-4 text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
                 <div>Link</div>
                 <div>Destino</div>
-                <div>Organização</div>
+                <div>OrganizaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o</div>
                 <div>Status</div>
-                <div>Ações</div>
+                <div>AÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Âµes</div>
               </div>
 
               <div className="divide-y divide-[#514532]/45">
                 {filteredItems.map((item) => {
                   const readiness = rowReadiness(item);
-                  const readyForReading = isReadyForReading(item);
 
                   return (
                     <article
@@ -750,7 +815,7 @@ export default function DashboardTrackingLinksPage() {
                             >
                               {hasBinding(item)
                                 ? "Campanha vinculada"
-                                : "Sem vínculo ainda"}
+                                : "Sem vÃƒÆ’Ã‚Â­nculo ainda"}
                             </span>
                             <span className="inline-flex rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-slate-300">
                               {sourceLabel(item)}
@@ -778,7 +843,7 @@ export default function DashboardTrackingLinksPage() {
                           Criado em {formatDate(item.created_at)}
                         </p>
                         <p className="mt-1 text-xs text-[#D5C4AB]/45">
-                          {item.ad_id ? `Ad ${item.ad_id}` : "Sem anúncio ligado"}
+                          {item.ad_id ? `Ad ${item.ad_id}` : "Sem anÃƒÆ’Ã‚Âºncio ligado"}
                         </p>
                       </div>
 
@@ -807,21 +872,12 @@ export default function DashboardTrackingLinksPage() {
                       </div>
 
                       <div className="flex flex-col gap-2">
-                        {readyForReading ? (
-                          <Link
-                            href="/preview"
-                            className="rounded-xl bg-[#FFB800] px-4 py-2 text-center text-sm font-semibold text-[#2A1A00]"
-                          >
-                            Ver primeira leitura
-                          </Link>
-                        ) : (
-                          <Link
-                            href={`/dashboard/tracking-links/${item.id}`}
-                            className="rounded-xl bg-[#FFB800] px-4 py-2 text-center text-sm font-semibold text-[#2A1A00]"
-                          >
-                            Abrir detalhes
-                          </Link>
-                        )}
+                        <Link
+                          href={`/dashboard/tracking-links/${item.id}`}
+                          className="rounded-xl bg-[#FFB800] px-4 py-2 text-center text-sm font-semibold text-[#2A1A00]"
+                        >
+                          Abrir detalhes
+                        </Link>
 
                         <button
                           type="button"
@@ -853,7 +909,6 @@ export default function DashboardTrackingLinksPage() {
             <section className="mt-6 grid gap-4 lg:hidden">
               {filteredItems.map((item) => {
                 const readiness = rowReadiness(item);
-                const readyForReading = isReadyForReading(item);
 
                 return (
                   <article
@@ -959,7 +1014,7 @@ export default function DashboardTrackingLinksPage() {
 
                         <div>
                           <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
-                            Vínculo
+                            VÃƒÆ’Ã‚Â­nculo
                           </p>
                           <p className="mt-1 text-sm text-[#F7F3EE]">
                             {hasBinding(item) ? "Vinculado" : "Pendente"}
@@ -969,21 +1024,12 @@ export default function DashboardTrackingLinksPage() {
                     </div>
 
                     <div className="mt-4 flex flex-wrap gap-2">
-                      {readyForReading ? (
-                        <Link
-                          href="/preview"
-                          className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
-                        >
-                          Ver primeira leitura
-                        </Link>
-                      ) : (
-                        <Link
-                          href={`/dashboard/tracking-links/${item.id}`}
-                          className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
-                        >
-                          Abrir detalhes
-                        </Link>
-                      )}
+                      <Link
+                        href={`/dashboard/tracking-links/${item.id}`}
+                        className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
+                      >
+                        Abrir detalhes
+                      </Link>
 
                       <button
                         type="button"
@@ -1016,3 +1062,5 @@ export default function DashboardTrackingLinksPage() {
     </main>
   );
 }
+
+

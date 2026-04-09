@@ -1,5 +1,6 @@
 import { buildDashboardOverview, type DashboardOverview } from "@/lib/dashboard/overview";
 import { createClient } from "@/lib/supabase/server";
+import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import type { IntegrationStatus } from "@/lib/onboarding/integration-types";
 import type { SetupMode } from "@/lib/onboarding/setup-context";
 import type { ConfidenceLevel } from "@/lib/onboarding/sync-context";
@@ -19,6 +20,18 @@ type DashboardOverviewInsightRow = {
   radar_zone: string | null;
   decision: string | null;
   reason: string | null;
+};
+
+type BusinessGoalRow = {
+  primary_goal: PrimaryGoal | null;
+};
+
+type SetupModeRow = {
+  setup_mode: SetupMode | null;
+};
+
+type SyncRunRow = {
+  confidence_level: ConfidenceLevel | null;
 };
 
 type IntegrationReadinessRow = {
@@ -460,6 +473,172 @@ async function getDashboardOverviewSnapshot(): Promise<DashboardOverview | null>
   return buildDashboardOverview({ ads, insights });
 }
 
+async function getDashboardOverviewSnapshotForTenant(
+  tenantId: string
+): Promise<DashboardOverview | null> {
+  const admin = getSupabaseAdminClient();
+  if (!admin) {
+    return null;
+  }
+
+  const [adsResult, insightsResult] = await Promise.all([
+    admin
+      .from("ad_profit_radar")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .order("spend", { ascending: false })
+      .limit(20),
+    admin
+      .from("ad_insight_feed")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .order("generated_at", { ascending: false })
+      .limit(50),
+  ]);
+
+  if (adsResult.error || insightsResult.error) {
+    return null;
+  }
+
+  const ads = ((adsResult.data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    external_ad_id: pickString(row, ["external_ad_id", "ad_id", "account_ref", "ad_account_id"]),
+    campaign_id: pickString(row, ["campaign_id"]),
+    spend: pickNumber(row, ["spend", "investment_30d", "spend_7d", "spend_30d"]),
+    revenue: pickNumber(row, ["revenue", "revenue_30d", "revenue_attributed", "revenue_attributed_7d"]),
+    profit: pickNumber(row, ["profit", "profit_30d", "profit_7d"]),
+    roas: pickNumber(row, ["roas", "roi_30d"]),
+  })) as DashboardOverviewAdRow[];
+
+  const insights = ((insightsResult.data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    external_ad_id: pickString(row, ["external_ad_id", "ad_id", "account_ref", "ad_account_id"]),
+    radar_zone: pickString(row, ["radar_zone", "zone"]),
+    decision: pickString(row, ["decision", "action"]),
+    reason: pickString(row, ["reason", "summary", "headline"]),
+  })) as DashboardOverviewInsightRow[];
+
+  return buildDashboardOverview({ ads, insights });
+}
+
+function composeInsightContext(params: {
+  goalData: BusinessGoalRow | null;
+  readinessData: Partial<IntegrationReadinessRow> | null;
+  setupData: SetupModeRow | null;
+  syncData: SyncRunRow | null;
+  overview: DashboardOverview | null;
+}): InsightContext {
+  const goal = (params.goalData?.primary_goal ?? null) as PrimaryGoal | null;
+  const readiness: IntegrationReadinessRow = {
+    has_ad_account: Boolean(params.readinessData?.has_ad_account),
+    has_pixel: Boolean(params.readinessData?.has_pixel),
+    has_whatsapp_sales: Boolean(params.readinessData?.has_whatsapp_sales),
+    has_order_tracking: Boolean(params.readinessData?.has_order_tracking),
+    has_admin_access: Boolean(params.readinessData?.has_admin_access),
+    integration_status: (params.readinessData?.integration_status ?? "not_ready") as IntegrationStatus,
+  };
+  const setupMode = (params.setupData?.setup_mode ?? inferSetupMode(readiness.integration_status)) as SetupMode;
+  const fallbackConfidence =
+    (params.syncData?.confidence_level ?? inferConfidenceLevel(setupMode)) as ConfidenceLevel;
+
+  const overviewDecisions = params.overview
+    ? buildDecisionsFromOverview(params.overview, goal)
+    : { source: "heuristic" as InsightDecisionSource, decisions: [] };
+  const decisions =
+    overviewDecisions.decisions.length > 0
+      ? overviewDecisions.decisions
+      : buildHeuristicDecisions({ goal, readiness });
+  const source = overviewDecisions.decisions.length > 0 ? overviewDecisions.source : "heuristic";
+  const comparison = deriveMeaningfulComparison({ source, decisions });
+  const confidenceLevel = deriveConfidence({
+    source,
+    overview: params.overview,
+    fallback: fallbackConfidence,
+  });
+  const headline = deriveHeadline({
+    source,
+    overview: params.overview,
+    decisions,
+    comparisonReady: comparison.meaningfulComparisonReady,
+  });
+  const summary = deriveSummary({
+    source,
+    overview: params.overview,
+    decisions,
+    goal,
+    integrationStatus: readiness.integration_status,
+    comparisonReady: comparison.meaningfulComparisonReady,
+  });
+  const trustNote = deriveTrustNote({
+    source,
+    overview: params.overview,
+    integration: readiness,
+    comparisonReady: comparison.meaningfulComparisonReady,
+  });
+  const nextAction = buildNextActionFromDecision(
+    comparison.comparisonPair?.review ?? decisions[0] ?? null
+  );
+
+  return {
+    goal,
+    integrationStatus: readiness.integration_status,
+    setupMode,
+    confidenceLevel,
+    syncStatus: "completed",
+    headline,
+    summary,
+    trustNote,
+    nextAction,
+    decisions,
+    source,
+    meaningfulComparisonReady: comparison.meaningfulComparisonReady,
+    comparisonReason: comparison.comparisonReason,
+    comparisonPair: comparison.comparisonPair,
+  };
+}
+
+export async function loadInsightContextForTenant(tenantId: string): Promise<InsightContext> {
+  const admin = getSupabaseAdminClient();
+  if (!admin) {
+    throw new Error("supabase_admin_unavailable");
+  }
+
+  const [{ data: goalData }, { data: readinessData }, { data: setupData }, { data: syncData }, overview] =
+    await Promise.all([
+      admin
+        .from("business_goals")
+        .select("primary_goal")
+        .eq("tenant_id", tenantId)
+        .maybeSingle(),
+      admin
+        .from("integration_readiness")
+        .select(
+          "has_ad_account, has_pixel, has_whatsapp_sales, has_order_tracking, has_admin_access, integration_status"
+        )
+        .eq("tenant_id", tenantId)
+        .maybeSingle(),
+      admin
+        .from("onboarding_setups")
+        .select("setup_mode")
+        .eq("tenant_id", tenantId)
+        .maybeSingle(),
+      admin
+        .from("onboarding_sync_runs")
+        .select("confidence_level")
+        .eq("tenant_id", tenantId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      getDashboardOverviewSnapshotForTenant(tenantId),
+    ]);
+
+  return composeInsightContext({
+    goalData: (goalData ?? null) as BusinessGoalRow | null,
+    readinessData: (readinessData ?? null) as Partial<IntegrationReadinessRow> | null,
+    setupData: (setupData ?? null) as SetupModeRow | null,
+    syncData: (syncData ?? null) as SyncRunRow | null,
+    overview,
+  });
+}
+
 function deriveMeaningfulComparison(params: {
   source: InsightDecisionSource;
   decisions: InsightDecision[];
@@ -665,71 +844,11 @@ export async function getInsightContext(): Promise<InsightContext> {
       getDashboardOverviewSnapshot(),
     ]);
 
-  const goal = (goalData?.primary_goal ?? null) as PrimaryGoal | null;
-  const readiness: IntegrationReadinessRow = {
-    has_ad_account: Boolean(readinessData?.has_ad_account),
-    has_pixel: Boolean(readinessData?.has_pixel),
-    has_whatsapp_sales: Boolean(readinessData?.has_whatsapp_sales),
-    has_order_tracking: Boolean(readinessData?.has_order_tracking),
-    has_admin_access: Boolean(readinessData?.has_admin_access),
-    integration_status: (readinessData?.integration_status ?? "not_ready") as IntegrationStatus,
-  };
-  const setupMode = (setupData?.setup_mode ?? inferSetupMode(readiness.integration_status)) as SetupMode;
-  const fallbackConfidence =
-    (syncData?.confidence_level ?? inferConfidenceLevel(setupMode)) as ConfidenceLevel;
-
-  const overviewDecisions = overview
-    ? buildDecisionsFromOverview(overview, goal)
-    : { source: "heuristic" as InsightDecisionSource, decisions: [] };
-  const decisions =
-    overviewDecisions.decisions.length > 0
-      ? overviewDecisions.decisions
-      : buildHeuristicDecisions({ goal, readiness });
-  const source = overviewDecisions.decisions.length > 0 ? overviewDecisions.source : "heuristic";
-  const comparison = deriveMeaningfulComparison({ source, decisions });
-  const confidenceLevel = deriveConfidence({
-    source,
+  return composeInsightContext({
+    goalData: (goalData ?? null) as BusinessGoalRow | null,
+    readinessData: (readinessData ?? null) as Partial<IntegrationReadinessRow> | null,
+    setupData: (setupData ?? null) as SetupModeRow | null,
+    syncData: (syncData ?? null) as SyncRunRow | null,
     overview,
-    fallback: fallbackConfidence,
   });
-  const headline = deriveHeadline({
-    source,
-    overview,
-    decisions,
-    comparisonReady: comparison.meaningfulComparisonReady,
-  });
-  const summary = deriveSummary({
-    source,
-    overview,
-    decisions,
-    goal,
-    integrationStatus: readiness.integration_status,
-    comparisonReady: comparison.meaningfulComparisonReady,
-  });
-  const trustNote = deriveTrustNote({
-    source,
-    overview,
-    integration: readiness,
-    comparisonReady: comparison.meaningfulComparisonReady,
-  });
-  const nextAction = buildNextActionFromDecision(
-    comparison.comparisonPair?.review ?? decisions[0] ?? null
-  );
-
-  return {
-    goal,
-    integrationStatus: readiness.integration_status,
-    setupMode,
-    confidenceLevel,
-    syncStatus: "completed",
-    headline,
-    summary,
-    trustNote,
-    nextAction,
-    decisions,
-    source,
-    meaningfulComparisonReady: comparison.meaningfulComparisonReady,
-    comparisonReason: comparison.comparisonReason,
-    comparisonPair: comparison.comparisonPair,
-  };
 }

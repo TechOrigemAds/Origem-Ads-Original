@@ -1,7 +1,15 @@
 type TrackingLinksReadableClient = {
   from: (table: string) => {
     select: (columns: string, options?: { count?: "exact"; head?: boolean }) => {
-      eq: (column: string, value: string | boolean) => any;
+      eq: (
+        column: string,
+        value: string | boolean
+      ) => {
+        eq: (
+          nestedColumn: string,
+          nestedValue: string | boolean
+        ) => Promise<{ count?: number | null } | null>;
+      };
     };
   };
 };

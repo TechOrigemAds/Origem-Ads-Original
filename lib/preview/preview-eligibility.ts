@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { headers } from "next/headers";
 import {
-  getInsightContext,
+  loadInsightContextForTenant,
   type InsightComparisonReason,
 } from "@/lib/onboarding/insight-context";
 import { createClient } from "@/lib/supabase/server";
@@ -62,6 +62,22 @@ export type PreviewEligibilityResult = {
   error: string | null;
   comparisonReady: boolean;
   comparisonReason: InsightComparisonReason | null;
+  partialPreviewReady: boolean;
+  previewMode: "none" | "partial" | "full";
+  partialSignals: {
+    trackingLinksCount: number;
+    trackingSessionsCount: number;
+    clickEventsCount: number;
+    conversationsCount: number;
+    salesCount: number;
+    attributionResultsCount: number;
+    originsWithCommercialSignalCount: number;
+  };
+  partialBlockReason:
+    | "insufficient_tracking_links"
+    | "no_initial_signals"
+    | "unavailable"
+    | null;
 };
 
 export const PREVIEW_BLOCK_REASONS = {
@@ -289,8 +305,19 @@ async function resolveTenantIdForCurrentUser(): Promise<{
   return { tenantId: null, error: "forbidden" };
 }
 
-async function loadPreviewSignals(tenantId: string): Promise<PreviewSignalSet> {
-  const supabase = await createClient();
+async function loadPreviewSignals(
+  tenantId: string,
+  params?: { useAdminClient?: boolean }
+): Promise<PreviewSignalSet> {
+  const supabase = params?.useAdminClient ? getSupabaseAdminClient() : await createClient();
+  if (!supabase) {
+    return {
+      tenantId,
+      adAccountSignals: [],
+      phoneSignals: [],
+      domainSignals: [],
+    };
+  }
 
   const trackingLinksQuery = supabase
     .from("tracking_links")
@@ -332,8 +359,14 @@ async function loadPreviewSignals(tenantId: string): Promise<PreviewSignalSet> {
   };
 }
 
-async function hasActiveSubscriptionForTenant(tenantId: string): Promise<boolean> {
-  const supabase = await createClient();
+async function hasActiveSubscriptionForTenant(
+  tenantId: string,
+  params?: { useAdminClient?: boolean }
+): Promise<boolean> {
+  const supabase = params?.useAdminClient ? getSupabaseAdminClient() : await createClient();
+  if (!supabase) {
+    return false;
+  }
   const { data, error } = await supabase
     .from("subscriptions")
     .select("active")
@@ -380,8 +413,12 @@ async function persistPreviewAuditState(params: {
   blockReason: string | null;
   existingState: PreviewStateRow | null;
   isEligible: boolean;
+  useAdminClient?: boolean;
 }): Promise<void> {
-  const supabase = await createClient();
+  const supabase = params.useAdminClient ? getSupabaseAdminClient() : await createClient();
+  if (!supabase) {
+    return;
+  }
   const nowIso = new Date().toISOString();
 
   const payload: Record<string, unknown> = {
@@ -408,12 +445,12 @@ async function persistPreviewAuditState(params: {
   });
 }
 
-async function loadComparisonState(): Promise<{
+async function loadComparisonStateForTenant(tenantId: string): Promise<{
   comparisonReady: boolean;
   comparisonReason: InsightComparisonReason | null;
 }> {
   try {
-    const insight = await getInsightContext();
+    const insight = await loadInsightContextForTenant(tenantId);
     return {
       comparisonReady: insight.meaningfulComparisonReady,
       comparisonReason: insight.comparisonReason,
@@ -422,6 +459,282 @@ async function loadComparisonState(): Promise<{
     return {
       comparisonReady: false,
       comparisonReason: null,
+    };
+  }
+}
+
+async function loadPartialPreviewStateForTenant(
+  tenantId: string,
+  params?: { useAdminClient?: boolean }
+): Promise<{
+  partialPreviewReady: boolean;
+  partialSignals: {
+    trackingLinksCount: number;
+    trackingSessionsCount: number;
+    clickEventsCount: number;
+    conversationsCount: number;
+    salesCount: number;
+    attributionResultsCount: number;
+    originsWithCommercialSignalCount: number;
+  };
+  partialBlockReason:
+    | "insufficient_tracking_links"
+    | "no_initial_signals"
+    | "unavailable"
+    | null;
+}> {
+  const supabase = params?.useAdminClient ? getSupabaseAdminClient() : await createClient();
+  if (!supabase) {
+    return {
+      partialPreviewReady: false,
+      partialSignals: {
+        trackingLinksCount: 0,
+        trackingSessionsCount: 0,
+        clickEventsCount: 0,
+        conversationsCount: 0,
+        salesCount: 0,
+        attributionResultsCount: 0,
+        originsWithCommercialSignalCount: 0,
+      },
+      partialBlockReason: "unavailable",
+    };
+  }
+
+  const [
+    trackingLinksResult,
+    trackingSessionsResult,
+    clickEventsResult,
+    conversationsResult,
+    salesResult,
+    attributionResultsResult,
+    signalResult,
+  ] = await Promise.all([
+    supabase
+      .from("tracking_links")
+      .select("*", { count: "exact", head: true })
+      .eq("tenant_id", tenantId),
+    supabase
+      .from("tracking_sessions")
+      .select("*", { count: "exact", head: true })
+      .eq("tenant_id", tenantId),
+    supabase
+      .from("click_events")
+      .select("*", { count: "exact", head: true })
+      .eq("tenant_id", tenantId),
+    supabase
+      .from("conversation_events")
+      .select("*", { count: "exact", head: true })
+      .eq("tenant_id", tenantId),
+    supabase.from("orders").select("*", { count: "exact", head: true }).eq("tenant_id", tenantId),
+    supabase
+      .from("attribution_results")
+      .select("*", { count: "exact", head: true })
+      .eq("tenant_id", tenantId),
+    supabase
+      .from("ad_profit_radar")
+      .select("ad_id")
+      .eq("tenant_id", tenantId)
+      .or("spend.gt.0,revenue_7d.gt.0,conversions_7d.gt.0")
+      .limit(1),
+  ]);
+
+  const trackingLinksCount = trackingLinksResult.count ?? 0;
+  const trackingSessionsCount = trackingSessionsResult.count ?? 0;
+  const clickEventsCount = clickEventsResult.count ?? 0;
+  const conversationsCount = conversationsResult.count ?? 0;
+  const salesCount = salesResult.count ?? 0;
+  const attributionResultsCount = attributionResultsResult.count ?? 0;
+  const originsWithCommercialSignalCount = signalResult.error ? 0 : (signalResult.data ?? []).length;
+
+  const hasMinimumLinks = trackingLinksCount >= 2;
+  const hasInitialSignal =
+    conversationsCount > 0 || salesCount > 0 || originsWithCommercialSignalCount > 0;
+  const partialPreviewReady = hasMinimumLinks && hasInitialSignal;
+
+  const partialBlockReason = !hasMinimumLinks
+    ? "insufficient_tracking_links"
+    : !hasInitialSignal
+      ? "no_initial_signals"
+      : null;
+
+  return {
+    partialPreviewReady,
+    partialSignals: {
+      trackingLinksCount,
+      trackingSessionsCount,
+      clickEventsCount,
+      conversationsCount,
+      salesCount,
+      attributionResultsCount,
+      originsWithCommercialSignalCount,
+    },
+    partialBlockReason,
+  };
+}
+
+function resolvePreviewMode(params: {
+  comparisonReady: boolean;
+  partialPreviewReady: boolean;
+}): "none" | "partial" | "full" {
+  if (params.comparisonReady) {
+    return "full";
+  }
+  if (params.partialPreviewReady) {
+    return "partial";
+  }
+  return "none";
+}
+
+async function evaluatePreviewEligibilityForTenant(params: {
+  tenantId: string;
+  sourceFingerprint?: string | null;
+  useRequestHeadersForFingerprint?: boolean;
+  useAdminClient?: boolean;
+}): Promise<PreviewEligibilityResult> {
+  const sourceFingerprint = params.useRequestHeadersForFingerprint
+    ? await buildSourceFingerprint(params.sourceFingerprint ?? null)
+    : params.sourceFingerprint?.trim() || null;
+
+  try {
+    const tenantId = params.tenantId;
+    const signals = await loadPreviewSignals(tenantId, {
+      useAdminClient: params.useAdminClient,
+    });
+    const keyResult = buildPreviewBusinessKey(signals);
+    const supabase = params.useAdminClient ? getSupabaseAdminClient() : await createClient();
+    if (!supabase) {
+      return {
+        status: "error",
+        tenantId,
+        previewBusinessKey: keyResult.previewBusinessKey,
+        blockReason: null,
+        sourceFingerprint,
+        signalsUsed: keyResult.signalsUsed,
+        axis: keyResult.axis,
+        error: "supabase_client_unavailable",
+        comparisonReady: false,
+        comparisonReason: null,
+        partialPreviewReady: false,
+        previewMode: "none",
+        partialSignals: {
+          trackingLinksCount: 0,
+          trackingSessionsCount: 0,
+          clickEventsCount: 0,
+          conversationsCount: 0,
+          salesCount: 0,
+          attributionResultsCount: 0,
+          originsWithCommercialSignalCount: 0,
+        },
+        partialBlockReason: "unavailable",
+      };
+    }
+
+    const { data, error } = await supabase
+      .from("preview_state")
+      .select("preview_consumed_at,preview_block_reason,preview_started_at,source_fingerprint")
+      .eq("tenant_id", tenantId)
+      .eq("preview_business_key", keyResult.previewBusinessKey)
+      .maybeSingle();
+
+    if (error) {
+      return {
+        status: "error",
+        tenantId,
+        previewBusinessKey: keyResult.previewBusinessKey,
+        blockReason: null,
+        sourceFingerprint,
+        signalsUsed: keyResult.signalsUsed,
+        axis: keyResult.axis,
+        error: error.message,
+        comparisonReady: false,
+        comparisonReason: null,
+        partialPreviewReady: false,
+        previewMode: "none",
+        partialSignals: {
+          trackingLinksCount: 0,
+          trackingSessionsCount: 0,
+          clickEventsCount: 0,
+          conversationsCount: 0,
+          salesCount: 0,
+          attributionResultsCount: 0,
+          originsWithCommercialSignalCount: 0,
+        },
+        partialBlockReason: "unavailable",
+      };
+    }
+
+    let suspiciousFingerprintReuse = false;
+    if (sourceFingerprint && keyResult.axis === "tenant") {
+      suspiciousFingerprintReuse = await hasConsumedPreviewByFingerprint({
+        sourceFingerprint,
+        currentPreviewBusinessKey: keyResult.previewBusinessKey,
+      });
+    }
+
+    const derived = derivePreviewEligibilityFromRow({
+      previewBusinessKey: keyResult.previewBusinessKey,
+      existingState: (data ?? null) as PreviewStateRow | null,
+      suspiciousFingerprintReuse,
+    });
+
+    await persistPreviewAuditState({
+      tenantId,
+      previewBusinessKey: keyResult.previewBusinessKey,
+      sourceFingerprint,
+      blockReason: derived.blockReason,
+      existingState: (data ?? null) as PreviewStateRow | null,
+      isEligible: derived.status === "eligible",
+      useAdminClient: params.useAdminClient,
+    }).catch(() => null);
+
+    return {
+      status: derived.status,
+      tenantId,
+      previewBusinessKey: derived.previewBusinessKey,
+      blockReason: derived.blockReason,
+      sourceFingerprint,
+      signalsUsed: keyResult.signalsUsed,
+      axis: keyResult.axis,
+      error: null,
+      comparisonReady: false,
+      comparisonReason: null,
+      partialPreviewReady: false,
+      previewMode: "none",
+      partialSignals: {
+        trackingLinksCount: 0,
+        trackingSessionsCount: 0,
+        clickEventsCount: 0,
+        conversationsCount: 0,
+        salesCount: 0,
+        attributionResultsCount: 0,
+        originsWithCommercialSignalCount: 0,
+      },
+      partialBlockReason: "unavailable",
+    };
+  } catch (error) {
+    return {
+      status: "error",
+      tenantId: params.tenantId,
+      previewBusinessKey: null,
+      blockReason: null,
+      sourceFingerprint,
+      signalsUsed: [],
+      axis: null,
+      error: error instanceof Error ? error.message : "preview_eligibility_failed",
+      comparisonReady: false,
+      comparisonReason: null,
+      partialPreviewReady: false,
+      previewMode: "none",
+      partialSignals: {
+        trackingLinksCount: 0,
+        trackingSessionsCount: 0,
+        clickEventsCount: 0,
+        conversationsCount: 0,
+        salesCount: 0,
+        attributionResultsCount: 0,
+        originsWithCommercialSignalCount: 0,
+      },
+      partialBlockReason: "unavailable",
     };
   }
 }
@@ -474,94 +787,85 @@ export async function evaluatePreviewEligibilityForCurrentTenant(params?: {
       error: tenantResolution.error,
       comparisonReady: false,
       comparisonReason: null,
+      partialPreviewReady: false,
+      previewMode: "none",
+      partialSignals: {
+        trackingLinksCount: 0,
+        trackingSessionsCount: 0,
+        clickEventsCount: 0,
+        conversationsCount: 0,
+        salesCount: 0,
+        attributionResultsCount: 0,
+        originsWithCommercialSignalCount: 0,
+      },
+      partialBlockReason: "unavailable",
     };
   }
 
-  try {
-    const tenantId = tenantResolution.tenantId;
-    const signals = await loadPreviewSignals(tenantId);
-    const keyResult = buildPreviewBusinessKey(signals);
-    const sourceFingerprint = await buildSourceFingerprint(params?.sourceFingerprint ?? null);
-    const supabase = await createClient();
+  return evaluatePreviewEligibilityForTenant({
+    tenantId: tenantResolution.tenantId,
+    sourceFingerprint: params?.sourceFingerprint ?? null,
+    useRequestHeadersForFingerprint: true,
+  });
+}
 
-    const { data, error } = await supabase
-      .from("preview_state")
-      .select("preview_consumed_at,preview_block_reason,preview_started_at,source_fingerprint")
-      .eq("tenant_id", tenantId)
-      .eq("preview_business_key", keyResult.previewBusinessKey)
-      .maybeSingle();
+export async function evaluateOfficialFlowGateForTenant(
+  tenantId: string,
+  params?: { sourceFingerprint?: string | null }
+): Promise<OfficialFlowGateResult> {
+  const eligibility = await evaluatePreviewEligibilityForTenant({
+    tenantId,
+    sourceFingerprint: params?.sourceFingerprint ?? null,
+    useRequestHeadersForFingerprint: false,
+    useAdminClient: true,
+  });
 
-    if (error) {
-      return {
-        status: "error",
-        tenantId,
-        previewBusinessKey: keyResult.previewBusinessKey,
-        blockReason: null,
-        sourceFingerprint,
-        signalsUsed: keyResult.signalsUsed,
-        axis: keyResult.axis,
-        error: error.message,
-        comparisonReady: false,
-        comparisonReason: null,
-      };
-    }
+  const hasActiveSubscription = await hasActiveSubscriptionForTenant(tenantId, {
+    useAdminClient: true,
+  });
+  const comparison = hasActiveSubscription
+    ? { comparisonReady: false, comparisonReason: null }
+    : await loadComparisonStateForTenant(tenantId);
+  const partial = hasActiveSubscription
+    ? {
+        partialPreviewReady: false,
+        partialSignals: {
+          trackingLinksCount: 0,
+          trackingSessionsCount: 0,
+          clickEventsCount: 0,
+          conversationsCount: 0,
+          salesCount: 0,
+          attributionResultsCount: 0,
+          originsWithCommercialSignalCount: 0,
+        },
+        partialBlockReason: "unavailable" as const,
+      }
+    : await loadPartialPreviewStateForTenant(tenantId, { useAdminClient: true });
+  const previewMode = resolvePreviewMode({
+    comparisonReady: comparison.comparisonReady,
+    partialPreviewReady: partial.partialPreviewReady,
+  });
 
-    let suspiciousFingerprintReuse = false;
-    if (sourceFingerprint && keyResult.axis === "tenant") {
-      suspiciousFingerprintReuse = await hasConsumedPreviewByFingerprint({
-        sourceFingerprint,
-        currentPreviewBusinessKey: keyResult.previewBusinessKey,
-      });
-    }
-
-    const derived = derivePreviewEligibilityFromRow({
-      previewBusinessKey: keyResult.previewBusinessKey,
-      existingState: (data ?? null) as PreviewStateRow | null,
-      suspiciousFingerprintReuse,
-    });
-
-    await persistPreviewAuditState({
-      tenantId,
-      previewBusinessKey: keyResult.previewBusinessKey,
-      sourceFingerprint,
-      blockReason: derived.blockReason,
-      existingState: (data ?? null) as PreviewStateRow | null,
-      isEligible: derived.status === "eligible",
-    }).catch(() => null);
-
-    return {
-      status: derived.status,
-      tenantId,
-      previewBusinessKey: derived.previewBusinessKey,
-      blockReason: derived.blockReason,
-      sourceFingerprint,
-      signalsUsed: keyResult.signalsUsed,
-      axis: keyResult.axis,
-      error: null,
-      comparisonReady: false,
-      comparisonReason: null,
-    };
-  } catch (error) {
-    return {
-      status: "error",
-      tenantId: tenantResolution.tenantId,
-      previewBusinessKey: null,
-      blockReason: null,
-      sourceFingerprint: null,
-      signalsUsed: [],
-      axis: null,
-      error: error instanceof Error ? error.message : "preview_eligibility_failed",
-      comparisonReady: false,
-      comparisonReason: null,
-    };
-  }
+  return {
+    ...eligibility,
+    comparisonReady: comparison.comparisonReady,
+    comparisonReason: comparison.comparisonReason,
+    partialPreviewReady: partial.partialPreviewReady,
+    previewMode,
+    partialSignals: partial.partialSignals,
+    partialBlockReason: partial.partialBlockReason,
+    hasActiveSubscription,
+    decision: resolveOfficialFlowDecision({
+      hasActiveSubscription,
+      previewStatus: eligibility.status,
+    }),
+  };
 }
 
 export async function evaluateOfficialFlowGateForCurrentTenant(params?: {
   sourceFingerprint?: string | null;
 }): Promise<OfficialFlowGateResult> {
   const eligibility = await evaluatePreviewEligibilityForCurrentTenant(params);
-
   if (!eligibility.tenantId) {
     return {
       ...eligibility,
@@ -573,12 +877,35 @@ export async function evaluateOfficialFlowGateForCurrentTenant(params?: {
   const hasActiveSubscription = await hasActiveSubscriptionForTenant(eligibility.tenantId);
   const comparison = hasActiveSubscription
     ? { comparisonReady: false, comparisonReason: null }
-    : await loadComparisonState();
+    : await loadComparisonStateForTenant(eligibility.tenantId);
+  const partial = hasActiveSubscription
+    ? {
+        partialPreviewReady: false,
+        partialSignals: {
+          trackingLinksCount: 0,
+          trackingSessionsCount: 0,
+          clickEventsCount: 0,
+          conversationsCount: 0,
+          salesCount: 0,
+          attributionResultsCount: 0,
+          originsWithCommercialSignalCount: 0,
+        },
+        partialBlockReason: "unavailable" as const,
+      }
+    : await loadPartialPreviewStateForTenant(eligibility.tenantId);
+  const previewMode = resolvePreviewMode({
+    comparisonReady: comparison.comparisonReady,
+    partialPreviewReady: partial.partialPreviewReady,
+  });
 
   return {
     ...eligibility,
     comparisonReady: comparison.comparisonReady,
     comparisonReason: comparison.comparisonReason,
+    partialPreviewReady: partial.partialPreviewReady,
+    previewMode,
+    partialSignals: partial.partialSignals,
+    partialBlockReason: partial.partialBlockReason,
     hasActiveSubscription,
     decision: resolveOfficialFlowDecision({
       hasActiveSubscription,
