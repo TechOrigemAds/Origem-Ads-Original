@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
-      name: Preview – origem-ads-original-u5ll
+      name: Preview
 
     env:
       SMOKE_APP_URL: ${{ inputs.smoke_app_url }}
