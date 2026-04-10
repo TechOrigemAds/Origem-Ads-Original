@@ -1,0 +1,17 @@
+name: test-tracking-spine-gate-local
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  run:
+    uses: ./.github/workflows/_run-node-command.yml
+    with:
+      command: npm run gate:tracking-spine:local
+      artifact_name: tracking-spine-gate-local
+      boot_app: true
+      environment_name: preview
+    secrets: inherit

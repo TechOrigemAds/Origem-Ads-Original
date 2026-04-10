@@ -1,0 +1,16 @@
+name: test-preview-comparison-readiness-audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  run:
+    uses: ./.github/workflows/_run-node-command.yml
+    with:
+      command: npx tsx scripts/audit-preview-comparison-readiness.ts
+      artifact_name: preview-comparison-readiness-audit
+      environment_name: preview
+    secrets: inherit

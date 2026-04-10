@@ -1,0 +1,90 @@
+name: _run-node-command
+
+on:
+  workflow_call:
+    inputs:
+      command:
+        required: true
+        type: string
+      artifact_name:
+        required: true
+        type: string
+      boot_app:
+        required: false
+        type: boolean
+        default: false
+      environment_name:
+        required: false
+        type: string
+        default: preview
+      node_version:
+        required: false
+        type: string
+        default: "20"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment_name }}
+    timeout-minutes: 45
+
+    env:
+      CI: "true"
+      APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+      SMOKE_TENANT_NO_COMPARISON: ${{ secrets.SMOKE_TENANT_NO_COMPARISON }}
+      SMOKE_TENANT_COMPARISON_READY: ${{ secrets.SMOKE_TENANT_COMPARISON_READY }}
+      SMOKE_TENANT_ACTIVE_SUBSCRIPTION: ${{ secrets.SMOKE_TENANT_ACTIVE_SUBSCRIPTION }}
+      CANONICAL_GATE_TENANT_ID: ${{ secrets.CANONICAL_GATE_TENANT_ID }}
+
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build app
+        if: ${{ inputs.boot_app }}
+        run: |
+          mkdir -p reports
+          npm run build 2>&1 | tee reports/build-for-app.log
+
+      - name: Start app
+        if: ${{ inputs.boot_app }}
+        shell: bash
+        run: |
+          nohup npm run start > reports/next-app.log 2>&1 &
+          for i in {1..90}; do
+            if curl -fsS http://127.0.0.1:3000 >/dev/null; then
+              echo "App online"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "App nao ficou online a tempo"
+          exit 1
+
+      - name: Run command
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p reports
+          bash -lc '${{ inputs.command }}' 2>&1 | tee "reports/${{ inputs.artifact_name }}.log"
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: reports/**

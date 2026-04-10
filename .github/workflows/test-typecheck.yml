@@ -1,0 +1,16 @@
+name: test-typecheck
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  run:
+    uses: ./.github/workflows/_run-node-command.yml
+    with:
+      command: npx tsc --noEmit
+      artifact_name: typecheck
+      environment_name: preview
+    secrets: inherit
