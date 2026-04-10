@@ -1,0 +1,16 @@
+name: test-lint
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  run:
+    uses: ./.github/workflows/_run-node-command.yml
+    with:
+      command: npm run lint -- .
+      artifact_name: lint
+      environment_name: preview
+    secrets: inherit

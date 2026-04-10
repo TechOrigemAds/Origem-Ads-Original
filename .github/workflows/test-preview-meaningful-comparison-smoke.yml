@@ -1,0 +1,17 @@
+name: test-preview-meaningful-comparison-smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  run:
+    uses: ./.github/workflows/_run-node-command.yml
+    with:
+      command: npx tsx scripts/run-preview-meaningful-comparison-smoke.ts
+      artifact_name: preview-meaningful-comparison-smoke
+      boot_app: true
+      environment_name: preview
+    secrets: inherit
