@@ -105,7 +105,7 @@ product: {
     ],
     subtitle: "Crie seu primeiro link. Depois fica claro o que pausar, ajustar ou aumentar.",
     primaryCtaLabel: "Ver minha primeira leitura",
-    secondaryCtaLabel: "Como funciona?",
+    secondaryCtaLabel: "Ver planos",
     microcopy: "",
     previewItems: [],
   },

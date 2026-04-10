@@ -62,7 +62,7 @@ export default function HeroSection() {
                   </button>
 
                   <Link
-                    href="/first-signal"
+                    href="/pricing"
                     className="inline-flex w-full items-center justify-center rounded-xl border px-6 py-3.5 text-sm font-semibold transition-all hover:-translate-y-0.5 sm:w-auto"
                     style={{
                       borderColor: "rgba(255,255,255,0.10)",
