@@ -2,9 +2,7 @@ name: test-tracking-spine-gate-local
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_call:
 
 jobs:
   run:

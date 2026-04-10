@@ -1,5 +1,8 @@
 import type { User } from "@supabase/supabase-js";
 
+// Jornada oficial do produto:
+// Landing -> Pricing -> Auth -> Onboarding curto -> Tracking Links/New -> Preview -> Paywall -> Dashboard
+// Por isso o pós-auth padrão aponta para a primeira ativação, não para o dashboard.
 export const DEFAULT_POST_AUTH_REDIRECT = "/dashboard/tracking-links/new";
 export const DEFAULT_POST_SIGNUP_REDIRECT = "/dashboard/tracking-links/new";
 const OAUTH_NEW_USER_WINDOW_MS = 90 * 1000;
