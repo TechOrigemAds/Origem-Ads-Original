@@ -10,19 +10,15 @@ type RevealProps = {
 
 export default function Reveal({ children, className = "", delayMs = 0 }: RevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
 
   useEffect(() => {
     const node = ref.current;
 
-    if (!node) {
-      return;
-    }
-
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (prefersReducedMotion) {
-      setVisible(true);
+    if (!node || visible) {
       return;
     }
 
@@ -41,7 +37,7 @@ export default function Reveal({ children, className = "", delayMs = 0 }: Reveal
     observer.observe(node);
 
     return () => observer.disconnect();
-  }, []);
+  }, [visible]);
 
   return (
     <div

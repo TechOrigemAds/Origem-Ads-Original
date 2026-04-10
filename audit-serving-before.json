@@ -1,0 +1,2654 @@
+{
+  "ok": true,
+  "meta": {
+    "auditLimit": 60,
+    "explicitTenantIdsUsed": false,
+    "tenantsRequested": 60
+  },
+  "totals": {
+    "tenantsAudited": 60,
+    "tenantsWithInsights": 60,
+    "tenantsWithoutInsights": 0,
+    "tenantsWithAtLeast2DistinctAdIds": 5,
+    "totalInsightRowsAudited": 140,
+    "decisionNullRows": 0,
+    "decisionNullPct": 0
+  },
+  "rawDecisionDistribution": {
+    "<null>": 0,
+    "PAUSE": 60,
+    "ADJUST": 60
+  },
+  "insightTypeDistribution": {
+    "spendwithoutconversion": 72,
+    "performancedrop": 68
+  },
+  "radarZoneDistribution": {
+    "pause_zone": 73
+  },
+  "normalizedDecisionDistribution": {
+    "PAUSE": 72,
+    "ADJUST": 68,
+    "OBSERVE": 0,
+    "SCALE": 0
+  },
+  "projectedNormalizedDecisionDistribution": {
+    "PAUSE": 72,
+    "ADJUST": 68,
+    "OBSERVE": 0,
+    "SCALE": 0
+  },
+  "potentialScaleRowsBySemanticRule": 0,
+  "potentialGrowthFromRadarZoneRows": 0,
+  "effectiveScaleRows": 0,
+  "topTenantsByDecisionNull": [
+    {
+      "tenantId": "48aa35a9-a55f-45c3-be40-a00f6a31dc6b",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 2
+    },
+    {
+      "tenantId": "11111111-1111-1111-1111-111111111111",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 6
+    },
+    {
+      "tenantId": "e9d62216-3154-454c-9ba5-9fa3c6947c66",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 2
+    },
+    {
+      "tenantId": "77157491-502a-45bb-9def-6f4986cbc666",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 2
+    },
+    {
+      "tenantId": "ed491b71-a4a3-475b-9052-388c09750ae0",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 2
+    },
+    {
+      "tenantId": "7f6accf1-f12d-4ae6-8f33-735cc06bbbe9",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 2
+    },
+    {
+      "tenantId": "4f973eb2-ea0d-4dad-91a5-ac8a12d6497f",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 2
+    },
+    {
+      "tenantId": "b0f5e923-ff1e-4253-819d-cf16481b08b5",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 2
+    },
+    {
+      "tenantId": "f380d27a-446f-4132-a80a-0114517235e5",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 2
+    },
+    {
+      "tenantId": "d07c94a9-f79e-4354-9de3-30fa104157ef",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 2
+    },
+    {
+      "tenantId": "ed729f74-c421-4c0f-99fe-4e1ebe88c3ce",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 2
+    },
+    {
+      "tenantId": "acb40ea1-2f02-4190-bd24-ad27e6066fe9",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 2
+    },
+    {
+      "tenantId": "b3974b5a-f516-4616-8e06-cb7482f7080a",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 9
+    },
+    {
+      "tenantId": "83fcb67b-b9c3-436f-9200-74e8a49be342",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 8
+    },
+    {
+      "tenantId": "f04c49da-7a38-4aa2-8959-39818512cd72",
+      "rawDecisionNullCount": 0,
+      "insightsCount": 2
+    }
+  ],
+  "tenantsRiskWithoutGrowth": [
+    {
+      "tenantId": "b3974b5a-f516-4616-8e06-cb7482f7080a",
+      "distinctAdIdsCount": 6,
+      "riskSignals": 9,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "83fcb67b-b9c3-436f-9200-74e8a49be342",
+      "distinctAdIdsCount": 4,
+      "riskSignals": 8,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "11111111-1111-1111-1111-111111111111",
+      "distinctAdIdsCount": 4,
+      "riskSignals": 6,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "fec4abd2-1f09-4c2f-a1e6-1b6c7258e67e",
+      "distinctAdIdsCount": 2,
+      "riskSignals": 4,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "dfd51f86-1480-4ab0-94fa-e2f41a8e3aa2",
+      "distinctAdIdsCount": 2,
+      "riskSignals": 3,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "48aa35a9-a55f-45c3-be40-a00f6a31dc6b",
+      "distinctAdIdsCount": 1,
+      "riskSignals": 2,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "e9d62216-3154-454c-9ba5-9fa3c6947c66",
+      "distinctAdIdsCount": 1,
+      "riskSignals": 2,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "77157491-502a-45bb-9def-6f4986cbc666",
+      "distinctAdIdsCount": 1,
+      "riskSignals": 2,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "ed491b71-a4a3-475b-9052-388c09750ae0",
+      "distinctAdIdsCount": 1,
+      "riskSignals": 2,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "7f6accf1-f12d-4ae6-8f33-735cc06bbbe9",
+      "distinctAdIdsCount": 1,
+      "riskSignals": 2,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "4f973eb2-ea0d-4dad-91a5-ac8a12d6497f",
+      "distinctAdIdsCount": 1,
+      "riskSignals": 2,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "b0f5e923-ff1e-4253-819d-cf16481b08b5",
+      "distinctAdIdsCount": 1,
+      "riskSignals": 2,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "f380d27a-446f-4132-a80a-0114517235e5",
+      "distinctAdIdsCount": 1,
+      "riskSignals": 2,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "d07c94a9-f79e-4354-9de3-30fa104157ef",
+      "distinctAdIdsCount": 1,
+      "riskSignals": 2,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "ed729f74-c421-4c0f-99fe-4e1ebe88c3ce",
+      "distinctAdIdsCount": 1,
+      "riskSignals": 2,
+      "effectiveScaleCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "source": "dashboard"
+    }
+  ],
+  "tenantsDistinctWithReviewNoBest": [
+    {
+      "tenantId": "b3974b5a-f516-4616-8e06-cb7482f7080a",
+      "distinctAdIdsCount": 6,
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "insightTypes": [
+        "spendwithoutconversion",
+        "performancedrop"
+      ],
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "11111111-1111-1111-1111-111111111111",
+      "distinctAdIdsCount": 4,
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "insightTypes": [
+        "spendwithoutconversion",
+        "performancedrop"
+      ],
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "83fcb67b-b9c3-436f-9200-74e8a49be342",
+      "distinctAdIdsCount": 4,
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "insightTypes": [
+        "spendwithoutconversion",
+        "performancedrop"
+      ],
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "fec4abd2-1f09-4c2f-a1e6-1b6c7258e67e",
+      "distinctAdIdsCount": 2,
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "insightTypes": [
+        "spendwithoutconversion",
+        "performancedrop"
+      ],
+      "source": "dashboard"
+    },
+    {
+      "tenantId": "dfd51f86-1480-4ab0-94fa-e2f41a8e3aa2",
+      "distinctAdIdsCount": 2,
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "insightTypes": [
+        "spendwithoutconversion",
+        "performancedrop"
+      ],
+      "source": "dashboard"
+    }
+  ],
+  "tenantsRadarGrowthButNoFeedScale": [],
+  "tenants": [
+    {
+      "tenantId": "48aa35a9-a55f-45c3-be40-a00f6a31dc6b",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "11111111-1111-1111-1111-111111111111",
+      "source": "dashboard",
+      "insightsCount": 6,
+      "distinctAdIdsCount": 4,
+      "radarZoneDistribution": {
+        "pause_zone": 4
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 4,
+        "performancedrop": 2
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 2,
+        "pause": 4
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 2,
+        "pause": 4
+      }
+    },
+    {
+      "tenantId": "e9d62216-3154-454c-9ba5-9fa3c6947c66",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "77157491-502a-45bb-9def-6f4986cbc666",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "ed491b71-a4a3-475b-9052-388c09750ae0",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "7f6accf1-f12d-4ae6-8f33-735cc06bbbe9",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "4f973eb2-ea0d-4dad-91a5-ac8a12d6497f",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "b0f5e923-ff1e-4253-819d-cf16481b08b5",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "f380d27a-446f-4132-a80a-0114517235e5",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "d07c94a9-f79e-4354-9de3-30fa104157ef",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "ed729f74-c421-4c0f-99fe-4e1ebe88c3ce",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "acb40ea1-2f02-4190-bd24-ad27e6066fe9",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "b3974b5a-f516-4616-8e06-cb7482f7080a",
+      "source": "dashboard",
+      "insightsCount": 9,
+      "distinctAdIdsCount": 6,
+      "radarZoneDistribution": {
+        "pause_zone": 6
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 5,
+        "performancedrop": 4
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 4,
+        "pause": 5
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 4,
+        "pause": 5
+      }
+    },
+    {
+      "tenantId": "83fcb67b-b9c3-436f-9200-74e8a49be342",
+      "source": "dashboard",
+      "insightsCount": 8,
+      "distinctAdIdsCount": 4,
+      "radarZoneDistribution": {
+        "pause_zone": 4
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 4,
+        "performancedrop": 4
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 4,
+        "pause": 4
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 4,
+        "pause": 4
+      }
+    },
+    {
+      "tenantId": "f04c49da-7a38-4aa2-8959-39818512cd72",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "170bd269-3181-4f4b-a553-ee3dadcf7b04",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "574565db-6559-4b0a-95af-42aee735c1b1",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "dc45ca0e-4943-4f2b-a540-1eb1e73cc282",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "b5043edf-88c1-4c9e-a87e-8302517c3df2",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "311e3339-3fa0-4d80-b8f6-a16d6ee2950f",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "6d39c594-0470-42dc-8f7a-74e5c356870b",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "dad0c194-506b-4fb6-923d-26b5c0002395",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "2fafd32c-1a6c-462c-8ab5-85e80ead9c30",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "4c94b116-5ad2-4e78-96e8-33427458f652",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "04554c34-4018-4d71-8a49-f4af3904ade9",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "5f42d895-7d63-4e62-93dd-d959047b0014",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "46a4ca5e-a852-4a08-977f-7fd563517b1e",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "44e2fcb5-f37f-4201-b621-1be8e46d88c0",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "f14f4496-1c3d-47f8-8559-3c4be8ef3967",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "bec26034-0d0c-4675-be6b-599db6e099bf",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "55c4d87b-869f-4e65-87b2-960bf0a368dd",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "304805eb-570c-492d-b702-0a95427cd73a",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "17d02ad8-b69a-45e5-9448-b2ca8f89692e",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "fec4abd2-1f09-4c2f-a1e6-1b6c7258e67e",
+      "source": "dashboard",
+      "insightsCount": 4,
+      "distinctAdIdsCount": 2,
+      "radarZoneDistribution": {
+        "pause_zone": 2
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 2,
+        "performancedrop": 2
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 2,
+        "pause": 2
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 2,
+        "pause": 2
+      }
+    },
+    {
+      "tenantId": "d4d084f6-47ee-4f21-9444-0366cc3069ab",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "d962f6bb-82a1-48da-982e-efe46b9a693c",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "8eceaa7a-65c0-4db8-85f8-e45bdfddc9b1",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "6545be8f-74ea-4e43-8391-80299a75c644",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "0ad7cb66-7d9f-420c-b00e-14e021052f1a",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "179d65ec-3904-487c-992b-da709a9bf203",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "6ee69b64-75ed-4bde-84bd-3140ffbef81d",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "27338e61-e097-477c-83a3-e340582b7d23",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "b2df5771-d4dc-4328-a483-218e279a737b",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "f7e6b041-71a2-42d7-9bac-822f8e69b167",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "e82c3ce1-d17e-431e-9376-cf431c99ae27",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "53433bd1-1932-4c3e-bb25-a72cd3b6f48b",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "14063121-2f60-4d57-b5bb-a2c0409666bf",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "a914bf44-b76e-4b54-b1f7-5bbcaa065027",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "18388438-a71d-4827-bf46-5aeb6805418d",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "dfd51f86-1480-4ab0-94fa-e2f41a8e3aa2",
+      "source": "dashboard",
+      "insightsCount": 3,
+      "distinctAdIdsCount": 2,
+      "radarZoneDistribution": {
+        "pause_zone": 2
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 2,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 2
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 2
+      }
+    },
+    {
+      "tenantId": "19a06ee2-636b-47bd-8467-222948235628",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "a988e1e8-f96f-4c3a-bb60-dc5b6218898d",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "cdf20007-9329-4192-8e7f-459998d84495",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "436e7f60-8fff-465c-b569-a90a4ff4ff9e",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "a2a1b599-aacd-4725-931b-831ba1baf81c",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "39f7792e-4c93-4b9b-8028-d2cc7bc03480",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "e82964be-3493-4c03-aa65-033243523b47",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "f6873829-338c-4ef3-8a04-d55dde297096",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "a14bdd17-0e5a-4995-823f-84720490d361",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    },
+    {
+      "tenantId": "6b052b15-7281-4fc1-824d-e51e2bebbb5e",
+      "source": "dashboard",
+      "insightsCount": 2,
+      "distinctAdIdsCount": 1,
+      "radarZoneDistribution": {
+        "pause_zone": 1
+      },
+      "potentialGrowthFromRadarZoneCount": 0,
+      "insightTypeDistribution": {
+        "spendwithoutconversion": 1,
+        "performancedrop": 1
+      },
+      "rawDecisionValues": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "normalizedDecisionCodes": [
+        "PAUSE",
+        "ADJUST"
+      ],
+      "rawDecisionNullCount": 0,
+      "potentialScaleBySemanticRule": 0,
+      "effectiveScaleCount": 0,
+      "hasReviewSignal": true,
+      "hasBestSignal": false,
+      "counts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      },
+      "projectedCounts": {
+        "observe": 0,
+        "scale": 0,
+        "adjust": 1,
+        "pause": 1
+      }
+    }
+  ],
+  "errors": []
+}

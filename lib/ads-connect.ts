@@ -11,7 +11,7 @@ type UpsertRuntimeError = {
 };
 
 const CONNECT_SUPPORT_ROUTE = "/connect-ads";
-const POST_CONNECT_SUCCESS_ROUTE = "/preview";
+const POST_CONNECT_SUCCESS_ROUTE = "/connect-ads";
 
 function buildConnectErrorRedirect(requestUrl: URL, code: string) {
   const connectUrl = new URL(CONNECT_SUPPORT_ROUTE, requestUrl.origin);

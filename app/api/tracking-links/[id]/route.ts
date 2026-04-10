@@ -22,6 +22,10 @@ type PlanState = {
   capabilities: CapabilityOverrides;
 };
 
+type InvestmentMode = "daily" | "last_7d";
+type InvestmentState = "not_informed" | "manual" | "manual_stale" | "imported";
+type InvestmentSource = "not_informed" | "manual" | "imported";
+
 function buildPublicTrackingUrl(origin: string, slug: string): string {
   return `${origin}/r/${slug}`;
 }
@@ -207,6 +211,73 @@ function readNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+function readDateLike(value: unknown): string | null {
+  const raw = readString(value);
+  if (!raw) return null;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toISOString();
+}
+
+function readObject(value: unknown): GenericRecord | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as GenericRecord;
+}
+
+function resolveInvestmentMode(value: unknown): InvestmentMode | null {
+  if (value === "daily" || value === "last_7d") return value;
+  return null;
+}
+
+function pickInvestmentValue(row: GenericRecord | null): number | null {
+  if (!row) return null;
+  const candidates = [
+    row.spend,
+    row.spend_7d,
+    row.investment_7d,
+    row.investment_30d,
+  ];
+
+  for (const candidate of candidates) {
+    const numberValue = readNumber(candidate);
+    if (numberValue !== null) {
+      return numberValue;
+    }
+  }
+
+  return null;
+}
+
+function pickInvestmentUpdatedAt(row: GenericRecord | null): string | null {
+  if (!row) return null;
+  const candidates = [row.updated_at, row.created_at, row.date, row.as_of];
+  for (const candidate of candidates) {
+    const dateValue = readDateLike(candidate);
+    if (dateValue) return dateValue;
+  }
+  return null;
+}
+
+function pickMatchingRadarRow(params: {
+  rows: GenericRecord[];
+  adId: string;
+}): GenericRecord | null {
+  const { rows, adId } = params;
+  for (const row of rows) {
+    const candidates = [
+      readString(row.external_ad_id),
+      readString(row.ad_id),
+      readString(row.externaladid),
+      readString(row.adid),
+    ];
+
+    if (candidates.some((candidate) => candidate === adId)) {
+      return row;
+    }
+  }
+  return null;
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -248,6 +319,70 @@ export async function GET(
 
   const item = itemData as GenericRecord;
   const adId = readString(item.ad_id);
+  const metadata = readObject(item.metadata);
+  const investmentMetadata = readObject(metadata?.investment);
+
+  const manualMode = resolveInvestmentMode(investmentMetadata?.mode);
+  const manualValue = readNumber(investmentMetadata?.value);
+  const manualUpdatedAt = readDateLike(investmentMetadata?.updated_at);
+
+  let importedValue: number | null = null;
+  let importedUpdatedAt: string | null = null;
+  if (adId) {
+    const { data: radarData, error: radarError } = await supabase
+      .from("ad_profit_radar")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .limit(200);
+
+    if (radarError) {
+      return NextResponse.json(
+        { error: radarError.message || "Falha ao carregar investimento importado." },
+        { status: 500 }
+      );
+    }
+
+    const radarRows = ((radarData ?? []) as unknown[]).filter(
+      (row): row is GenericRecord => Boolean(readObject(row))
+    );
+    const matchingRow = pickMatchingRadarRow({ rows: radarRows, adId });
+    importedValue = pickInvestmentValue(matchingRow);
+    importedUpdatedAt = pickInvestmentUpdatedAt(matchingRow);
+  }
+
+  const now = Date.now();
+  const manualAgeDays =
+    manualUpdatedAt && !Number.isNaN(new Date(manualUpdatedAt).getTime())
+      ? Math.floor((now - new Date(manualUpdatedAt).getTime()) / (1000 * 60 * 60 * 24))
+      : null;
+  const importedUsable =
+    importedValue !== null && importedValue > 0 && importedUpdatedAt !== null;
+  const manualUsable =
+    manualValue !== null &&
+    manualValue > 0 &&
+    manualMode !== null &&
+    manualUpdatedAt !== null;
+
+  let investmentState: InvestmentState = "not_informed";
+  let investmentSource: InvestmentSource = "not_informed";
+  let investmentMode: InvestmentMode | null = null;
+  let investmentValue: number | null = null;
+  let investmentUpdatedAt: string | null = null;
+
+  if (importedUsable) {
+    investmentState = "imported";
+    investmentSource = "imported";
+    investmentMode = "last_7d";
+    investmentValue = importedValue;
+    investmentUpdatedAt = importedUpdatedAt;
+  } else if (manualUsable) {
+    const isManualStale = manualAgeDays !== null && manualAgeDays >= 8;
+    investmentState = isManualStale ? "manual_stale" : "manual";
+    investmentSource = "manual";
+    investmentMode = manualMode;
+    investmentValue = manualValue;
+    investmentUpdatedAt = manualUpdatedAt;
+  }
 
   let latestTrackingSession: Record<string, unknown> | null = null;
   if (adId) {
@@ -357,6 +492,14 @@ export async function GET(
 
   return NextResponse.json({
     item: toResponseItem(request.nextUrl.origin, item as TrackingLinkRow),
+    investment_context: {
+      state: investmentState,
+      source: investmentSource,
+      mode: investmentMode,
+      value: investmentValue,
+      updated_at: investmentUpdatedAt,
+      stale_after_days: 7,
+    },
     latest_tracking_session: latestTrackingSession,
     latest_sale: latestSale,
     latest_attribution: latestAttribution,
@@ -379,11 +522,19 @@ export async function PATCH(
   }
 
   const body = (await request.json().catch(() => null)) as
-    | { action?: string }
+    | {
+        action?: string;
+        mode?: InvestmentMode;
+        value?: number;
+      }
     | null;
 
   const action = body?.action;
-  if (action !== "deactivate" && action !== "reactivate") {
+  if (
+    action !== "deactivate" &&
+    action !== "reactivate" &&
+    action !== "update_investment"
+  ) {
     return NextResponse.json({ error: "Ação inválida." }, { status: 400 });
   }
 
@@ -410,6 +561,51 @@ export async function PATCH(
   }
 
   const existingRow = (existing ?? null) as GenericRecord | null;
+
+  if (action === "update_investment") {
+    const mode = resolveInvestmentMode(body?.mode);
+    const value = readNumber(body?.value);
+
+    if (!mode || value === null || value < 0) {
+      return NextResponse.json(
+        { error: "Informe modo e valor válidos para salvar o investimento." },
+        { status: 400 }
+      );
+    }
+
+    const existingMetadata = readObject(existingRow?.metadata) ?? {};
+    const investmentMetadata = {
+      mode,
+      value,
+      updated_at: new Date().toISOString(),
+      source: "manual",
+      updated_by: userId,
+    };
+
+    const { data: updated, error: updateError } = await supabase
+      .from("tracking_links")
+      .update({
+        metadata: {
+          ...existingMetadata,
+          investment: investmentMetadata,
+        },
+      })
+      .eq("tenant_id", tenantId)
+      .eq("id", id)
+      .select("*")
+      .single();
+
+    if (updateError || !updated) {
+      return NextResponse.json(
+        { error: updateError?.message || "Falha ao salvar investimento." },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      item: toResponseItem(request.nextUrl.origin, updated as TrackingLinkRow),
+    });
+  }
 
   if (action === "reactivate" && !isOperationalActiveLink(existingRow)) {
     const planState = await resolveTenantPlanAndCapabilities({

@@ -266,7 +266,7 @@ export default function DashboardClient({
               />
               <SummaryChip
                 label="Leitura"
-                value={viewModel.kpis.length > 0 ? "Disponível" : "Inicial"}
+                value={viewModel.emptyState.isEmpty ? "Inicial" : "Disponível"}
               />
             </div>
           </div>
