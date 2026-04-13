@@ -109,8 +109,10 @@ function getJourney(preview: PreviewAvailabilityResponse | null): { title: strin
   }
 
   if (mode === "partial") {
-    return {
-      title: "Quanto você investe por semana ou dia nesse anúncio?",    
+  return {
+    title: "Quanto você investe nesse link?",
+    description:
+      "Informe o gasto deste link para comparar investimento e retorno com mais clareza.",
     };
   }
 

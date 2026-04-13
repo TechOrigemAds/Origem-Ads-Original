@@ -28,6 +28,14 @@ type PartialSignals = {
   originsWithCommercialSignalCount: number;
 };
 
+type PartialAction = {
+  primaryHref: string;
+  primaryLabel: string;
+  secondaryHref: string;
+  secondaryLabel: string;
+  helper: string;
+};
+
 function cardToneClasses(tone: PreviewTone) {
   if (tone === "good") {
     return {
@@ -122,12 +130,44 @@ function resolvePartialNextStep(params: {
   };
 }
 
+function resolvePartialAction(params: {
+  comparisonReason: InsightComparisonReason | null;
+  partialBlockReason:
+    | "insufficient_tracking_links"
+    | "no_initial_signals"
+    | "unavailable"
+    | null;
+  partialSignals: PartialSignals;
+}): PartialAction {
+  const nextStep = resolvePartialNextStep(params);
+
+  if (nextStep.href === "/dashboard/tracking-links/new") {
+    return {
+      primaryHref: nextStep.href,
+      primaryLabel: nextStep.label,
+      secondaryHref: "/paywall",
+      secondaryLabel: "Abrir leitura completa agora",
+      helper:
+        "Sua conta já saiu do zero. A leitura completa cresce melhor quando mais de um link começa a mostrar sinal.",
+    };
+  }
+
+  return {
+    primaryHref: nextStep.href,
+    primaryLabel: nextStep.label,
+    secondaryHref: "/paywall",
+    secondaryLabel: "Abrir leitura completa agora",
+    helper:
+      "Você já tem sinal real. Agora pode continuar alimentando a leitura ou seguir para a visão completa com mais contexto.",
+  };
+}
+
 function buildPartialHero(signals: PartialSignals) {
   if (signals.salesCount > 0) {
     return {
       headline: "Sua conta já começou a mostrar resultado",
       summary:
-        "Já existe venda registrada e um começo real de contraste na sua operação. Agora falta força em mais de um link para a leitura ficar completa.",
+        "Já existe venda registrada na sua conta. Agora falta força em mais de um link para a leitura comparativa ficar mais firme.",
     };
   }
 
@@ -207,7 +247,7 @@ function buildPartialCards(params: {
     eyebrow: "Saiba o próximo passo",
     title: nextStepLabel,
     body:
-      "O objetivo agora é simples: colocar mais de um link em circulação até a leitura mostrar contraste suficiente para abrir o radar completo.",
+      "O objetivo agora é simples: colocar mais de um link em circulação até a leitura mostrar contraste suficiente para abrir a visão completa.",
     proof:
       signals.attributionResultsCount > 0
         ? `${formatCountChunk(
@@ -308,6 +348,11 @@ export default async function PreviewPage() {
       signals: flowGate.partialSignals,
       nextStepLabel: nextStep.label,
     });
+    const action = resolvePartialAction({
+      comparisonReason: flowGate.comparisonReason,
+      partialBlockReason: flowGate.partialBlockReason,
+      partialSignals: flowGate.partialSignals,
+    });
 
     return (
       <main className="min-h-screen bg-[#0D0D0D] px-4 py-8 text-[#F7F3EE] sm:px-6 lg:px-8">
@@ -361,29 +406,29 @@ export default async function PreviewPage() {
                           ),
                 },
                 {
-                  label: "Próximo desbloqueio",
-                  value: "Contraste entre mais de um link",
+                  label: "Próximo ganho",
+                  value: "Comparar melhor seus links",
                 },
               ]}
             />
 
             <div className="mt-10 flex flex-col items-center gap-3">
               <Link
-                href="/paywall"
+                href={action.primaryHref}
                 className="inline-flex min-h-14 w-full max-w-md items-center justify-center rounded-2xl bg-[#FFB800] px-6 text-base font-semibold text-[#2A1A00] transition hover:brightness-105"
               >
-                Desbloquear radar completo
+                {action.primaryLabel}
               </Link>
 
               <p className="max-w-2xl text-center text-sm leading-6 text-[#D5C4AB]/72">
-                Você pode seguir direto para a visão completa agora ou continuar alimentando a leitura antes.
+                {action.helper}
               </p>
 
               <Link
-                href={nextStep.href}
+                href={action.secondaryHref}
                 className="inline-flex min-h-12 w-full max-w-md items-center justify-center rounded-2xl border border-[#514532]/80 bg-[#171717] px-4 text-sm text-[#E5E2E1] transition hover:bg-[#222222]"
               >
-                {nextStep.label}
+                {action.secondaryLabel}
               </Link>
 
               <Link
@@ -465,7 +510,7 @@ export default async function PreviewPage() {
               },
               {
                 label: "Próximo ponto",
-                value: extraDecision?.title ?? "O restante aparece no radar completo",
+                value: extraDecision?.title ?? "O restante aparece na leitura completa",
               },
             ]}
           />
@@ -475,11 +520,11 @@ export default async function PreviewPage() {
               href="/paywall"
               className="inline-flex min-h-14 w-full max-w-md items-center justify-center rounded-2xl bg-[#FFB800] px-6 text-base font-semibold text-[#2A1A00] transition hover:brightness-105"
             >
-              Desbloquear radar completo
+              Abrir leitura completa
             </Link>
 
             <p className="max-w-2xl text-center text-sm leading-6 text-[#D5C4AB]/72">
-              Veja a leitura inteira da sua conta, com mais contexto sobre o que aumentar, ajustar ou parar.
+              Você já viu o melhor sinal atual e o ponto que ainda pede revisão. A visão completa acompanha isso com mais contexto e continuidade.
             </p>
 
             <Link

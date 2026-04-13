@@ -4,42 +4,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOutAction } from "@/app/dashboard/actions";
-import { type SiteNavItem } from "@/lib/site/navigation";
+import {
+  productPrimaryNav,
+  productSecondaryNav,
+  type SiteNavItem,
+} from "@/lib/site/navigation";
 
 type ProductNavProps = {
   mode?: "default" | "activation";
 };
-
-const defaultPrimaryNav: SiteNavItem[] = [
-  {
-    href: "/dashboard",
-    label: "Painel",
-    aliases: ["/dashboard"],
-  },
-  {
-    href: "/dashboard/tracking-links",
-    label: "Links",
-    aliases: ["/dashboard/tracking-links"],
-  },
-  {
-    href: "/preview",
-    label: "Leitura",
-    aliases: ["/preview", "/paywall", "/analyzing", "/dashboard/radar"],
-  },
-  {
-    href: "/help",
-    label: "Ajuda",
-    aliases: ["/help"],
-  },
-];
-
-const defaultSecondaryNav: SiteNavItem[] = [
-  {
-    href: "/pricing",
-    label: "Planos",
-    aliases: ["/pricing"],
-  },
-];
 
 const activationPrimaryNav: SiteNavItem[] = [
   {
@@ -89,9 +62,9 @@ export default function ProductNav({ mode = "default" }: ProductNavProps) {
   const pathname = usePathname();
 
   const primaryNav =
-    mode === "activation" ? activationPrimaryNav : defaultPrimaryNav;
+    mode === "activation" ? activationPrimaryNav : productPrimaryNav;
   const secondaryNav =
-    mode === "activation" ? activationSecondaryNav : defaultSecondaryNav;
+    mode === "activation" ? activationSecondaryNav : productSecondaryNav;
 
   const brandHref =
     mode === "activation" ? "/dashboard/tracking-links/new" : "/dashboard";

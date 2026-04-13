@@ -65,12 +65,6 @@ export const helpQuickLinks: SiteQuickLink[] = [
       "Veja o que merece atenção, o que revisar e o que pode virar decisão.",
   },
   {
-    href: "/dashboard",
-    label: "Ir para o painel",
-    description:
-      "Volte para a visão principal e acompanhe o que mudou depois da primeira leitura.",
-  },
-  {
     href: "/pricing",
     label: "Ver planos",
     description:

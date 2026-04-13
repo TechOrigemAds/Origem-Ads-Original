@@ -3,6 +3,7 @@ import DashboardClient from "@/components/dashboard/DashboardClient";
 import type { ActivationContext } from "@/lib/dashboard/activation-context";
 import type { DashboardHandoffContext } from "@/lib/dashboard/handoff-context";
 import { createClient } from "@/lib/supabase/server";
+import { evaluateOfficialFlowGateForCurrentTenant } from "@/lib/preview/preview-eligibility";
 
 const EMPTY_HANDOFF: DashboardHandoffContext = {
   headline: null,
@@ -32,6 +33,17 @@ export default async function DashboardPage() {
 
   if (error || !user) {
     redirect("/login?next=%2Fdashboard");
+  }
+
+  const flowGate = await evaluateOfficialFlowGateForCurrentTenant();
+  const destination = flowGate.decision?.destination ?? null;
+
+  if (destination?.startsWith("/paywall")) {
+    redirect("/dashboard/tracking-links");
+  }
+
+  if (destination && destination !== "/dashboard") {
+    redirect(destination);
   }
 
   return (

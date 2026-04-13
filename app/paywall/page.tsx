@@ -17,6 +17,14 @@ function toSingle(value: string | string[] | undefined): string | null {
   return null;
 }
 
+function pluralize(count: number, singular: string, plural: string) {
+  return count === 1 ? singular : plural;
+}
+
+function formatCountChunk(count: number, singular: string, plural: string) {
+  return `${count} ${pluralize(count, singular, plural)}`;
+}
+
 function resolvePaywallPlan(rawPlan: string | null): CommercialPlan {
   const normalized = resolveCommercialPlan(rawPlan);
   return normalized ?? "protecao";
@@ -29,9 +37,9 @@ function getPlanCopy(plan: CommercialPlan) {
       trialLine: "Cobrança mensal",
       finePrint: "Sem período gratuito.",
       unlocks: [
-        "mais clareza sobre o que parar",
-        "mais segurança para ajustar",
-        "mais confiança sobre onde aumentar",
+        "acompanhar sua conta com mais contexto",
+        "ver onde aumentar com mais segurança",
+        "seguir com mais clareza sobre o que revisar primeiro",
       ],
     };
   }
@@ -42,11 +50,53 @@ function getPlanCopy(plan: CommercialPlan) {
     finePrint:
       "Cancele antes do 7º dia e não há cobrança. Após isso, a cobrança é automática.",
     unlocks: [
-      "mais clareza sobre o que parar",
-      "mais segurança para ajustar",
-      "mais confiança sobre onde aumentar",
+      "acompanhar onde parar antes de perder mais",
+      "ajustar com mais segurança",
+      "seguir com mais clareza sobre onde aumentar",
     ],
   };
+}
+
+function buildPaywallSummary(flowGate: Awaited<ReturnType<typeof evaluateOfficialFlowGateForCurrentTenant>>) {
+  if (flowGate.previewMode === "full") {
+    return "Você já viu o melhor sinal atual da sua conta e o ponto que ainda pede revisão. Agora abra a leitura completa para acompanhar isso com mais contexto e continuidade.";
+  }
+
+  if (flowGate.partialSignals.salesCount > 0) {
+    return `${formatCountChunk(flowGate.partialSignals.salesCount, "venda", "vendas")} já apareceram em ${formatCountChunk(flowGate.partialSignals.trackingLinksCount, "link ativo", "links ativos")}. Agora a leitura completa ajuda a comparar melhor seus links e decidir com mais segurança.`;
+  }
+
+  if (flowGate.partialSignals.conversationsCount > 0) {
+    return `${formatCountChunk(flowGate.partialSignals.conversationsCount, "conversa", "conversas")} já começaram a chegar em ${formatCountChunk(flowGate.partialSignals.trackingLinksCount, "link ativo", "links ativos")}. Agora a leitura completa ajuda a separar melhor o que merece crescer e o que pede revisão.`;
+  }
+
+  return `Sua conta já começou a mostrar movimento em ${formatCountChunk(flowGate.partialSignals.trackingLinksCount, "link ativo", "links ativos")}. A leitura completa organiza isso com mais clareza para decidir o que parar, ajustar ou aumentar.`;
+}
+
+function buildProofItems(flowGate: Awaited<ReturnType<typeof evaluateOfficialFlowGateForCurrentTenant>>) {
+  const signalValue =
+    flowGate.previewMode === "full"
+      ? "Leitura comparativa pronta"
+      : flowGate.partialSignals.salesCount > 0
+        ? formatCountChunk(flowGate.partialSignals.salesCount, "venda", "vendas")
+        : flowGate.partialSignals.conversationsCount > 0
+          ? formatCountChunk(flowGate.partialSignals.conversationsCount, "conversa", "conversas")
+          : formatCountChunk(flowGate.partialSignals.clickEventsCount, "clique", "cliques");
+
+  return [
+    {
+      label: "Links",
+      value: formatCountChunk(flowGate.partialSignals.trackingLinksCount, "link ativo", "links ativos"),
+    },
+    {
+      label: "Sinal real",
+      value: signalValue,
+    },
+    {
+      label: "Ao abrir completo",
+      value: "Mais clareza para parar, ajustar ou aumentar",
+    },
+  ];
 }
 
 export default async function PaywallPage({
@@ -79,6 +129,7 @@ export default async function PaywallPage({
   );
 
   const planCopy = getPlanCopy(requestedPlan);
+  const proofItems = buildProofItems(flowGate);
 
   return (
     <main className="min-h-screen bg-[#0B0B0C] px-4 py-8 text-white sm:px-6 lg:px-8">
@@ -99,9 +150,24 @@ export default async function PaywallPage({
             </h1>
 
             <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-[#D5C4AB]/82 sm:text-base">
-              Veja a conta completa com mais clareza para decidir o que parar,
-              ajustar ou aumentar.
+              {buildPaywallSummary(flowGate)}
             </p>
+          </div>
+
+          <div className="mx-auto mt-8 grid max-w-3xl gap-3 sm:grid-cols-3">
+            {proofItems.map((item) => (
+              <div
+                key={item.label}
+                className="rounded-[18px] border border-white/8 bg-white/[0.03] p-4 text-left"
+              >
+                <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
+                  {item.label}
+                </p>
+                <p className="mt-2 text-sm font-medium leading-6 text-[#F7F3EE]">
+                  {item.value}
+                </p>
+              </div>
+            ))}
           </div>
 
           <div className="mx-auto mt-10 max-w-xl rounded-[30px] border border-[#6E5520]/65 bg-[linear-gradient(180deg,rgba(28,28,28,0.96),rgba(18,18,18,0.96))] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.34)] sm:p-8">
@@ -158,7 +224,7 @@ export default async function PaywallPage({
                 type="submit"
                 className="inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#FFB800] px-6 text-base font-semibold text-[#2A1A00] transition hover:bg-[#F5C443] focus:outline-none focus:ring-2 focus:ring-[#FFB800]/40"
               >
-                Ativar meu acesso
+                Abrir leitura completa
               </button>
             </form>
 
