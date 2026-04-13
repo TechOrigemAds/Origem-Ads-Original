@@ -85,7 +85,6 @@ export default function LandingFooter() {
                     className="w-fit text-left text-sm font-semibold transition-colors hover:text-[var(--oa-text-primary)]"
                     style={{ color: "var(--oa-amber-hover)" }}
                   >
-                    Ver primeira leitura
                   </button>
                 </div>
               </div>

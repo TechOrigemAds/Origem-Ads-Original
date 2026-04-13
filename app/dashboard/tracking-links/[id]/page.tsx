@@ -110,8 +110,7 @@ function getJourney(preview: PreviewAvailabilityResponse | null): { title: strin
 
   if (mode === "partial") {
     return {
-      title: "Sua leitura inicial ja pode ser aberta",
-      description: "Ja existe sinal real, mas a comparacao forte ainda esta em formacao.",
+      title: "Quanto você investe por semana ou dia nesse anúncio?",    
     };
   }
 
@@ -256,15 +255,11 @@ export default function TrackingLinkDetailPage() {
       : previewMode === "partial"
         ? "Abrir leitura inicial"
         : "Continuar ativacao";
-  const secondaryJourneyHref = previewMode !== "none"
-    ? "/preview"
-    : `/dashboard/tracking-links/${id}`;
-  const secondaryJourneyLabel = previewMode === "full"
-    ? "Abrir leitura"
-    : previewMode === "partial"
-      ? "Abrir leitura inicial"
-    : "Acompanhar esta origem";
   const journey = useMemo(() => getJourney(previewAvailability), [previewAvailability]);
+  const originHeadline = "Quanto você investe nesse link?";
+  const originDescription = "Informe o investimento deste link para comparar gasto e retorno com mais clareza.";
+  const nextActionHeadline = "Quanto esse link já vendeu?";
+  const nextActionDescription = "Preencha quando uma conversa deste link virar venda confirmada.";
 
   async function handleCopy(value: string | null, key: string) {
     if (!value) return;
@@ -467,7 +462,6 @@ export default function TrackingLinkDetailPage() {
         <section className="mt-4 overflow-hidden rounded-[30px] border border-[#514532]/75 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_24%),linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-6 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-8">
           <div className="flex flex-wrap gap-3">
             <Link href="/dashboard/tracking-links" className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] hover:bg-[#222222]">Voltar para meus links</Link>
-            <Link href="/dashboard/tracking-links/new" className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] hover:bg-[#222222]">Criar novo link</Link>
             {item ? (
               <button type="button" onClick={handleToggleActive} disabled={updatingAction !== null} className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] hover:bg-[#222222] disabled:opacity-60">
                 {updatingAction ? "Atualizando..." : isOperationalTrackingLink(item) ? "Desativar" : "Reativar"}
@@ -485,27 +479,26 @@ export default function TrackingLinkDetailPage() {
           {!loading && item ? (
             <div className="mt-8 space-y-8">
               <section className="rounded-[28px] border border-[#7B5D1D]/70 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.12),transparent_45%),linear-gradient(180deg,rgba(34,27,10,0.75),rgba(17,14,8,0.95))] p-6">
-                <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/90">Origem</p>
+                <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/90">Link</p>
                 <h1 className="mt-2 text-3xl font-semibold text-[#F7F3EE] sm:text-4xl">{item.name?.trim() || "Origem sem nome"}</h1>
                 <div className="mt-4 inline-flex rounded-full border border-[#7B5D1D]/70 bg-[#FFB800]/10 px-3 py-1 text-xs font-medium text-[#F7D77A]">{statusLabel}</div>
 
                 <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4"><p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">Fonte de investimento</p><p className="mt-2 text-sm font-semibold text-[#F7F3EE]">{getInvestmentSourceLabel(investment?.source ?? "not_informed")}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">{formatMoney(investment?.value ?? null)} {getInvestmentModeLabel(investment?.mode ?? null)}</p></div>
-                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4"><p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">Ultimo sinal</p><p className="mt-2 text-sm font-semibold text-[#F7F3EE]">{lastSignal ? "Sinal recente" : "Sem sinal recente"}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">{formatDateTime(lastSignal)}</p></div>
-                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4"><p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">Caminho publico</p><p className="mt-2 text-sm font-semibold text-[#F7F3EE]">{item.slug ? `/r/${item.slug}` : "Sem slug"}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">Criado em {formatShortDate(item.created_at)}</p></div>
+                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4"><p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">Investimento informado</p><p className="mt-2 text-sm font-semibold text-[#F7F3EE]">{getInvestmentSourceLabel(investment?.source ?? "not_informed")}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">{formatMoney(investment?.value ?? null)} {getInvestmentModeLabel(investment?.mode ?? null)}</p></div>
+                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4"><p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">Ultimo acesso</p><p className="mt-2 text-sm font-semibold text-[#F7F3EE]">{lastSignal ? "Acesso recente" : "Sem acesso recente"}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">{formatDateTime(lastSignal)}</p></div>
+                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4"><p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">Link publico</p><p className="mt-2 text-sm font-semibold text-[#F7F3EE]">{item.slug ? `/r/${item.slug}` : "Sem slug"}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">Criado em {formatShortDate(item.created_at)}</p></div>
                 </div>
 
-                <h2 className="mt-6 text-2xl font-semibold text-[#F7F3EE]">{journey.title}</h2>
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-[#E8D8BF]/90">{journey.description}</p>
+                <h2 className="mt-6 text-2xl font-semibold text-[#F7F3EE]">{originHeadline}</h2>
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-[#E8D8BF]/90">{originDescription}</p>
 
                 <div className="mt-6 flex flex-wrap gap-3">
                   <button type="button" onClick={() => handleCopy(item.public_tracking_url, "hero-public")} className="rounded-xl border border-[#7B5D1D]/65 bg-black/20 px-4 py-2 text-sm text-[#F7F3EE] hover:bg-[#2A2113]">{copiedKey === "hero-public" ? "Link copiado" : "Copiar link"}</button>
                   <button type="button" onClick={() => setInvestmentEditorOpen((current) => !current)} className="rounded-xl border border-[#7B5D1D]/65 bg-black/20 px-4 py-2 text-sm text-[#F7F3EE] hover:bg-[#2A2113]">Editar investimento</button>
-                  <Link href={decisionCtaHref} className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]">{decisionCtaLabel}</Link>
                 </div>
 
                 <div className="mt-6 rounded-2xl border border-[#7B5D1D]/65 bg-black/20 p-4">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">Investimento desta origem</p>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">Investimento deste link</p>
                   <p className="mt-2 text-sm text-[#F7F3EE]">{formatMoney(investment?.value ?? null)} {getInvestmentModeLabel(investment?.mode ?? null)}</p>
                   <p className="mt-1 text-xs text-[#D5C4AB]/75">Fonte: {getInvestmentSourceLabel(investment?.source ?? "not_informed")} · Atualizado em {formatDateTime(investment?.updated_at ?? null)}</p>
 
@@ -523,29 +516,18 @@ export default function TrackingLinkDetailPage() {
                 </div>
               </section>
 
-              <section className="rounded-[24px] border border-[#514532]/65 bg-[linear-gradient(180deg,rgba(22,22,22,0.92),rgba(14,14,14,0.94))] p-5">
-                <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">O que esta origem ja mostrou</p>
-                <div className="mt-5 grid gap-4 md:grid-cols-3">
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">Ultima sessao</p><p className="mt-2 text-sm text-[#F7F3EE]">{formatDateTime(latestSession?.created_at || null)}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">tracking_id: {latestSession?.tracking_id || "-"}</p></div>
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">Ultima venda</p><p className="mt-2 text-sm text-[#F7F3EE]">{formatMoney(latestSale?.revenue ?? latestSale?.value ?? null)}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">{formatDateTime(latestSale?.confirmed_at || latestSale?.created_at || null)}</p></div>
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">Ultima atribuicao</p><p className="mt-2 text-sm text-[#F7F3EE]">{formatDateTime(latestAttribution?.created_at || latestAttribution?.computed_at || null)}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">order_id: {latestAttribution?.order_id || "-"}</p></div>
-                </div>
-              </section>
-
               <section className="rounded-[24px] border border-[#7B5D1D]/70 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.09),transparent_60%),linear-gradient(180deg,rgba(34,27,10,0.7),rgba(17,14,8,0.92))] p-5">
                 <p className="text-[11px] uppercase tracking-[0.16em] text-[#F7D77A]/85">O que fazer agora</p>
-                <h3 className="mt-2 text-xl font-semibold text-[#F7F3EE]">{journey.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-[#E8D8BF]/90">{journey.description}</p>
+                <h3 className="mt-2 text-xl font-semibold text-[#F7F3EE]">{nextActionHeadline}</h3>
+                <p className="mt-2 text-sm leading-6 text-[#E8D8BF]/90">{nextActionDescription}</p>
                 <div className="mt-5 flex flex-wrap gap-3">
-                  <Link href={decisionCtaHref} className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]">{decisionCtaLabel}</Link>
-                  <button type="button" onClick={() => { const el = document.getElementById("sale-form"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="rounded-xl border border-[#7B5D1D]/65 bg-black/20 px-4 py-2 text-sm text-[#F7F3EE]">Registrar venda</button>
-                  <Link href="/dashboard/tracking-links" className="rounded-xl border border-[#7B5D1D]/65 bg-black/20 px-4 py-2 text-sm text-[#F7F3EE]">Ver meus links</Link>
-                  <Link href={secondaryJourneyHref} className="rounded-xl border border-[#7B5D1D]/65 bg-black/20 px-4 py-2 text-sm text-[#F7F3EE]">{secondaryJourneyLabel}</Link>
+                  <button type="button" onClick={() => { const el = document.getElementById("sale-form"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]">Registrar venda</button>
+                  <Link href={decisionCtaHref} className="rounded-xl border border-[#7B5D1D]/65 bg-black/20 px-4 py-2 text-sm text-[#F7F3EE]">{decisionCtaLabel}</Link>
                 </div>
 
                 <div id="sale-form" className="mt-6 rounded-2xl border border-[#514532]/70 bg-[#111111]/70 p-4">
-                  <p className="text-sm font-semibold text-[#F7F3EE]">Registrar venda desta origem</p>
-                  <p className="mt-1 text-sm text-[#D5C4AB]/82">Use esta acao quando a conversa desta origem virar venda.</p>
+                  <p className="text-sm font-semibold text-[#F7F3EE]">Registrar venda</p>
+                  <p className="mt-1 text-sm text-[#D5C4AB]/82">Preencha quando uma conversa deste link virar venda confirmada.</p>
                   <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
                     <input type="number" min="0.01" step="0.01" inputMode="decimal" value={saleValueInput} onChange={(event) => setSaleValueInput(event.target.value)} disabled={!saleContextReady || saleSubmitting} placeholder="0,00" className="w-full rounded-xl border border-[#514532]/80 bg-[#171717] px-3 py-2.5 text-sm text-[#F7F3EE] outline-none disabled:opacity-60" />
                     <button type="button" onClick={handleSaleSubmit} disabled={!saleContextReady || saleSubmitting} className="rounded-xl bg-[#FFB800] px-4 py-2.5 text-sm font-semibold text-[#2A1A00] disabled:opacity-60">{saleSubmitting ? "Registrando..." : "Confirmar venda"}</button>
@@ -555,7 +537,18 @@ export default function TrackingLinkDetailPage() {
                   {saleSuccessMessage ? <div className="mt-4 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">{saleSuccessMessage}</div> : null}
                 </div>
               </section>
-            </div>
+
+              <details className="rounded-[24px] border border-[#514532]/65 bg-[linear-gradient(180deg,rgba(22,22,22,0.92),rgba(14,14,14,0.94))] p-5">
+                <summary className="cursor-pointer list-none text-sm font-medium text-[#F7F3EE] marker:hidden">
+                  Ver detalhes deste link
+                </summary>
+                <div className="mt-5 grid gap-4 md:grid-cols-3">
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">Ultimo acesso</p><p className="mt-2 text-sm text-[#F7F3EE]">{formatDateTime(latestSession?.created_at || null)}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">tracking_id: {latestSession?.tracking_id || "-"}</p></div>
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">Venda mais recente</p><p className="mt-2 text-sm text-[#F7F3EE]">{formatMoney(latestSale?.revenue ?? latestSale?.value ?? null)}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">{formatDateTime(latestSale?.confirmed_at || latestSale?.created_at || null)}</p></div>
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">Venda atribuida</p><p className="mt-2 text-sm text-[#F7F3EE]">{formatDateTime(latestAttribution?.created_at || latestAttribution?.computed_at || null)}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">order_id: {latestAttribution?.order_id || "-"}</p></div>
+                </div>
+              </details>
+         </div>
           ) : null}
         </section>
       </div>

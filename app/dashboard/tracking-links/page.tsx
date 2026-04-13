@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import ProductNav from "@/components/layout/ProductNav";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -67,17 +67,27 @@ function resolvePreviewCtaState(
   previewAvailability: PreviewAvailabilityResponse | null
 ): PreviewCtaState | null {
   if (!previewAvailability?.recommendedHref) return null;
+
   if (previewAvailability.previewMode === "partial") {
-    return { mode: "partial", href: previewAvailability.recommendedHref, label: "Abrir leitura inicial" };
+    return {
+      mode: "partial",
+      href: previewAvailability.recommendedHref,
+      label: "Abrir leitura inicial",
+    };
   }
+
   if (previewAvailability.previewMode === "full") {
-    return { mode: "full", href: previewAvailability.recommendedHref, label: "Abrir leitura" };
+    return {
+      mode: "full",
+      href: previewAvailability.recommendedHref,
+      label: "Abrir leitura",
+    };
   }
 
   return {
     mode: "none",
     href: previewAvailability.recommendedHref,
-    label: "Continuar ativacao",
+    label: "Continuar ativação",
   };
 }
 
@@ -85,37 +95,43 @@ type StatusFilter = "all" | "active" | "inactive" | "configured";
 type DestinationFilter = "all" | "whatsapp" | "url";
 
 function formatDate(value: string | null): string {
-  if (!value) return "ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â";
+  if (!value) return "—";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â";
+  if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(date);
 }
 
 function timeAgo(value: string | null): string {
   if (!value) return "Sem atividade";
+
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Sem atividade";
+
   const diffMs = Date.now() - date.getTime();
   const diffMinutes = Math.max(1, Math.round(diffMs / (1000 * 60)));
-  if (diffMinutes < 60) return `hÃƒÆ’Ã‚Â¡ ${diffMinutes} min`;
+
+  if (diffMinutes < 60) return `há ${diffMinutes} min`;
+
   const diffHours = Math.round(diffMinutes / 60);
-  if (diffHours < 24) return `hÃƒÆ’Ã‚Â¡ ${diffHours} h`;
+  if (diffHours < 24) return `há ${diffHours} h`;
+
   const diffDays = Math.round(diffHours / 24);
-  if (diffDays < 30) return `hÃƒÆ’Ã‚Â¡ ${diffDays} d`;
+  if (diffDays < 30) return `há ${diffDays} d`;
+
   const diffMonths = Math.round(diffDays / 30);
-  return `hÃƒÆ’Ã‚Â¡ ${diffMonths} mÃƒÆ’Ã‚Âªs${diffMonths > 1 ? "es" : ""}`;
+  return `há ${diffMonths} mês${diffMonths > 1 ? "es" : ""}`;
 }
 
 function destinationLabel(item: TrackingLinkItem): string {
   if (item.destination_type === "whatsapp") {
-    return item.phone_number ? `WhatsApp Ãƒâ€šÃ‚Â· ${item.phone_number}` : "WhatsApp";
+    return item.phone_number ? `WhatsApp · ${item.phone_number}` : "WhatsApp";
   }
   return item.destination_url || "URL externa";
 }
 
 function shortPublicPath(item: TrackingLinkItem): string {
   if (item.slug) return `/r/${item.slug}`;
-  return item.public_tracking_url || "Sem URL pÃƒÆ’Ã‚Âºblica";
+  return item.public_tracking_url || "Sem URL pública";
 }
 
 function sourceLabel(item: TrackingLinkItem): string {
@@ -162,6 +178,7 @@ function initialsFromName(value: string | null): string {
   const base = (value || "Link").trim();
   const parts = base.split(/\s+/).filter(Boolean).slice(0, 2);
   if (parts.length === 0) return "LI";
+
   return parts
     .map((part) => part.charAt(0).toUpperCase())
     .join("")
@@ -171,7 +188,7 @@ function initialsFromName(value: string | null): string {
 function creativeSurfaceLabel(item: TrackingLinkItem): string {
   if (item.utm_medium?.trim()) return item.utm_medium.trim();
   if (item.destination_type === "whatsapp") return "Click to WhatsApp";
-  return "Link rastreÃƒÆ’Ã‚Â¡vel";
+  return "Link rastreável";
 }
 
 function rowReadiness(item: TrackingLinkItem): {
@@ -237,7 +254,7 @@ function FilterButton<T extends string>({
   value: T;
   current: T;
   onClick: (value: T) => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   const active = value === current;
 
@@ -286,7 +303,7 @@ export default function DashboardTrackingLinksPage() {
       if (sessionError || !session?.access_token) {
         setItems([]);
         setPreviewAvailability(null);
-        setErrorMessage("SessÃƒÆ’Ã‚Â£o expirada. FaÃƒÆ’Ã‚Â§a login novamente.");
+        setErrorMessage("Sessão expirada. Faça login novamente.");
         return;
       }
 
@@ -324,7 +341,7 @@ export default function DashboardTrackingLinksPage() {
     } catch {
       setItems([]);
       setPreviewAvailability(null);
-      setErrorMessage("Erro de conexÃƒÆ’Ã‚Â£o ao carregar seus links.");
+      setErrorMessage("Erro de conexão ao carregar seus links.");
     } finally {
       setLoading(false);
     }
@@ -382,7 +399,9 @@ export default function DashboardTrackingLinksPage() {
     const inactiveCount = items.filter(
       (item) => !isOperationalTrackingLink(item)
     ).length;
-    const configuredCount = items.filter((item) => isConfiguredLink(item)).length;
+    const configuredCount = items.filter((item) =>
+      isConfiguredLink(item)
+    ).length;
 
     return {
       total,
@@ -402,9 +421,9 @@ export default function DashboardTrackingLinksPage() {
 
     if (previewCta.mode === "full") {
       return {
-        title: "Sua leitura ja esta pronta para abrir",
+        title: "Sua leitura já está pronta para abrir",
         description:
-          "Voce ja tem sinais suficientes para seguir com mais seguranca.",
+          "Você já tem sinais suficientes para seguir com mais segurança.",
         hint: `${summary.activeCount} ativos - ${summary.configuredCount} configurados.`,
         primaryCtaLabel: previewCta.label,
         primaryCtaHref: previewCta.href,
@@ -415,9 +434,9 @@ export default function DashboardTrackingLinksPage() {
 
     if (previewCta.mode === "partial") {
       return {
-        title: "Sua leitura inicial ja pode ser aberta",
+        title: "Sua leitura inicial já pode ser aberta",
         description:
-          "Ja existe movimento real. A comparacao forte ainda depende de mais sinais entre origens.",
+          "Já existe movimento real. A comparação forte ainda depende de mais sinais entre origens.",
         hint: `${summary.activeCount} ativos - ${summary.configuredCount} configurados.`,
         primaryCtaLabel: previewCta.label,
         primaryCtaHref: previewCta.href,
@@ -427,9 +446,9 @@ export default function DashboardTrackingLinksPage() {
     }
 
     return {
-      title: "Seu proximo passo e continuar ativacao",
+      title: "Seu próximo passo é continuar ativação",
       description:
-        "Ainda falta sinal para abrir leitura. Continue com a acao recomendada para evoluir as origens.",
+        "Ainda falta sinal para abrir leitura. Continue com a ação recomendada para evoluir as origens.",
       hint: `${summary.activeCount} ativos - ${summary.configuredCount} configurados.`,
       primaryCtaLabel: previewCta.label,
       primaryCtaHref: previewCta.href,
@@ -442,6 +461,7 @@ export default function DashboardTrackingLinksPage() {
     summary.configuredCount,
     summary.total,
   ]);
+
   async function handleCopy(item: TrackingLinkItem) {
     if (!item.public_tracking_url) return;
 
@@ -450,7 +470,7 @@ export default function DashboardTrackingLinksPage() {
       setCopiedId(item.id);
       window.setTimeout(() => setCopiedId(null), 1800);
     } catch {
-      setErrorMessage("NÃƒÆ’Ã‚Â£o foi possÃƒÆ’Ã‚Â­vel copiar o link.");
+      setErrorMessage("Não foi possível copiar o link.");
     }
   }
 
@@ -459,7 +479,7 @@ export default function DashboardTrackingLinksPage() {
 
     if (action === "deactivate") {
       const confirmed = window.confirm(
-        "Ao desativar este link, um slot do seu plano serÃƒÆ’Ã‚Â¡ liberado para criar ou ativar outro. Deseja continuar?"
+        "Ao desativar este link, um slot do seu plano será liberado para criar ou ativar outro. Deseja continuar?"
       );
 
       if (!confirmed) {
@@ -478,7 +498,7 @@ export default function DashboardTrackingLinksPage() {
       } = await supabase.auth.getSession();
 
       if (sessionError || !session?.access_token) {
-        setErrorMessage("SessÃƒÆ’Ã‚Â£o expirada. FaÃƒÆ’Ã‚Â§a login novamente.");
+        setErrorMessage("Sessão expirada. Faça login novamente.");
         return;
       }
 
@@ -502,14 +522,17 @@ export default function DashboardTrackingLinksPage() {
             typeof payload.limit === "number" && Number.isFinite(payload.limit)
               ? payload.limit
               : "o limite do seu plano";
+
           setErrorMessage(
             payload.error ||
-              `VocÃƒÆ’Ã‚Âª atingiu ${limitLabel} links ativos no plano. Desative outro link antes de reativar este.`
+              `Você atingiu ${limitLabel} links ativos no plano. Desative outro link antes de reativar este.`
           );
           return;
         }
 
-        setErrorMessage(payload?.error || "NÃƒÆ’Ã‚Â£o foi possÃƒÆ’Ã‚Â­vel atualizar o link.");
+        setErrorMessage(
+          payload?.error || "Não foi possível atualizar o link."
+        );
         return;
       }
 
@@ -520,7 +543,7 @@ export default function DashboardTrackingLinksPage() {
           : "Link reativado com sucesso."
       );
     } catch {
-      setErrorMessage("Erro de conexÃƒÆ’Ã‚Â£o ao atualizar o link.");
+      setErrorMessage("Erro de conexão ao atualizar o link.");
     } finally {
       setUpdatingId(null);
     }
@@ -543,7 +566,7 @@ export default function DashboardTrackingLinksPage() {
                 Seus links
               </p>
               <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#F7F3EE] sm:text-4xl">
-                Veja o que jÃƒÆ’Ã‚Â¡ estÃƒÆ’Ã‚Â¡ em circulaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o
+                Veja quais links já estão em circulação
               </h1>
               <p className="mt-3 max-w-2xl text-sm text-[#D5C4AB]/80 sm:text-base">
                 Copie, revise e organize seus links sem prometer leitura antes da hora.
@@ -563,7 +586,7 @@ export default function DashboardTrackingLinksPage() {
               <StatCard
                 label="Links"
                 value={String(summary.total)}
-                hint="Tudo o que vocÃƒÆ’Ã‚Âª jÃƒÆ’Ã‚Â¡ criou."
+                hint="Tudo o que você já criou."
               />
               <StatCard
                 label="Ativos"
@@ -573,7 +596,7 @@ export default function DashboardTrackingLinksPage() {
               <StatCard
                 label="Inativos"
                 value={String(summary.inactiveCount)}
-                hint="DisponÃƒÆ’Ã‚Â­veis para revisÃƒÆ’Ã‚Â£o."
+                hint="Disponíveis para revisão."
               />
               <StatCard
                 label="Configurados"
@@ -589,7 +612,7 @@ export default function DashboardTrackingLinksPage() {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="max-w-3xl">
                 <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/85">
-                  PrÃƒÆ’Ã‚Â³ximo passo
+                  Próximo passo
                 </p>
                 <h2 className="mt-2 text-xl font-semibold tracking-tight text-[#F7F3EE] sm:text-2xl">
                   {journeyBanner.title}
@@ -722,10 +745,10 @@ export default function DashboardTrackingLinksPage() {
         {!loading && items.length === 0 ? (
           <section className="mt-6 rounded-[28px] border border-[#514532]/70 bg-[#171717] p-8">
             <p className="text-lg font-semibold text-[#F7F3EE]">
-              VocÃƒÆ’Ã‚Âª ainda nÃƒÆ’Ã‚Â£o tem links
+              Você ainda não tem links
             </p>
             <p className="mt-2 max-w-2xl text-sm text-[#D5C4AB]/80">
-              Crie o primeiro agora para comeÃƒÆ’Ã‚Â§ar a acompanhar melhor de onde vÃƒÆ’Ã‚Âªm
+              Crie o primeiro agora para começar a acompanhar melhor de onde vêm
               suas conversas.
             </p>
 
@@ -757,9 +780,9 @@ export default function DashboardTrackingLinksPage() {
               <div className="grid grid-cols-[1.55fr_1fr_1fr_0.9fr_1fr] gap-4 border-b border-[#514532]/55 px-5 py-4 text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
                 <div>Link</div>
                 <div>Destino</div>
-                <div>OrganizaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o</div>
+                <div>Organização</div>
                 <div>Status</div>
-                <div>AÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Âµes</div>
+                <div>Ações</div>
               </div>
 
               <div className="divide-y divide-[#514532]/45">
@@ -815,7 +838,7 @@ export default function DashboardTrackingLinksPage() {
                             >
                               {hasBinding(item)
                                 ? "Campanha vinculada"
-                                : "Sem vÃƒÆ’Ã‚Â­nculo ainda"}
+                                : "Sem vínculo ainda"}
                             </span>
                             <span className="inline-flex rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-slate-300">
                               {sourceLabel(item)}
@@ -843,7 +866,7 @@ export default function DashboardTrackingLinksPage() {
                           Criado em {formatDate(item.created_at)}
                         </p>
                         <p className="mt-1 text-xs text-[#D5C4AB]/45">
-                          {item.ad_id ? `Ad ${item.ad_id}` : "Sem anÃƒÆ’Ã‚Âºncio ligado"}
+                          {item.ad_id ? `Ad ${item.ad_id}` : "Sem anúncio ligado"}
                         </p>
                       </div>
 
@@ -1014,7 +1037,7 @@ export default function DashboardTrackingLinksPage() {
 
                         <div>
                           <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
-                            VÃƒÆ’Ã‚Â­nculo
+                            Vínculo
                           </p>
                           <p className="mt-1 text-sm text-[#F7F3EE]">
                             {hasBinding(item) ? "Vinculado" : "Pendente"}
@@ -1062,5 +1085,3 @@ export default function DashboardTrackingLinksPage() {
     </main>
   );
 }
-
-

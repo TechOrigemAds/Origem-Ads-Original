@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import DashboardClient from "@/components/dashboard/DashboardClient";
 import type { ActivationContext } from "@/lib/dashboard/activation-context";
 import type { DashboardHandoffContext } from "@/lib/dashboard/handoff-context";
-import { evaluateOfficialFlowGateForCurrentTenant } from "@/lib/preview/preview-eligibility";
+import { createClient } from "@/lib/supabase/server";
 
 const EMPTY_HANDOFF: DashboardHandoffContext = {
   headline: null,
@@ -24,18 +24,14 @@ const EMPTY_ACTIVATION: ActivationContext = {
 };
 
 export default async function DashboardPage() {
-  const flowGate = await evaluateOfficialFlowGateForCurrentTenant();
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
 
-  if (flowGate.status === "unauthorized") {
+  if (error || !user) {
     redirect("/login?next=%2Fdashboard");
-  }
-
-  if (!flowGate.decision) {
-    redirect("/paywall?entry=preview_blocked");
-  }
-
-  if (flowGate.decision.destination !== "/dashboard") {
-    redirect(flowGate.decision.destination);
   }
 
   return (

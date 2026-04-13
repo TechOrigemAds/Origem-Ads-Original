@@ -431,14 +431,14 @@ export default function NewTrackingLinkPage() {
               <h1 className={`mt-3 ${authTheme.heading} sm:text-5xl`}>
                 {createdUrl
                   ? "Seu link está pronto para circular"
-                  : "Criar seu primeiro link"}
+                  : "Criar link de rastreamento"}
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-6 text-[#D5C4AB]/80 sm:text-base">
                 {createdUrl
                   ? "Agora o passo certo é colocar esse link em uso. A leitura só começa quando ele gerar clique, conversa ou venda."
-                  : "Use um link para cada anúncio, campanha ou canal. Assim sua leitura começa a ganhar clareza sem misturar origens."}
+                  : "Use um link diferente para cada anúncio, campanha ou canal. Depois de criar, copie o link e use no seu anúncio, post ou bio."}
               </p>
-
+              
               <p className="mt-5 text-sm text-[#D5C4AB]/72">
                 {loadingPlanState
                   ? `Plano ${definition.label}`
@@ -447,6 +447,7 @@ export default function NewTrackingLinkPage() {
             </div>
 
             <Link
+
               href="/dashboard/tracking-links"
               className="text-sm text-[#D5C4AB]/78 transition-colors hover:text-[#F7F3EE]"
             >
@@ -458,7 +459,7 @@ export default function NewTrackingLinkPage() {
             <div className="mt-8 grid gap-3 md:grid-cols-3">
               <StepChip
                 index="1"
-                title="Dê um nome para a origem"
+                title="Dê um nome para o link"
                 description="Use um nome simples para reconhecer esse link depois."
               />
               <StepChip

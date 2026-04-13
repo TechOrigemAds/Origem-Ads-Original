@@ -8,7 +8,6 @@ import {
   type CommercialPlan,
 } from "@/lib/billingConfig";
 import { evaluateOfficialFlowGateForCurrentTenant } from "@/lib/preview/preview-eligibility";
-import { loadReadingContext } from "@/lib/preview/reading-flow";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -68,16 +67,6 @@ export default async function PaywallPage({
     redirect("/dashboard");
   }
 
-  const reading = await loadReadingContext();
-
-  if (reading.source === "heuristic") {
-    redirect("/dashboard/tracking-links/new");
-  }
-
-  if (reading.signals.length === 0) {
-    redirect("/dashboard/tracking-links");
-  }
-
   const requestHeaders = await headers();
   const billingSelection = resolveBillingSelection({
     plan: requestedPlan,
@@ -110,8 +99,8 @@ export default async function PaywallPage({
             </h1>
 
             <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-[#D5C4AB]/82 sm:text-base">
-              Você já viu o começo. Agora acompanhe com mais clareza o que
-              parar, ajustar ou aumentar.
+              Veja a conta completa com mais clareza para decidir o que parar,
+              ajustar ou aumentar.
             </p>
           </div>
 

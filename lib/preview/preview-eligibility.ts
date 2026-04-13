@@ -51,6 +51,24 @@ export type PreviewEligibilityState = {
   blockReason: string | null;
 };
 
+export type PreviewMode = "none" | "partial" | "full";
+export type PreviewStage = "empty" | "partial" | "strong";
+export type PartialBlockReason =
+  | "insufficient_tracking_links"
+  | "no_initial_signals"
+  | "unavailable"
+  | null;
+
+export type PartialPreviewSignals = {
+  trackingLinksCount: number;
+  trackingSessionsCount: number;
+  clickEventsCount: number;
+  conversationsCount: number;
+  salesCount: number;
+  attributionResultsCount: number;
+  originsWithCommercialSignalCount: number;
+};
+
 export type PreviewEligibilityResult = {
   status: "eligible" | "blocked" | "unauthorized" | "forbidden" | "error";
   tenantId: string | null;
@@ -63,21 +81,10 @@ export type PreviewEligibilityResult = {
   comparisonReady: boolean;
   comparisonReason: InsightComparisonReason | null;
   partialPreviewReady: boolean;
-  previewMode: "none" | "partial" | "full";
-  partialSignals: {
-    trackingLinksCount: number;
-    trackingSessionsCount: number;
-    clickEventsCount: number;
-    conversationsCount: number;
-    salesCount: number;
-    attributionResultsCount: number;
-    originsWithCommercialSignalCount: number;
-  };
-  partialBlockReason:
-    | "insufficient_tracking_links"
-    | "no_initial_signals"
-    | "unavailable"
-    | null;
+  previewMode: PreviewMode;
+  previewStage: PreviewStage;
+  partialSignals: PartialPreviewSignals;
+  partialBlockReason: PartialBlockReason;
 };
 
 export const PREVIEW_BLOCK_REASONS = {
@@ -101,6 +108,16 @@ export type OfficialFlowDecision = {
 export type OfficialFlowGateResult = PreviewEligibilityResult & {
   hasActiveSubscription: boolean;
   decision: OfficialFlowDecision | null;
+};
+
+const EMPTY_PARTIAL_SIGNALS: PartialPreviewSignals = {
+  trackingLinksCount: 0,
+  trackingSessionsCount: 0,
+  clickEventsCount: 0,
+  conversationsCount: 0,
+  salesCount: 0,
+  attributionResultsCount: 0,
+  originsWithCommercialSignalCount: 0,
 };
 
 function toTrimmedLower(value: string | null | undefined): string | null {
@@ -141,14 +158,32 @@ function normalizeDomain(value: string | null | undefined): string | null {
 }
 
 function uniqueSorted(values: Array<string | null | undefined>): string[] {
-  return Array.from(new Set(values.filter((value): value is string => Boolean(value)))).sort();
+  return Array.from(
+    new Set(values.filter((value): value is string => Boolean(value)))
+  ).sort();
 }
 
 function hashSignalBlock(value: string): string {
   return createHash("sha256").update(value).digest("hex").slice(0, 24);
 }
 
-async function buildSourceFingerprint(explicitFingerprint?: string | null): Promise<string | null> {
+function buildEmptyPartialState(
+  blockReason: Exclude<PartialBlockReason, null> = "unavailable"
+): {
+  partialPreviewReady: false;
+  partialSignals: PartialPreviewSignals;
+  partialBlockReason: Exclude<PartialBlockReason, null>;
+} {
+  return {
+    partialPreviewReady: false,
+    partialSignals: EMPTY_PARTIAL_SIGNALS,
+    partialBlockReason: blockReason,
+  };
+}
+
+async function buildSourceFingerprint(
+  explicitFingerprint?: string | null
+): Promise<string | null> {
   const requestHeaders = await headers();
   const explicit = toTrimmedLower(explicitFingerprint);
   const userAgent = toTrimmedLower(requestHeaders.get("user-agent"));
@@ -160,10 +195,15 @@ async function buildSourceFingerprint(explicitFingerprint?: string | null): Prom
     return null;
   }
 
-  return createHash("sha256").update(parts.join("|")).digest("hex").slice(0, 40);
+  return createHash("sha256")
+    .update(parts.join("|"))
+    .digest("hex")
+    .slice(0, 40);
 }
 
-export function buildPreviewBusinessKey(signals: PreviewSignalSet): PreviewBusinessKeyResult {
+export function buildPreviewBusinessKey(
+  signals: PreviewSignalSet
+): PreviewBusinessKeyResult {
   const adSignals = uniqueSorted(signals.adAccountSignals.map(toTrimmedLower));
   const phoneSignals = uniqueSorted(signals.phoneSignals.map(normalizePhone));
   const domainSignals = uniqueSorted(signals.domainSignals.map(normalizeDomain));
@@ -237,6 +277,36 @@ export function resolvePreviewBlockReason(params: {
   return null;
 }
 
+function resolvePreviewMode(params: {
+  comparisonReady: boolean;
+  partialPreviewReady: boolean;
+}): PreviewMode {
+  if (params.comparisonReady) {
+    return "full";
+  }
+
+  if (params.partialPreviewReady) {
+    return "partial";
+  }
+
+  return "none";
+}
+
+function resolvePreviewStage(params: {
+  comparisonReady: boolean;
+  partialPreviewReady: boolean;
+}): PreviewStage {
+  if (params.comparisonReady) {
+    return "strong";
+  }
+
+  if (params.partialPreviewReady) {
+    return "partial";
+  }
+
+  return "empty";
+}
+
 async function resolveTenantIdForCurrentUser(): Promise<{
   tenantId: string | null;
   error: string | null;
@@ -279,27 +349,31 @@ async function resolveTenantIdForCurrentUser(): Promise<{
     .limit(1)
     .maybeSingle();
 
-  const [profileResult, ownerResult, memberResult, legacyResult] = await Promise.all([
-    profileQuery,
-    ownerQuery,
-    memberQuery,
-    legacyQuery,
-  ]);
+  const [profileResult, ownerResult, memberResult, legacyResult] =
+    await Promise.all([profileQuery, ownerQuery, memberQuery, legacyQuery]);
 
-  if (profileResult.error || ownerResult.error || memberResult.error || legacyResult.error) {
+  if (
+    profileResult.error ||
+    ownerResult.error ||
+    memberResult.error ||
+    legacyResult.error
+  ) {
     return { tenantId: null, error: "tenant_resolution_failed" };
   }
 
-  const profileTenantId = (profileResult.data as TenantCandidate | null)?.tenant_id ?? null;
+  const profileTenantId =
+    (profileResult.data as TenantCandidate | null)?.tenant_id ?? null;
   if (profileTenantId) return { tenantId: profileTenantId, error: null };
 
   const ownerTenantId = (ownerResult.data as TenantCandidate | null)?.id ?? null;
   if (ownerTenantId) return { tenantId: ownerTenantId, error: null };
 
-  const memberTenantId = (memberResult.data as TenantCandidate | null)?.tenant_id ?? null;
+  const memberTenantId =
+    (memberResult.data as TenantCandidate | null)?.tenant_id ?? null;
   if (memberTenantId) return { tenantId: memberTenantId, error: null };
 
-  const legacyTenantId = (legacyResult.data as TenantCandidate | null)?.tenant_id ?? null;
+  const legacyTenantId =
+    (legacyResult.data as TenantCandidate | null)?.tenant_id ?? null;
   if (legacyTenantId) return { tenantId: legacyTenantId, error: null };
 
   return { tenantId: null, error: "forbidden" };
@@ -309,7 +383,10 @@ async function loadPreviewSignals(
   tenantId: string,
   params?: { useAdminClient?: boolean }
 ): Promise<PreviewSignalSet> {
-  const supabase = params?.useAdminClient ? getSupabaseAdminClient() : await createClient();
+  const supabase = params?.useAdminClient
+    ? getSupabaseAdminClient()
+    : await createClient();
+
   if (!supabase) {
     return {
       tenantId,
@@ -345,7 +422,9 @@ async function loadPreviewSignals(
     ...adRows.map((row) => toTrimmedLower(row.account_id)),
   ]);
 
-  const phoneSignals = uniqueSorted(trackingRows.map((row) => normalizePhone(row.phone_number)));
+  const phoneSignals = uniqueSorted(
+    trackingRows.map((row) => normalizePhone(row.phone_number))
+  );
 
   const domainSignals = uniqueSorted(
     trackingRows.map((row) => normalizeDomain(row.destination_url))
@@ -363,10 +442,14 @@ async function hasActiveSubscriptionForTenant(
   tenantId: string,
   params?: { useAdminClient?: boolean }
 ): Promise<boolean> {
-  const supabase = params?.useAdminClient ? getSupabaseAdminClient() : await createClient();
+  const supabase = params?.useAdminClient
+    ? getSupabaseAdminClient()
+    : await createClient();
+
   if (!supabase) {
     return false;
   }
+
   const { data, error } = await supabase
     .from("subscriptions")
     .select("active")
@@ -377,6 +460,7 @@ async function hasActiveSubscriptionForTenant(
     .maybeSingle();
 
   if (error) return false;
+
   const row = (data ?? null) as SubscriptionStateRow | null;
   return row?.active === true;
 }
@@ -403,7 +487,10 @@ async function hasConsumedPreviewByFingerprint(params: {
     return false;
   }
 
-  return Boolean((data as { preview_business_key?: string | null } | null)?.preview_business_key);
+  return Boolean(
+    (data as { preview_business_key?: string | null } | null)
+      ?.preview_business_key
+  );
 }
 
 async function persistPreviewAuditState(params: {
@@ -415,10 +502,14 @@ async function persistPreviewAuditState(params: {
   isEligible: boolean;
   useAdminClient?: boolean;
 }): Promise<void> {
-  const supabase = params.useAdminClient ? getSupabaseAdminClient() : await createClient();
+  const supabase = params.useAdminClient
+    ? getSupabaseAdminClient()
+    : await createClient();
+
   if (!supabase) {
     return;
   }
+
   const nowIso = new Date().toISOString();
 
   const payload: Record<string, unknown> = {
@@ -435,7 +526,9 @@ async function persistPreviewAuditState(params: {
     payload.preview_started_at = nowIso;
   }
 
-  const hasBlockReason = Boolean(toTrimmedLower(params.existingState?.preview_block_reason));
+  const hasBlockReason = Boolean(
+    toTrimmedLower(params.existingState?.preview_block_reason)
+  );
   if (params.blockReason && !hasBlockReason) {
     payload.preview_block_reason = params.blockReason;
   }
@@ -451,6 +544,7 @@ async function loadComparisonStateForTenant(tenantId: string): Promise<{
 }> {
   try {
     const insight = await loadInsightContextForTenant(tenantId);
+
     return {
       comparisonReady: insight.meaningfulComparisonReady,
       comparisonReason: insight.comparisonReason,
@@ -468,36 +562,15 @@ async function loadPartialPreviewStateForTenant(
   params?: { useAdminClient?: boolean }
 ): Promise<{
   partialPreviewReady: boolean;
-  partialSignals: {
-    trackingLinksCount: number;
-    trackingSessionsCount: number;
-    clickEventsCount: number;
-    conversationsCount: number;
-    salesCount: number;
-    attributionResultsCount: number;
-    originsWithCommercialSignalCount: number;
-  };
-  partialBlockReason:
-    | "insufficient_tracking_links"
-    | "no_initial_signals"
-    | "unavailable"
-    | null;
+  partialSignals: PartialPreviewSignals;
+  partialBlockReason: PartialBlockReason;
 }> {
-  const supabase = params?.useAdminClient ? getSupabaseAdminClient() : await createClient();
+  const supabase = params?.useAdminClient
+    ? getSupabaseAdminClient()
+    : await createClient();
+
   if (!supabase) {
-    return {
-      partialPreviewReady: false,
-      partialSignals: {
-        trackingLinksCount: 0,
-        trackingSessionsCount: 0,
-        clickEventsCount: 0,
-        conversationsCount: 0,
-        salesCount: 0,
-        attributionResultsCount: 0,
-        originsWithCommercialSignalCount: 0,
-      },
-      partialBlockReason: "unavailable",
-    };
+    return buildEmptyPartialState();
   }
 
   const [
@@ -525,7 +598,10 @@ async function loadPartialPreviewStateForTenant(
       .from("conversation_events")
       .select("*", { count: "exact", head: true })
       .eq("tenant_id", tenantId),
-    supabase.from("orders").select("*", { count: "exact", head: true }).eq("tenant_id", tenantId),
+    supabase
+      .from("orders")
+      .select("*", { count: "exact", head: true })
+      .eq("tenant_id", tenantId),
     supabase
       .from("attribution_results")
       .select("*", { count: "exact", head: true })
@@ -544,14 +620,22 @@ async function loadPartialPreviewStateForTenant(
   const conversationsCount = conversationsResult.count ?? 0;
   const salesCount = salesResult.count ?? 0;
   const attributionResultsCount = attributionResultsResult.count ?? 0;
-  const originsWithCommercialSignalCount = signalResult.error ? 0 : (signalResult.data ?? []).length;
+  const originsWithCommercialSignalCount = signalResult.error
+    ? 0
+    : (signalResult.data ?? []).length;
 
-  const hasMinimumLinks = trackingLinksCount >= 2;
+  const hasAnyLinks = trackingLinksCount >= 1;
   const hasInitialSignal =
-    conversationsCount > 0 || salesCount > 0 || originsWithCommercialSignalCount > 0;
-  const partialPreviewReady = hasMinimumLinks && hasInitialSignal;
+    trackingSessionsCount > 0 ||
+    clickEventsCount > 0 ||
+    conversationsCount > 0 ||
+    salesCount > 0 ||
+    attributionResultsCount > 0 ||
+    originsWithCommercialSignalCount > 0;
 
-  const partialBlockReason = !hasMinimumLinks
+  const partialPreviewReady = hasAnyLinks && hasInitialSignal;
+
+  const partialBlockReason = !hasAnyLinks
     ? "insufficient_tracking_links"
     : !hasInitialSignal
       ? "no_initial_signals"
@@ -572,19 +656,6 @@ async function loadPartialPreviewStateForTenant(
   };
 }
 
-function resolvePreviewMode(params: {
-  comparisonReady: boolean;
-  partialPreviewReady: boolean;
-}): "none" | "partial" | "full" {
-  if (params.comparisonReady) {
-    return "full";
-  }
-  if (params.partialPreviewReady) {
-    return "partial";
-  }
-  return "none";
-}
-
 async function evaluatePreviewEligibilityForTenant(params: {
   tenantId: string;
   sourceFingerprint?: string | null;
@@ -601,7 +672,10 @@ async function evaluatePreviewEligibilityForTenant(params: {
       useAdminClient: params.useAdminClient,
     });
     const keyResult = buildPreviewBusinessKey(signals);
-    const supabase = params.useAdminClient ? getSupabaseAdminClient() : await createClient();
+    const supabase = params.useAdminClient
+      ? getSupabaseAdminClient()
+      : await createClient();
+
     if (!supabase) {
       return {
         status: "error",
@@ -616,22 +690,17 @@ async function evaluatePreviewEligibilityForTenant(params: {
         comparisonReason: null,
         partialPreviewReady: false,
         previewMode: "none",
-        partialSignals: {
-          trackingLinksCount: 0,
-          trackingSessionsCount: 0,
-          clickEventsCount: 0,
-          conversationsCount: 0,
-          salesCount: 0,
-          attributionResultsCount: 0,
-          originsWithCommercialSignalCount: 0,
-        },
+        previewStage: "empty",
+        partialSignals: EMPTY_PARTIAL_SIGNALS,
         partialBlockReason: "unavailable",
       };
     }
 
     const { data, error } = await supabase
       .from("preview_state")
-      .select("preview_consumed_at,preview_block_reason,preview_started_at,source_fingerprint")
+      .select(
+        "preview_consumed_at,preview_block_reason,preview_started_at,source_fingerprint"
+      )
       .eq("tenant_id", tenantId)
       .eq("preview_business_key", keyResult.previewBusinessKey)
       .maybeSingle();
@@ -650,20 +719,14 @@ async function evaluatePreviewEligibilityForTenant(params: {
         comparisonReason: null,
         partialPreviewReady: false,
         previewMode: "none",
-        partialSignals: {
-          trackingLinksCount: 0,
-          trackingSessionsCount: 0,
-          clickEventsCount: 0,
-          conversationsCount: 0,
-          salesCount: 0,
-          attributionResultsCount: 0,
-          originsWithCommercialSignalCount: 0,
-        },
+        previewStage: "empty",
+        partialSignals: EMPTY_PARTIAL_SIGNALS,
         partialBlockReason: "unavailable",
       };
     }
 
     let suspiciousFingerprintReuse = false;
+
     if (sourceFingerprint && keyResult.axis === "tenant") {
       suspiciousFingerprintReuse = await hasConsumedPreviewByFingerprint({
         sourceFingerprint,
@@ -700,15 +763,8 @@ async function evaluatePreviewEligibilityForTenant(params: {
       comparisonReason: null,
       partialPreviewReady: false,
       previewMode: "none",
-      partialSignals: {
-        trackingLinksCount: 0,
-        trackingSessionsCount: 0,
-        clickEventsCount: 0,
-        conversationsCount: 0,
-        salesCount: 0,
-        attributionResultsCount: 0,
-        originsWithCommercialSignalCount: 0,
-      },
+      previewStage: "empty",
+      partialSignals: EMPTY_PARTIAL_SIGNALS,
       partialBlockReason: "unavailable",
     };
   } catch (error) {
@@ -720,20 +776,14 @@ async function evaluatePreviewEligibilityForTenant(params: {
       sourceFingerprint,
       signalsUsed: [],
       axis: null,
-      error: error instanceof Error ? error.message : "preview_eligibility_failed",
+      error:
+        error instanceof Error ? error.message : "preview_eligibility_failed",
       comparisonReady: false,
       comparisonReason: null,
       partialPreviewReady: false,
       previewMode: "none",
-      partialSignals: {
-        trackingLinksCount: 0,
-        trackingSessionsCount: 0,
-        clickEventsCount: 0,
-        conversationsCount: 0,
-        salesCount: 0,
-        attributionResultsCount: 0,
-        originsWithCommercialSignalCount: 0,
-      },
+      previewStage: "empty",
+      partialSignals: EMPTY_PARTIAL_SIGNALS,
       partialBlockReason: "unavailable",
     };
   }
@@ -777,7 +827,8 @@ export async function evaluatePreviewEligibilityForCurrentTenant(params?: {
 
   if (!tenantResolution.tenantId) {
     return {
-      status: tenantResolution.error === "unauthorized" ? "unauthorized" : "forbidden",
+      status:
+        tenantResolution.error === "unauthorized" ? "unauthorized" : "forbidden",
       tenantId: null,
       previewBusinessKey: null,
       blockReason: null,
@@ -789,15 +840,8 @@ export async function evaluatePreviewEligibilityForCurrentTenant(params?: {
       comparisonReason: null,
       partialPreviewReady: false,
       previewMode: "none",
-      partialSignals: {
-        trackingLinksCount: 0,
-        trackingSessionsCount: 0,
-        clickEventsCount: 0,
-        conversationsCount: 0,
-        salesCount: 0,
-        attributionResultsCount: 0,
-        originsWithCommercialSignalCount: 0,
-      },
+      previewStage: "empty",
+      partialSignals: EMPTY_PARTIAL_SIGNALS,
       partialBlockReason: "unavailable",
     };
   }
@@ -823,25 +867,21 @@ export async function evaluateOfficialFlowGateForTenant(
   const hasActiveSubscription = await hasActiveSubscriptionForTenant(tenantId, {
     useAdminClient: true,
   });
+
   const comparison = hasActiveSubscription
     ? { comparisonReady: false, comparisonReason: null }
     : await loadComparisonStateForTenant(tenantId);
+
   const partial = hasActiveSubscription
-    ? {
-        partialPreviewReady: false,
-        partialSignals: {
-          trackingLinksCount: 0,
-          trackingSessionsCount: 0,
-          clickEventsCount: 0,
-          conversationsCount: 0,
-          salesCount: 0,
-          attributionResultsCount: 0,
-          originsWithCommercialSignalCount: 0,
-        },
-        partialBlockReason: "unavailable" as const,
-      }
+    ? buildEmptyPartialState()
     : await loadPartialPreviewStateForTenant(tenantId, { useAdminClient: true });
+
   const previewMode = resolvePreviewMode({
+    comparisonReady: comparison.comparisonReady,
+    partialPreviewReady: partial.partialPreviewReady,
+  });
+
+  const previewStage = resolvePreviewStage({
     comparisonReady: comparison.comparisonReady,
     partialPreviewReady: partial.partialPreviewReady,
   });
@@ -852,6 +892,7 @@ export async function evaluateOfficialFlowGateForTenant(
     comparisonReason: comparison.comparisonReason,
     partialPreviewReady: partial.partialPreviewReady,
     previewMode,
+    previewStage,
     partialSignals: partial.partialSignals,
     partialBlockReason: partial.partialBlockReason,
     hasActiveSubscription,
@@ -866,6 +907,7 @@ export async function evaluateOfficialFlowGateForCurrentTenant(params?: {
   sourceFingerprint?: string | null;
 }): Promise<OfficialFlowGateResult> {
   const eligibility = await evaluatePreviewEligibilityForCurrentTenant(params);
+
   if (!eligibility.tenantId) {
     return {
       ...eligibility,
@@ -874,26 +916,24 @@ export async function evaluateOfficialFlowGateForCurrentTenant(params?: {
     };
   }
 
-  const hasActiveSubscription = await hasActiveSubscriptionForTenant(eligibility.tenantId);
+  const hasActiveSubscription = await hasActiveSubscriptionForTenant(
+    eligibility.tenantId
+  );
+
   const comparison = hasActiveSubscription
     ? { comparisonReady: false, comparisonReason: null }
     : await loadComparisonStateForTenant(eligibility.tenantId);
+
   const partial = hasActiveSubscription
-    ? {
-        partialPreviewReady: false,
-        partialSignals: {
-          trackingLinksCount: 0,
-          trackingSessionsCount: 0,
-          clickEventsCount: 0,
-          conversationsCount: 0,
-          salesCount: 0,
-          attributionResultsCount: 0,
-          originsWithCommercialSignalCount: 0,
-        },
-        partialBlockReason: "unavailable" as const,
-      }
+    ? buildEmptyPartialState()
     : await loadPartialPreviewStateForTenant(eligibility.tenantId);
+
   const previewMode = resolvePreviewMode({
+    comparisonReady: comparison.comparisonReady,
+    partialPreviewReady: partial.partialPreviewReady,
+  });
+
+  const previewStage = resolvePreviewStage({
     comparisonReady: comparison.comparisonReady,
     partialPreviewReady: partial.partialPreviewReady,
   });
@@ -904,6 +944,7 @@ export async function evaluateOfficialFlowGateForCurrentTenant(params?: {
     comparisonReason: comparison.comparisonReason,
     partialPreviewReady: partial.partialPreviewReady,
     previewMode,
+    previewStage,
     partialSignals: partial.partialSignals,
     partialBlockReason: partial.partialBlockReason,
     hasActiveSubscription,
