@@ -45,8 +45,13 @@ Itens principais visíveis:
 - `/pricing` → Planos
 
 Leitura operacional:
-- `dashboard/radar` hoje entra como alias de `/dashboard`
+- `/dashboard` é a superfície oficial única do produto
+- `/dashboard/radar` foi rebaixado para compatibilidade de URL e redireciona para `/dashboard`
 - `setup`, `analyzing` e `connect-ads` continuam existindo como rotas de apoio/legado
+
+Nota de compatibilidade:
+- `/api/radar` continua existindo como endpoint legado compatível, já alimentado pelo serving canônico
+- `scripts/run_smoke_tracking_spine.cjs` cobre esse estado de compatibilidade e aceita redirect/login/alias em `/dashboard/radar`
 
 ---
 
@@ -825,27 +830,15 @@ Hardcoded relevantes:
   - "Status"
 
 ### 2.6 `app/dashboard/radar/page.tsx`
-Ponto de atenção:
-- já usa `integrationsCopy.radar`, mas ainda mistura labels internos e fallback hardcoded
+Situação atual:
+- a UI legada de radar foi desativada
+- a rota agora existe apenas como compatibilidade de URL
+- o arquivo redireciona para `/dashboard`
 
-Hardcoded relevantes:
-- auth/runtime:
-  - "Faça login para acessar o radar."
-  - "Não foi possível resolver o tenant da sessão."
-  - "Falha ao carregar /api/radar."
-  - "Erro de conexão ao carregar o radar."
-- labels de decisão:
-  - "Parar"
-  - "Aumentar"
-  - "Ajustar"
-  - "Observar"
-- fallback de insight:
-  - "Leitura gerada automaticamente."
-- métricas:
-  - "Potencial em 7 dias: R$ ..."
-- header de bloco:
-  - "{n} leitura(s) para revisar"
-  - "Conta conectada pronta para revisão."
+Leitura operacional:
+- `/dashboard/radar` não é mais superfície ativa de produto
+- a compatibilidade técnica do legado permanece em `/api/radar`
+- o smoke continua cobrindo esse estado de compatibilidade sem exigir a UI antiga
 
 ### 2.7 `components/product/UpsellProCard.tsx`
 - "Plano Lucro"
@@ -877,7 +870,7 @@ Observação:
 ### Fase 3 — integrações, apoio e legado
 9. `integrationsCopy.ts`
 10. `legalCopy.ts`
-11. hardcoded em `LandingFooter`, `analyzing`, `connect-ads`, `setup`, `dashboard/ads`, `dashboard/radar`, `UpsellProCard`
+11. hardcoded em `LandingFooter`, `analyzing`, `connect-ads`, `setup`, `dashboard/ads`, `UpsellProCard`
 
 ---
 
@@ -889,13 +882,12 @@ Observação:
 - `app/connect-ads/page.tsx`
 - `app/setup/page.tsx`
 - `app/dashboard/ads/page.tsx`
-- `app/dashboard/radar/page.tsx`
 - `components/product/UpsellProCard.tsx`
 
 ### 4.2 Acentuação ainda inconsistente no código-fonte
 - alguns contratos ainda mostram texto sem acento no source ou em partes legadas
 - `legalCopy.ts` continua 100% em ASCII simples
-- `setup`, `connect-ads`, `ads` e `radar` ainda misturam texto sem acento em vários trechos
+- `setup`, `connect-ads` e `ads` ainda misturam texto sem acento em vários trechos
 
 ### 4.3 Estrutura do produto ainda com competição de fluxo
 - `/setup`
@@ -912,5 +904,6 @@ Leitura operacional:
 
 ### 4.5 Próximos blocos com maior impacto
 1. normalizar o português e a acentuação das rotas legadas
-2. retirar copy hardcoded de `setup`, `connect-ads`, `ads` e `radar`
+2. retirar copy hardcoded de `setup`, `connect-ads` e `ads`
 3. oficializar um contrato de preview/paywall para fechar a jornada principal do MVP
+4. manter `/api/radar` apenas como compatibilidade técnica até auditoria específica de consumidores
