@@ -21,6 +21,21 @@ export const dashboardCopy = {
   },
   header: {
     eyebrow: "Leitura completa",
+    normal: {
+      title: "Veja o que merece atenção agora",
+      subtitle:
+        "O radar já separa melhor o que pede revisão, o que vale acompanhar e o que mostra sinal mais forte.",
+    },
+    empty: {
+      title: "Sua leitura ainda está ganhando contexto",
+      subtitle:
+        "Comece com links em circulação para abrir sinais úteis do que revisar, ajustar ou aumentar.",
+    },
+    paused: {
+      title: "Nenhuma origem ativa agora",
+      subtitle:
+        "Sua leitura histórica continua disponível, mas a coleta está pausada neste momento.",
+    },
     subtitle:
       "Veja onde investir mais, onde parar e o que ajustar para ter mais clareza com seus anúncios.",
     monitoredAdsLabel: "Anúncios acompanhados",
@@ -90,13 +105,29 @@ export const dashboardCopy = {
   },
   empty: {
     eyebrow: sharedCopy.actions.whatNow,
-    title: "Sua leitura ainda precisa de mais sinais",
+    title: "Antes da leitura completa, ative seus links",
     description:
-      "O produto precisa de links em circulação e mais atividade para abrir uma leitura completa.",
+      "Use links ativos para começar a receber sinais do que revisar, ajustar, aumentar ou observar.",
     primaryCtaLabel: sharedCopy.actions.createLink,
     secondaryCtaLabel: sharedCopy.actions.openLinks,
     followUpNote:
-      "Comece criando um link, coloque ele em circulação e volte aqui para abrir a leitura completa.",
+      "Assim que os sinais chegarem, volte ao dashboard para priorizar o que fazer agora.",
+  },
+  collectionPaused: {
+    eyebrow: "Coleta pausada",
+    title: "Seus links estão inativos agora",
+    description:
+      "A leitura abaixo mostra o último contexto consolidado, mas não está recebendo sinais novos.",
+    primaryCtaLabel: sharedCopy.actions.openLinks,
+  },
+  nextStep: {
+    eyebrow: "Próximo passo",
+    normalBody:
+      "Use esta leitura como ponto de partida e volte aos links para revisar o que mudou depois de cada ajuste.",
+    pausedBody:
+      "Reative um link para voltar à leitura viva e comparar o que merece ajuste, aumento ou observação.",
+    primaryCtaLabel: sharedCopy.actions.openLinks,
+    secondaryCtaLabel: sharedCopy.actions.createLink,
   },
   sections: {
     radar: {

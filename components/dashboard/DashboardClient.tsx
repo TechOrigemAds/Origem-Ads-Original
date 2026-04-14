@@ -21,6 +21,8 @@ import { getSupabaseBrowserClient } from "@/lib/supabase";
 type DashboardClientProps = {
   handoff: DashboardHandoffContext;
   activation: ActivationContext;
+  totalTrackingLinksCount?: number | null;
+  activeTrackingLinksCount?: number | null;
   serverWarning?: string | null;
 };
 
@@ -57,6 +59,8 @@ function SummaryChip({
 export default function DashboardClient({
   handoff,
   activation,
+  totalTrackingLinksCount = null,
+  activeTrackingLinksCount = null,
   serverWarning,
 }: DashboardClientProps) {
   const [overview, setOverview] =
@@ -214,6 +218,21 @@ export default function DashboardClient({
     selectedZone,
     serverWarning,
   });
+  const hasData = !viewModel.emptyState.isEmpty;
+  const isCollectionPaused =
+    hasData &&
+    (totalTrackingLinksCount ?? 0) > 0 &&
+    (activeTrackingLinksCount ?? 0) === 0;
+  const headerTitle = hasData
+    ? isCollectionPaused
+      ? dashboardCopy.header.paused.title
+      : dashboardCopy.header.normal.title
+    : dashboardCopy.header.empty.title;
+  const headerSubtitle = hasData
+    ? isCollectionPaused
+      ? dashboardCopy.header.paused.subtitle
+      : dashboardCopy.header.normal.subtitle
+    : dashboardCopy.header.empty.subtitle;
 
   const handoffBannerProps =
     !dismissed &&
@@ -248,10 +267,10 @@ export default function DashboardClient({
                 {dashboardCopy.header.eyebrow}
               </p>
               <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[#F7F3EE] sm:text-5xl">
-                Veja o que merece atenção agora
+                {headerTitle}
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-7 text-[#D5C4AB]/80 sm:text-base">
-                O radar já separa melhor o que pede revisão, o que vale acompanhar e o que mostra sinal mais forte.
+                {headerSubtitle}
               </p>
             </div>
 
@@ -292,14 +311,13 @@ export default function DashboardClient({
 
             <section className="mt-6 rounded-[32px] border border-[#514532]/75 bg-[linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-8 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-10">
               <p className="text-xs uppercase tracking-[0.22em] text-[#D5C4AB]/60">
-                Começo do painel
+                {dashboardCopy.empty.eyebrow}
               </p>
               <h2 className="mt-4 text-4xl font-semibold tracking-tight text-[#F7F3EE] sm:text-5xl">
-                Antes do radar, crie seu primeiro link
+                {dashboardCopy.empty.title}
               </h2>
               <p className="mt-4 max-w-2xl text-sm leading-7 text-[#D5C4AB]/80 sm:text-base">
-                O painel fica forte quando seus links começam a alimentar a leitura.
-                O primeiro passo útil agora é criar um link para seu anúncio, campanha ou canal.
+                {dashboardCopy.empty.description}
               </p>
 
               <div className="mt-7 flex flex-wrap gap-3">
@@ -307,20 +325,46 @@ export default function DashboardClient({
                   href="/dashboard/tracking-links/new"
                   className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
                 >
-                  Criar link
+                  {dashboardCopy.empty.primaryCtaLabel}
                 </Link>
 
                 <Link
                   href="/dashboard/tracking-links"
                   className="rounded-xl border border-[#514532]/70 px-4 py-2 text-sm text-[#E5E2E1]"
                 >
-                  Ver meus links
+                  {dashboardCopy.empty.secondaryCtaLabel}
                 </Link>
               </div>
+
+              <p className="mt-4 max-w-2xl text-sm leading-6 text-[#D5C4AB]/70">
+                {dashboardCopy.empty.followUpNote}
+              </p>
             </section>
           </>
         ) : (
           <>
+            {isCollectionPaused ? (
+              <section className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-5 py-4 text-amber-100">
+                <p className="text-xs uppercase tracking-[0.16em] text-amber-200">
+                  {dashboardCopy.collectionPaused.eyebrow}
+                </p>
+                <h2 className="mt-2 text-xl font-semibold text-[#F7F3EE]">
+                  {dashboardCopy.collectionPaused.title}
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-[#E9DBBC]">
+                  {dashboardCopy.collectionPaused.description}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <Link
+                    href="/dashboard/tracking-links"
+                    className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
+                  >
+                    {dashboardCopy.collectionPaused.primaryCtaLabel}
+                  </Link>
+                </div>
+              </section>
+            ) : null}
+
             <DecisionBanner decisionBanner={viewModel.decisionBanner} />
 
             {handoffBannerProps ? (
@@ -405,6 +449,31 @@ export default function DashboardClient({
                 </section>
               </aside>
             </div>
+
+            <section className="mt-6 rounded-[24px] border border-[#7B5D1D]/70 bg-[#FFB800]/10 p-5">
+              <p className="text-sm font-semibold text-[#F7D77A]">
+                {dashboardCopy.nextStep.eyebrow}
+              </p>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-[#F7F3EE]">
+                {isCollectionPaused
+                  ? dashboardCopy.nextStep.pausedBody
+                  : dashboardCopy.nextStep.normalBody}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Link
+                  href="/dashboard/tracking-links"
+                  className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]"
+                >
+                  {dashboardCopy.nextStep.primaryCtaLabel}
+                </Link>
+                <Link
+                  href="/dashboard/tracking-links/new"
+                  className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
+                >
+                  {dashboardCopy.nextStep.secondaryCtaLabel}
+                </Link>
+              </div>
+            </section>
           </>
         )}
       </div>

@@ -79,13 +79,13 @@ export async function GET(request: NextRequest) {
 
   const { supabase, tenantId } = auth.context;
 
-  const [radarResult, projectionResult, insightResult, trackingLinksResult] =
+  const [serving, projectionResult, insightResult, trackingLinksResult] =
     await Promise.all([
-      supabase
-        .from("ad_profit_radar")
-        .select("*")
-        .eq("tenant_id", tenantId)
-        .limit(RADAR_LIMIT),
+      fetchServingRadarRows({
+        supabase,
+        tenantId,
+        limit: RADAR_LIMIT,
+      }),
       supabase
         .from("ad_profit_projection")
         .select("*")
@@ -102,21 +102,6 @@ export async function GET(request: NextRequest) {
         .select("active, archived_at")
         .eq("tenant_id", tenantId),
     ]);
-
-  if (radarResult.error) {
-    const status = isSchemaCompatibilityError(radarResult.error.code)
-      ? 503
-      : 500;
-
-    return NextResponse.json(
-      {
-        error: "Não foi possível ler ad_profit_radar.",
-        source: "ad_profit_radar",
-        details: radarResult.error.message,
-      },
-      { status }
-    );
-  }
 
   if (projectionResult.error) {
     const status = isSchemaCompatibilityError(projectionResult.error.code)
@@ -148,25 +133,16 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  let radar = (radarResult.data ?? []) as Array<Record<string, unknown>>;
-  let radar_source = "ad_profit_radar";
+  let radar: Array<Record<string, unknown>> = [];
+  let radar_source = "empty";
   let radar_warning: string | null = null;
 
-  if (radar.length === 0) {
-    const serving = await fetchServingRadarRows({
-      supabase,
-      tenantId,
-      limit: RADAR_LIMIT,
-    });
-
-    if (serving.error) {
-      radar_warning = serving.error;
-      radar_source = "empty";
-    } else {
-      radar = serving.rows.map(toLegacyRadarRow);
-      radar_source = `serving:${serving.mode}`;
-      radar_warning = serving.warning;
-    }
+  if (serving.error) {
+    radar_warning = serving.error;
+  } else {
+    radar = serving.rows.map(toLegacyRadarRow);
+    radar_source = `serving:${serving.mode}`;
+    radar_warning = serving.warning;
   }
 
   let total_tracking_links_count: number | null = null;

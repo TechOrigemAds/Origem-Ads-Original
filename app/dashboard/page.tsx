@@ -1,27 +1,13 @@
 import { redirect } from "next/navigation";
 import DashboardClient from "@/components/dashboard/DashboardClient";
-import type { ActivationContext } from "@/lib/dashboard/activation-context";
-import type { DashboardHandoffContext } from "@/lib/dashboard/handoff-context";
+import { getActivationContext } from "@/lib/dashboard/activation-context";
+import { getDashboardHandoffContext } from "@/lib/dashboard/handoff-context";
 import { createClient } from "@/lib/supabase/server";
 import { evaluateOfficialFlowGateForCurrentTenant } from "@/lib/preview/preview-eligibility";
 
-const EMPTY_HANDOFF: DashboardHandoffContext = {
-  headline: null,
-  summary: null,
-  nextAction: null,
-  confidenceLevel: null,
-  setupMode: null,
-  syncStatus: null,
-  integrationStatus: null,
-  firstDashboardSeenAt: null,
-  handoffDismissedAt: null,
-  shouldShowHandoff: false,
-};
-
-const EMPTY_ACTIVATION: ActivationContext = {
-  goal: null,
-  bestAd: null,
-  recommendation: null,
+type TrackingLinkCollectionRow = {
+  active: boolean | null;
+  archived_at: string | null;
 };
 
 export default async function DashboardPage() {
@@ -46,10 +32,30 @@ export default async function DashboardPage() {
     redirect(destination);
   }
 
+  const [handoff, activation, trackingLinksResult] = await Promise.all([
+    getDashboardHandoffContext(),
+    getActivationContext(),
+    supabase.from("tracking_links").select("active, archived_at"),
+  ]);
+
+  let totalTrackingLinksCount: number | null = null;
+  let activeTrackingLinksCount: number | null = null;
+
+  if (!trackingLinksResult.error) {
+    const trackingLinks = (trackingLinksResult.data ??
+      []) as TrackingLinkCollectionRow[];
+    totalTrackingLinksCount = trackingLinks.length;
+    activeTrackingLinksCount = trackingLinks.filter(
+      (item) => item.active !== false && item.archived_at == null
+    ).length;
+  }
+
   return (
     <DashboardClient
-      handoff={EMPTY_HANDOFF}
-      activation={EMPTY_ACTIVATION}
+      handoff={handoff}
+      activation={activation}
+      totalTrackingLinksCount={totalTrackingLinksCount}
+      activeTrackingLinksCount={activeTrackingLinksCount}
       serverWarning={null}
     />
   );
