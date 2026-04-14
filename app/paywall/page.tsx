@@ -1,112 +1,101 @@
+import { DM_Sans, Syne } from "next/font/google";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import ProductNav from "@/components/layout/ProductNav";
-import {
-  resolveBillingSelection,
-  resolveCommercialPlan,
-  type CommercialPlan,
-} from "@/lib/billingConfig";
+import "@/app/landing-theme.css";
+import { paywallCopy } from "@/lib/copy/paywallCopy";
+import { resolveBillingSelection } from "@/lib/billingConfig";
 import { evaluateOfficialFlowGateForCurrentTenant } from "@/lib/preview/preview-eligibility";
 
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-landing-body",
+});
 
-function toSingle(value: string | string[] | undefined): string | null {
-  if (typeof value === "string") return value;
-  if (Array.isArray(value)) return value[0] ?? null;
-  return null;
+const syne = Syne({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-landing-display",
+  weight: ["500", "600", "700", "800"],
+});
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+      <path
+        d="M5 10.5l3.2 3.2L15 7"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
-function pluralize(count: number, singular: string, plural: string) {
-  return count === 1 ? singular : plural;
+function SparkIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+      <path
+        d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6L10 2.5Z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
-function formatCountChunk(count: number, singular: string, plural: string) {
-  return `${count} ${pluralize(count, singular, plural)}`;
+function ShieldIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4">
+      <path
+        d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
-function resolvePaywallPlan(rawPlan: string | null): CommercialPlan {
-  const normalized = resolveCommercialPlan(rawPlan);
-  return normalized ?? "protecao";
+function RefreshIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4">
+      <path
+        d="M8 7H4v4M16 17h4v-4M5.5 10A7 7 0 0 1 17 6.5L20 9M18.5 14A7 7 0 0 1 7 17.5L4 15"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
-function getPlanCopy(plan: CommercialPlan) {
-  if (plan === "lucro") {
-    return {
-      eyebrow: "Plano Lucro",
-      trialLine: "Cobrança mensal",
-      finePrint: "Sem período gratuito.",
-      unlocks: [
-        "acompanhar sua conta com mais contexto",
-        "ver onde aumentar com mais segurança",
-        "seguir com mais clareza sobre o que revisar primeiro",
-      ],
-    };
-  }
-
-  return {
-    eyebrow: "Plano Proteção",
-    trialLine: "7 dias para testar com cartão",
-    finePrint:
-      "Cancele antes do 7º dia e não há cobrança. Após isso, a cobrança é automática.",
-    unlocks: [
-      "acompanhar onde parar antes de perder mais",
-      "ajustar com mais segurança",
-      "seguir com mais clareza sobre onde aumentar",
-    ],
-  };
+function LockIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4">
+      <path
+        d="M7 11V8a5 5 0 1 1 10 0v3M6 11h12v9H6v-9Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
-function buildPaywallSummary(flowGate: Awaited<ReturnType<typeof evaluateOfficialFlowGateForCurrentTenant>>) {
-  if (flowGate.previewMode === "full") {
-    return "Você já viu o melhor sinal atual da sua conta e o ponto que ainda pede revisão. Agora abra a leitura completa para acompanhar isso com mais contexto e continuidade.";
-  }
-
-  if (flowGate.partialSignals.salesCount > 0) {
-    return `${formatCountChunk(flowGate.partialSignals.salesCount, "venda", "vendas")} já apareceram em ${formatCountChunk(flowGate.partialSignals.trackingLinksCount, "link ativo", "links ativos")}. Agora a leitura completa ajuda a comparar melhor seus links e decidir com mais segurança.`;
-  }
-
-  if (flowGate.partialSignals.conversationsCount > 0) {
-    return `${formatCountChunk(flowGate.partialSignals.conversationsCount, "conversa", "conversas")} já começaram a chegar em ${formatCountChunk(flowGate.partialSignals.trackingLinksCount, "link ativo", "links ativos")}. Agora a leitura completa ajuda a separar melhor o que merece crescer e o que pede revisão.`;
-  }
-
-  return `Sua conta já começou a mostrar movimento em ${formatCountChunk(flowGate.partialSignals.trackingLinksCount, "link ativo", "links ativos")}. A leitura completa organiza isso com mais clareza para decidir o que parar, ajustar ou aumentar.`;
+function normalizePeriod(period?: string) {
+  return (period ?? "/mês").replace(/\s+/g, "");
 }
 
-function buildProofItems(flowGate: Awaited<ReturnType<typeof evaluateOfficialFlowGateForCurrentTenant>>) {
-  const signalValue =
-    flowGate.previewMode === "full"
-      ? "Leitura comparativa pronta"
-      : flowGate.partialSignals.salesCount > 0
-        ? formatCountChunk(flowGate.partialSignals.salesCount, "venda", "vendas")
-        : flowGate.partialSignals.conversationsCount > 0
-          ? formatCountChunk(flowGate.partialSignals.conversationsCount, "conversa", "conversas")
-          : formatCountChunk(flowGate.partialSignals.clickEventsCount, "clique", "cliques");
-
-  return [
-    {
-      label: "Links",
-      value: formatCountChunk(flowGate.partialSignals.trackingLinksCount, "link ativo", "links ativos"),
-    },
-    {
-      label: "Sinal real",
-      value: signalValue,
-    },
-    {
-      label: "Ao abrir completo",
-      value: "Mais clareza para parar, ajustar ou aumentar",
-    },
-  ];
-}
-
-export default async function PaywallPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
-  const params = await searchParams;
-  const requestedPlan = resolvePaywallPlan(toSingle(params.plan));
-
+export default async function PaywallPage() {
   const flowGate = await evaluateOfficialFlowGateForCurrentTenant();
 
   if (flowGate.status === "unauthorized") {
@@ -118,125 +107,308 @@ export default async function PaywallPage({
   }
 
   const requestHeaders = await headers();
-  const billingSelection = resolveBillingSelection({
-    plan: requestedPlan,
+  const billingContext = {
     countryCode: requestHeaders.get("x-vercel-ip-country"),
     acceptLanguage: requestHeaders.get("accept-language"),
+  };
+
+  const protecaoSelection = resolveBillingSelection({
+    plan: "protecao",
+    ...billingContext,
+  });
+  const lucroSelection = resolveBillingSelection({
+    plan: "lucro",
+    ...billingContext,
   });
 
-  const hasCheckoutPrice = Boolean(
-    billingSelection?.priceId && billingSelection.priceId !== "n/d"
-  );
-
-  const planCopy = getPlanCopy(requestedPlan);
-  const proofItems = buildProofItems(flowGate);
+  const copy = paywallCopy;
+  const protecaoPrice = protecaoSelection?.displayPrice ?? "R$197";
+  const lucroPrice = lucroSelection?.displayPrice ?? "R$397";
+  const protecaoPeriod = normalizePeriod();
+  const lucroPeriod = normalizePeriod();
 
   return (
-    <main className="min-h-screen bg-[#0B0B0C] px-4 py-8 text-white sm:px-6 lg:px-8">
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.10),transparent_34%)]" />
-      <div className="pointer-events-none fixed right-0 top-0 h-[32rem] w-[26rem] bg-[radial-gradient(circle_at_top_right,rgba(255,184,0,0.08),transparent_42%)]" />
+    <main
+      className={`${dmSans.variable} ${syne.variable} landing-theme relative min-h-screen overflow-x-clip bg-[var(--oa-bg)] font-[var(--font-landing-body)] text-[var(--oa-text-primary)]`}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-[linear-gradient(180deg,var(--oa-surface-lowest)_0%,var(--oa-surface)_42%,var(--oa-surface-low)_78%,var(--oa-surface-lowest)_100%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -right-20 -top-40 z-0 h-[560px] w-[560px] rounded-full bg-[color:var(--oa-spotlight)] opacity-35 blur-[120px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -left-28 bottom-[14%] z-0 h-[460px] w-[460px] rounded-full bg-[color:var(--oa-spotlight)] opacity-20 blur-[120px]"
+      />
 
-      <div className="mx-auto max-w-4xl">
-        <ProductNav />
+      <div className="relative z-10 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[1120px]">
+          <ProductNav />
 
-        <section className="mt-4 rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-8 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-10">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs uppercase tracking-[0.22em] text-[#F7D77A]">
-              Leitura completa
-            </p>
+          <section className="pt-6 sm:pt-8">
+            <div className="mx-auto max-w-[760px] text-center">
+              <p className="text-xs uppercase tracking-[0.2em] text-[var(--oa-amber)]">
+                {copy.hero.eyebrow}
+              </p>
+              <h1
+                className="mt-3 font-[var(--font-landing-display)] text-3xl font-extrabold tracking-[-0.05em] sm:text-4xl lg:text-[3.5rem]"
+                style={{ color: "var(--oa-text-primary)" }}
+              >
+                Desbloqueie a leitura completa
+              </h1>
+              <p
+                className="mx-auto mt-4 max-w-2xl text-sm sm:text-base"
+                style={{ color: "var(--oa-text-secondary)" }}
+              >
+                Você já viu um primeiro sinal real. Agora continue com mais clareza para entender o que proteger, o que ajustar e onde vale investir melhor.
+              </p>
+              <div className="mt-5">
+                <Link
+                  href="/preview"
+                  className="text-sm font-medium transition-colors hover:text-[var(--oa-text-primary)]"
+                  style={{ color: "var(--oa-text-muted)" }}
+                >
+                  Revisar primeira leitura
+                </Link>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
 
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[#F7F3EE] sm:text-5xl">
-              Abra a leitura completa
-            </h1>
+      <section
+        className="relative px-4 pb-16 pt-10 sm:px-6 lg:px-8 lg:pb-20 lg:pt-12"
+        style={{ background: "var(--oa-surface-low)" }}
+      >
+        <div className="mx-auto max-w-[1120px]">
+          <div className="mt-6 grid gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:items-start">
+            <article
+              className="relative overflow-visible rounded-[22px] border p-7 sm:p-8"
+              style={{
+                borderColor:
+                  "color-mix(in srgb, var(--oa-primary) 38%, var(--oa-outline-variant) 62%)",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--oa-surface-high) 60%, var(--oa-surface) 40%) 0%, var(--oa-surface) 100%)",
+                boxShadow:
+                  "0 22px 60px rgba(0,0,0,0.34), inset 0 1px 0 color-mix(in srgb, var(--oa-spotlight) 36%, transparent)",
+              }}
+            >
+              <div
+                className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.18em]"
+                style={{
+                  background: "var(--oa-amber)",
+                  color: "var(--oa-on-primary)",
+                  boxShadow: "0 8px 20px rgba(0,0,0,0.24)",
+                }}
+              >
+                Mais escolhido
+              </div>
 
-            <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-[#D5C4AB]/82 sm:text-base">
-              {buildPaywallSummary(flowGate)}
-            </p>
+              <h2
+                className="text-[2rem] font-extrabold tracking-[-0.04em]"
+                style={{ color: "var(--oa-amber)" }}
+              >
+                Plano Proteção
+              </h2>
+
+              <p className="mt-2 text-base" style={{ color: "var(--oa-text-secondary)" }}>
+                A escolha natural para começar com segurança.
+              </p>
+
+              <div className="mt-8 flex items-end gap-2">
+                <span
+                  className="text-5xl font-extrabold tracking-[-0.06em]"
+                  style={{ color: "var(--oa-text-primary)" }}
+                >
+                  {protecaoPrice}
+                </span>
+                <span className="pb-2 text-base" style={{ color: "var(--oa-text-muted)" }}>
+                  {protecaoPeriod}
+                </span>
+              </div>
+
+              <div
+                className="mt-3 inline-flex items-center gap-2 text-sm font-bold"
+                style={{ color: "var(--oa-amber)" }}
+              >
+                <SparkIcon />
+                <span>7 dias grátis com cartão</span>
+              </div>
+
+              <div
+                className="mt-5 rounded-xl border px-4 py-3 text-sm font-semibold"
+                style={{
+                  borderColor: "color-mix(in srgb, var(--oa-primary) 24%, transparent)",
+                  background: "var(--oa-amber-soft)",
+                  color: "var(--oa-amber)",
+                }}
+              >
+                Cancele antes do 7º dia e não haverá cobrança.
+              </div>
+
+              <ul className="mt-7 space-y-4">
+                {[
+                  "Veja cedo onde está perdendo dinheiro.",
+                  "Entenda o que pausar, ajustar ou continuar.",
+                  "Comece com sinais reais antes de investir mais.",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-3">
+                    <span
+                      className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
+                      style={{
+                        borderColor: "color-mix(in srgb, var(--oa-primary) 36%, transparent)",
+                        background: "color-mix(in srgb, var(--oa-primary) 8%, transparent)",
+                        color: "var(--oa-amber)",
+                      }}
+                    >
+                      <CheckIcon />
+                    </span>
+                    <span
+                      className="text-[15px] leading-relaxed"
+                      style={{ color: "var(--oa-text-primary)" }}
+                    >
+                      {item}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              <p className="mt-6 text-sm" style={{ color: "var(--oa-text-muted)" }}>
+                Até 10 links ativos para acompanhar suas primeiras origens com clareza.
+              </p>
+
+              <form action="/api/billing/checkout-session" method="post" className="mt-8">
+                <input type="hidden" name="plan" value="protecao" />
+                <input type="hidden" name="bucket" value={protecaoSelection?.bucket ?? ""} />
+                <button
+                  type="submit"
+                  className="inline-flex w-full items-center justify-center rounded-xl px-6 py-4 text-base font-black transition-colors duration-200 hover:brightness-[1.03]"
+                  style={{
+                    background: "var(--oa-amber)",
+                    color: "var(--oa-on-primary)",
+                    boxShadow: "0 14px 30px rgba(0,0,0,0.24)",
+                  }}
+                >
+                  Iniciar período de teste
+                </button>
+              </form>
+            </article>
+
+            <article
+              className="rounded-[22px] border p-6 sm:p-7"
+              style={{
+                borderColor: "color-mix(in srgb, var(--oa-outline-variant) 62%, transparent)",
+                background:
+                  "linear-gradient(180deg, var(--oa-surface) 0%, var(--oa-surface-lowest) 100%)",
+                boxShadow:
+                  "0 18px 46px rgba(0,0,0,0.30), inset 0 1px 0 color-mix(in srgb, var(--oa-spotlight) 34%, transparent)",
+              }}
+            >
+              <h2
+                className="text-[1.85rem] font-extrabold tracking-[-0.04em]"
+                style={{ color: "var(--oa-text-primary)" }}
+              >
+                Plano Lucro
+              </h2>
+
+              <p className="mt-2 text-base" style={{ color: "var(--oa-text-secondary)" }}>
+                Para quem quer mais profundidade e mais controle para crescer.
+              </p>
+
+              <div className="mt-8 flex items-end gap-2">
+                <span
+                  className="text-5xl font-extrabold tracking-[-0.06em]"
+                  style={{ color: "var(--oa-text-primary)" }}
+                >
+                  {lucroPrice}
+                </span>
+                <span className="pb-2 text-base" style={{ color: "var(--oa-text-muted)" }}>
+                  {lucroPeriod}
+                </span>
+              </div>
+
+              <p className="mt-5 text-sm font-medium" style={{ color: "var(--oa-text-muted)" }}>
+                Inclui tudo do Proteção, além de uma camada mais profunda de leitura e proteção.
+              </p>
+
+              <ul className="mt-7 space-y-4">
+                {[
+                  "Encontre perdas que passam despercebidas.",
+                  "Tome decisões com mais contexto e confiança.",
+                  "Escale com mais controle sobre o que realmente funciona.",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-3">
+                    <span
+                      className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
+                      style={{ color: "var(--oa-on-surface-variant)" }}
+                    >
+                      <CheckIcon />
+                    </span>
+                    <span
+                      className="text-[15px] leading-relaxed"
+                      style={{ color: "var(--oa-text-primary)" }}
+                    >
+                      {item}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              <p className="mt-6 text-sm" style={{ color: "var(--oa-text-muted)" }}>
+                Até 30 links ativos, leituras mais profundas e prioridade no acompanhamento.
+              </p>
+
+              <form action="/api/billing/checkout-session" method="post" className="mt-8">
+                <input type="hidden" name="plan" value="lucro" />
+                <input type="hidden" name="bucket" value={lucroSelection?.bucket ?? ""} />
+                <button
+                  type="submit"
+                  className="inline-flex w-full items-center justify-center rounded-xl px-6 py-4 text-base font-bold transition-colors duration-200 hover:bg-[var(--oa-spotlight)]"
+                  style={{
+                    background: "var(--oa-surface-high)",
+                    color: "var(--oa-text-primary)",
+                  }}
+                >
+                  Escolher Lucro
+                </button>
+              </form>
+            </article>
           </div>
 
-          <div className="mx-auto mt-8 grid max-w-3xl gap-3 sm:grid-cols-3">
-            {proofItems.map((item) => (
+          <div
+            className="mt-10 grid gap-5 rounded-2xl px-4 py-5 text-center sm:grid-cols-3"
+            style={{
+              background: "color-mix(in srgb, var(--oa-surface-high) 28%, transparent)",
+            }}
+          >
+            {[
+              { icon: <ShieldIcon />, label: "Pagamento seguro" },
+              { icon: <RefreshIcon />, label: "Cancele quando quiser" },
+              { icon: <LockIcon />, label: "Dados criptografados" },
+            ].map((item) => (
               <div
                 key={item.label}
-                className="rounded-[18px] border border-white/8 bg-white/[0.03] p-4 text-left"
+                className="flex flex-col items-center gap-2"
+                style={{ color: "var(--oa-text-secondary)" }}
               >
-                <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
+                <span
+                  style={{
+                    color: "color-mix(in srgb, var(--oa-on-surface-variant) 70%, transparent)",
+                  }}
+                >
+                  {item.icon}
+                </span>
+                <span className="text-[10px] font-medium uppercase tracking-[0.12em]">
                   {item.label}
-                </p>
-                <p className="mt-2 text-sm font-medium leading-6 text-[#F7F3EE]">
-                  {item.value}
-                </p>
+                </span>
               </div>
             ))}
           </div>
-
-          <div className="mx-auto mt-10 max-w-xl rounded-[30px] border border-[#6E5520]/65 bg-[linear-gradient(180deg,rgba(28,28,28,0.96),rgba(18,18,18,0.96))] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.34)] sm:p-8">
-            <div className="text-center">
-              <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/80">
-                {planCopy.eyebrow}
-              </p>
-
-              <p className="mt-3 text-4xl font-semibold text-[#F7F3EE]">
-                {billingSelection?.displayPrice ?? "n/d"}
-              </p>
-
-              <p className="mt-3 text-sm text-[#D5C4AB]/82">
-                {planCopy.trialLine}
-              </p>
-            </div>
-
-            <div className="mt-8 space-y-3">
-              {planCopy.unlocks.map((item) => (
-                <div
-                  key={item}
-                  className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-[#D5C4AB]/82"
-                >
-                  {item}
-                </div>
-              ))}
-            </div>
-
-            <p className="mt-6 text-center text-xs leading-6 text-[#D5C4AB]/72">
-              {planCopy.finePrint}
-            </p>
-
-            {!hasCheckoutPrice ? (
-              <p className="mt-2 text-center text-xs text-[#D5C4AB]/72">
-                Alguns dados de checkout podem variar neste ambiente.
-              </p>
-            ) : null}
-          </div>
-
-          <div className="mx-auto mt-10 flex w-full max-w-md flex-col items-center gap-4">
-            <form
-              action="/api/billing/checkout-session"
-              method="post"
-              className="w-full"
-            >
-              <input type="hidden" name="plan" value={requestedPlan} />
-              <input
-                type="hidden"
-                name="bucket"
-                value={billingSelection?.bucket ?? ""}
-              />
-
-              <button
-                type="submit"
-                className="inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#FFB800] px-6 text-base font-semibold text-[#2A1A00] transition hover:bg-[#F5C443] focus:outline-none focus:ring-2 focus:ring-[#FFB800]/40"
-              >
-                Abrir leitura completa
-              </button>
-            </form>
-
-            <Link
-              href="/preview"
-              className="inline-flex min-h-12 items-center justify-center rounded-2xl px-4 text-sm text-[#D5C4AB]/78 transition hover:text-[#F7F3EE]"
-            >
-              Voltar para a prévia
-            </Link>
-          </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </main>
   );
 }

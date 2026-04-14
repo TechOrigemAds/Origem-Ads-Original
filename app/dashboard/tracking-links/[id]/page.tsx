@@ -66,15 +66,6 @@ type TrackingLinkPatchResponse = {
 
 type SaleApiResponse = { error?: string };
 
-type PreviewAvailabilityResponse = {
-  previewMode: "none" | "partial" | "full";
-  canOpenPreview: boolean;
-  hasSignals: boolean;
-  source: string | null;
-  recommendedHref: string;
-  recommendedLabel: string;
-};
-
 function isOperationalTrackingLink(item: TrackingLinkItem): boolean {
   return item.active !== false && item.archived_at == null;
 }
@@ -83,7 +74,10 @@ function formatDateTime(value: string | null): string {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(date);
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(date);
 }
 
 function formatShortDate(value: string | null): string {
@@ -95,50 +89,42 @@ function formatShortDate(value: string | null): string {
 
 function formatMoney(value: number | null): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "-";
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
-}
-
-function getJourney(preview: PreviewAvailabilityResponse | null): { title: string; description: string } {
-  const mode = preview?.previewMode ?? "none";
-
-  if (mode === "full") {
-    return {
-      title: "Sua leitura ja pode ser aberta",
-      description: "Voce ja tem sinais suficientes para seguir com mais clareza.",
-    };
-  }
-
-  if (mode === "partial") {
-  return {
-    title: "Quanto você investe nesse link?",
-    description:
-      "Informe o gasto deste link para comparar investimento e retorno com mais clareza.",
-    };
-  }
-
-  if (preview?.recommendedHref === "/dashboard/tracking-links/new") {
-    return {
-      title: "Seu proximo passo e criar uma origem nova",
-      description: "Ainda falta sinal suficiente para abrir a leitura.",
-    };
-  }
-
-  return {
-    title: "Enriqueca sua leitura com o que ja rodou",
-    description: "Conecte Meta e Google para trazer mais contexto para sua leitura.",
-  };
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  }).format(value);
 }
 
 function getInvestmentSourceLabel(source: InvestmentSource): string {
   if (source === "manual") return "Manual";
   if (source === "imported") return "Importado";
-  return "Nao informado";
+  return "Não informado";
 }
 
 function getInvestmentModeLabel(mode: InvestmentMode | null): string {
   if (mode === "daily") return "por dia";
-  if (mode === "last_7d") return "ultimos 7 dias";
+  if (mode === "last_7d") return "últimos 7 dias";
   return "-";
+}
+
+function getLatestSignalLabel(params: {
+  latestSession: LatestTrackingSession | null;
+  latestSale: LatestSale | null;
+  latestAttribution: LatestAttribution | null;
+}): string {
+  if (params.latestAttribution?.created_at || params.latestAttribution?.computed_at) {
+    return "Atribuição registrada";
+  }
+
+  if (params.latestSale?.confirmed_at || params.latestSale?.created_at) {
+    return "Venda registrada";
+  }
+
+  if (params.latestSession?.created_at) {
+    return "Sessão recente";
+  }
+
+  return "Sem sinal recente";
 }
 
 export default function TrackingLinkDetailPage() {
@@ -148,11 +134,12 @@ export default function TrackingLinkDetailPage() {
 
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<TrackingLinkDetailResponse | null>(null);
-  const [previewAvailability, setPreviewAvailability] = useState<PreviewAvailabilityResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [updatingAction, setUpdatingAction] = useState<"deactivate" | "reactivate" | null>(null);
+  const [updatingAction, setUpdatingAction] = useState<
+    "deactivate" | "reactivate" | null
+  >(null);
 
   const [investmentEditorOpen, setInvestmentEditorOpen] = useState(false);
   const [investmentMode, setInvestmentMode] = useState<InvestmentMode>("daily");
@@ -167,46 +154,49 @@ export default function TrackingLinkDetailPage() {
 
   useEffect(() => {
     let active = true;
+
     async function load() {
       setLoading(true);
       setErrorMessage(null);
+
       try {
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        const {
+          data: { session },
+          error: sessionError,
+        } = await supabase.auth.getSession();
+
         if (sessionError || !session?.access_token) {
           if (!active) return;
           setDetail(null);
-          setPreviewAvailability(null);
-          setErrorMessage("Sessao expirada. Faca login novamente.");
+          setErrorMessage("Sessão expirada. Faça login novamente.");
           return;
         }
 
-        const headers = { Authorization: `Bearer ${session.access_token}` };
-        const [detailResponse, previewResponse] = await Promise.all([
-          fetch(`/api/tracking-links/${id}`, { method: "GET", cache: "no-store", headers }),
-          fetch("/api/preview-availability", { method: "GET", cache: "no-store", headers }),
-        ]);
+        const detailResponse = await fetch(`/api/tracking-links/${id}`, {
+          method: "GET",
+          cache: "no-store",
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
 
-        const [detailPayload, previewPayload] = await Promise.all([
-          detailResponse.json().catch(() => null) as Promise<TrackingLinkDetailResponse | null>,
-          previewResponse.json().catch(() => null) as Promise<PreviewAvailabilityResponse | null>,
-        ]);
+        const detailPayload = (await detailResponse.json().catch(() => null)) as
+          | TrackingLinkDetailResponse
+          | null;
 
         if (!detailResponse.ok || !detailPayload?.item) {
           if (!active) return;
           setDetail(null);
-          setPreviewAvailability(null);
-          setErrorMessage(detailPayload?.error || "Nao foi possivel carregar este link.");
+          setErrorMessage(
+            detailPayload?.error || "Não foi possível carregar este link."
+          );
           return;
         }
 
         if (!active) return;
         setDetail(detailPayload);
-        setPreviewAvailability(previewResponse.ok ? previewPayload : null);
       } catch {
         if (!active) return;
         setDetail(null);
-        setPreviewAvailability(null);
-        setErrorMessage("Erro de conexao ao carregar o link.");
+        setErrorMessage("Erro de conexão ao carregar o link.");
       } finally {
         if (active) setLoading(false);
       }
@@ -214,12 +204,15 @@ export default function TrackingLinkDetailPage() {
 
     if (!id) {
       setLoading(false);
-      setErrorMessage("ID do link invalido.");
+      setErrorMessage("ID do link inválido.");
       return;
     }
 
     void load();
-    return () => { active = false; };
+
+    return () => {
+      active = false;
+    };
   }, [id, supabase]);
 
   const item = detail?.item ?? null;
@@ -231,11 +224,14 @@ export default function TrackingLinkDetailPage() {
   useEffect(() => {
     if (!investment || investmentEditorOpen) return;
     setInvestmentMode(investment.mode ?? "daily");
-    setInvestmentValueInput(typeof investment.value === "number" ? String(investment.value) : "");
+    setInvestmentValueInput(
+      typeof investment.value === "number" ? String(investment.value) : ""
+    );
   }, [investment, investmentEditorOpen]);
 
   const saleTrackingId = latestSession?.tracking_id?.trim() || null;
   const saleAdId = latestSession?.ad_id?.trim() || null;
+
   const saleSessionExpired = useMemo(() => {
     const expiresAt = latestSession?.expires_at;
     if (!expiresAt) return false;
@@ -246,31 +242,38 @@ export default function TrackingLinkDetailPage() {
 
   const saleContextReady = Boolean(saleTrackingId && saleAdId && !saleSessionExpired);
   const saleBlockedReason = !saleContextReady
-    ? "Ainda nao ha conversa recente pronta para registrar venda."
+    ? "Ainda não há conversa recente pronta para registrar venda."
     : null;
 
-  const previewMode = previewAvailability?.previewMode ?? "none";
-  const decisionCtaHref = previewAvailability?.recommendedHref ?? "/connect-ads";
-  const decisionCtaLabel =
-    previewMode === "full"
-      ? "Abrir leitura"
-      : previewMode === "partial"
-        ? "Abrir leitura inicial"
-        : "Continuar ativacao";
-  const journey = useMemo(() => getJourney(previewAvailability), [previewAvailability]);
-  const originHeadline = "Quanto você investe nesse link?";
-  const originDescription = "Informe o investimento deste link para comparar gasto e retorno com mais clareza.";
-  const nextActionHeadline = "Quanto esse link já vendeu?";
-  const nextActionDescription = "Preencha quando uma conversa deste link virar venda confirmada.";
+  const lastSignalAt =
+    latestAttribution?.created_at ||
+    latestAttribution?.computed_at ||
+    latestSale?.confirmed_at ||
+    latestSale?.created_at ||
+    latestSession?.created_at ||
+    null;
+
+  const latestSignalLabel = getLatestSignalLabel({
+    latestSession,
+    latestSale,
+    latestAttribution,
+  });
+
+  const statusLabel = item
+    ? isOperationalTrackingLink(item)
+      ? "Ativa"
+      : "Inativa"
+    : "-";
 
   async function handleCopy(value: string | null, key: string) {
     if (!value) return;
+
     try {
       await navigator.clipboard.writeText(value);
       setCopiedKey(key);
       window.setTimeout(() => setCopiedKey(null), 1500);
     } catch {
-      setErrorMessage("Nao foi possivel copiar agora.");
+      setErrorMessage("Não foi possível copiar agora.");
     }
   }
 
@@ -280,20 +283,26 @@ export default function TrackingLinkDetailPage() {
       cache: "no-store",
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    const payload = (await response.json().catch(() => null)) as TrackingLinkDetailResponse | null;
+
+    const payload = (await response.json().catch(() => null)) as
+      | TrackingLinkDetailResponse
+      | null;
+
     if (!response.ok || !payload?.item) {
-      throw new Error(payload?.error || "Nao foi possivel atualizar os detalhes.");
+      throw new Error(payload?.error || "Não foi possível atualizar os detalhes.");
     }
+
     setDetail(payload);
   }
 
   async function handleToggleActive() {
     if (!item) return;
+
     const action = isOperationalTrackingLink(item) ? "deactivate" : "reactivate";
 
     if (action === "deactivate") {
       const confirmed = window.confirm(
-        "Ao desativar esta origem, um slot do seu plano sera liberado. Deseja continuar?"
+        "Ao desativar esta origem, um slot do seu plano será liberado. Deseja continuar?"
       );
       if (!confirmed) return;
     }
@@ -303,9 +312,13 @@ export default function TrackingLinkDetailPage() {
     setSuccessMessage(null);
 
     try {
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
       if (sessionError || !session?.access_token) {
-        setErrorMessage("Sessao expirada. Faca login novamente.");
+        setErrorMessage("Sessão expirada. Faça login novamente.");
         return;
       }
 
@@ -318,18 +331,24 @@ export default function TrackingLinkDetailPage() {
         body: JSON.stringify({ action }),
       });
 
-      const payload = (await response.json().catch(() => null)) as TrackingLinkPatchResponse | null;
+      const payload = (await response.json().catch(() => null)) as
+        | TrackingLinkPatchResponse
+        | null;
 
       if (!response.ok) {
         if (payload?.code === "TRACKING_LINK_LIMIT_REACHED") {
-          const limitLabel = typeof payload.limit === "number" ? payload.limit : "o limite do seu plano";
+          const limitLabel =
+            typeof payload.limit === "number"
+              ? payload.limit
+              : "o limite do seu plano";
           setErrorMessage(
             payload.error ||
-              `Voce atingiu ${limitLabel} links ativos no plano. Desative outro link antes de reativar este.`
+              `Você atingiu ${limitLabel} links ativos no plano. Desative outro link antes de reativar este.`
           );
           return;
         }
-        setErrorMessage(payload?.error || "Nao foi possivel atualizar esta origem.");
+
+        setErrorMessage(payload?.error || "Não foi possível atualizar esta origem.");
         return;
       }
 
@@ -343,9 +362,13 @@ export default function TrackingLinkDetailPage() {
         }));
       }
 
-      setSuccessMessage(action === "deactivate" ? "Origem desativada com sucesso." : "Origem reativada com sucesso.");
+      setSuccessMessage(
+        action === "deactivate"
+          ? "Origem desativada com sucesso."
+          : "Origem reativada com sucesso."
+      );
     } catch {
-      setErrorMessage("Erro de conexao ao atualizar esta origem.");
+      setErrorMessage("Erro de conexão ao atualizar esta origem.");
     } finally {
       setUpdatingAction(null);
     }
@@ -356,8 +379,9 @@ export default function TrackingLinkDetailPage() {
 
     const normalized = investmentValueInput.replace(",", ".").trim();
     const value = Number(normalized);
+
     if (!normalized || !Number.isFinite(value) || value < 0) {
-      setInvestmentError("Informe um valor valido para salvar o investimento.");
+      setInvestmentError("Informe um valor válido para salvar o investimento.");
       return;
     }
 
@@ -365,9 +389,13 @@ export default function TrackingLinkDetailPage() {
     setInvestmentError(null);
 
     try {
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
       if (sessionError || !session?.access_token) {
-        setInvestmentError("Sessao expirada. Faca login novamente.");
+        setInvestmentError("Sessão expirada. Faça login novamente.");
         return;
       }
 
@@ -377,12 +405,19 @@ export default function TrackingLinkDetailPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ action: "update_investment", mode: investmentMode, value }),
+        body: JSON.stringify({
+          action: "update_investment",
+          mode: investmentMode,
+          value,
+        }),
       });
 
-      const payload = (await response.json().catch(() => null)) as TrackingLinkPatchResponse | null;
+      const payload = (await response.json().catch(() => null)) as
+        | TrackingLinkPatchResponse
+        | null;
+
       if (!response.ok) {
-        setInvestmentError(payload?.error || "Nao foi possivel salvar o investimento.");
+        setInvestmentError(payload?.error || "Não foi possível salvar o investimento.");
         return;
       }
 
@@ -390,7 +425,7 @@ export default function TrackingLinkDetailPage() {
       setInvestmentEditorOpen(false);
       setSuccessMessage("Investimento salvo.");
     } catch {
-      setInvestmentError("Erro de conexao ao salvar investimento.");
+      setInvestmentError("Erro de conexão ao salvar investimento.");
     } finally {
       setSavingInvestment(false);
     }
@@ -398,14 +433,17 @@ export default function TrackingLinkDetailPage() {
 
   async function handleSaleSubmit() {
     if (!item || !saleContextReady || !saleTrackingId || !saleAdId) {
-      setSaleErrorMessage("Ainda nao ha conversa recente pronta para registrar venda.");
+      setSaleErrorMessage(
+        "Ainda não há conversa recente pronta para registrar venda."
+      );
       return;
     }
 
     const normalized = saleValueInput.replace(",", ".").trim();
     const revenue = Number(normalized);
+
     if (!normalized || !Number.isFinite(revenue) || revenue <= 0) {
-      setSaleErrorMessage("Informe um valor de venda valido e maior que zero.");
+      setSaleErrorMessage("Informe um valor de venda válido e maior que zero.");
       return;
     }
 
@@ -414,9 +452,13 @@ export default function TrackingLinkDetailPage() {
     setSaleSuccessMessage(null);
 
     try {
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
       if (sessionError || !session?.access_token) {
-        setSaleErrorMessage("Sessao expirada. Faca login novamente.");
+        setSaleErrorMessage("Sessão expirada. Faça login novamente.");
         return;
       }
 
@@ -426,12 +468,21 @@ export default function TrackingLinkDetailPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ tracking_id: saleTrackingId, ad_id: saleAdId, revenue }),
+        body: JSON.stringify({
+          tracking_id: saleTrackingId,
+          ad_id: saleAdId,
+          revenue,
+        }),
       });
 
-      const payload = (await response.json().catch(() => null)) as SaleApiResponse | null;
+      const payload = (await response.json().catch(() => null)) as
+        | SaleApiResponse
+        | null;
+
       if (!response.ok) {
-        setSaleErrorMessage(payload?.error || "Nao foi possivel confirmar esta venda.");
+        setSaleErrorMessage(
+          payload?.error || "Não foi possível confirmar esta venda."
+        );
         return;
       }
 
@@ -439,122 +490,387 @@ export default function TrackingLinkDetailPage() {
       setSaleSuccessMessage("Venda registrada.");
       setSaleValueInput("");
     } catch {
-      setSaleErrorMessage("Erro de conexao ao confirmar venda.");
+      setSaleErrorMessage("Erro de conexão ao confirmar venda.");
     } finally {
       setSaleSubmitting(false);
     }
   }
 
-  const lastSignal =
-    latestAttribution?.created_at ||
-    latestAttribution?.computed_at ||
-    latestSale?.confirmed_at ||
-    latestSale?.created_at ||
-    latestSession?.created_at ||
-    null;
-
-  const statusLabel = item ? (isOperationalTrackingLink(item) ? "Ativa" : "Inativa") : "-";
-
   return (
     <main className="min-h-screen bg-[#0D0D0D] px-4 py-8 text-[#F7F3EE] sm:px-6 lg:px-8">
       <div className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.10),transparent_34%)]" />
+
       <div className="relative mx-auto max-w-6xl">
         <ProductNav />
 
         <section className="mt-4 overflow-hidden rounded-[30px] border border-[#514532]/75 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_24%),linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-6 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-8">
           <div className="flex flex-wrap gap-3">
-            <Link href="/dashboard/tracking-links" className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] hover:bg-[#222222]">Voltar para meus links</Link>
+            <Link
+              href="/dashboard/tracking-links"
+              className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] hover:bg-[#222222]"
+            >
+              Voltar para meus links
+            </Link>
             {item ? (
-              <button type="button" onClick={handleToggleActive} disabled={updatingAction !== null} className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] hover:bg-[#222222] disabled:opacity-60">
-                {updatingAction ? "Atualizando..." : isOperationalTrackingLink(item) ? "Desativar" : "Reativar"}
+              <button
+                type="button"
+                onClick={handleToggleActive}
+                disabled={updatingAction !== null}
+                className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] hover:bg-[#222222] disabled:opacity-60"
+              >
+                {updatingAction
+                  ? "Atualizando..."
+                  : isOperationalTrackingLink(item)
+                    ? "Desativar"
+                    : "Reativar"}
               </button>
             ) : null}
           </div>
 
-          {errorMessage ? <div className="mt-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">{errorMessage}</div> : null}
-          {successMessage ? <div className="mt-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-200">{successMessage}</div> : null}
+          {errorMessage ? (
+            <div className="mt-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">
+              {errorMessage}
+            </div>
+          ) : null}
+
+          {successMessage ? (
+            <div className="mt-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+              {successMessage}
+            </div>
+          ) : null}
 
           {loading ? (
-            <div className="mt-8 rounded-2xl border border-[#514532]/70 bg-[#171717] p-6 text-sm text-[#D5C4AB]/80">Carregando detalhes da origem...</div>
+            <div className="mt-8 rounded-2xl border border-[#514532]/70 bg-[#171717] p-6 text-sm text-[#D5C4AB]/80">
+              Carregando detalhes da origem...
+            </div>
           ) : null}
 
           {!loading && item ? (
             <div className="mt-8 space-y-8">
               <section className="rounded-[28px] border border-[#7B5D1D]/70 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.12),transparent_45%),linear-gradient(180deg,rgba(34,27,10,0.75),rgba(17,14,8,0.95))] p-6">
-                <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/90">Link</p>
-                <h1 className="mt-2 text-3xl font-semibold text-[#F7F3EE] sm:text-4xl">{item.name?.trim() || "Origem sem nome"}</h1>
-                <div className="mt-4 inline-flex rounded-full border border-[#7B5D1D]/70 bg-[#FFB800]/10 px-3 py-1 text-xs font-medium text-[#F7D77A]">{statusLabel}</div>
-
-                <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4"><p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">Investimento informado</p><p className="mt-2 text-sm font-semibold text-[#F7F3EE]">{getInvestmentSourceLabel(investment?.source ?? "not_informed")}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">{formatMoney(investment?.value ?? null)} {getInvestmentModeLabel(investment?.mode ?? null)}</p></div>
-                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4"><p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">Ultimo acesso</p><p className="mt-2 text-sm font-semibold text-[#F7F3EE]">{lastSignal ? "Acesso recente" : "Sem acesso recente"}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">{formatDateTime(lastSignal)}</p></div>
-                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4"><p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">Link publico</p><p className="mt-2 text-sm font-semibold text-[#F7F3EE]">{item.slug ? `/r/${item.slug}` : "Sem slug"}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">Criado em {formatShortDate(item.created_at)}</p></div>
-                </div>
-
-                <h2 className="mt-6 text-2xl font-semibold text-[#F7F3EE]">{originHeadline}</h2>
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-[#E8D8BF]/90">{originDescription}</p>
-
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <button type="button" onClick={() => handleCopy(item.public_tracking_url, "hero-public")} className="rounded-xl border border-[#7B5D1D]/65 bg-black/20 px-4 py-2 text-sm text-[#F7F3EE] hover:bg-[#2A2113]">{copiedKey === "hero-public" ? "Link copiado" : "Copiar link"}</button>
-                  <button type="button" onClick={() => setInvestmentEditorOpen((current) => !current)} className="rounded-xl border border-[#7B5D1D]/65 bg-black/20 px-4 py-2 text-sm text-[#F7F3EE] hover:bg-[#2A2113]">Editar investimento</button>
-                </div>
-
-                <div className="mt-6 rounded-2xl border border-[#7B5D1D]/65 bg-black/20 p-4">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">Investimento deste link</p>
-                  <p className="mt-2 text-sm text-[#F7F3EE]">{formatMoney(investment?.value ?? null)} {getInvestmentModeLabel(investment?.mode ?? null)}</p>
-                  <p className="mt-1 text-xs text-[#D5C4AB]/75">Fonte: {getInvestmentSourceLabel(investment?.source ?? "not_informed")} · Atualizado em {formatDateTime(investment?.updated_at ?? null)}</p>
-
-                  {investmentEditorOpen ? (
-                    <div className="mt-4 rounded-2xl border border-[#514532]/70 bg-[#111111]/70 p-4">
-                      <div className="inline-flex rounded-full border border-[#514532]/80 bg-[#171717] p-1">
-                        <button type="button" onClick={() => setInvestmentMode("daily")} className={`rounded-full px-4 py-2 text-sm ${investmentMode === "daily" ? "bg-[#FFB800] text-[#2A1A00]" : "text-[#D5C4AB]/80"}`}>Por dia</button>
-                        <button type="button" onClick={() => setInvestmentMode("last_7d")} className={`rounded-full px-4 py-2 text-sm ${investmentMode === "last_7d" ? "bg-[#FFB800] text-[#2A1A00]" : "text-[#D5C4AB]/80"}`}>Ultimos 7 dias</button>
-                      </div>
-                      <input type="number" min="0" step="0.01" inputMode="decimal" value={investmentValueInput} onChange={(event) => setInvestmentValueInput(event.target.value)} placeholder="0,00" className="mt-4 w-full rounded-xl border border-[#514532]/80 bg-[#171717] px-3 py-2.5 text-sm text-[#F7F3EE] outline-none" />
-                      {investmentError ? <div className="mt-3 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">{investmentError}</div> : null}
-                      <div className="mt-4 flex gap-3"><button type="button" onClick={handleSaveInvestment} disabled={savingInvestment} className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00] disabled:opacity-60">{savingInvestment ? "Salvando..." : "Salvar"}</button><button type="button" onClick={() => setInvestmentEditorOpen(false)} className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1]">Cancelar</button></div>
+                <div className="flex flex-wrap items-start justify-between gap-5">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/90">
+                      Link
+                    </p>
+                    <h1 className="mt-2 text-3xl font-semibold text-[#F7F3EE] sm:text-4xl">
+                      {item.name?.trim() || "Origem sem nome"}
+                    </h1>
+                    <div className="mt-4 inline-flex rounded-full border border-[#7B5D1D]/70 bg-[#FFB800]/10 px-3 py-1 text-xs font-medium text-[#F7D77A]">
+                      {statusLabel}
                     </div>
-                  ) : null}
-                </div>
-              </section>
-
-              <section className="rounded-[24px] border border-[#7B5D1D]/70 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.09),transparent_60%),linear-gradient(180deg,rgba(34,27,10,0.7),rgba(17,14,8,0.92))] p-5">
-                <p className="text-[11px] uppercase tracking-[0.16em] text-[#F7D77A]/85">O que fazer agora</p>
-                <h3 className="mt-2 text-xl font-semibold text-[#F7F3EE]">{nextActionHeadline}</h3>
-                <p className="mt-2 text-sm leading-6 text-[#E8D8BF]/90">{nextActionDescription}</p>
-                <div className="mt-5 flex flex-wrap gap-3">
-                  <button type="button" onClick={() => { const el = document.getElementById("sale-form"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00]">Registrar venda</button>
-                  <Link href={decisionCtaHref} className="rounded-xl border border-[#7B5D1D]/65 bg-black/20 px-4 py-2 text-sm text-[#F7F3EE]">{decisionCtaLabel}</Link>
-                </div>
-
-                <div id="sale-form" className="mt-6 rounded-2xl border border-[#514532]/70 bg-[#111111]/70 p-4">
-                  <p className="text-sm font-semibold text-[#F7F3EE]">Registrar venda</p>
-                  <p className="mt-1 text-sm text-[#D5C4AB]/82">Preencha quando uma conversa deste link virar venda confirmada.</p>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-                    <input type="number" min="0.01" step="0.01" inputMode="decimal" value={saleValueInput} onChange={(event) => setSaleValueInput(event.target.value)} disabled={!saleContextReady || saleSubmitting} placeholder="0,00" className="w-full rounded-xl border border-[#514532]/80 bg-[#171717] px-3 py-2.5 text-sm text-[#F7F3EE] outline-none disabled:opacity-60" />
-                    <button type="button" onClick={handleSaleSubmit} disabled={!saleContextReady || saleSubmitting} className="rounded-xl bg-[#FFB800] px-4 py-2.5 text-sm font-semibold text-[#2A1A00] disabled:opacity-60">{saleSubmitting ? "Registrando..." : "Confirmar venda"}</button>
                   </div>
-                  {!saleContextReady && saleBlockedReason ? <div className="mt-4 rounded-2xl border border-amber-400/25 bg-amber-400/10 p-3 text-sm text-amber-100">{saleBlockedReason}</div> : null}
-                  {saleErrorMessage ? <div className="mt-4 rounded-2xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">{saleErrorMessage}</div> : null}
-                  {saleSuccessMessage ? <div className="mt-4 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">{saleSuccessMessage}</div> : null}
+
+                  <div className="min-w-[240px] rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4">
+                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/60">
+                      Link público desta origem
+                    </p>
+                    <p className="mt-2 text-lg font-semibold text-[#F7F3EE]">
+                      {item.slug ? `/r/${item.slug}` : "Sem slug"}
+                    </p>
+                    <p className="mt-1 text-xs text-[#D5C4AB]/75">
+                      Criado em {formatShortDate(item.created_at)}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(item.public_tracking_url, "public-link")}
+                      className="mt-4 inline-flex min-h-11 items-center justify-center rounded-2xl border border-[#514532]/80 bg-[#171717] px-4 text-sm text-[#E5E2E1]"
+                    >
+                      {copiedKey === "public-link" ? "Link copiado" : "Copiar link"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4">
+                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">
+                      Último sinal
+                    </p>
+                    <p className="mt-2 text-sm font-semibold text-[#F7F3EE]">
+                      {latestSignalLabel}
+                    </p>
+                    <p className="mt-1 text-xs text-[#D5C4AB]/75">
+                      {formatDateTime(lastSignalAt)}
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4">
+                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">
+                      Investimento atual
+                    </p>
+                    <p className="mt-2 text-sm font-semibold text-[#F7F3EE]">
+                      {formatMoney(investment?.value ?? null)}
+                    </p>
+                    <p className="mt-1 text-xs text-[#D5C4AB]/75">
+                      {getInvestmentSourceLabel(investment?.source ?? "not_informed")} · {getInvestmentModeLabel(investment?.mode ?? null)}
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4">
+                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">
+                      Contexto para venda
+                    </p>
+                    <p className="mt-2 text-sm font-semibold text-[#F7F3EE]">
+                      {saleContextReady ? "Pronto para confirmar" : "Aguardando conversa recente"}
+                    </p>
+                    <p className="mt-1 text-xs text-[#D5C4AB]/75">
+                      Expira em {formatDateTime(latestSession?.expires_at || null)}
+                    </p>
+                  </div>
                 </div>
               </section>
 
-              <details className="rounded-[24px] border border-[#514532]/65 bg-[linear-gradient(180deg,rgba(22,22,22,0.92),rgba(14,14,14,0.94))] p-5">
-                <summary className="cursor-pointer list-none text-sm font-medium text-[#F7F3EE] marker:hidden">
-                  Ver detalhes deste link
-                </summary>
-                <div className="mt-5 grid gap-4 md:grid-cols-3">
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">Ultimo acesso</p><p className="mt-2 text-sm text-[#F7F3EE]">{formatDateTime(latestSession?.created_at || null)}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">tracking_id: {latestSession?.tracking_id || "-"}</p></div>
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">Venda mais recente</p><p className="mt-2 text-sm text-[#F7F3EE]">{formatMoney(latestSale?.revenue ?? latestSale?.value ?? null)}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">{formatDateTime(latestSale?.confirmed_at || latestSale?.created_at || null)}</p></div>
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">Venda atribuida</p><p className="mt-2 text-sm text-[#F7F3EE]">{formatDateTime(latestAttribution?.created_at || latestAttribution?.computed_at || null)}</p><p className="mt-1 text-xs text-[#D5C4AB]/75">order_id: {latestAttribution?.order_id || "-"}</p></div>
+              <section className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+                <div className="space-y-6">
+                  <section className="rounded-[26px] border border-[#7B5D1D]/70 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.12),transparent_55%),linear-gradient(180deg,rgba(37,30,12,0.90),rgba(18,15,9,0.96))] p-6 shadow-[0_20px_60px_rgba(0,0,0,0.26)]">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/85">
+                          Ação principal
+                        </p>
+                        <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#F7F3EE]">
+                          Editar investimento
+                        </h2>
+                        <p className="mt-3 max-w-2xl text-sm leading-6 text-[#E8D8BF]/90">
+                          Atualize quanto esta origem recebe para comparar gasto e retorno com mais clareza.
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setInvestmentEditorOpen((current) => !current)}
+                        className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#FFB800] px-5 text-sm font-semibold text-[#2A1A00] transition hover:brightness-105"
+                      >
+                        {investmentEditorOpen ? "Fechar edição" : "Editar investimento"}
+                      </button>
+                    </div>
+
+                    <div className="mt-6 rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-5">
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/60">
+                        Investimento deste link
+                      </p>
+                      <p className="mt-3 text-3xl font-semibold text-[#F7F3EE]">
+                        {formatMoney(investment?.value ?? null)}
+                      </p>
+                      <p className="mt-2 text-sm text-[#D5C4AB]/82">
+                        {getInvestmentSourceLabel(investment?.source ?? "not_informed")} · {getInvestmentModeLabel(investment?.mode ?? null)}
+                      </p>
+                      <p className="mt-1 text-xs text-[#D5C4AB]/70">
+                        Atualizado em {formatDateTime(investment?.updated_at ?? null)}
+                      </p>
+                    </div>
+
+                    {investmentEditorOpen ? (
+                      <div className="mt-6 rounded-2xl border border-[#7B5D1D]/60 bg-[#111111]/78 p-5">
+                        <div className="inline-flex rounded-full border border-[#514532]/80 bg-[#171717] p-1">
+                          <button
+                            type="button"
+                            onClick={() => setInvestmentMode("daily")}
+                            className={`rounded-full px-4 py-2 text-sm ${
+                              investmentMode === "daily"
+                                ? "bg-[#FFB800] text-[#2A1A00]"
+                                : "text-[#D5C4AB]/80"
+                            }`}
+                          >
+                            Por dia
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setInvestmentMode("last_7d")}
+                            className={`rounded-full px-4 py-2 text-sm ${
+                              investmentMode === "last_7d"
+                                ? "bg-[#FFB800] text-[#2A1A00]"
+                                : "text-[#D5C4AB]/80"
+                            }`}
+                          >
+                            Últimos 7 dias
+                          </button>
+                        </div>
+
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          inputMode="decimal"
+                          value={investmentValueInput}
+                          onChange={(event) => setInvestmentValueInput(event.target.value)}
+                          placeholder="0,00"
+                          className="mt-4 w-full rounded-2xl border border-[#514532]/80 bg-[#171717] px-4 py-3 text-base text-[#F7F3EE] outline-none"
+                        />
+
+                        {investmentError ? (
+                          <div className="mt-4 rounded-2xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">
+                            {investmentError}
+                          </div>
+                        ) : null}
+
+                        <div className="mt-4 flex flex-wrap gap-3">
+                          <button
+                            type="button"
+                            onClick={handleSaveInvestment}
+                            disabled={savingInvestment}
+                            className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#FFB800] px-5 text-sm font-semibold text-[#2A1A00] disabled:opacity-60"
+                          >
+                            {savingInvestment ? "Salvando..." : "Salvar investimento"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setInvestmentEditorOpen(false)}
+                            className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-[#514532]/80 bg-[#171717] px-5 text-sm text-[#E5E2E1]"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </section>
+
+                  <section className="rounded-[26px] border border-emerald-500/35 bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.12),transparent_55%),linear-gradient(180deg,rgba(9,28,23,0.92),rgba(9,18,16,0.96))] p-6 shadow-[0_20px_60px_rgba(0,0,0,0.22)]">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.18em] text-emerald-200/85">
+                          Ação principal
+                        </p>
+                        <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#F7F3EE]">
+                          Registrar venda
+                        </h2>
+                        <p className="mt-3 max-w-2xl text-sm leading-6 text-[#D5F2E8]/88">
+                          Confirme a venda desta origem quando a conversa realmente fechar.
+                        </p>
+                      </div>
+
+                      <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-right">
+                        <p className="text-[11px] uppercase tracking-[0.16em] text-emerald-100/70">
+                          Contexto atual
+                        </p>
+                        <p className="mt-2 text-sm font-semibold text-[#F7F3EE]">
+                          {saleContextReady ? "Pronto para confirmar" : "Aguardando conversa recente"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-6 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+                      <div>
+                        <label className="text-[11px] uppercase tracking-[0.16em] text-emerald-100/70">
+                          Valor da venda
+                        </label>
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          inputMode="decimal"
+                          value={saleValueInput}
+                          onChange={(event) => setSaleValueInput(event.target.value)}
+                          disabled={!saleContextReady || saleSubmitting}
+                          placeholder="0,00"
+                          className="mt-2 w-full rounded-2xl border border-emerald-400/20 bg-[#0E1715] px-4 py-3 text-base text-[#F7F3EE] outline-none disabled:opacity-60"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleSaleSubmit}
+                        disabled={!saleContextReady || saleSubmitting}
+                        className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#FFB800] px-5 text-sm font-semibold text-[#2A1A00] disabled:opacity-60"
+                      >
+                        {saleSubmitting ? "Registrando..." : "Registrar venda"}
+                      </button>
+                    </div>
+
+                    <div className="mt-4 grid gap-3 md:grid-cols-2">
+                      <div className="rounded-2xl border border-emerald-400/15 bg-black/15 p-4">
+                        <p className="text-[11px] uppercase tracking-[0.16em] text-emerald-100/60">
+                          tracking_id usado
+                        </p>
+                        <p className="mt-2 text-sm font-semibold text-[#F7F3EE] break-all">
+                          {saleTrackingId || "-"}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-emerald-400/15 bg-black/15 p-4">
+                        <p className="text-[11px] uppercase tracking-[0.16em] text-emerald-100/60">
+                          Sessão expira em
+                        </p>
+                        <p className="mt-2 text-sm font-semibold text-[#F7F3EE]">
+                          {formatDateTime(latestSession?.expires_at || null)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {!saleContextReady && saleBlockedReason ? (
+                      <div className="mt-4 rounded-2xl border border-amber-400/25 bg-amber-400/10 p-3 text-sm text-amber-100">
+                        {saleBlockedReason}
+                      </div>
+                    ) : null}
+
+                    {saleErrorMessage ? (
+                      <div className="mt-4 rounded-2xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">
+                        {saleErrorMessage}
+                      </div>
+                    ) : null}
+
+                    {saleSuccessMessage ? (
+                      <div className="mt-4 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+                        {saleSuccessMessage}
+                      </div>
+                    ) : null}
+                  </section>
                 </div>
-              </details>
-         </div>
+
+                <div className="space-y-6">
+                  <section className="rounded-[24px] border border-white/10 bg-white/[0.03] p-5">
+                    <p className="text-[11px] uppercase tracking-[0.16em] text-white/45">
+                      Histórico desta origem
+                    </p>
+                    <div className="mt-5 grid gap-4">
+                      <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+                        <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">
+                          Última sessão
+                        </p>
+                        <p className="mt-2 text-sm text-[#F7F3EE]">
+                          {formatDateTime(latestSession?.created_at || null)}
+                        </p>
+                        <p className="mt-1 text-xs text-[#D5C4AB]/75 break-all">
+                          tracking_id: {latestSession?.tracking_id || "-"}
+                        </p>
+                      </div>
+
+                      <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+                        <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">
+                          Última venda
+                        </p>
+                        <p className="mt-2 text-sm text-[#F7F3EE]">
+                          {formatMoney(latestSale?.revenue ?? latestSale?.value ?? null)}
+                        </p>
+                        <p className="mt-1 text-xs text-[#D5C4AB]/75">
+                          {formatDateTime(
+                            latestSale?.confirmed_at || latestSale?.created_at || null
+                          )}
+                        </p>
+                      </div>
+
+                      <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+                        <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">
+                          Última atribuição
+                        </p>
+                        <p className="mt-2 text-sm text-[#F7F3EE]">
+                          {formatDateTime(
+                            latestAttribution?.created_at ||
+                              latestAttribution?.computed_at ||
+                              null
+                          )}
+                        </p>
+                        <p className="mt-1 text-xs text-[#D5C4AB]/75 break-all">
+                          order_id: {latestAttribution?.order_id || "-"}
+                        </p>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </section>
+            </div>
           ) : null}
         </section>
       </div>
     </main>
   );
 }
-

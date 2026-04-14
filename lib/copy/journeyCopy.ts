@@ -28,6 +28,11 @@
         description:
           "Use quando parte da sua verba também passa por campanhas do Google.",
       },
+      shopify: {
+        title: "Configurar Shopify",
+        description:
+          "Use quando suas vendas entram pela Shopify e você quer confirmar pedidos no sistema via webhook.",
+      },
     },
     readyEyebrow: "Conexão confirmada",
     readyTitle: "Agora sua leitura pode ganhar mais contexto",
@@ -36,17 +41,44 @@
     pendingEyebrow: "Quando fizer sentido",
     pendingTitle: "Conecte uma fonte para enriquecer a leitura",
     pendingBody:
-      "Você já pode seguir com a jornada principal pelos links. Quando quiser mais contexto por campanha e conta, conecte Meta ou Google e depois volte para a leitura.",
+      "Você já pode seguir com a jornada principal pelos links. Quando quiser mais contexto por campanha e conta, conecte Meta, Google ou configure Shopify e depois volte para a leitura.",
     pendingSteps: [
-      "Use um dos botões acima para conectar uma fonte real.",
-      "Depois confirme se a conta apareceu conectada.",
+      "Use um dos blocos acima para conectar uma fonte real.",
+      "Depois confirme se a conta ou integração apareceu pronta.",
       "Com a conexão pronta, volte para a leitura com mais contexto disponível.",
     ],
     connectedProvidersLabel: "Fontes conectadas",
-    successMessage:
-      "Conexão confirmada. Agora sua leitura pode seguir com mais contexto.",
+    currentStatusEyebrow: "Estado atual",
     primaryCtaLabel: "Abrir leitura",
     secondaryCtaLabel: "Abrir ajuda",
+    successMessage:
+      "Conexão confirmada. Agora sua leitura pode seguir com mais contexto.",
+    nextActionLabels: {
+      open_preview: "Abrir leitura com mais contexto",
+      create_first_link: "Criar meu primeiro link",
+      review_bindings: "Revisar meus links",
+      retry_sync: "Tentar novamente",
+      wait_for_processing: "Atualizar status",
+    },
+    summaryLabels: {
+      adAccountsFound: "Contas encontradas",
+      campaignsFound: "Campanhas",
+      adsFound: "Anúncios",
+      matchedOrigins: "Origens reconhecidas",
+      unmatchedCampaigns: "Campanhas sem vínculo",
+    },
+    warnings: {
+      post_connect_sync_failed:
+        "A conexão foi recebida, mas ainda não conseguimos concluir a leitura desta conta.",
+      no_tracking_links_to_bind:
+        "Ainda não existe link em circulação para ligar com as campanhas encontradas.",
+      inventory_without_bindings:
+        "Encontramos inventário na conta, mas ainda falta ligar isso às suas origens principais.",
+    },
+    shopifySetup: {
+      href: "/help",
+      ctaLabel: "Ver passo a passo",
+    },
     errors: {
       tenant_not_found:
         "Não foi possível identificar sua conta. Faça login de novo e tente mais uma vez.",

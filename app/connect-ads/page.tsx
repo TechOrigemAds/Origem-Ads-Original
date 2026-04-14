@@ -46,27 +46,6 @@ function toSingle(value: string | string[] | undefined): string | null {
   return null;
 }
 
-function resolvePrimaryCtaLabel(summary: SummaryLike | null): string | null {
-  if (!summary) {
-    return null;
-  }
-
-  switch (summary.nextAction) {
-    case "open_preview":
-      return "Abrir leitura com mais contexto";
-    case "create_first_link":
-      return "Criar meu primeiro link";
-    case "review_bindings":
-      return "Revisar meus links";
-    case "retry_sync":
-      return "Tentar novamente";
-    case "wait_for_processing":
-      return "Atualizar status";
-    default:
-      return null;
-  }
-}
-
 function resolveStatusContent(params: {
   summary: SummaryLike | null;
   copy: typeof journeyCopy.connectAds;
@@ -80,22 +59,10 @@ function resolveStatusContent(params: {
   }
 
   return {
-    eyebrow: "Estado atual",
+    eyebrow: params.copy.currentStatusEyebrow,
     title: params.summary.headline,
     body: params.summary.summary,
   };
-}
-
-function resolveWarningMessage(warning: PostConnectWarning): string {
-  if (warning === "post_connect_sync_failed") {
-    return "A conexão foi recebida, mas ainda não conseguimos concluir a leitura desta conta.";
-  }
-
-  if (warning === "no_tracking_links_to_bind") {
-    return "Ainda não existe link em circulação para ligar com as campanhas encontradas.";
-  }
-
-  return "Encontramos inventário na conta, mas ainda falta ligar isso às suas origens principais.";
 }
 
 export default async function ConnectAdsPage({
@@ -127,7 +94,7 @@ export default async function ConnectAdsPage({
     context.destination && summary
       ? {
           href: context.destination,
-          label: resolvePrimaryCtaLabel(summary),
+          label: copy.nextActionLabels[summary.nextAction],
         }
       : null;
 
@@ -217,6 +184,21 @@ export default async function ConnectAdsPage({
                 </button>
               </form>
 
+              <Link
+                href={copy.shopifySetup.href}
+                className="block w-full rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/80 px-4 py-4 text-left transition-colors hover:border-[#6B5B43] hover:bg-[#23211F]"
+              >
+                <span className="block text-base font-semibold text-[#E5E2E1]">
+                  {copy.providers.shopify.title}
+                </span>
+                <span className="mt-1 block text-sm text-[#D5C4AB]/80">
+                  {copy.providers.shopify.description}
+                </span>
+                <span className="mt-3 inline-flex rounded-full border border-[#FFB800]/20 bg-[#FFB800]/10 px-3 py-1 text-xs font-semibold text-[#FFDCA1]">
+                  {copy.shopifySetup.ctaLabel}
+                </span>
+              </Link>
+
               {errorMessage ? (
                 <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
                   {errorMessage}
@@ -262,31 +244,31 @@ export default async function ConnectAdsPage({
                   {summary ? (
                     <div className="grid gap-3 rounded-xl border border-[#514532]/60 bg-[#151515] p-4 text-sm text-[#EDE7DA]">
                       <div className="flex items-center justify-between gap-4">
-                        <span>Contas encontradas</span>
+                        <span>{copy.summaryLabels.adAccountsFound}</span>
                         <strong className="text-[#F7F3EE]">
                           {summary.inventory.adAccountsFound}
                         </strong>
                       </div>
                       <div className="flex items-center justify-between gap-4">
-                        <span>Campanhas</span>
+                        <span>{copy.summaryLabels.campaignsFound}</span>
                         <strong className="text-[#F7F3EE]">
                           {summary.inventory.campaignsFound}
                         </strong>
                       </div>
                       <div className="flex items-center justify-between gap-4">
-                        <span>Anúncios</span>
+                        <span>{copy.summaryLabels.adsFound}</span>
                         <strong className="text-[#F7F3EE]">
                           {summary.inventory.adsFound}
                         </strong>
                       </div>
                       <div className="flex items-center justify-between gap-4">
-                        <span>Origens reconhecidas</span>
+                        <span>{copy.summaryLabels.matchedOrigins}</span>
                         <strong className="text-[#F7F3EE]">
                           {summary.binding.matchedOrigins}
                         </strong>
                       </div>
                       <div className="flex items-center justify-between gap-4">
-                        <span>Campanhas sem vínculo</span>
+                        <span>{copy.summaryLabels.unmatchedCampaigns}</span>
                         <strong className="text-[#F7F3EE]">
                           {summary.binding.unmatchedCampaigns}
                         </strong>
@@ -301,7 +283,7 @@ export default async function ConnectAdsPage({
                           key={warning}
                           className="rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-100"
                         >
-                          {resolveWarningMessage(warning)}
+                          {copy.warnings[warning]}
                         </p>
                       ))}
                     </div>
