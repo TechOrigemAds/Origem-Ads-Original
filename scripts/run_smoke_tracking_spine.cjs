@@ -748,15 +748,39 @@ async function run() {
   logGateHeader("STEP dashboard");
   const dashboardRadarPage = await fetchWithTimeout(
     `${APP_URL}/dashboard/radar`,
-    { method: "GET" },
+    { method: "GET", redirect: "manual" },
     30000
   );
 
   const dashboardRadarHtml = await dashboardRadarPage.text();
+  const dashboardRadarLocation = dashboardRadarPage.headers.get("location") || "";
+  const redirectStatuses = new Set([301, 302, 303, 307, 308]);
+  const isRedirectToDashboard =
+    redirectStatuses.has(dashboardRadarPage.status) &&
+    dashboardRadarLocation.includes("/dashboard") &&
+    !dashboardRadarLocation.includes("/dashboard/radar");
+  const isLegacyRadarPage =
+    dashboardRadarPage.status === 200 &&
+    /sua leitura|montando sua leitura|coleta pausada|próximo passo|proximo passo/i.test(
+      dashboardRadarHtml
+    );
 
-  const dashboardConsumptionHint = fs
-    .readFileSync(path.join(process.cwd(), "app/dashboard/radar/page.tsx"), "utf8")
-    .includes('fetch("/api/radar"');
+  if (!isRedirectToDashboard && !isLegacyRadarPage) {
+    fail("dashboard_radar_route_unexpected_behavior", {
+      status: dashboardRadarPage.status,
+      location: dashboardRadarLocation || null,
+      body_preview_300: truncateText(dashboardRadarHtml, 300),
+    });
+  }
+
+  checks.push(
+    buildCheck("dashboard_radar_alias_or_legacy_compatible", true, {
+      status: dashboardRadarPage.status,
+      redirect_to_dashboard: isRedirectToDashboard,
+      legacy_page_detected: isLegacyRadarPage,
+      location: dashboardRadarLocation || null,
+    })
+  );
 
   const evidence = {
     executed_at: nowIso(),
@@ -804,8 +828,9 @@ async function run() {
     },
     dashboard_radar: {
       status: dashboardRadarPage.status,
-      contains_title_hint: dashboardRadarHtml.includes("Radar de decisao"),
-      consumes_api_radar_in_source: dashboardConsumptionHint,
+      redirect_to_dashboard: isRedirectToDashboard,
+      legacy_page_detected: isLegacyRadarPage,
+      location: dashboardRadarLocation || null,
     },
     checks,
   };
