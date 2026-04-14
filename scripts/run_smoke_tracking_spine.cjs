@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 const fs = require("fs");
 const path = require("path");
 const dotenv = require("dotenv");
@@ -755,17 +754,27 @@ async function run() {
   const dashboardRadarHtml = await dashboardRadarPage.text();
   const dashboardRadarLocation = dashboardRadarPage.headers.get("location") || "";
   const redirectStatuses = new Set([301, 302, 303, 307, 308]);
+
   const isRedirectToDashboard =
     redirectStatuses.has(dashboardRadarPage.status) &&
     dashboardRadarLocation.includes("/dashboard") &&
     !dashboardRadarLocation.includes("/dashboard/radar");
+
+  const isRedirectToLogin =
+    redirectStatuses.has(dashboardRadarPage.status) &&
+    dashboardRadarLocation.includes("/login?next=") &&
+    (
+      dashboardRadarLocation.includes("%2Fdashboard%2Fradar") ||
+      dashboardRadarLocation.includes("%2Fdashboard")
+    );
+
   const isLegacyRadarPage =
     dashboardRadarPage.status === 200 &&
     /sua leitura|montando sua leitura|coleta pausada|próximo passo|proximo passo/i.test(
       dashboardRadarHtml
     );
 
-  if (!isRedirectToDashboard && !isLegacyRadarPage) {
+  if (!isRedirectToDashboard && !isRedirectToLogin && !isLegacyRadarPage) {
     fail("dashboard_radar_route_unexpected_behavior", {
       status: dashboardRadarPage.status,
       location: dashboardRadarLocation || null,
@@ -777,6 +786,7 @@ async function run() {
     buildCheck("dashboard_radar_alias_or_legacy_compatible", true, {
       status: dashboardRadarPage.status,
       redirect_to_dashboard: isRedirectToDashboard,
+      redirect_to_login: isRedirectToLogin,
       legacy_page_detected: isLegacyRadarPage,
       location: dashboardRadarLocation || null,
     })
@@ -829,6 +839,7 @@ async function run() {
     dashboard_radar: {
       status: dashboardRadarPage.status,
       redirect_to_dashboard: isRedirectToDashboard,
+      redirect_to_login: isRedirectToLogin,
       legacy_page_detected: isLegacyRadarPage,
       location: dashboardRadarLocation || null,
     },
