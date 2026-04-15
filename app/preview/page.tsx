@@ -143,22 +143,22 @@ function resolvePartialAction(params: {
 
   if (nextStep.href === "/dashboard/tracking-links/new") {
     return {
-      primaryHref: nextStep.href,
-      primaryLabel: nextStep.label,
-      secondaryHref: "/paywall",
-      secondaryLabel: "Abrir leitura completa agora",
+      primaryHref: "/paywall",
+      primaryLabel: "Abrir leitura completa agora",
+      secondaryHref: nextStep.href,
+      secondaryLabel: nextStep.label,
       helper:
-        "Sua conta já saiu do zero. A leitura completa cresce melhor quando mais de um link começa a mostrar sinal.",
+        "Você já saiu do zero. A visão completa agora é o passo mais valioso; criar mais links continua sendo útil para fortalecer a leitura depois.",
     };
   }
 
   return {
-    primaryHref: nextStep.href,
-    primaryLabel: nextStep.label,
-    secondaryHref: "/paywall",
-    secondaryLabel: "Abrir leitura completa agora",
+    primaryHref: "/paywall",
+    primaryLabel: "Abrir leitura completa agora",
+    secondaryHref: nextStep.href,
+    secondaryLabel: nextStep.label,
     helper:
-      "Você já tem sinal real. Agora pode continuar alimentando a leitura ou seguir para a visão completa com mais contexto.",
+      "Você já tem sinal real. A visão completa é o próximo passo principal; continuar alimentando seus links ajuda a aprofundar a leitura ao longo do tempo.",
   };
 }
 
@@ -247,7 +247,7 @@ function buildPartialCards(params: {
     eyebrow: "Saiba o próximo passo",
     title: nextStepLabel,
     body:
-      "O objetivo agora é simples: colocar mais de um link em circulação até a leitura mostrar contraste suficiente para abrir a visão completa.",
+      "Você pode continuar alimentando seus links, mas a visão completa já é o próximo passo principal para transformar os sinais atuais em leitura mais clara.",
     proof:
       signals.attributionResultsCount > 0
         ? `${formatCountChunk(
@@ -255,7 +255,7 @@ function buildPartialCards(params: {
             "leitura confirmada",
             "leituras confirmadas"
           )}`
-        : "A visão completa aparece quando mais de um link acumula leitura suficiente.",
+        : "A visão completa ajuda a interpretar melhor o que sua conta já começou a mostrar.",
     tone: "observe" as const,
   };
 
@@ -407,7 +407,7 @@ export default async function PreviewPage() {
                 },
                 {
                   label: "Próximo ganho",
-                  value: "Comparar melhor seus links",
+                  value: "Leitura completa com mais contexto",
                 },
               ]}
             />

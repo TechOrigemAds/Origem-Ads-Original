@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -82,63 +83,48 @@ function shortPublicPath(url: string | null): string {
   }
 }
 
-function StepChip({
-  index,
-  title,
-  description,
-}: {
-  index: string;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-[#514532]/65 bg-[#141414]/90 p-4">
-      <div className="flex items-center gap-3">
-        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#7B5D1D]/70 bg-[#FFB800]/10 text-xs font-semibold text-[#F7D77A]">
-          {index}
-        </span>
-        <p className="text-sm font-semibold text-[#F7F3EE]">{title}</p>
-      </div>
-      <p className="mt-2 text-sm leading-6 text-[#D5C4AB]/78">{description}</p>
-    </div>
-  );
-}
-
 function NewTrackingLinkSkeleton() {
   return (
     <main className={`${authTheme.shell} px-4 sm:px-6 lg:px-8`}>
       <div className={authTheme.shellGlowTop} />
       <div className={authTheme.shellGlowRight} />
 
-      <div className="relative z-10 mx-auto max-w-5xl">
+      <div className="relative z-10 mx-auto max-w-6xl">
         <div className="mb-4 h-[74px] rounded-[18px] border border-white/10 bg-[rgba(8,16,28,0.86)] shadow-[0_20px_60px_rgba(0,0,0,0.28)]" />
 
         <section
-          className={`${authTheme.card} mt-4 overflow-hidden border-[#514532]/80 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_26%),linear-gradient(180deg,#131313_0%,#0D0D0D_100%)]`}
+          className={`${authTheme.card} mt-4 overflow-hidden border-[#3E3426]/80 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.06),transparent_22%),linear-gradient(180deg,#121212_0%,#0C0C0D_100%)]`}
         >
           <div className="space-y-4">
-            <div className="h-3 w-28 rounded-full bg-white/10" />
-            <div className="h-12 w-full max-w-2xl rounded-2xl bg-white/10" />
-            <div className="h-4 w-full max-w-3xl rounded-full bg-white/10" />
-            <div className="h-4 w-full max-w-xl rounded-full bg-white/5" />
+            <div className="h-3 w-24 rounded-full bg-white/10" />
+            <div className="h-10 w-full max-w-xl rounded-2xl bg-white/10" />
+            <div className="h-4 w-full max-w-2xl rounded-full bg-white/10" />
           </div>
 
-          <div className="mt-8 grid gap-3 md:grid-cols-3">
-            <div className="h-24 rounded-2xl border border-[#514532]/65 bg-[#141414]/70" />
-            <div className="h-24 rounded-2xl border border-[#514532]/65 bg-[#141414]/70" />
-            <div className="h-24 rounded-2xl border border-[#514532]/65 bg-[#141414]/70" />
-          </div>
-
-          <div className="mt-10 mx-auto max-w-3xl rounded-[30px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(24,24,24,0.94),rgba(16,16,16,0.94))] p-4 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-6">
-            <div className="space-y-6">
-              <div className="h-24 rounded-2xl border border-[#514532]/60 bg-[#111111]/60" />
-              <div className="h-64 rounded-[24px] border border-[#514532]/60 bg-[#111111]/60" />
-              <div className="h-12 rounded-xl bg-white/10" />
-            </div>
+          <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="h-[520px] rounded-[28px] border border-white/8 bg-white/[0.03]" />
+            <div className="h-[520px] rounded-[28px] border border-white/8 bg-white/[0.02]" />
           </div>
         </section>
       </div>
     </main>
+  );
+}
+
+function MetaChip({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-white/8 bg-white/[0.025] px-4 py-3">
+      <p className="text-[10px] uppercase tracking-[0.18em] text-[#C9BBA2]/46">
+        {label}
+      </p>
+      <p className="mt-2 text-sm font-medium text-[#F7F3EE]">{value}</p>
+    </div>
   );
 }
 
@@ -415,299 +401,174 @@ export default function NewTrackingLinkPage() {
       <div className={authTheme.shellGlowTop} />
       <div className={authTheme.shellGlowRight} />
 
-      <div className="relative z-10 mx-auto max-w-5xl">
+      <div className="relative z-10 mx-auto max-w-6xl">
         <ProductNav />
 
         <section
-          className={`${authTheme.card} mt-4 overflow-hidden border-[#514532]/80 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_26%),linear-gradient(180deg,#131313_0%,#0D0D0D_100%)]`}
+          className={`${authTheme.card} mt-4 overflow-hidden border-[#3E3426]/80 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.06),transparent_22%),linear-gradient(180deg,#121212_0%,#0C0C0D_100%)]`}
         >
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,184,0,0.32),transparent)]" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,184,0,0.20),transparent)]" />
 
-          <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="max-w-3xl">
               <p className={authTheme.overline}>
-                {createdUrl ? "Link criado" : "Primeiro passo"}
+                {createdUrl ? "Link criado" : "Novo link"}
               </p>
-              <h1 className={`mt-3 ${authTheme.heading} sm:text-5xl`}>
+              <h1 className="mt-3 text-4xl font-semibold tracking-tight text-[#F7F3EE] sm:text-5xl">
                 {createdUrl
-                  ? "Seu link está pronto para circular"
+                  ? "Seu link está pronto"
                   : "Criar link de rastreamento"}
               </h1>
-              <p className="mt-4 max-w-2xl text-sm leading-6 text-[#D5C4AB]/80 sm:text-base">
+              <p className="mt-4 max-w-2xl text-sm leading-7 text-[#D5C4AB]/78 sm:text-base">
                 {createdUrl
-                  ? "Agora o passo certo é colocar esse link em uso. A leitura só começa quando ele gerar clique, conversa ou venda."
-                  : "Use um link diferente para cada anúncio, campanha ou canal. Depois de criar, copie o link e use no seu anúncio, post ou bio."}
-              </p>
-              
-              <p className="mt-5 text-sm text-[#D5C4AB]/72">
-                {loadingPlanState
-                  ? `Plano ${definition.label}`
-                  : `Plano ${definition.label} · ${activeTrackedLinksCount} de ${maxTrackedLinksActive} links ativos`}
+                  ? "Agora ele precisa circular no canal certo. A leitura só nasce quando esse link gera clique, conversa ou venda."
+                  : "Use um link por campanha, anúncio ou canal. Menos explicação, mais uso real."}
               </p>
             </div>
 
             <Link
-
               href="/dashboard/tracking-links"
-              className="text-sm text-[#D5C4AB]/78 transition-colors hover:text-[#F7F3EE]"
+              className="rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-2.5 text-sm text-[#D5C4AB]/82 transition-colors hover:bg-white/[0.06] hover:text-[#F7F3EE]"
             >
               Ver meus links
             </Link>
           </div>
 
-          {!createdUrl ? (
-            <div className="mt-8 grid gap-3 md:grid-cols-3">
-              <StepChip
-                index="1"
-                title="Dê um nome para o link"
-                description="Use um nome simples para reconhecer esse link depois."
-              />
-              <StepChip
-                index="2"
-                title="Crie e copie o link"
-                description="Depois de criar, ele fica pronto para entrar em circulação."
-              />
-              <StepChip
-                index="3"
-                title="Coloque no canal certo"
-                description="A leitura só nasce quando esse link começa a gerar sinal real."
-              />
-            </div>
-          ) : null}
+          <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+            {createdUrl ? (
+              <div className="space-y-6">
+                <div className="rounded-[32px] border border-emerald-400/18 bg-[linear-gradient(180deg,rgba(10,20,17,0.96),rgba(11,14,13,0.96))] p-6 shadow-[0_28px_80px_rgba(0,0,0,0.34)] sm:p-8">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-emerald-200/74">
+                    Link pronto para uso
+                  </p>
 
-          {errorMessage ? (
-            <div className={`mt-6 ${authTheme.errorBox}`}>{errorMessage}</div>
-          ) : null}
+                  <p className="mt-4 break-all rounded-[24px] border border-white/8 bg-black/20 px-5 py-5 text-base leading-7 text-[#F7F3EE]">
+                    {createdUrl}
+                  </p>
 
-          {isLimitReached ? (
-            <div className="mt-6">
-              <UpgradeCard
-                currentPlanLabel={planLimitLabel}
-                targetPlanLabel="Lucro"
-                currentUsage={activeTrackedLinksCount}
-                currentLimit={maxTrackedLinksActive}
-                description={`Seu plano atual chegou ao limite de ${maxTrackedLinksActive} links rastreáveis ativos. Faça upgrade para continuar expandindo o que a leitura consegue acompanhar.`}
-                ctaHref="/pricing"
-                ctaLabel="Desbloquear mais links"
-              />
-            </div>
-          ) : null}
-
-          {createdUrl ? (
-            <div className="mt-8 space-y-6">
-              <div className="rounded-[28px] border border-emerald-400/28 bg-[linear-gradient(180deg,rgba(16,185,129,0.14),rgba(16,185,129,0.05))] p-6 shadow-[0_18px_60px_rgba(0,0,0,0.28)]">
-                <div className="flex flex-col gap-5">
-                  <div>
-                    <p className="text-sm font-semibold text-emerald-200">
-                      Link pronto para uso
-                    </p>
-                    <p className="mt-3 break-all rounded-2xl border border-white/10 bg-[#111111]/80 px-4 py-4 text-sm text-[#F7F3EE]">
-                      {createdUrl}
-                    </p>
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    <MetaChip
+                      label="Caminho"
+                      value={shortPublicPath(createdUrl)}
+                    />
+                    <MetaChip
+                      label={destinationType === "whatsapp" ? "Mensagem inicial" : "Destino final"}
+                      value={
+                        destinationType === "whatsapp"
+                          ? resolvedPrefillMessage
+                          : destinationUrl || "—"
+                      }
+                    />
                   </div>
 
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div className="rounded-2xl border border-white/10 bg-[#111111]/70 p-4">
-                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
-                        Caminho do link
-                      </p>
-                      <p className="mt-2 font-mono text-xs text-[#D5C4AB]">
-                        {shortPublicPath(createdUrl)}
-                      </p>
-                    </div>
+                  <div className="mt-8 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={handleCopyCreatedUrl}
+                      className={`inline-flex min-h-12 items-center justify-center rounded-2xl px-5 text-sm font-semibold transition ${
+                        copyFeedback === "success"
+                          ? "bg-emerald-300 text-[#0E0E0E]"
+                          : "bg-[#FFB800] text-[#2A1A00] hover:brightness-105"
+                      }`}
+                    >
+                      {copyFeedback === "success" ? "Link copiado" : "Copiar link"}
+                    </button>
 
-                    {destinationType === "whatsapp" ? (
-                      <div className="rounded-2xl border border-white/10 bg-[#111111]/70 p-4">
-                        <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
-                          Mensagem que abre a conversa
-                        </p>
-                        <p className="mt-2 text-sm leading-6 text-[#E5E2E1]">
-                          {resolvedPrefillMessage}
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="rounded-2xl border border-white/10 bg-[#111111]/70 p-4">
-                        <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
-                          Destino final
-                        </p>
-                        <p className="mt-2 break-all text-sm leading-6 text-[#E5E2E1]">
-                          {destinationUrl || "—"}
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                    {createdId ? (
+                      <Link
+                        href={`/dashboard/tracking-links/${createdId}`}
+                        className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] px-5 text-sm text-[#E5E2E1] transition-colors hover:bg-white/[0.06]"
+                      >
+                        Abrir detalhes
+                      </Link>
+                    ) : null}
 
-                  <div className="space-y-4">
-                    <div className="rounded-2xl border border-white/10 bg-[#111111]/70 p-5">
-                      <p className="text-[11px] uppercase tracking-[0.16em] text-emerald-200/75">
-                        Próximo passo recomendado
-                      </p>
-                      <h2 className="mt-3 text-2xl font-semibold text-[#F7F3EE]">
-                        Colocar esse link em circulação
-                      </h2>
-                      <p className="mt-3 max-w-3xl text-sm leading-6 text-[#E5E2E1]/82">
-                        Primeiro copie e publique o link no anúncio, post, bio ou canal certo. Sem uso real, ainda não existe leitura para abrir.
-                      </p>
-
-                      <div className="mt-5 flex flex-wrap gap-3">
-                        <button
-                          type="button"
-                          onClick={handleCopyCreatedUrl}
-                          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200 ${
-                            copyFeedback === "success"
-                              ? "bg-emerald-300 text-[#0E0E0E] shadow-[0_0_0_2px_rgba(110,231,183,0.22)]"
-                              : "bg-emerald-400 text-[#0E0E0E] hover:bg-emerald-300"
-                          }`}
-                        >
-                          <span
-                            className={`inline-block h-2 w-2 rounded-full bg-[#0E0E0E] transition-transform duration-200 ${
-                              copyFeedback === "success" ? "scale-100" : "scale-0"
-                            }`}
-                          />
-                          {copyFeedback === "success" ? "Link copiado" : "Copiar link"}
-                        </button>
-
-                        {createdId ? (
-                          <Link
-                            href={`/dashboard/tracking-links/${createdId}`}
-                            className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#D5C4AB] transition-colors hover:bg-[#222222]"
-                          >
-                            Abrir detalhes
-                          </Link>
-                        ) : null}
-
-                        <Link
-                          href="/dashboard/tracking-links"
-                          className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-[#222222]"
-                        >
-                          Ver meus links
-                        </Link>
-                      </div>
-
-                      <div className="mt-4 rounded-2xl border border-white/10 bg-[#0F1110]/80 p-4">
-                        <p className="text-sm font-medium text-[#E5E2E1]">
-                          Quando a leitura aparece?
-                        </p>
-                        <p className="mt-2 text-sm leading-6 text-[#D5C4AB]/82">
-                          Quando esse link começar a gerar clique, conversa ou venda. Antes disso, ele está pronto, mas ainda sem sinal real.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="rounded-2xl border border-[#6E5520]/70 bg-[linear-gradient(180deg,rgba(255,184,0,0.08),rgba(255,184,0,0.03))] p-4">
-                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#F7D77A]/85">
-                        Etapa opcional · enriquecer a leitura
-                      </p>
-                      <p className="mt-2 text-sm text-[#E8D8BF]/90">
-                        Depois que o link estiver em uso, você pode conectar Meta e Google para trazer mais contexto para a leitura.
-                      </p>
-                      <div className="mt-3">
-                        <Link
-                          href="/connect-ads"
-                          className="inline-flex rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#2A1A00] transition-colors hover:brightness-105"
-                        >
-                          Conectar Meta e Google
-                        </Link>
-                      </div>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={resetForAnotherLink}
+                      className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-white/8 bg-transparent px-5 text-sm text-[#D5C4AB]/82 transition-colors hover:border-white/14 hover:text-[#F7F3EE]"
+                    >
+                      Criar outro link
+                    </button>
                   </div>
                 </div>
               </div>
-
-              <div className="flex items-center justify-center">
-                <button
-                  type="button"
-                  onClick={resetForAnotherLink}
-                  className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#D5C4AB] transition-colors hover:bg-[#222222] hover:text-[#F7F3EE]"
-                >
-                  Criar outro link
-                </button>
-              </div>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="mt-10">
-              <div className="mx-auto max-w-3xl rounded-[30px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(24,24,24,0.94),rgba(16,16,16,0.94))] p-4 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-6">
-                <div className="space-y-8">
-                  <div className="space-y-4">
-                    <div>
-                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
-                        Identificação
-                      </p>
-                      <h2 className="mt-2 text-xl font-semibold text-[#F7F3EE]">
-                        Como você vai reconhecer esse link
-                      </h2>
-                    </div>
-
-                    <label className="block">
-                      <span className="text-sm font-medium text-[#E5E2E1]">
-                        Nome do link
-                      </span>
-                      <input
-                        value={name}
-                        onChange={(event) => setName(event.target.value)}
-                        placeholder="Ex.: Promo Maio"
-                        className="mt-2 h-12 w-full rounded-2xl border border-[#514532]/70 bg-[#171717] px-4 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/35 focus:border-[#FFB800]"
-                        required
-                      />
-                      <p className="mt-2 text-xs text-[#D5C4AB]/65">
-                        Use um nome simples para reconhecer essa origem depois.
-                      </p>
-                    </label>
-                  </div>
-
-                  <div className="rounded-[24px] border border-[#514532]/60 bg-[#111111] p-4 sm:p-5">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-sm font-medium text-[#E5E2E1]">
-                        Para onde esse link vai
-                      </span>
-
-                      <div className="inline-flex rounded-full border border-[#514532]/70 bg-[#171717] p-1">
-                        <button
-                          type="button"
-                          onClick={switchToWhatsApp}
-                          className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                            destinationType === "whatsapp"
-                              ? "bg-[#FFB800] text-[#2A1A00]"
-                              : "text-[#D5C4AB]/80 hover:text-[#F2EEE7]"
-                          }`}
-                        >
-                          WhatsApp
-                        </button>
-                        <button
-                          type="button"
-                          onClick={switchToUrl}
-                          className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                            destinationType === "url"
-                              ? "bg-[#FFB800] text-[#2A1A00]"
-                              : "text-[#D5C4AB]/80 hover:text-[#F2EEE7]"
-                          }`}
-                        >
-                          URL
-                        </button>
+            ) : (
+              <form onSubmit={handleSubmit} className="min-w-0">
+                <div className="rounded-[34px] border border-white/8 bg-[linear-gradient(180deg,rgba(20,20,21,0.96),rgba(11,11,12,0.96))] p-6 shadow-[0_30px_90px_rgba(0,0,0,0.34)] sm:p-8">
+                  <div className="space-y-8">
+                    <div className="space-y-4">
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.16em] text-[#C9BBA2]/50">
+                          Identificação
+                        </p>
+                        <h2 className="mt-2 text-2xl font-semibold text-[#F7F3EE]">
+                          Como você vai reconhecer essa origem
+                        </h2>
                       </div>
+
+                      <label className="block">
+                        <span className="text-sm font-medium text-[#E5E2E1]">
+                          Nome do link
+                        </span>
+                        <input
+                          value={name}
+                          onChange={(event) => setName(event.target.value)}
+                          placeholder="Ex.: Promo Maio"
+                          className="mt-2 h-13 w-full rounded-[21px] border border-white/8 bg-white/[0.03] px-5 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/30 focus:border-[#C49B39]"
+                          required
+                        />
+                      </label>
                     </div>
 
-                    {destinationType === "whatsapp" ? (
-                      <div className="mt-5 space-y-6">
-                        <WhatsAppPhoneField
-                          value={phoneNumber}
-                          onChange={setPhoneNumber}
-                          label="Número de WhatsApp"
-                          id="tracking-whatsapp"
-                          name="phone_number"
-                        />
+                    <div className="space-y-5 border-t border-white/6 pt-8">
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                          <p className="text-[11px] uppercase tracking-[0.16em] text-[#C9BBA2]/50">
+                            Destino
+                          </p>
+                          <h3 className="mt-2 text-xl font-semibold text-[#F7F3EE]">
+                            Para onde esse link vai
+                          </h3>
+                        </div>
 
-                        <div className="rounded-[22px] border border-[#514532]/60 bg-[#151515] p-4 sm:p-5">
-                          <div>
-                            <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/55">
-                              Como a conversa vai começar
-                            </p>
-                            <h3 className="mt-2 text-lg font-semibold text-[#F7F3EE]">
-                              Defina a mensagem que vai abrir o WhatsApp
-                            </h3>
-                          </div>
+                        <div className="inline-flex rounded-full border border-white/8 bg-white/[0.03] p-1">
+                          <button
+                            type="button"
+                            onClick={switchToWhatsApp}
+                            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                              destinationType === "whatsapp"
+                                ? "bg-[#FFB800] text-[#2A1A00]"
+                                : "text-[#D5C4AB]/75 hover:text-[#F2EEE7]"
+                            }`}
+                          >
+                            WhatsApp
+                          </button>
+                          <button
+                            type="button"
+                            onClick={switchToUrl}
+                            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                              destinationType === "url"
+                                ? "bg-[#FFB800] text-[#2A1A00]"
+                                : "text-[#D5C4AB]/75 hover:text-[#F2EEE7]"
+                            }`}
+                          >
+                            URL
+                          </button>
+                        </div>
+                      </div>
 
-                          <div className="mt-5 space-y-5">
+                      {destinationType === "whatsapp" ? (
+                        <div className="space-y-6">
+                          <WhatsAppPhoneField
+                            value={phoneNumber}
+                            onChange={setPhoneNumber}
+                            label="Número de WhatsApp"
+                            id="tracking-whatsapp"
+                            name="phone_number"
+                          />
+
+                          <div className="space-y-5">
                             <label className="block">
                               <span className="text-sm font-medium text-[#E5E2E1]">
                                 Mensagem pronta
@@ -718,101 +579,195 @@ export default function NewTrackingLinkPage() {
                                   setPrefillMessage(event.target.value)
                                 }
                                 rows={4}
-                                className="mt-2 w-full rounded-2xl border border-[#514532]/70 bg-[#171717] px-4 py-3 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/35 focus:border-[#FFB800]"
+                                className="mt-2 w-full rounded-[21px] border border-white/8 bg-white/[0.03] px-5 py-4 text-sm leading-6 text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/30 focus:border-[#C49B39]"
                               />
-                              <p className="mt-2 text-xs text-[#D5C4AB]/65">
-                                Use {"{ref}"} no texto quando quiser inserir a referência curta automaticamente.
+                              <p className="mt-2 text-xs leading-6 text-[#C9BBA2]/58">
+                                Use {"{ref}"} quando quiser inserir a referência curta automaticamente.
                               </p>
                             </label>
 
-                            <details
-                              open={advancedOpen}
-                              onToggle={(event) =>
-                                setAdvancedOpen(event.currentTarget.open)
-                              }
-                              className="rounded-2xl border border-[#514532]/60 bg-[#111111]/70 p-4"
-                            >
-                              <summary className="cursor-pointer list-none text-sm font-medium text-[#F7F3EE]">
-                                Personalização opcional
-                              </summary>
-
-                              <div className="mt-4 space-y-4">
-                                <label className="block">
-                                  <span className="text-sm font-medium text-[#E5E2E1]">
-                                    Referência curta
-                                  </span>
-                                  <input
-                                    value={messageReference}
-                                    onChange={(event) => {
-                                      setMessageReference(event.target.value);
-                                      setMessageReferenceEdited(true);
-                                    }}
-                                    placeholder="Ex.: promo-maio"
-                                    maxLength={40}
-                                    className="mt-2 h-12 w-full rounded-2xl border border-[#514532]/70 bg-[#171717] px-4 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/35 focus:border-[#FFB800]"
-                                  />
-                                  <p className="mt-2 text-xs text-[#D5C4AB]/65">
-                                    Esse texto entra automaticamente na mensagem. Se não editar, ele é sugerido com base no nome do link.
+                            <div className="rounded-[21px] border border-white/8 bg-white/[0.02] px-5 py-5">
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#C9BBA2]/50">
+                                    Personalização opcional
                                   </p>
-                                </label>
-                              </div>
-                            </details>
+                                  <p className="mt-2 text-sm text-[#D5C4AB]/78">
+                                    Edite só se quiser controlar a referência que vai entrar na mensagem.
+                                  </p>
+                                </div>
 
-                            <div className="rounded-2xl border border-[#6E5520]/70 bg-[linear-gradient(180deg,rgba(255,184,0,0.08),rgba(255,184,0,0.03))] p-4">
-                              <p className="text-[11px] uppercase tracking-[0.16em] text-[#F7D77A]/80">
-                                Como a mensagem vai ficar
+                                <button
+                                  type="button"
+                                  onClick={() => setAdvancedOpen((current) => !current)}
+                                  className="rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-2 text-sm text-[#E5E2E1] transition-colors hover:bg-white/[0.05]"
+                                >
+                                  {advancedOpen ? "Fechar" : "Editar"}
+                                </button>
+                              </div>
+
+                              {advancedOpen ? (
+                                <div className="mt-5">
+                                  <label className="block">
+                                    <span className="text-sm font-medium text-[#E5E2E1]">
+                                      Referência curta
+                                    </span>
+                                    <input
+                                      value={messageReference}
+                                      onChange={(event) => {
+                                        setMessageReference(event.target.value);
+                                        setMessageReferenceEdited(true);
+                                      }}
+                                      placeholder="Ex.: promo-maio"
+                                      maxLength={40}
+                                      className="mt-2 h-13 w-full rounded-[21px] border border-white/8 bg-white/[0.03] px-5 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/30 focus:border-[#C49B39]"
+                                    />
+                                  </label>
+                                </div>
+                              ) : null}
+                            </div>
+
+                            <div className="rounded-[21px] border border-[#4F4126] bg-[linear-gradient(180deg,rgba(255,184,0,0.06),rgba(255,184,0,0.02))] px-5 py-5">
+                              <p className="text-[11px] uppercase tracking-[0.16em] text-[#E6C36B]/72">
+                                Prévia da conversa
                               </p>
-                              <p className="mt-3 text-sm leading-6 text-[#F7F3EE]">
+                              <p className="mt-3 text-sm leading-7 text-[#F7F3EE]">
                                 {resolvedPrefillMessage}
                               </p>
                             </div>
                           </div>
                         </div>
-                      </div>
-                    ) : (
-                      <label className="mt-5 block">
-                        <span className="text-sm font-medium text-[#E5E2E1]">
-                          URL de destino
-                        </span>
-                        <input
-                          value={destinationUrl}
-                          onChange={(event) =>
-                            setDestinationUrl(event.target.value)
-                          }
-                          placeholder="https://..."
-                          className="mt-2 h-12 w-full rounded-2xl border border-[#514532]/70 bg-[#171717] px-4 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/35 focus:border-[#FFB800]"
-                          required
-                        />
-                      </label>
-                    )}
-                  </div>
+                      ) : (
+                        <label className="block">
+                          <span className="text-sm font-medium text-[#E5E2E1]">
+                            URL de destino
+                          </span>
+                          <input
+                            value={destinationUrl}
+                            onChange={(event) =>
+                              setDestinationUrl(event.target.value)
+                            }
+                            placeholder="https://..."
+                            className="mt-2 h-13 w-full rounded-[21px] border border-white/8 bg-white/[0.03] px-5 text-sm text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/30 focus:border-[#C49B39]"
+                            required
+                          />
+                        </label>
+                      )}
+                    </div>
 
-                  <div className="space-y-3">
-                    <button
-                      type="submit"
-                      disabled={submitting || loadingPlanState || isLimitReached}
-                      className={`${authTheme.primaryButton} w-full justify-center px-8 py-3.5 text-base`}
-                    >
-                      {submitting
-                        ? "Criando link..."
-                        : isLimitReached
-                          ? "Limite atingido"
-                          : "Criar link"}
-                    </button>
-
-                    <div className="flex justify-center">
-                      <Link
-                        href="/dashboard/tracking-links"
-                        className="text-sm text-[#D5C4AB]/75 transition-colors hover:text-[#F7F3EE]"
+                    <div className="border-t border-white/6 pt-7">
+                      <button
+                        type="submit"
+                        disabled={submitting || loadingPlanState || isLimitReached}
+                        className={`${authTheme.primaryButton} min-h-13 w-full justify-center rounded-[21px] px-8 text-base`}
                       >
-                        Ver meus links
-                      </Link>
+                        {submitting
+                          ? "Criando link..."
+                          : isLimitReached
+                            ? "Limite atingido"
+                            : "Criar link"}
+                      </button>
                     </div>
                   </div>
                 </div>
+              </form>
+            )}
+
+            <aside className="space-y-5">
+              <div className="rounded-[34px] border border-white/8 bg-[linear-gradient(180deg,rgba(17,17,18,0.94),rgba(10,10,11,0.94))] p-6 shadow-[0_24px_70px_rgba(0,0,0,0.26)]">
+                <p className="text-[11px] uppercase tracking-[0.18em] text-[#C9BBA2]/48">
+                  Plano atual
+                </p>
+                <p className="mt-3 text-2xl font-semibold text-[#F7F3EE]">
+                  {definition.label}
+                </p>
+                <p className="mt-2 text-sm leading-6 text-[#D5C4AB]/78">
+                  {loadingPlanState
+                    ? "Carregando limites e estado atual."
+                    : `${activeTrackedLinksCount} de ${maxTrackedLinksActive} links ativos.`}
+                </p>
+
+                <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/[0.05]">
+                  <div
+                    className="h-full rounded-full bg-[linear-gradient(90deg,#C49B39,#FFB800)]"
+                    style={{
+                      width:
+                        maxTrackedLinksActive > 0
+                          ? `${Math.min(
+                              100,
+                              (activeTrackedLinksCount / maxTrackedLinksActive) * 100
+                            )}%`
+                          : "0%",
+                    }}
+                  />
+                </div>
               </div>
-            </form>
-          )}
+
+              {!createdUrl ? (
+                <div className="rounded-[34px] border border-white/8 bg-white/[0.02] p-6">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-[#C9BBA2]/48">
+                    Como usar bem
+                  </p>
+                  <div className="mt-4 space-y-4 text-sm leading-7 text-[#D5C4AB]/80">
+                    <p>Crie um link por origem real.</p>
+                    <p>Publique esse link no anúncio, bio ou post certo.</p>
+                    <p>A leitura só aparece depois do primeiro sinal real.</p>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="rounded-[34px] border border-white/8 bg-white/[0.02] p-6">
+                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#C9BBA2]/48">
+                      Próximo passo
+                    </p>
+                    <h2 className="mt-3 text-2xl font-semibold text-[#F7F3EE]">
+                      Coloque esse link em circulação
+                    </h2>
+                    <p className="mt-3 text-sm leading-7 text-[#D5C4AB]/78">
+                      Sem clique, conversa ou venda, ele ainda é só estrutura pronta.
+                    </p>
+                  </div>
+
+                  <div className="rounded-[34px] border border-[#4F4126] bg-[linear-gradient(180deg,rgba(255,184,0,0.06),rgba(255,184,0,0.02))] p-6">
+                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#E6C36B]/74">
+                      Opcional
+                    </p>
+                    <h3 className="mt-3 text-xl font-semibold text-[#F7F3EE]">
+                      Enriquecer a leitura
+                    </h3>
+                    <p className="mt-3 text-sm leading-7 text-[#D5C4AB]/82">
+                      Depois que o link estiver em uso, conecte Meta e Google para trazer mais contexto.
+                    </p>
+
+                    <div className="mt-5">
+                      <Link
+                        href="/connect-ads"
+                        className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-[#FFB800] px-4 text-sm font-semibold text-[#2A1A00] transition hover:brightness-105"
+                      >
+                        Conectar Meta e Google
+                      </Link>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {errorMessage ? (
+                <div className={`${authTheme.errorBox} !mt-5`}>{errorMessage}</div>
+              ) : null}
+
+              {isLimitReached ? (
+                <UpgradeCard
+                  currentPlanLabel={planLimitLabel}
+                  targetPlanLabel="Lucro"
+                  currentUsage={activeTrackedLinksCount}
+                  currentLimit={maxTrackedLinksActive}
+                  description={`Seu plano atual chegou ao limite de ${maxTrackedLinksActive} links rastreáveis ativos. Faça upgrade para continuar expandindo o que a leitura consegue acompanhar.`}
+                  ctaHref="/pricing"
+                  ctaLabel="Desbloquear mais links"
+                />
+              ) : null}
+            </aside>
+          </div>
         </section>
       </div>
     </main>

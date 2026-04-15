@@ -127,6 +127,77 @@ function getLatestSignalLabel(params: {
   return "Sem sinal recente";
 }
 
+function StatusBadge({ active }: { active: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${
+        active
+          ? "border-emerald-400/18 bg-emerald-400/10 text-emerald-200"
+          : "border-white/10 bg-white/[0.04] text-[#D8D1C7]"
+      }`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${active ? "bg-emerald-300" : "bg-white/40"}`}
+      />
+      {active ? "Ativa" : "Inativa"}
+    </span>
+  );
+}
+
+function TimelineItem({
+  label,
+  value,
+  meta,
+}: {
+  label: string;
+  value: string;
+  meta: string;
+}) {
+  return (
+    <div className="border-b border-white/6 pb-4 last:border-b-0 last:pb-0">
+      <p className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">{label}</p>
+      <p className="mt-2 text-sm font-medium text-[#F7F3EE] tabular-nums">{value}</p>
+      <p className="mt-1 break-all font-mono text-xs leading-5 text-[#D5C4AB]/62">{meta}</p>
+    </div>
+  );
+}
+
+
+function EmptyState({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="rounded-[18px] border border-white/6 bg-white/[0.02] px-5 py-6">
+      <div className="flex items-start gap-3">
+        <div className="mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full bg-white/30" />
+        <div>
+          <p className="text-sm font-medium text-[#F7F3EE]">{title}</p>
+          <p className="mt-2 text-sm leading-6 text-[#D5C4AB]/68">{description}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ContextLine({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-white/6 py-3 last:border-b-0 last:pb-0">
+      <p className="text-xs text-[#CFC5B1]/56">{label}</p>
+      <p className="text-right text-sm text-[#F7F3EE]">{value}</p>
+    </div>
+  );
+}
+
 export default function TrackingLinkDetailPage() {
   const params = useParams<{ id: string }>();
   const id = typeof params?.id === "string" ? params.id : "";
@@ -137,11 +208,8 @@ export default function TrackingLinkDetailPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [updatingAction, setUpdatingAction] = useState<
-    "deactivate" | "reactivate" | null
-  >(null);
+  const [updatingAction, setUpdatingAction] = useState<"deactivate" | "reactivate" | null>(null);
 
-  const [investmentEditorOpen, setInvestmentEditorOpen] = useState(false);
   const [investmentMode, setInvestmentMode] = useState<InvestmentMode>("daily");
   const [investmentValueInput, setInvestmentValueInput] = useState("");
   const [savingInvestment, setSavingInvestment] = useState(false);
@@ -185,9 +253,7 @@ export default function TrackingLinkDetailPage() {
         if (!detailResponse.ok || !detailPayload?.item) {
           if (!active) return;
           setDetail(null);
-          setErrorMessage(
-            detailPayload?.error || "Não foi possível carregar este link."
-          );
+          setErrorMessage(detailPayload?.error || "Não foi possível carregar este link.");
           return;
         }
 
@@ -222,12 +288,10 @@ export default function TrackingLinkDetailPage() {
   const latestAttribution = detail?.latest_attribution ?? null;
 
   useEffect(() => {
-    if (!investment || investmentEditorOpen) return;
+    if (!investment) return;
     setInvestmentMode(investment.mode ?? "daily");
-    setInvestmentValueInput(
-      typeof investment.value === "number" ? String(investment.value) : ""
-    );
-  }, [investment, investmentEditorOpen]);
+    setInvestmentValueInput(typeof investment.value === "number" ? String(investment.value) : "");
+  }, [investment]);
 
   const saleTrackingId = latestSession?.tracking_id?.trim() || null;
   const saleAdId = latestSession?.ad_id?.trim() || null;
@@ -259,11 +323,8 @@ export default function TrackingLinkDetailPage() {
     latestAttribution,
   });
 
-  const statusLabel = item
-    ? isOperationalTrackingLink(item)
-      ? "Ativa"
-      : "Inativa"
-    : "-";
+  const latestSaleValue = formatMoney(latestSale?.revenue ?? latestSale?.value ?? null);
+  const isActive = item ? isOperationalTrackingLink(item) : false;
 
   async function handleCopy(value: string | null, key: string) {
     if (!value) return;
@@ -338,9 +399,7 @@ export default function TrackingLinkDetailPage() {
       if (!response.ok) {
         if (payload?.code === "TRACKING_LINK_LIMIT_REACHED") {
           const limitLabel =
-            typeof payload.limit === "number"
-              ? payload.limit
-              : "o limite do seu plano";
+            typeof payload.limit === "number" ? payload.limit : "o limite do seu plano";
           setErrorMessage(
             payload.error ||
               `Você atingiu ${limitLabel} links ativos no plano. Desative outro link antes de reativar este.`
@@ -422,7 +481,7 @@ export default function TrackingLinkDetailPage() {
       }
 
       await reloadDetail(session.access_token);
-      setInvestmentEditorOpen(false);
+      setInvestmentError(null);
       setSuccessMessage("Investimento salvo.");
     } catch {
       setInvestmentError("Erro de conexão ao salvar investimento.");
@@ -433,9 +492,7 @@ export default function TrackingLinkDetailPage() {
 
   async function handleSaleSubmit() {
     if (!item || !saleContextReady || !saleTrackingId || !saleAdId) {
-      setSaleErrorMessage(
-        "Ainda não há conversa recente pronta para registrar venda."
-      );
+      setSaleErrorMessage("Ainda não há conversa recente pronta para registrar venda.");
       return;
     }
 
@@ -475,14 +532,10 @@ export default function TrackingLinkDetailPage() {
         }),
       });
 
-      const payload = (await response.json().catch(() => null)) as
-        | SaleApiResponse
-        | null;
+      const payload = (await response.json().catch(() => null)) as SaleApiResponse | null;
 
       if (!response.ok) {
-        setSaleErrorMessage(
-          payload?.error || "Não foi possível confirmar esta venda."
-        );
+        setSaleErrorMessage(payload?.error || "Não foi possível confirmar esta venda.");
         return;
       }
 
@@ -497,196 +550,126 @@ export default function TrackingLinkDetailPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#0D0D0D] px-4 py-8 text-[#F7F3EE] sm:px-6 lg:px-8">
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.10),transparent_34%)]" />
+    <main className="min-h-screen bg-[#0A0A0B] px-4 py-8 text-[#F7F3EE] sm:px-6 lg:px-8">
+      <div className="pointer-events-none fixed inset-x-0 top-0 h-56 bg-[radial-gradient(circle_at_top,rgba(255,210,120,0.06),transparent_38%)]" />
+      <div className="pointer-events-none fixed right-0 top-0 h-80 w-[560px] bg-[radial-gradient(circle_at_top_right,rgba(130,180,160,0.05),transparent_60%)]" />
 
-      <div className="relative mx-auto max-w-6xl">
+      <div className="relative mx-auto max-w-[1240px]">
         <ProductNav />
 
-        <section className="mt-4 overflow-hidden rounded-[30px] border border-[#514532]/75 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_24%),linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-6 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-8">
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/dashboard/tracking-links"
-              className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] hover:bg-[#222222]"
-            >
-              Voltar para meus links
-            </Link>
-            {item ? (
-              <button
-                type="button"
-                onClick={handleToggleActive}
-                disabled={updatingAction !== null}
-                className="rounded-xl border border-[#514532]/80 bg-[#171717] px-4 py-2 text-sm text-[#E5E2E1] hover:bg-[#222222] disabled:opacity-60"
+        <section className="mt-5 rounded-[28px] border border-white/7 bg-[linear-gradient(180deg,rgba(18,18,20,0.94),rgba(11,11,12,0.98))] p-6 shadow-[0_28px_90px_rgba(0,0,0,0.34)] backdrop-blur-sm sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/dashboard/tracking-links"
+                className="inline-flex min-h-11 items-center justify-center rounded-[13px] border border-white/8 bg-white/[0.025] px-5 text-sm text-[#E5E2E1] transition hover:bg-white/[0.05]"
               >
-                {updatingAction
-                  ? "Atualizando..."
-                  : isOperationalTrackingLink(item)
-                    ? "Desativar"
-                    : "Reativar"}
-              </button>
-            ) : null}
+                Voltar
+              </Link>
+              {item ? (
+                <button
+                  type="button"
+                  onClick={handleToggleActive}
+                  disabled={updatingAction !== null}
+                  className="inline-flex min-h-11 items-center justify-center rounded-[13px] border border-white/10 bg-white/[0.03] px-5 text-sm text-[#E5E2E1] transition hover:bg-white/[0.05] disabled:opacity-60"
+                >
+                  {updatingAction
+                    ? "Atualizando..."
+                    : isActive
+                      ? "Desativar"
+                      : "Reativar"}
+                </button>
+              ) : null}
+            </div>
           </div>
 
           {errorMessage ? (
-            <div className="mt-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">
+            <div className="mt-5 rounded-[21px] border border-red-500/35 bg-red-500/10 px-5 py-3 text-sm text-red-200">
               {errorMessage}
             </div>
           ) : null}
 
           {successMessage ? (
-            <div className="mt-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+            <div className="mt-5 rounded-[21px] border border-emerald-500/35 bg-emerald-500/10 px-5 py-3 text-sm text-emerald-200">
               {successMessage}
             </div>
           ) : null}
 
           {loading ? (
-            <div className="mt-8 rounded-2xl border border-[#514532]/70 bg-[#171717] p-6 text-sm text-[#D5C4AB]/80">
+            <div className="mt-8 rounded-[21px] border border-white/6 bg-white/[0.02] px-5 py-8 text-sm text-[#D5C4AB]/80">
               Carregando detalhes da origem...
             </div>
           ) : null}
 
           {!loading && item ? (
             <div className="mt-8 space-y-8">
-              <section className="rounded-[28px] border border-[#7B5D1D]/70 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.12),transparent_45%),linear-gradient(180deg,rgba(34,27,10,0.75),rgba(17,14,8,0.95))] p-6">
-                <div className="flex flex-wrap items-start justify-between gap-5">
-                  <div>
-                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/90">
-                      Link
-                    </p>
-                    <h1 className="mt-2 text-3xl font-semibold text-[#F7F3EE] sm:text-4xl">
-                      {item.name?.trim() || "Origem sem nome"}
-                    </h1>
-                    <div className="mt-4 inline-flex rounded-full border border-[#7B5D1D]/70 bg-[#FFB800]/10 px-3 py-1 text-xs font-medium text-[#F7D77A]">
-                      {statusLabel}
-                    </div>
-                  </div>
-
-                  <div className="min-w-[240px] rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4">
-                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/60">
-                      Link público desta origem
-                    </p>
-                    <p className="mt-2 text-lg font-semibold text-[#F7F3EE]">
-                      {item.slug ? `/r/${item.slug}` : "Sem slug"}
-                    </p>
-                    <p className="mt-1 text-xs text-[#D5C4AB]/75">
-                      Criado em {formatShortDate(item.created_at)}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(item.public_tracking_url, "public-link")}
-                      className="mt-4 inline-flex min-h-11 items-center justify-center rounded-2xl border border-[#514532]/80 bg-[#171717] px-4 text-sm text-[#E5E2E1]"
-                    >
-                      {copiedKey === "public-link" ? "Link copiado" : "Copiar link"}
-                    </button>
-                  </div>
+              <section className="space-y-4 border-b border-white/8 pb-6">
+                <div className="flex flex-wrap items-center gap-3">
+                  <StatusBadge active={isActive} />
+                  <h1 className="text-[30px] font-semibold tracking-tight text-[#F7F3EE] sm:text-[34px]">
+                    {item.name?.trim() || "Origem sem nome"}
+                  </h1>
                 </div>
 
-                <div className="mt-6 grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4">
-                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">
-                      Último sinal
-                    </p>
-                    <p className="mt-2 text-sm font-semibold text-[#F7F3EE]">
-                      {latestSignalLabel}
-                    </p>
-                    <p className="mt-1 text-xs text-[#D5C4AB]/75">
-                      {formatDateTime(lastSignalAt)}
-                    </p>
-                  </div>
-
-                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4">
-                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">
-                      Investimento atual
-                    </p>
-                    <p className="mt-2 text-sm font-semibold text-[#F7F3EE]">
-                      {formatMoney(investment?.value ?? null)}
-                    </p>
-                    <p className="mt-1 text-xs text-[#D5C4AB]/75">
-                      {getInvestmentSourceLabel(investment?.source ?? "not_informed")} · {getInvestmentModeLabel(investment?.mode ?? null)}
-                    </p>
-                  </div>
-
-                  <div className="rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-4">
-                    <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/65">
-                      Contexto para venda
-                    </p>
-                    <p className="mt-2 text-sm font-semibold text-[#F7F3EE]">
-                      {saleContextReady ? "Pronto para confirmar" : "Aguardando conversa recente"}
-                    </p>
-                    <p className="mt-1 text-xs text-[#D5C4AB]/75">
-                      Expira em {formatDateTime(latestSession?.expires_at || null)}
-                    </p>
-                  </div>
+                <div className="flex flex-wrap items-center gap-3 rounded-[18px] border border-white/6 bg-white/[0.025] px-4 py-3">
+                  <p className="min-w-0 flex-1 truncate text-sm text-[#D5C4AB]/72">
+                    {item.slug ? `/r/${item.slug}` : "Sem slug"}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(item.public_tracking_url, "public-link")}
+                    className="inline-flex min-h-9 items-center justify-center rounded-[12px] border border-white/10 bg-white/[0.03] px-4 text-sm text-[#E5E2E1] transition hover:bg-white/[0.05]"
+                  >
+                    {copiedKey === "public-link" ? "Copiado" : "Copiar"}
+                  </button>
+                  <span className="text-xs text-[#D5C4AB]/54">Criado em {formatShortDate(item.created_at)}</span>
                 </div>
               </section>
 
-              <section className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-                <div className="space-y-6">
-                  <section className="rounded-[26px] border border-[#7B5D1D]/70 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.12),transparent_55%),linear-gradient(180deg,rgba(37,30,12,0.90),rgba(18,15,9,0.96))] p-6 shadow-[0_20px_60px_rgba(0,0,0,0.26)]">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <p className="text-[11px] uppercase tracking-[0.18em] text-[#F7D77A]/85">
-                          Ação principal
-                        </p>
-                        <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#F7F3EE]">
-                          Editar investimento
-                        </h2>
-                        <p className="mt-3 max-w-2xl text-sm leading-6 text-[#E8D8BF]/90">
-                          Atualize quanto esta origem recebe para comparar gasto e retorno com mais clareza.
-                        </p>
-                      </div>
+              <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_320px]">
+                <section className="rounded-[22px] border border-[#7E6940]/22 bg-[linear-gradient(180deg,rgba(27,24,18,0.94),rgba(16,15,12,0.98))] p-6 shadow-[0_16px_50px_rgba(0,0,0,0.22)]">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/44">Investimento</p>
+                    <p className="mt-3 text-[42px] font-semibold leading-none tracking-tight text-[#F7F3EE] tabular-nums">
+                      {investment?.value == null ? "Não informado" : formatMoney(investment.value)}
+                    </p>
+                    <p className="mt-3 text-sm text-[#D5C4AB]/72">
+                      {getInvestmentSourceLabel(investment?.source ?? "not_informed")} · {getInvestmentModeLabel(investmentMode)}
+                    </p>
+                    <p className="mt-1 text-xs text-[#D5C4AB]/54">
+                      Atualizado em {formatDateTime(investment?.updated_at ?? null)}
+                    </p>
+                  </div>
 
+                  <div className="mt-5 rounded-[18px] border border-white/6 bg-black/18 p-5">
+                    <div className="flex flex-wrap items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] p-1">
                       <button
                         type="button"
-                        onClick={() => setInvestmentEditorOpen((current) => !current)}
-                        className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#FFB800] px-5 text-sm font-semibold text-[#2A1A00] transition hover:brightness-105"
+                        onClick={() => setInvestmentMode("daily")}
+                        className={`rounded-full px-5 py-2 text-sm transition ${
+                          investmentMode === "daily"
+                            ? "bg-[#FFB800] text-[#2A1A00]"
+                            : "text-[#D5C4AB]/78 hover:bg-white/[0.04]"
+                        }`}
                       >
-                        {investmentEditorOpen ? "Fechar edição" : "Editar investimento"}
+                        Por dia
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setInvestmentMode("last_7d")}
+                        className={`rounded-full px-5 py-2 text-sm transition ${
+                          investmentMode === "last_7d"
+                            ? "bg-[#FFB800] text-[#2A1A00]"
+                            : "text-[#D5C4AB]/78 hover:bg-white/[0.04]"
+                        }`}
+                      >
+                        Últimos 7 dias
                       </button>
                     </div>
 
-                    <div className="mt-6 rounded-2xl border border-[#7B5D1D]/60 bg-black/20 p-5">
-                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#D5C4AB]/60">
-                        Investimento deste link
-                      </p>
-                      <p className="mt-3 text-3xl font-semibold text-[#F7F3EE]">
-                        {formatMoney(investment?.value ?? null)}
-                      </p>
-                      <p className="mt-2 text-sm text-[#D5C4AB]/82">
-                        {getInvestmentSourceLabel(investment?.source ?? "not_informed")} · {getInvestmentModeLabel(investment?.mode ?? null)}
-                      </p>
-                      <p className="mt-1 text-xs text-[#D5C4AB]/70">
-                        Atualizado em {formatDateTime(investment?.updated_at ?? null)}
-                      </p>
-                    </div>
-
-                    {investmentEditorOpen ? (
-                      <div className="mt-6 rounded-2xl border border-[#7B5D1D]/60 bg-[#111111]/78 p-5">
-                        <div className="inline-flex rounded-full border border-[#514532]/80 bg-[#171717] p-1">
-                          <button
-                            type="button"
-                            onClick={() => setInvestmentMode("daily")}
-                            className={`rounded-full px-4 py-2 text-sm ${
-                              investmentMode === "daily"
-                                ? "bg-[#FFB800] text-[#2A1A00]"
-                                : "text-[#D5C4AB]/80"
-                            }`}
-                          >
-                            Por dia
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setInvestmentMode("last_7d")}
-                            className={`rounded-full px-4 py-2 text-sm ${
-                              investmentMode === "last_7d"
-                                ? "bg-[#FFB800] text-[#2A1A00]"
-                                : "text-[#D5C4AB]/80"
-                            }`}
-                          >
-                            Últimos 7 dias
-                          </button>
-                        </div>
-
+                    <div className="mt-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+                      <div>
+                        <label className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Valor informado</label>
                         <input
                           type="number"
                           min="0"
@@ -695,65 +678,64 @@ export default function TrackingLinkDetailPage() {
                           value={investmentValueInput}
                           onChange={(event) => setInvestmentValueInput(event.target.value)}
                           placeholder="0,00"
-                          className="mt-4 w-full rounded-2xl border border-[#514532]/80 bg-[#171717] px-4 py-3 text-base text-[#F7F3EE] outline-none"
+                          className="mt-2 min-h-12 w-full rounded-[13px] border border-white/10 bg-white/[0.03] px-5 text-base text-[#F7F3EE] outline-none transition focus:border-[#F7D77A]/45"
                         />
-
-                        {investmentError ? (
-                          <div className="mt-4 rounded-2xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">
-                            {investmentError}
-                          </div>
-                        ) : null}
-
-                        <div className="mt-4 flex flex-wrap gap-3">
-                          <button
-                            type="button"
-                            onClick={handleSaveInvestment}
-                            disabled={savingInvestment}
-                            className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#FFB800] px-5 text-sm font-semibold text-[#2A1A00] disabled:opacity-60"
-                          >
-                            {savingInvestment ? "Salvando..." : "Salvar investimento"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setInvestmentEditorOpen(false)}
-                            className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-[#514532]/80 bg-[#171717] px-5 text-sm text-[#E5E2E1]"
-                          >
-                            Cancelar
-                          </button>
-                        </div>
-                      </div>
-                    ) : null}
-                  </section>
-
-                  <section className="rounded-[26px] border border-emerald-500/35 bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.12),transparent_55%),linear-gradient(180deg,rgba(9,28,23,0.92),rgba(9,18,16,0.96))] p-6 shadow-[0_20px_60px_rgba(0,0,0,0.22)]">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <p className="text-[11px] uppercase tracking-[0.18em] text-emerald-200/85">
-                          Ação principal
-                        </p>
-                        <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#F7F3EE]">
-                          Registrar venda
-                        </h2>
-                        <p className="mt-3 max-w-2xl text-sm leading-6 text-[#D5F2E8]/88">
-                          Confirme a venda desta origem quando a conversa realmente fechar.
-                        </p>
                       </div>
 
-                      <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-right">
-                        <p className="text-[11px] uppercase tracking-[0.16em] text-emerald-100/70">
-                          Contexto atual
-                        </p>
-                        <p className="mt-2 text-sm font-semibold text-[#F7F3EE]">
-                          {saleContextReady ? "Pronto para confirmar" : "Aguardando conversa recente"}
-                        </p>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={handleSaveInvestment}
+                          disabled={savingInvestment}
+                          className="inline-flex min-h-12 items-center justify-center rounded-[13px] bg-[#E8BF63] px-5 text-sm font-semibold text-[#221606] disabled:opacity-60"
+                        >
+                          {savingInvestment ? "Salvando..." : "Salvar"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setInvestmentValueInput(typeof investment?.value === "number" ? String(investment.value) : "")}
+                          className="text-sm text-[#D5C4AB]/74 transition hover:text-[#F7F3EE]"
+                        >
+                          Reverter
+                        </button>
                       </div>
                     </div>
 
-                    <div className="mt-6 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+                    {investmentError ? (
+                      <div className="mt-3 rounded-[13px] border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                        {investmentError}
+                      </div>
+                    ) : null}
+                  </div>
+                </section>
+
+                <section className="rounded-[22px] border border-emerald-300/16 bg-[linear-gradient(180deg,rgba(13,26,23,0.95),rgba(10,16,15,0.99))] p-6 shadow-[0_16px_50px_rgba(0,0,0,0.20)]">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.18em] text-emerald-100/62">Contexto e venda</p>
+                      <p className="mt-3 text-[34px] font-semibold leading-none tracking-tight text-[#F7F3EE]">
+                        {saleContextReady ? "Contexto pronto" : "Aguardando sinal"}
+                      </p>
+                      <p className="mt-3 text-sm text-[#D5F2E8]/72">
+                        {saleBlockedReason || `Sessão válida até ${formatDateTime(latestSession?.expires_at || null)}.`}
+                      </p>
+                    </div>
+
+                    <span
+                      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
+                        saleContextReady
+                          ? "border border-emerald-400/16 bg-emerald-400/10 text-emerald-200"
+                          : "border border-white/10 bg-white/[0.04] text-[#D8D1C7]"
+                      }`}
+                    >
+                      {saleContextReady ? "Pronto" : "Pendente"}
+                    </span>
+                  </div>
+
+                  <div className={`mt-5 transition-opacity ${saleContextReady ? "opacity-100" : "opacity-55"}`}>
+                    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
                       <div>
-                        <label className="text-[11px] uppercase tracking-[0.16em] text-emerald-100/70">
-                          Valor da venda
-                        </label>
+                        <label className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Valor da venda</label>
                         <input
                           type="number"
                           min="0.01"
@@ -763,7 +745,7 @@ export default function TrackingLinkDetailPage() {
                           onChange={(event) => setSaleValueInput(event.target.value)}
                           disabled={!saleContextReady || saleSubmitting}
                           placeholder="0,00"
-                          className="mt-2 w-full rounded-2xl border border-emerald-400/20 bg-[#0E1715] px-4 py-3 text-base text-[#F7F3EE] outline-none disabled:opacity-60"
+                          className="mt-2 min-h-12 w-full rounded-[13px] border border-white/10 bg-white/[0.03] px-5 text-base text-[#F7F3EE] outline-none transition focus:border-emerald-300/34 disabled:opacity-60"
                         />
                       </div>
 
@@ -771,100 +753,85 @@ export default function TrackingLinkDetailPage() {
                         type="button"
                         onClick={handleSaleSubmit}
                         disabled={!saleContextReady || saleSubmitting}
-                        className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#FFB800] px-5 text-sm font-semibold text-[#2A1A00] disabled:opacity-60"
+                        className="inline-flex min-h-12 items-center justify-center rounded-[13px] bg-[#E8BF63] px-5 text-sm font-semibold text-[#221606] disabled:opacity-60"
                       >
-                        {saleSubmitting ? "Registrando..." : "Registrar venda"}
+                        {saleSubmitting ? "Registrando..." : "Registrar"}
                       </button>
                     </div>
+                  </div>
 
-                    <div className="mt-4 grid gap-3 md:grid-cols-2">
-                      <div className="rounded-2xl border border-emerald-400/15 bg-black/15 p-4">
-                        <p className="text-[11px] uppercase tracking-[0.16em] text-emerald-100/60">
-                          tracking_id usado
-                        </p>
-                        <p className="mt-2 text-sm font-semibold text-[#F7F3EE] break-all">
-                          {saleTrackingId || "-"}
-                        </p>
-                      </div>
-                      <div className="rounded-2xl border border-emerald-400/15 bg-black/15 p-4">
-                        <p className="text-[11px] uppercase tracking-[0.16em] text-emerald-100/60">
-                          Sessão expira em
-                        </p>
-                        <p className="mt-2 text-sm font-semibold text-[#F7F3EE]">
-                          {formatDateTime(latestSession?.expires_at || null)}
-                        </p>
-                      </div>
+                  <div className="mt-5 rounded-[18px] border border-white/6 bg-black/20 px-4 py-2">
+                    <ContextLine label="tracking_id" value={saleTrackingId || "-"} />
+                    <ContextLine
+                      label="Expiração"
+                      value={formatDateTime(latestSession?.expires_at || null)}
+                    />
+                  </div>
+
+                  {saleErrorMessage ? (
+                    <div className="mt-3 rounded-[13px] border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                      {saleErrorMessage}
                     </div>
+                  ) : null}
 
-                    {!saleContextReady && saleBlockedReason ? (
-                      <div className="mt-4 rounded-2xl border border-amber-400/25 bg-amber-400/10 p-3 text-sm text-amber-100">
-                        {saleBlockedReason}
-                      </div>
-                    ) : null}
+                  {saleSuccessMessage ? (
+                    <div className="mt-3 rounded-[13px] border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+                      {saleSuccessMessage}
+                    </div>
+                  ) : null}
+                </section>
 
-                    {saleErrorMessage ? (
-                      <div className="mt-4 rounded-2xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">
-                        {saleErrorMessage}
-                      </div>
-                    ) : null}
+                <section className="rounded-[22px] border border-white/7 bg-[linear-gradient(180deg,rgba(255,255,255,0.025),rgba(255,255,255,0.015))] p-5 shadow-[0_14px_34px_rgba(0,0,0,0.18)]">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Saúde do link</p>
+                  <p className="mt-3 text-[30px] font-semibold leading-none tracking-tight text-[#F7F3EE]">
+                    {latestSignalLabel}
+                  </p>
+                  <p className="mt-3 text-sm text-[#D5C4AB]/72">{formatDateTime(lastSignalAt)}</p>
 
-                    {saleSuccessMessage ? (
-                      <div className="mt-4 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">
-                        {saleSuccessMessage}
-                      </div>
-                    ) : null}
-                  </section>
+                  <div className="mt-5 rounded-[18px] border border-white/6 bg-black/20 px-4 py-2">
+                    <ContextLine label="Última venda" value={latestSaleValue} />
+                    <ContextLine label="Ad vinculado" value={item.ad_id || "-"} />
+                  </div>
+                </section>
+              </section>
+
+              <section className="rounded-[22px] border border-white/7 bg-[linear-gradient(180deg,rgba(255,255,255,0.025),rgba(255,255,255,0.015))] p-5 shadow-[0_14px_34px_rgba(0,0,0,0.18)]">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Histórico desta origem</p>
+                    <p className="mt-2 text-sm text-[#D5C4AB]/66">
+                      Use esta seção apenas quando precisar auditar o que aconteceu por último.
+                    </p>
+                  </div>
                 </div>
 
-                <div className="space-y-6">
-                  <section className="rounded-[24px] border border-white/10 bg-white/[0.03] p-5">
-                    <p className="text-[11px] uppercase tracking-[0.16em] text-white/45">
-                      Histórico desta origem
-                    </p>
-                    <div className="mt-5 grid gap-4">
-                      <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-                        <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">
-                          Última sessão
-                        </p>
-                        <p className="mt-2 text-sm text-[#F7F3EE]">
-                          {formatDateTime(latestSession?.created_at || null)}
-                        </p>
-                        <p className="mt-1 text-xs text-[#D5C4AB]/75 break-all">
-                          tracking_id: {latestSession?.tracking_id || "-"}
-                        </p>
-                      </div>
+                <div className="mt-5 grid gap-6 xl:grid-cols-2">
+                  <div className="space-y-4 rounded-[18px] border border-white/6 bg-black/18 p-5">
+                    <TimelineItem
+                      label="Última sessão"
+                      value={formatDateTime(latestSession?.created_at || null)}
+                      meta={`tracking_id: ${latestSession?.tracking_id || "-"}`}
+                    />
+                    <TimelineItem
+                      label="Última venda"
+                      value={latestSaleValue}
+                      meta={formatDateTime(latestSale?.confirmed_at || latestSale?.created_at || null)}
+                    />
+                    <TimelineItem
+                      label="Última atribuição"
+                      value={formatDateTime(latestAttribution?.created_at || latestAttribution?.computed_at || null)}
+                      meta={`order_id: ${latestAttribution?.order_id || "-"}`}
+                    />
+                  </div>
 
-                      <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-                        <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">
-                          Última venda
-                        </p>
-                        <p className="mt-2 text-sm text-[#F7F3EE]">
-                          {formatMoney(latestSale?.revenue ?? latestSale?.value ?? null)}
-                        </p>
-                        <p className="mt-1 text-xs text-[#D5C4AB]/75">
-                          {formatDateTime(
-                            latestSale?.confirmed_at || latestSale?.created_at || null
-                          )}
-                        </p>
-                      </div>
-
-                      <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-                        <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">
-                          Última atribuição
-                        </p>
-                        <p className="mt-2 text-sm text-[#F7F3EE]">
-                          {formatDateTime(
-                            latestAttribution?.created_at ||
-                              latestAttribution?.computed_at ||
-                              null
-                          )}
-                        </p>
-                        <p className="mt-1 text-xs text-[#D5C4AB]/75 break-all">
-                          order_id: {latestAttribution?.order_id || "-"}
-                        </p>
-                      </div>
+                  <div className="rounded-[18px] border border-white/6 bg-black/18 p-5">
+                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Resumo técnico</p>
+                    <div className="mt-2">
+                      <ContextLine label="Último sinal" value={latestSignalLabel} />
+                      <ContextLine label="Investimento" value={formatMoney(investment?.value ?? null)} />
+                      <ContextLine label="Sessão" value={saleContextReady ? "Sessão ativa" : "Sem sessão válida"} />
                     </div>
-                  </section>
+                  </div>
                 </div>
               </section>
             </div>

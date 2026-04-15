@@ -3,7 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import ProductNav from "@/components/layout/ProductNav";
-import "@/app/landing-theme.css";
+import "../landing-theme.css";
 import { paywallCopy } from "@/lib/copy/paywallCopy";
 import { resolveBillingSelection } from "@/lib/billingConfig";
 import { evaluateOfficialFlowGateForCurrentTenant } from "@/lib/preview/preview-eligibility";
@@ -20,6 +20,32 @@ const syne = Syne({
   variable: "--font-landing-display",
   weight: ["500", "600", "700", "800"],
 });
+
+const FIB = {
+  8: 8,
+  13: 13,
+  21: 21,
+  34: 34,
+  55: 55,
+};
+
+const PROTECAO_BULLETS = [
+  "Veja cedo onde está perdendo dinheiro.",
+  "Entenda o que pausar, ajustar ou continuar.",
+  "Comece com sinais reais antes de investir mais.",
+];
+
+const LUCRO_BULLETS = [
+  "Inclui tudo do Proteção.",
+  "Encontre perdas que passam despercebidas.",
+  "Tome decisões com mais contexto para crescer.",
+];
+
+const TRUST_ITEMS = [
+  { key: "secure", label: "Pagamento seguro" },
+  { key: "cancel", label: "Cancele quando quiser" },
+  { key: "lock", label: "Dados criptografados" },
+] as const;
 
 function CheckIcon() {
   return (
@@ -91,6 +117,12 @@ function LockIcon() {
   );
 }
 
+function TrustIcon({ type }: { type: (typeof TRUST_ITEMS)[number]["key"] }) {
+  if (type === "secure") return <ShieldIcon />;
+  if (type === "cancel") return <RefreshIcon />;
+  return <LockIcon />;
+}
+
 function normalizePeriod(period?: string) {
   return (period ?? "/mês").replace(/\s+/g, "");
 }
@@ -116,6 +148,7 @@ export default async function PaywallPage() {
     plan: "protecao",
     ...billingContext,
   });
+
   const lucroSelection = resolveBillingSelection({
     plan: "lucro",
     ...billingContext,
@@ -144,28 +177,89 @@ export default async function PaywallPage() {
         className="pointer-events-none fixed -left-28 bottom-[14%] z-0 h-[460px] w-[460px] rounded-full bg-[color:var(--oa-spotlight)] opacity-20 blur-[120px]"
       />
 
-      <div className="relative z-10 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="relative z-10 px-4 pt-5 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-[1120px]">
           <ProductNav />
 
-          <section className="pt-6 sm:pt-8">
-            <div className="mx-auto max-w-[760px] text-center">
-              <p className="text-xs uppercase tracking-[0.2em] text-[var(--oa-amber)]">
-                {copy.hero.eyebrow}
-              </p>
-              <h1
-                className="mt-3 font-[var(--font-landing-display)] text-3xl font-extrabold tracking-[-0.05em] sm:text-4xl lg:text-[3.5rem]"
-                style={{ color: "var(--oa-text-primary)" }}
-              >
-                Desbloqueie a leitura completa
-              </h1>
-              <p
-                className="mx-auto mt-4 max-w-2xl text-sm sm:text-base"
-                style={{ color: "var(--oa-text-secondary)" }}
-              >
-                Você já viu um primeiro sinal real. Agora continue com mais clareza para entender o que proteger, o que ajustar e onde vale investir melhor.
-              </p>
-              <div className="mt-5">
+          <section
+            className="rounded-[28px] border"
+            style={{
+              marginTop: FIB[13],
+              padding: 28,
+              borderColor: "color-mix(in srgb, var(--oa-outline-variant) 56%, transparent)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--oa-surface-high) 24%, transparent) 0%, color-mix(in srgb, var(--oa-surface) 84%, transparent) 100%)",
+              boxShadow:
+                "0 18px 42px rgba(0,0,0,0.18), inset 0 1px 0 color-mix(in srgb, var(--oa-spotlight) 18%, transparent)",
+            }}
+          >
+            <div className="grid gap-5 lg:grid-cols-[1.55fr_0.95fr] lg:items-end">
+              <div className="max-w-[42rem]">
+                <p
+                  className="text-[11px] font-semibold uppercase tracking-[0.22em]"
+                  style={{ color: "var(--oa-amber)" }}
+                >
+                  {copy.hero.eyebrow}
+                </p>
+
+                <h1
+                  className="font-[var(--font-landing-display)] font-extrabold tracking-[-0.06em] text-balance"
+                  style={{
+                    marginTop: FIB[8],
+                    maxWidth: "12ch",
+                    fontSize: "clamp(2rem, 3.7vw, 3.1rem)",
+                    lineHeight: 0.93,
+                    color: "var(--oa-text-primary)",
+                  }}
+                >
+                  Desbloqueie a visão completa
+                </h1>
+
+                <p
+                  className="text-sm sm:text-[15px]"
+                  style={{
+                    marginTop: 12,
+                    maxWidth: "38ch",
+                    lineHeight: 1.5,
+                    color: "var(--oa-text-secondary)",
+                  }}
+                >
+                  Você já viu um sinal real. Agora acompanhe com mais clareza o
+                  que proteger, ajustar e escalar.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-3 lg:items-end">
+                <div
+                  className="w-full max-w-[21rem] rounded-[21px] border"
+                  style={{
+                    padding: 18,
+                    borderColor:
+                      "color-mix(in srgb, var(--oa-outline-variant) 36%, transparent)",
+                    background:
+                      "color-mix(in srgb, var(--oa-surface-high) 10%, transparent)",
+                  }}
+                >
+                  <p
+                    className="text-[10px] font-semibold uppercase tracking-[0.18em]"
+                    style={{ color: "var(--oa-amber)" }}
+                  >
+                    Próximo passo
+                  </p>
+
+                  <p
+                    style={{
+                      marginTop: FIB[8],
+                      fontSize: 14,
+                      lineHeight: 1.5,
+                      color: "var(--oa-text-secondary)",
+                    }}
+                  >
+                    Validar suas campanhas com mais contexto e continuar o
+                    acompanhamento das suas origens.
+                  </p>
+                </div>
+
                 <Link
                   href="/preview"
                   className="text-sm font-medium transition-colors hover:text-[var(--oa-text-primary)]"
@@ -176,239 +270,343 @@ export default async function PaywallPage() {
               </div>
             </div>
           </section>
-        </div>
-      </div>
 
-      <section
-        className="relative px-4 pb-16 pt-10 sm:px-6 lg:px-8 lg:pb-20 lg:pt-12"
-        style={{ background: "var(--oa-surface-low)" }}
-      >
-        <div className="mx-auto max-w-[1120px]">
-          <div className="mt-6 grid gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:items-start">
-            <article
-              className="relative overflow-visible rounded-[22px] border p-7 sm:p-8"
-              style={{
-                borderColor:
-                  "color-mix(in srgb, var(--oa-primary) 38%, var(--oa-outline-variant) 62%)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--oa-surface-high) 60%, var(--oa-surface) 40%) 0%, var(--oa-surface) 100%)",
-                boxShadow:
-                  "0 22px 60px rgba(0,0,0,0.34), inset 0 1px 0 color-mix(in srgb, var(--oa-spotlight) 36%, transparent)",
-              }}
-            >
-              <div
-                className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.18em]"
+          <section
+            className="pb-12 pt-0 lg:pb-14"
+            style={{ marginTop: 12 }}
+          >
+            <div className="grid gap-5 lg:grid-cols-[1.34fr_1fr] lg:items-stretch">
+              <article
+                className="relative flex h-full flex-col overflow-visible rounded-[24px] border"
                 style={{
-                  background: "var(--oa-amber)",
-                  color: "var(--oa-on-primary)",
-                  boxShadow: "0 8px 20px rgba(0,0,0,0.24)",
+                  padding: FIB[34],
+                  borderColor:
+                    "color-mix(in srgb, var(--oa-primary) 40%, var(--oa-outline-variant) 60%)",
+                  background:
+                    "linear-gradient(180deg, color-mix(in srgb, var(--oa-surface-high) 66%, var(--oa-surface) 34%) 0%, var(--oa-surface) 100%)",
+                  boxShadow:
+                    "0 24px 64px rgba(0,0,0,0.34), inset 0 1px 0 color-mix(in srgb, var(--oa-spotlight) 32%, transparent)",
                 }}
               >
-                Mais escolhido
-              </div>
-
-              <h2
-                className="text-[2rem] font-extrabold tracking-[-0.04em]"
-                style={{ color: "var(--oa-amber)" }}
-              >
-                Plano Proteção
-              </h2>
-
-              <p className="mt-2 text-base" style={{ color: "var(--oa-text-secondary)" }}>
-                A escolha natural para começar com segurança.
-              </p>
-
-              <div className="mt-8 flex items-end gap-2">
-                <span
-                  className="text-5xl font-extrabold tracking-[-0.06em]"
-                  style={{ color: "var(--oa-text-primary)" }}
-                >
-                  {protecaoPrice}
-                </span>
-                <span className="pb-2 text-base" style={{ color: "var(--oa-text-muted)" }}>
-                  {protecaoPeriod}
-                </span>
-              </div>
-
-              <div
-                className="mt-3 inline-flex items-center gap-2 text-sm font-bold"
-                style={{ color: "var(--oa-amber)" }}
-              >
-                <SparkIcon />
-                <span>7 dias grátis com cartão</span>
-              </div>
-
-              <div
-                className="mt-5 rounded-xl border px-4 py-3 text-sm font-semibold"
-                style={{
-                  borderColor: "color-mix(in srgb, var(--oa-primary) 24%, transparent)",
-                  background: "var(--oa-amber-soft)",
-                  color: "var(--oa-amber)",
-                }}
-              >
-                Cancele antes do 7º dia e não haverá cobrança.
-              </div>
-
-              <ul className="mt-7 space-y-4">
-                {[
-                  "Veja cedo onde está perdendo dinheiro.",
-                  "Entenda o que pausar, ajustar ou continuar.",
-                  "Comece com sinais reais antes de investir mais.",
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-3">
-                    <span
-                      className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
-                      style={{
-                        borderColor: "color-mix(in srgb, var(--oa-primary) 36%, transparent)",
-                        background: "color-mix(in srgb, var(--oa-primary) 8%, transparent)",
-                        color: "var(--oa-amber)",
-                      }}
-                    >
-                      <CheckIcon />
-                    </span>
-                    <span
-                      className="text-[15px] leading-relaxed"
-                      style={{ color: "var(--oa-text-primary)" }}
-                    >
-                      {item}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <p className="mt-6 text-sm" style={{ color: "var(--oa-text-muted)" }}>
-                Até 10 links ativos para acompanhar suas primeiras origens com clareza.
-              </p>
-
-              <form action="/api/billing/checkout-session" method="post" className="mt-8">
-                <input type="hidden" name="plan" value="protecao" />
-                <input type="hidden" name="bucket" value={protecaoSelection?.bucket ?? ""} />
-                <button
-                  type="submit"
-                  className="inline-flex w-full items-center justify-center rounded-xl px-6 py-4 text-base font-black transition-colors duration-200 hover:brightness-[1.03]"
+                <div
+                  className="absolute top-0 rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.18em]"
                   style={{
+                    left: FIB[34],
+                    transform: "translateY(-50%)",
                     background: "var(--oa-amber)",
                     color: "var(--oa-on-primary)",
-                    boxShadow: "0 14px 30px rgba(0,0,0,0.24)",
+                    boxShadow: "0 8px 20px rgba(0,0,0,0.24)",
                   }}
                 >
-                  Iniciar período de teste
-                </button>
-              </form>
-            </article>
+                  Mais escolhido
+                </div>
 
-            <article
-              className="rounded-[22px] border p-6 sm:p-7"
+                <div>
+                  <h2
+                    className="font-[var(--font-landing-display)] font-extrabold tracking-[-0.05em]"
+                    style={{
+                      fontSize: "clamp(2.35rem, 4vw, 3.55rem)",
+                      lineHeight: 0.92,
+                      color: "var(--oa-amber)",
+                    }}
+                  >
+                    Proteção
+                  </h2>
+
+                  <p
+                    style={{
+                      marginTop: FIB[8],
+                      fontSize: 17,
+                      lineHeight: 1.45,
+                      color: "var(--oa-text-secondary)",
+                    }}
+                  >
+                    A escolha natural para começar com segurança.
+                  </p>
+
+                  <div
+                    className="flex items-end gap-2"
+                    style={{ marginTop: FIB[21] }}
+                  >
+                    <span
+                      className="font-[var(--font-landing-display)] font-extrabold tracking-[-0.065em]"
+                      style={{
+                        fontSize: "clamp(3.15rem, 5.8vw, 4.95rem)",
+                        lineHeight: 0.88,
+                        color: "var(--oa-text-primary)",
+                      }}
+                    >
+                      {protecaoPrice}
+                    </span>
+                    <span
+                      style={{
+                        paddingBottom: FIB[8],
+                        fontSize: 17,
+                        color: "var(--oa-text-muted)",
+                      }}
+                    >
+                      {protecaoPeriod}
+                    </span>
+                  </div>
+
+                  <div
+                    className="inline-flex items-center gap-2 text-sm font-bold"
+                    style={{
+                      marginTop: FIB[13],
+                      color: "var(--oa-amber)",
+                    }}
+                  >
+                    <SparkIcon />
+                    <span>7 dias grátis para validar suas campanhas</span>
+                  </div>
+
+                  <ul
+                    className="grid gap-3 lg:grid-cols-2"
+                    style={{ marginTop: FIB[21] }}
+                  >
+                    {PROTECAO_BULLETS.map((item) => (
+                      <li key={item} className="flex items-start gap-3">
+                        <span
+                          className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
+                          style={{
+                            borderColor:
+                              "color-mix(in srgb, var(--oa-primary) 36%, transparent)",
+                            background:
+                              "color-mix(in srgb, var(--oa-primary) 8%, transparent)",
+                            color: "var(--oa-amber)",
+                          }}
+                        >
+                          <CheckIcon />
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 15,
+                            lineHeight: 1.5,
+                            color: "var(--oa-text-primary)",
+                          }}
+                        >
+                          {item}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div style={{ marginTop: FIB[34] }}>
+                  <form action="/api/billing/checkout-session" method="post">
+                    <input type="hidden" name="plan" value="protecao" />
+                    <input
+                      type="hidden"
+                      name="bucket"
+                      value={protecaoSelection?.bucket ?? ""}
+                    />
+                    <button
+                      type="submit"
+                      className="inline-flex w-full items-center justify-center rounded-[13px] text-base font-black transition-colors duration-200 hover:brightness-[1.03]"
+                      style={{
+                        minHeight: FIB[55],
+                        paddingInline: FIB[34],
+                        background: "var(--oa-amber)",
+                        color: "var(--oa-on-primary)",
+                        boxShadow: "0 14px 30px rgba(0,0,0,0.24)",
+                      }}
+                    >
+                      Iniciar período de teste
+                    </button>
+                  </form>
+
+                  <p
+                    className="text-center"
+                    style={{
+                      marginTop: FIB[8],
+                      fontSize: 12,
+                      lineHeight: 1.5,
+                      color: "var(--oa-text-muted)",
+                    }}
+                  >
+                    Requer cartão de crédito. Cancele facilmente antes do 7º dia
+                    e não haverá cobrança.
+                  </p>
+                </div>
+              </article>
+
+              <article
+                className="flex h-full flex-col rounded-[21px] border"
+                style={{
+                  padding: FIB[34],
+                  borderColor:
+                    "color-mix(in srgb, var(--oa-outline-variant) 58%, transparent)",
+                  background:
+                    "linear-gradient(180deg, var(--oa-surface) 0%, var(--oa-surface-lowest) 100%)",
+                  boxShadow:
+                    "0 16px 40px rgba(0,0,0,0.28), inset 0 1px 0 color-mix(in srgb, var(--oa-spotlight) 24%, transparent)",
+                }}
+              >
+                <div>
+                  <h2
+                    className="font-[var(--font-landing-display)] font-extrabold tracking-[-0.045em]"
+                    style={{
+                      fontSize: "clamp(1.9rem, 2.4vw, 2.65rem)",
+                      lineHeight: 0.96,
+                      color: "var(--oa-text-primary)",
+                    }}
+                  >
+                    Lucro
+                  </h2>
+
+                  <p
+                    style={{
+                      marginTop: FIB[8],
+                      fontSize: 16,
+                      lineHeight: 1.5,
+                      color: "var(--oa-text-secondary)",
+                    }}
+                  >
+                    Para quem quer mais profundidade para crescer.
+                  </p>
+
+                  <div
+                    className="flex items-end gap-2"
+                    style={{ marginTop: FIB[21] }}
+                  >
+                    <span
+                      className="font-[var(--font-landing-display)] font-extrabold tracking-[-0.06em]"
+                      style={{
+                        fontSize: "clamp(2.8rem, 4.8vw, 4.2rem)",
+                        lineHeight: 0.9,
+                        color: "var(--oa-text-primary)",
+                      }}
+                    >
+                      {lucroPrice}
+                    </span>
+                    <span
+                      style={{
+                        paddingBottom: FIB[8],
+                        fontSize: 16,
+                        color: "var(--oa-text-muted)",
+                      }}
+                    >
+                      {lucroPeriod}
+                    </span>
+                  </div>
+
+                  <p
+                    style={{
+                      marginTop: FIB[13],
+                      fontSize: 14,
+                      lineHeight: 1.55,
+                      color: "var(--oa-text-muted)",
+                    }}
+                  >
+                    Inclui tudo do Proteção, além de uma camada mais profunda de
+                    leitura e proteção.
+                  </p>
+
+                  <ul className="flex flex-col gap-3" style={{ marginTop: FIB[21] }}>
+                    {LUCRO_BULLETS.map((item) => (
+                      <li key={item} className="flex items-start gap-3">
+                        <span
+                          className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
+                          style={{ color: "var(--oa-on-surface-variant)" }}
+                        >
+                          <CheckIcon />
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 15,
+                            lineHeight: 1.55,
+                            color: "var(--oa-text-primary)",
+                          }}
+                        >
+                          {item}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div style={{ marginTop: FIB[34] }}>
+                  <form action="/api/billing/checkout-session" method="post">
+                    <input type="hidden" name="plan" value="lucro" />
+                    <input
+                      type="hidden"
+                      name="bucket"
+                      value={lucroSelection?.bucket ?? ""}
+                    />
+                    <button
+                      type="submit"
+                      className="inline-flex w-full items-center justify-center rounded-[13px] text-base font-bold transition-colors duration-200 hover:bg-[var(--oa-spotlight)]"
+                      style={{
+                        minHeight: FIB[55],
+                        paddingInline: FIB[34],
+                        background: "var(--oa-surface-high)",
+                        color: "var(--oa-text-primary)",
+                      }}
+                    >
+                      Escolher Lucro
+                    </button>
+                  </form>
+                </div>
+              </article>
+            </div>
+
+            <div
+              className="mx-auto flex max-w-2xl flex-wrap justify-center gap-5 rounded-[18px] border"
               style={{
-                borderColor: "color-mix(in srgb, var(--oa-outline-variant) 62%, transparent)",
+                marginTop: FIB[21],
+                paddingInline: FIB[21],
+                paddingBlock: FIB[13],
+                borderColor:
+                  "color-mix(in srgb, var(--oa-outline-variant) 42%, transparent)",
                 background:
-                  "linear-gradient(180deg, var(--oa-surface) 0%, var(--oa-surface-lowest) 100%)",
-                boxShadow:
-                  "0 18px 46px rgba(0,0,0,0.30), inset 0 1px 0 color-mix(in srgb, var(--oa-spotlight) 34%, transparent)",
+                  "color-mix(in srgb, var(--oa-surface-high) 10%, transparent)",
               }}
             >
-              <h2
-                className="text-[1.85rem] font-extrabold tracking-[-0.04em]"
-                style={{ color: "var(--oa-text-primary)" }}
+              {TRUST_ITEMS.map((item) => (
+                <div
+                  key={item.key}
+                  className="flex items-center gap-2"
+                  style={{ color: "var(--oa-text-secondary)" }}
+                >
+                  <span
+                    style={{
+                      color:
+                        "color-mix(in srgb, var(--oa-on-surface-variant) 60%, transparent)",
+                    }}
+                  >
+                    <TrustIcon type={item.key} />
+                  </span>
+                  <span
+                    className="font-medium uppercase tracking-[0.1em]"
+                    style={{ fontSize: 11 }}
+                  >
+                    {item.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="text-center" style={{ marginTop: FIB[34] }}>
+              <Link
+                href="/preview"
+                className="inline-flex items-center gap-2 text-sm font-medium transition-colors hover:text-[var(--oa-text-primary)]"
+                style={{ color: "var(--oa-text-muted)" }}
               >
-                Plano Lucro
-              </h2>
-
-              <p className="mt-2 text-base" style={{ color: "var(--oa-text-secondary)" }}>
-                Para quem quer mais profundidade e mais controle para crescer.
-              </p>
-
-              <div className="mt-8 flex items-end gap-2">
-                <span
-                  className="text-5xl font-extrabold tracking-[-0.06em]"
-                  style={{ color: "var(--oa-text-primary)" }}
-                >
-                  {lucroPrice}
-                </span>
-                <span className="pb-2 text-base" style={{ color: "var(--oa-text-muted)" }}>
-                  {lucroPeriod}
-                </span>
-              </div>
-
-              <p className="mt-5 text-sm font-medium" style={{ color: "var(--oa-text-muted)" }}>
-                Inclui tudo do Proteção, além de uma camada mais profunda de leitura e proteção.
-              </p>
-
-              <ul className="mt-7 space-y-4">
-                {[
-                  "Encontre perdas que passam despercebidas.",
-                  "Tome decisões com mais contexto e confiança.",
-                  "Escale com mais controle sobre o que realmente funciona.",
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-3">
-                    <span
-                      className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-                      style={{ color: "var(--oa-on-surface-variant)" }}
-                    >
-                      <CheckIcon />
-                    </span>
-                    <span
-                      className="text-[15px] leading-relaxed"
-                      style={{ color: "var(--oa-text-primary)" }}
-                    >
-                      {item}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <p className="mt-6 text-sm" style={{ color: "var(--oa-text-muted)" }}>
-                Até 30 links ativos, leituras mais profundas e prioridade no acompanhamento.
-              </p>
-
-              <form action="/api/billing/checkout-session" method="post" className="mt-8">
-                <input type="hidden" name="plan" value="lucro" />
-                <input type="hidden" name="bucket" value={lucroSelection?.bucket ?? ""} />
-                <button
-                  type="submit"
-                  className="inline-flex w-full items-center justify-center rounded-xl px-6 py-4 text-base font-bold transition-colors duration-200 hover:bg-[var(--oa-spotlight)]"
-                  style={{
-                    background: "var(--oa-surface-high)",
-                    color: "var(--oa-text-primary)",
-                  }}
-                >
-                  Escolher Lucro
-                </button>
-              </form>
-            </article>
-          </div>
-
-          <div
-            className="mt-10 grid gap-5 rounded-2xl px-4 py-5 text-center sm:grid-cols-3"
-            style={{
-              background: "color-mix(in srgb, var(--oa-surface-high) 28%, transparent)",
-            }}
-          >
-            {[
-              { icon: <ShieldIcon />, label: "Pagamento seguro" },
-              { icon: <RefreshIcon />, label: "Cancele quando quiser" },
-              { icon: <LockIcon />, label: "Dados criptografados" },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="flex flex-col items-center gap-2"
-                style={{ color: "var(--oa-text-secondary)" }}
-              >
-                <span
-                  style={{
-                    color: "color-mix(in srgb, var(--oa-on-surface-variant) 70%, transparent)",
-                  }}
-                >
-                  {item.icon}
-                </span>
-                <span className="text-[10px] font-medium uppercase tracking-[0.12em]">
-                  {item.label}
-                </span>
-              </div>
-            ))}
-          </div>
+                <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4">
+                  <path
+                    d="M19 12H5M12 19l-7-7 7-7"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                Voltar para a primeira leitura
+              </Link>
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
     </main>
   );
 }
