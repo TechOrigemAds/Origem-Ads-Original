@@ -42,10 +42,23 @@ function toLegacyRadarRow(row: {
   conversions: number;
   profit: number;
   roas: number;
+  action: string;
   decision: string;
+  explanation: string;
+  confidence: "low" | "medium" | "high";
+  confidenceScore: number;
   source: "ad_profit_radar" | "attribution_results";
   missingCanonicalSpend: boolean;
 }) {
+  const confidence =
+    row.source === "attribution_results" || row.missingCanonicalSpend
+      ? "low"
+      : row.confidence;
+  const confidenceScore =
+    row.source === "attribution_results" || row.missingCanonicalSpend
+      ? Math.min(row.confidenceScore, 0.4)
+      : row.confidenceScore;
+
   return {
     ad_account_id: row.adId,
     account_ref: row.adId,
@@ -57,11 +70,57 @@ function toLegacyRadarRow(row: {
     conversions_30d: row.conversions,
     roi_30d: row.roas,
     profit_30d: row.profit,
+    action: row.action.toUpperCase(),
     decision: row.decision.toUpperCase(),
-    confidence:
-      row.source === "attribution_results" || row.missingCanonicalSpend
-        ? "low"
-        : "medium",
+    explanation: row.explanation,
+    confidence,
+    confidence_score: confidenceScore,
+  };
+}
+
+function toNormalizedInsightRow(row: Record<string, unknown>) {
+  const actionRaw =
+    typeof row.action === "string" && row.action.trim()
+      ? row.action
+      : typeof row.decision === "string" && row.decision.trim()
+        ? row.decision
+        : "observe";
+  const explanationRaw =
+    typeof row.explanation === "string" && row.explanation.trim()
+      ? row.explanation
+      : typeof row.reason === "string" && row.reason.trim()
+        ? row.reason
+        : typeof row.message === "string" && row.message.trim()
+          ? row.message
+          : "Sem explicação disponível.";
+  const parsedScore = Number(row.confidence_score);
+  const confidenceScore =
+    Number.isFinite(parsedScore) && parsedScore >= 0
+      ? parsedScore <= 1
+        ? parsedScore
+        : parsedScore <= 100
+          ? parsedScore / 100
+          : 0.3
+      : 0.3;
+  const confidence =
+    typeof row.confidence === "string" && row.confidence.trim()
+      ? row.confidence
+      : confidenceScore >= 0.75
+        ? "high"
+        : confidenceScore >= 0.45
+          ? "medium"
+          : "low";
+
+  return {
+    ...row,
+    action: actionRaw,
+    decision:
+      typeof row.decision === "string" && row.decision.trim()
+        ? row.decision
+        : actionRaw,
+    explanation: explanationRaw,
+    confidence_score: confidenceScore,
+    confidence,
   };
 }
 
@@ -160,7 +219,9 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     radar,
     projection: projectionResult.data ?? [],
-    insights: insightResult.data ?? [],
+    insights: (insightResult.data ?? []).map((row) =>
+      toNormalizedInsightRow(row as Record<string, unknown>)
+    ),
     radar_source,
     radar_warning,
     total_tracking_links_count,

@@ -77,6 +77,11 @@ async function runLocalGate() {
       SMOKE_MODE: "local",
       SMOKE_APP_URL: appUrl,
     });
+    await runCommand("npx", ["tsx", "scripts/run-attribution-explanation-read-smoke.ts"], {
+      ...process.env,
+      APP_ORIGIN: process.env.APP_ORIGIN || appUrl,
+      SMOKE_APP_URL: appUrl,
+    });
     return;
   }
 
@@ -93,6 +98,11 @@ async function runLocalGate() {
     await runCommand("node", ["scripts/run_smoke_tracking_spine.cjs"], {
       ...process.env,
       SMOKE_MODE: "local",
+      SMOKE_APP_URL: appUrl,
+    });
+    await runCommand("npx", ["tsx", "scripts/run-attribution-explanation-read-smoke.ts"], {
+      ...process.env,
+      APP_ORIGIN: process.env.APP_ORIGIN || appUrl,
       SMOKE_APP_URL: appUrl,
     });
   } finally {
@@ -120,6 +130,10 @@ async function runHomologGate() {
   await runCommand("node", ["scripts/run_smoke_tracking_spine.cjs"], {
     ...process.env,
     SMOKE_MODE: "homolog",
+  });
+  await runCommand("npx", ["tsx", "scripts/run-attribution-explanation-read-smoke.ts"], {
+    ...process.env,
+    APP_ORIGIN: process.env.APP_ORIGIN || appUrl,
   });
 }
 

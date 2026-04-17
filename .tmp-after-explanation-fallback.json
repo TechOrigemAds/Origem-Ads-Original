@@ -1,0 +1,38 @@
+{
+  "timestamp": "2026-04-17T17:22:28.913Z",
+  "tracking_link_id": "8ae0f11d-bd72-4f90-a112-80efaf4a3ba5",
+  "detail_status": 200,
+  "detail_decision_context": {
+    "action": null,
+    "decision": null,
+    "explanation": "ROAS positivo e estabilidade de convers?o no per?odo recente.",
+    "confidence_score": 0.87
+  },
+  "detail_latest_attribution": {
+    "created_at": "2026-04-17T16:24:18.231+00:00",
+    "computed_at": null,
+    "order_id": "b208ef3a-125d-4ee9-ba45-782360b0a2a5",
+    "click_id": null,
+    "tracking_id": "trk-wwhoqiqh"
+  },
+  "radar_status": 200,
+  "radar_source": "serving:ad_level_v1",
+  "radar_warning": null,
+  "radar_first_match": {
+    "ad_account_id": "71ab0867-e68d-40d6-953a-ec8a8c99cd85",
+    "account_ref": "71ab0867-e68d-40d6-953a-ec8a8c99cd85",
+    "account_name": "Anúncio 71ab0867",
+    "platform": "meta",
+    "status": "active",
+    "investment_30d": 10,
+    "revenue_30d": 0,
+    "conversions_30d": 0,
+    "roi_30d": 0,
+    "profit_30d": -10,
+    "action": "PAUSE",
+    "decision": "PAUSE",
+    "explanation": "ROAS 0.00 com sinal de perda de R$ 10.00.",
+    "confidence": "high",
+    "confidence_score": 0.7
+  }
+}

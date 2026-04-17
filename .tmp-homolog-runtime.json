@@ -1,0 +1,32 @@
+{
+  "app_url": "https://origemads.com.br",
+  "actor": {
+    "email": "homolog.tracking.1776443055927-pa08d1@origemads.local",
+    "password": "Tmp!1776443055927Aa",
+    "userId": "02365ef1-61ea-44f9-9108-5e7bec10148d",
+    "tenantId": "9ecf2dd5-0173-4c76-866c-6248c32118aa",
+    "bearer_preview": "eyJhbGciOiJFUzI1NiIs..."
+  },
+  "ids": {
+    "link_with_decision": "8ae0f11d-bd72-4f90-a112-80efaf4a3ba5",
+    "link_without_decision": "aaf09756-ad93-4592-8b9f-329a88587d5d"
+  },
+  "api_check": {
+    "with_decision": {
+      "status": 200,
+      "latest_attribution": {
+        "created_at": "2026-04-17T16:24:18.231+00:00",
+        "computed_at": null,
+        "order_id": "b208ef3a-125d-4ee9-ba45-782360b0a2a5",
+        "click_id": null,
+        "tracking_id": "trk-wwhoqiqh"
+      },
+      "decision_context": null
+    },
+    "without_decision": {
+      "status": 200,
+      "latest_attribution": null,
+      "decision_context": null
+    }
+  }
+}

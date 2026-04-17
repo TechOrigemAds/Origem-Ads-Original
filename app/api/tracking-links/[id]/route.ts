@@ -81,7 +81,6 @@ function extractCapabilitiesFromRow(
     "essential_monitoring_enabled",
     "money_leak_enabled",
     "expected_revenue_enabled",
-    "confidence_score_enabled",
     "advanced_origin_reading_enabled",
     "creative_comparison_enabled",
     "whatsapp_alerts_enabled",
@@ -172,7 +171,6 @@ async function resolveTenantPlanAndCapabilities(params: {
           "essential_monitoring_enabled",
           "money_leak_enabled",
           "expected_revenue_enabled",
-          "confidence_score_enabled",
           "advanced_origin_reading_enabled",
           "creative_comparison_enabled",
           "whatsapp_alerts_enabled",
@@ -209,6 +207,23 @@ function readString(value: unknown): string | null {
 
 function readNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function readConfidenceScore(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    if (value >= 0 && value <= 1) return value;
+    if (value > 1 && value <= 100) return value / 100;
+    return null;
+  }
+
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return null;
+    if (parsed >= 0 && parsed <= 1) return parsed;
+    if (parsed > 1 && parsed <= 100) return parsed / 100;
+  }
+
+  return null;
 }
 
 function readDateLike(value: unknown): string | null {
@@ -450,6 +465,12 @@ export async function GET(
   }
 
   let latestAttribution: Record<string, unknown> | null = null;
+  let decisionContext: {
+    action: string | null;
+    decision: string | null;
+    explanation: string | null;
+    confidence_score: number | null;
+  } | null = null;
   if (latestTrackingId || latestOrderId) {
     let attributionQuery = supabase
       .from("attribution_results")
@@ -480,12 +501,30 @@ export async function GET(
 
     if (attributionData) {
       const attributionRow = attributionData as GenericRecord;
+      const attributionMetadata = readObject(attributionRow.metadata);
+      const action = readString(attributionRow.action) ?? readString(attributionRow.decision);
+      const decision = readString(attributionRow.decision) ?? readString(attributionRow.action);
+      const explanation =
+        readString(attributionRow.explanation) ??
+        readString(attributionRow.reason) ??
+        readString(attributionMetadata?.explanation) ??
+        readString(attributionMetadata?.reason) ??
+        readString(attributionMetadata?.message);
+      const confidenceScore = readConfidenceScore(attributionRow.confidence_score);
+
       latestAttribution = {
         created_at: readString(attributionRow.created_at),
         computed_at: readString(attributionRow.computed_at),
         order_id: readString(attributionRow.order_id),
         click_id: readString(attributionRow.click_id),
         tracking_id: readString(attributionRow.tracking_id),
+      };
+
+      decisionContext = {
+        action,
+        decision,
+        explanation,
+        confidence_score: confidenceScore,
       };
     }
   }
@@ -503,6 +542,7 @@ export async function GET(
     latest_tracking_session: latestTrackingSession,
     latest_sale: latestSale,
     latest_attribution: latestAttribution,
+    decision_context: decisionContext,
   });
 }
 

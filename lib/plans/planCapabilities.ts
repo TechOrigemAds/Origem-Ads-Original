@@ -13,6 +13,7 @@ export type CapabilityKey =
   | "essential_monitoring_enabled"
   | "money_leak_enabled"
   | "expected_revenue_enabled"
+  // Legacy compatibility key: confidence is baseline and should not be treated as commercial differentiation.
   | "confidence_score_enabled"
   | "advanced_origin_reading_enabled"
   | "creative_comparison_enabled"
@@ -49,7 +50,6 @@ export const ALL_CAPABILITY_KEYS: CapabilityKey[] = [
   "essential_monitoring_enabled",
   "money_leak_enabled",
   "expected_revenue_enabled",
-  "confidence_score_enabled",
   "advanced_origin_reading_enabled",
   "creative_comparison_enabled",
   "whatsapp_alerts_enabled",
@@ -71,7 +71,7 @@ const BASE_PROTECAO_CAPABILITIES: TenantCapabilities = {
 
   money_leak_enabled: false,
   expected_revenue_enabled: false,
-  confidence_score_enabled: false,
+  confidence_score_enabled: true,
   advanced_origin_reading_enabled: false,
   creative_comparison_enabled: false,
   whatsapp_alerts_enabled: false,
@@ -86,7 +86,6 @@ const BASE_LUCRO_CAPABILITIES: TenantCapabilities = {
   trial_access: false,
   money_leak_enabled: true,
   expected_revenue_enabled: true,
-  confidence_score_enabled: true,
   advanced_origin_reading_enabled: true,
   creative_comparison_enabled: true,
   whatsapp_alerts_enabled: true,
@@ -226,6 +225,9 @@ export function normalizeTenantCapabilities(
     },
     {} as Record<CapabilityKey, boolean>
   );
+
+  // Baseline contract: confidence score is never downgraded by plan/override.
+  mergedBooleans.confidence_score_enabled = true;
 
   return {
     ...mergedBooleans,

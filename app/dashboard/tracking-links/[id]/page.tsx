@@ -40,6 +40,13 @@ type LatestAttribution = {
   order_id: string | null;
 };
 
+type DecisionContext = {
+  action: string | null;
+  decision: string | null;
+  explanation: string | null;
+  confidence_score: number | null;
+};
+
 type InvestmentContext = {
   state: "not_informed" | "manual" | "manual_stale" | "imported";
   source: InvestmentSource;
@@ -54,6 +61,7 @@ type TrackingLinkDetailResponse = {
   latest_tracking_session?: LatestTrackingSession | null;
   latest_sale?: LatestSale | null;
   latest_attribution?: LatestAttribution | null;
+  decision_context?: DecisionContext | null;
   error?: string;
 };
 
@@ -93,6 +101,13 @@ function formatMoney(value: number | null): string {
     style: "currency",
     currency: "BRL",
   }).format(value);
+}
+
+function formatConfidenceScore(value: number | null): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "-";
+  const normalized = value >= 0 && value <= 1 ? value : value > 1 && value <= 100 ? value / 100 : null;
+  if (normalized === null) return "-";
+  return `${Math.round(normalized * 100)}%`;
 }
 
 function getInvestmentSourceLabel(source: InvestmentSource): string {
@@ -286,6 +301,7 @@ export default function TrackingLinkDetailPage() {
   const latestSession = detail?.latest_tracking_session ?? null;
   const latestSale = detail?.latest_sale ?? null;
   const latestAttribution = detail?.latest_attribution ?? null;
+  const decisionContext = detail?.decision_context ?? null;
 
   useEffect(() => {
     if (!investment) return;
@@ -418,6 +434,7 @@ export default function TrackingLinkDetailPage() {
           latest_tracking_session: prev?.latest_tracking_session ?? null,
           latest_sale: prev?.latest_sale ?? null,
           latest_attribution: prev?.latest_attribution ?? null,
+          decision_context: prev?.decision_context ?? null,
         }));
       }
 
@@ -791,6 +808,25 @@ export default function TrackingLinkDetailPage() {
                   <div className="mt-5 rounded-[18px] border border-white/6 bg-black/20 px-4 py-2">
                     <ContextLine label="Última venda" value={latestSaleValue} />
                     <ContextLine label="Ad vinculado" value={item.ad_id || "-"} />
+                  </div>
+
+                  <div className="mt-5 rounded-[18px] border border-white/6 bg-black/20 px-4 py-2">
+                    <ContextLine
+                      label="Decisão atual"
+                      value={
+                        decisionContext?.decision?.toUpperCase() ||
+                        decisionContext?.action?.toUpperCase() ||
+                        "Sem decisão recente"
+                      }
+                    />
+                    <ContextLine
+                      label="Confiança"
+                      value={formatConfidenceScore(decisionContext?.confidence_score ?? null)}
+                    />
+                    <ContextLine
+                      label="Explicação"
+                      value={decisionContext?.explanation || "Aguardando sinais para gerar explicação."}
+                    />
                   </div>
                 </section>
               </section>

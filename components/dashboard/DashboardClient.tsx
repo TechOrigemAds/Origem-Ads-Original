@@ -652,7 +652,7 @@ export default function DashboardClient({
                     </h2>
                   </div>
 
-                 <InsightFeed insights={viewModel.insights.items} />
+                  <InsightFeed insights={viewModel.insights.items} />
                 </section>
               </aside>
             </div>

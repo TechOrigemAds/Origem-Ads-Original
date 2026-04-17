@@ -51,13 +51,72 @@ function ensureRemoteUrl(url, target) {
   }
 }
 
-function runHomologGate(url, target) {
+function resolveTargetScopedEnv(baseName, target) {
+  const suffix = target === "prod" ? "PROD" : "PREVIEW";
+  const scopedName = `${baseName}_${suffix}`;
+  const scopedValue = (process.env[scopedName] || "").trim();
+  if (scopedValue) {
+    return { value: scopedValue, source: scopedName };
+  }
+
+  const genericValue = (process.env[baseName] || "").trim();
+  if (genericValue) {
+    return { value: genericValue, source: baseName };
+  }
+
+  return { value: "", source: null };
+}
+
+function resolveSmokeIdentityEnv(target) {
+  const bearer = resolveTargetScopedEnv("SMOKE_BEARER_TOKEN", target);
+  const withAttribution = resolveTargetScopedEnv(
+    "SMOKE_TRACKING_LINK_WITH_ATTRIBUTION",
+    target
+  );
+  const withoutAttribution = resolveTargetScopedEnv(
+    "SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION",
+    target
+  );
+
+  return {
+    bearer,
+    withAttribution,
+    withoutAttribution,
+  };
+}
+
+function ensureRequiredSmokeIdentity(params) {
+  const { target, identity } = params;
+
+  if (!identity.bearer.value) {
+    throw new Error(
+      `Missing SMOKE_BEARER_TOKEN for ${target}. Resolution order: SMOKE_BEARER_TOKEN_${target === "prod" ? "PROD" : "PREVIEW"} -> SMOKE_BEARER_TOKEN.`
+    );
+  }
+
+  if (!identity.withAttribution.value) {
+    throw new Error(
+      `Missing SMOKE_TRACKING_LINK_WITH_ATTRIBUTION for ${target}. Resolution order: SMOKE_TRACKING_LINK_WITH_ATTRIBUTION_${target === "prod" ? "PROD" : "PREVIEW"} -> SMOKE_TRACKING_LINK_WITH_ATTRIBUTION.`
+    );
+  }
+}
+
+function runHomologGate(url, target, identityEnv) {
   return new Promise((resolve, reject) => {
     const env = {
       ...process.env,
       SMOKE_MODE: "homolog",
       SMOKE_APP_URL: url,
       SMOKE_TARGET: target,
+      APP_ORIGIN: process.env.APP_ORIGIN || url,
+      SMOKE_BEARER_TOKEN: identityEnv.bearer.value,
+      SMOKE_TRACKING_LINK_WITH_ATTRIBUTION: identityEnv.withAttribution.value,
+      ...(identityEnv.withoutAttribution.value
+        ? {
+            SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION:
+              identityEnv.withoutAttribution.value,
+          }
+        : {}),
     };
 
     const child = spawn("node", ["scripts/run_smoke_tracking_spine_gate.cjs", "--mode=homolog"], {
@@ -84,8 +143,10 @@ async function main() {
   const smokeUrl = resolveSmokeUrl(target);
   const cronSecret = getCronSecret();
   const bypassSecret = getVercelAutomationBypassSecret();
+  const identityEnv = resolveSmokeIdentityEnv(target);
 
   ensureRemoteUrl(smokeUrl, target);
+  ensureRequiredSmokeIdentity({ target, identity: identityEnv });
 
   if (!cronSecret) {
     throw new Error(
@@ -102,8 +163,17 @@ async function main() {
   console.log(`\n=== predeploy tracking gate target: ${target} ===`);
   console.log(`SMOKE_APP_URL=${smokeUrl}`);
   console.log("CRON_SECRET_SOURCE=resolved");
+  console.log(
+    `SMOKE_BEARER_TOKEN_SOURCE=${identityEnv.bearer.source || "missing"} (order: ${target === "prod" ? "SMOKE_BEARER_TOKEN_PROD" : "SMOKE_BEARER_TOKEN_PREVIEW"} -> SMOKE_BEARER_TOKEN)`
+  );
+  console.log(
+    `SMOKE_TRACKING_LINK_WITH_ATTRIBUTION_SOURCE=${identityEnv.withAttribution.source || "missing"} (order: ${target === "prod" ? "SMOKE_TRACKING_LINK_WITH_ATTRIBUTION_PROD" : "SMOKE_TRACKING_LINK_WITH_ATTRIBUTION_PREVIEW"} -> SMOKE_TRACKING_LINK_WITH_ATTRIBUTION)`
+  );
+  console.log(
+    `SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION_SOURCE=${identityEnv.withoutAttribution.source || "not_set"} (order: ${target === "prod" ? "SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION_PROD" : "SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION_PREVIEW"} -> SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION)`
+  );
 
-  await runHomologGate(smokeUrl, target);
+  await runHomologGate(smokeUrl, target, identityEnv);
 }
 
 main().catch((error) => {

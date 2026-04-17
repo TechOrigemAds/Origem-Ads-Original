@@ -13,10 +13,14 @@ export type ServingRadarRow = {
   revenue: number;
   conversions: number;
   profit: number;
+  action: string;
   roas: number;
   decision: string;
   radarZone: RadarZone;
   reason: string;
+  explanation: string;
+  confidence: "low" | "medium" | "high";
+  confidenceScore: number;
   source: "ad_profit_radar" | "attribution_results";
   missingCanonicalSpend: boolean;
 };
@@ -50,6 +54,153 @@ function toText(value: unknown): string | null {
 
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+function explanationFromMetadata(value: unknown): string | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+
+  const metadata = value as Record<string, unknown>;
+  return (
+    toText(metadata.explanation) ??
+    toText(metadata.reason) ??
+    toText(metadata.message)
+  );
+}
+
+function normalizeDecisionValue(value: unknown): string | null {
+  const raw = toText(value)?.toLowerCase();
+  if (!raw) {
+    return null;
+  }
+
+  if (raw === "scale" || raw === "escalar") {
+    return "scale";
+  }
+
+  if (
+    raw === "pause" ||
+    raw === "pausar" ||
+    raw === "stop" ||
+    raw === "reduce"
+  ) {
+    return "pause";
+  }
+
+  if (
+    raw === "adjust" ||
+    raw === "ajustar" ||
+    raw === "maintain" ||
+    raw === "manter"
+  ) {
+    return "adjust";
+  }
+
+  if (raw === "observe" || raw === "watch" || raw === "observar") {
+    return "observe";
+  }
+
+  return raw;
+}
+
+function clampConfidenceScore(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+function parseConfidenceScore(value: unknown): number | null {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    return null;
+  }
+
+  if (parsed >= 0 && parsed <= 1) {
+    return clampConfidenceScore(parsed);
+  }
+
+  if (parsed > 1 && parsed <= 100) {
+    return clampConfidenceScore(parsed / 100);
+  }
+
+  return null;
+}
+
+function parseConfidenceLabel(value: unknown): "low" | "medium" | "high" | null {
+  const normalized = toText(value)?.toLowerCase();
+  if (!normalized) {
+    return null;
+  }
+
+  if (normalized.includes("high") || normalized.includes("alta")) {
+    return "high";
+  }
+
+  if (normalized.includes("medium") || normalized.includes("media")) {
+    return "medium";
+  }
+
+  if (normalized.includes("low") || normalized.includes("baixa")) {
+    return "low";
+  }
+
+  return null;
+}
+
+function confidenceLabelFromScore(score: number): "low" | "medium" | "high" {
+  if (score >= 0.75) {
+    return "high";
+  }
+
+  if (score >= 0.45) {
+    return "medium";
+  }
+
+  return "low";
+}
+
+function deriveContractConfidence(params: {
+  decision: string;
+  rawConfidenceScore: unknown;
+  rawConfidence: unknown;
+  source: ServingRadarRow["source"];
+  missingCanonicalSpend: boolean;
+}): { confidenceScore: number; confidence: "low" | "medium" | "high" } {
+  const scoreFromRaw = parseConfidenceScore(params.rawConfidenceScore);
+  if (scoreFromRaw !== null) {
+    return {
+      confidenceScore: scoreFromRaw,
+      confidence: confidenceLabelFromScore(scoreFromRaw),
+    };
+  }
+
+  const label = parseConfidenceLabel(params.rawConfidence);
+  if (label === "high") {
+    return { confidenceScore: 0.85, confidence: "high" };
+  }
+  if (label === "medium") {
+    return { confidenceScore: 0.6, confidence: "medium" };
+  }
+  if (label === "low") {
+    return { confidenceScore: 0.3, confidence: "low" };
+  }
+
+  if (params.missingCanonicalSpend) {
+    return { confidenceScore: 0.25, confidence: "low" };
+  }
+
+  const decision = params.decision.toLowerCase();
+  if (decision === "scale" || decision === "pause") {
+    return {
+      confidenceScore: params.source === "attribution_results" ? 0.55 : 0.7,
+      confidence: params.source === "attribution_results" ? "medium" : "high",
+    };
+  }
+
+  if (decision === "adjust") {
+    return { confidenceScore: 0.55, confidence: "medium" };
+  }
+
+  return { confidenceScore: 0.35, confidence: "low" };
 }
 
 function isUuid(value: string | null): boolean {
@@ -92,7 +243,7 @@ function deriveDecision(params: {
     return "observe";
   }
 
-  const direct = toText(params.decisionRaw)?.toLowerCase();
+  const direct = normalizeDecisionValue(params.decisionRaw);
   if (direct) {
     return direct;
   }
@@ -233,6 +384,15 @@ function mergeServingRows(
         profit,
         source: baseRow.source,
       });
+  const explanation = reason;
+  const confidenceContract = deriveContractConfidence({
+    decision,
+    rawConfidenceScore:
+      attrRow.confidenceScore > 0 ? attrRow.confidenceScore : baseRow.confidenceScore,
+    rawConfidence: attrRow.confidence ?? baseRow.confidence,
+    source: baseRow.source,
+    missingCanonicalSpend,
+  });
 
   return {
     ...baseRow,
@@ -242,8 +402,12 @@ function mergeServingRows(
     conversions,
     profit,
     decision,
+    action: decision,
     radarZone,
     reason,
+    explanation,
+    confidence: confidenceContract.confidence,
+    confidenceScore: confidenceContract.confidenceScore,
     missingCanonicalSpend,
   };
 }
@@ -281,6 +445,20 @@ function toServingRow(raw: RawRow): ServingRadarRow | null {
     return null;
   }
 
+  const reason = buildReason({
+    decision,
+    roas,
+    profit,
+    source: "ad_profit_radar",
+  });
+  const confidenceContract = deriveContractConfidence({
+    decision,
+    rawConfidenceScore: raw.confidence_score,
+    rawConfidence: raw.confidence,
+    source: "ad_profit_radar",
+    missingCanonicalSpend: false,
+  });
+
   return {
     adId,
     campaignId: toText(raw.campaign_id),
@@ -289,14 +467,13 @@ function toServingRow(raw: RawRow): ServingRadarRow | null {
     conversions,
     profit,
     roas,
+    action: decision,
     decision,
     radarZone,
-    reason: buildReason({
-      decision,
-      roas,
-      profit,
-      source: "ad_profit_radar",
-    }),
+    reason,
+    explanation: reason,
+    confidence: confidenceContract.confidence,
+    confidenceScore: confidenceContract.confidenceScore,
     source: "ad_profit_radar",
     missingCanonicalSpend: false,
   };
@@ -444,12 +621,35 @@ async function fetchAttributedRows(params: {
 }> {
   const { supabase, tenantId, limit } = params;
 
-  const { data: attributions, error: attributionError } = await supabase
-    .from("attribution_results")
-    .select("external_ad_id,order_id,tracking_id")
-    .eq("tenant_id", tenantId)
-    .order("created_at", { ascending: false })
-    .limit(limit);
+  const selectAttempts = [
+    "external_ad_id,order_id,tracking_id,action,decision,explanation,reason,confidence,confidence_score,metadata",
+    "external_ad_id,order_id,tracking_id,metadata",
+  ];
+
+  let attributions: unknown[] | null = null;
+  let attributionError: PostgrestError | null = null;
+  for (const select of selectAttempts) {
+    const result = await supabase
+      .from("attribution_results")
+      .select(select)
+      .eq("tenant_id", tenantId)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (result.error) {
+      if (isSchemaCompatibilityError(result.error)) {
+        attributionError = result.error;
+        continue;
+      }
+
+      attributionError = result.error;
+      break;
+    }
+
+    attributions = (result.data ?? []) as unknown[];
+    attributionError = null;
+    break;
+  }
 
   if (attributionError) {
     return {
@@ -469,6 +669,13 @@ async function fetchAttributedRows(params: {
     external_ad_id?: string | null;
     order_id?: string | null;
     tracking_id?: string | null;
+    action?: string | null;
+    decision?: string | null;
+    explanation?: string | null;
+    reason?: string | null;
+    confidence?: string | null;
+    confidence_score?: number | string | null;
+    metadata?: unknown;
   }>;
 
   const orderIds = attributionRows
@@ -549,7 +756,15 @@ async function fetchAttributedRows(params: {
 
   const aggregate = new Map<
     string,
-    { revenue: number; conversions: number; spend: number }
+    {
+      revenue: number;
+      conversions: number;
+      spend: number;
+      decisionRaw: string | null;
+      explanationRaw: string | null;
+      confidenceRaw: string | null;
+      confidenceScoreRaw: number | string | null;
+    }
   >();
   for (const row of attributionRows) {
     const adId = toText(row.external_ad_id);
@@ -579,6 +794,22 @@ async function fetchAttributedRows(params: {
     if (existing) {
       existing.revenue += revenue;
       existing.conversions += 1;
+      if (!existing.decisionRaw) {
+        existing.decisionRaw =
+          normalizeDecisionValue(row.action) ?? normalizeDecisionValue(row.decision);
+      }
+      if (!existing.explanationRaw) {
+        existing.explanationRaw =
+          toText(row.explanation) ??
+          toText(row.reason) ??
+          explanationFromMetadata(row.metadata);
+      }
+      if (!existing.confidenceRaw) {
+        existing.confidenceRaw = toText(row.confidence);
+      }
+      if (existing.confidenceScoreRaw == null) {
+        existing.confidenceScoreRaw = row.confidence_score ?? null;
+      }
       continue;
     }
 
@@ -586,6 +817,14 @@ async function fetchAttributedRows(params: {
       revenue,
       conversions: 1,
       spend: adSpendByAdId.get(adId) ?? 0,
+      decisionRaw:
+        normalizeDecisionValue(row.action) ?? normalizeDecisionValue(row.decision),
+      explanationRaw:
+        toText(row.explanation) ??
+        toText(row.reason) ??
+        explanationFromMetadata(row.metadata),
+      confidenceRaw: toText(row.confidence),
+      confidenceScoreRaw: row.confidence_score ?? null,
     });
   }
 
@@ -596,7 +835,7 @@ async function fetchAttributedRows(params: {
       aggregateMetrics.spend <= 0;
 
     const fallbackDecision = deriveDecision({
-      decisionRaw: null,
+      decisionRaw: aggregateMetrics.decisionRaw,
       roas: 0,
       spend: 0,
       profit: aggregateMetrics.revenue,
@@ -616,6 +855,14 @@ async function fetchAttributedRows(params: {
           profit: aggregateMetrics.revenue,
           source: "attribution_results",
         });
+    const explanation = aggregateMetrics.explanationRaw ?? reason;
+    const confidenceContract = deriveContractConfidence({
+      decision,
+      rawConfidenceScore: aggregateMetrics.confidenceScoreRaw,
+      rawConfidence: aggregateMetrics.confidenceRaw,
+      source: "attribution_results",
+      missingCanonicalSpend,
+    });
 
     rows.push({
       adId,
@@ -628,9 +875,13 @@ async function fetchAttributedRows(params: {
         aggregateMetrics.spend > 0
           ? aggregateMetrics.revenue / aggregateMetrics.spend
           : 0,
+      action: decision,
       decision,
       radarZone,
       reason,
+      explanation,
+      confidence: confidenceContract.confidence,
+      confidenceScore: confidenceContract.confidenceScore,
       source: "attribution_results",
       missingCanonicalSpend,
     });

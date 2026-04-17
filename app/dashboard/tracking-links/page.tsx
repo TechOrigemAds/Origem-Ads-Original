@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -64,6 +63,10 @@ type PreviewCtaState = {
   label: string;
 };
 
+type StatusFilter = "all" | "active" | "inactive" | "configured";
+type DestinationFilter = "all" | "whatsapp" | "url";
+type TrackingLinkGroup = "attention" | "watching" | "ready";
+
 function resolvePreviewCtaState(
   previewAvailability: PreviewAvailabilityResponse | null
 ): PreviewCtaState | null {
@@ -91,9 +94,6 @@ function resolvePreviewCtaState(
     label: "Continuar ativação",
   };
 }
-
-type StatusFilter = "all" | "active" | "inactive" | "configured";
-type DestinationFilter = "all" | "whatsapp" | "url";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -211,7 +211,53 @@ function rowReadiness(item: TrackingLinkItem): {
   return { label: "Precisa completar", tone: "slate" };
 }
 
-function chipClasses(tone: "emerald" | "amber" | "slate" | "gold") {
+function getTrackingLinkGroup(item: TrackingLinkItem): TrackingLinkGroup {
+  if (isConfiguredLink(item)) return "ready";
+
+  if (
+    isOperationalTrackingLink(item) &&
+    hasDestination(item) &&
+    Boolean(item.public_tracking_url)
+  ) {
+    return "watching";
+  }
+
+  return "attention";
+}
+
+function describeTrackingLinkState(item: TrackingLinkItem): string {
+  const created = timeAgo(item.created_at);
+
+  if (!isOperationalTrackingLink(item)) {
+    return created === "Sem atividade"
+      ? "Origem inativa no momento."
+      : `Criado ${created}. Reative quando quiser voltar a medir.`;
+  }
+
+  if (!item.public_tracking_url) {
+    return created === "Sem atividade"
+      ? "Falta gerar a URL pública para circular."
+      : `Criado ${created}. Falta completar a URL pública para circular.`;
+  }
+
+  if (!hasDestination(item)) {
+    return created === "Sem atividade"
+      ? "Falta definir o destino desta origem."
+      : `Criado ${created}. Falta definir o destino para começar melhor.`;
+  }
+
+  if (!hasBinding(item)) {
+    return created === "Sem atividade"
+      ? "Origem pronta para circular, mas ainda sem vínculo de campanha."
+      : `Criado ${created}. Já pode circular, mas ainda sem vínculo de campanha.`;
+  }
+
+  return created === "Sem atividade"
+    ? "Origem configurada para circular melhor."
+    : `Criado ${created}. Origem configurada para circular melhor.`;
+}
+
+function chipClasses(tone: "emerald" | "amber" | "slate" | "gold" | "rose") {
   if (tone === "emerald") {
     return "border-emerald-500/20 bg-emerald-500/10 text-emerald-300";
   }
@@ -221,10 +267,13 @@ function chipClasses(tone: "emerald" | "amber" | "slate" | "gold") {
   if (tone === "gold") {
     return "border-[#6E5520]/55 bg-[#FFB800]/8 text-[#F0D38A]";
   }
+  if (tone === "rose") {
+    return "border-rose-500/20 bg-rose-500/10 text-rose-200";
+  }
   return "border-white/10 bg-white/[0.035] text-[#C6C0B7]";
 }
 
-function SummaryCard({
+function SystemStateCard({
   label,
   value,
   hint,
@@ -234,14 +283,14 @@ function SummaryCard({
   hint: string;
 }) {
   return (
-    <div className="rounded-[21px] border border-white/8 bg-white/[0.025] px-5 py-4">
-      <p className="text-[11px] uppercase tracking-[0.18em] text-[#A79A88]">
+    <div className="rounded-[18px] border border-white/8 bg-white/[0.03] px-4 py-4">
+      <p className="text-[11px] uppercase tracking-[0.18em] text-[#9B8F80]">
         {label}
       </p>
-      <p className="mt-3 text-[34px] font-semibold leading-none tracking-tight text-[#F7F3EE]">
+      <p className="mt-2 text-2xl font-semibold tracking-tight text-[#F7F3EE] sm:text-[28px]">
         {value}
       </p>
-      <p className="mt-2 text-sm text-[#B8AB97]">{hint}</p>
+      <p className="mt-1 text-sm text-[#B8AB97]">{hint}</p>
     </div>
   );
 }
@@ -274,22 +323,34 @@ function FilterButton<T extends string>({
   );
 }
 
-function LabelValue({
-  label,
-  value,
-  subtle,
+function SectionHeader({
+  title,
+  description,
+  count,
 }: {
-  label: string;
-  value: string;
-  subtle?: string;
+  title: string;
+  description: string;
+  count: number;
 }) {
   return (
-    <div>
-      <p className="text-[11px] uppercase tracking-[0.16em] text-[#8D8273]">
-        {label}
-      </p>
-      <p className="mt-1 text-sm font-medium text-[#F4EFE8]">{value}</p>
-      {subtle ? <p className="mt-1 text-xs text-[#A79A88]">{subtle}</p> : null}
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 className="text-xl font-semibold tracking-tight text-[#F7F3EE]">
+          {title}
+        </h2>
+        <p className="mt-1 text-sm text-[#B8AB97]">{description}</p>
+      </div>
+      <span className="inline-flex rounded-full border border-white/8 bg-white/[0.03] px-3 py-1 text-xs text-[#C9C2B8]">
+        {count} {count === 1 ? "origem" : "origens"}
+      </span>
+    </div>
+  );
+}
+
+function EmptySection({ message }: { message: string }) {
+  return (
+    <div className="rounded-[18px] border border-dashed border-white/8 bg-white/[0.02] px-5 py-6 text-sm text-[#A79A88]">
+      {message}
     </div>
   );
 }
@@ -432,10 +493,81 @@ export default function DashboardTrackingLinksPage() {
     };
   }, [items]);
 
+  const previewCta = useMemo(
+    () => resolvePreviewCtaState(previewAvailability),
+    [previewAvailability]
+  );
+
+  const groupedAllItems = useMemo(() => {
+    return items.reduce(
+      (acc, item) => {
+        acc[getTrackingLinkGroup(item)].push(item);
+        return acc;
+      },
+      {
+        attention: [] as TrackingLinkItem[],
+        watching: [] as TrackingLinkItem[],
+        ready: [] as TrackingLinkItem[],
+      }
+    );
+  }, [items]);
+
+  const groupedFilteredItems = useMemo(() => {
+    return filteredItems.reduce(
+      (acc, item) => {
+        acc[getTrackingLinkGroup(item)].push(item);
+        return acc;
+      },
+      {
+        attention: [] as TrackingLinkItem[],
+        watching: [] as TrackingLinkItem[],
+        ready: [] as TrackingLinkItem[],
+      }
+    );
+  }, [filteredItems]);
+
+  const topStateCards = useMemo(() => {
+    const readingValue =
+      previewCta?.mode === "full"
+        ? "Completa pronta"
+        : previewCta?.mode === "partial"
+          ? "Inicial pronta"
+          : "Ainda não";
+
+    const readingHint =
+      previewCta?.mode === "full"
+        ? "Sua leitura já pode abrir agora."
+        : previewCta?.mode === "partial"
+          ? "Já existe um primeiro contexto útil."
+          : "Continue a ativação das origens.";
+
+    return [
+      {
+        label: "Ativas",
+        value: String(summary.activeCount),
+        hint: "Em circulação agora.",
+      },
+      {
+        label: "Configuradas",
+        value: String(summary.configuredCount),
+        hint: "Com destino, URL e vínculo.",
+      },
+      {
+        label: "Precisam atenção",
+        value: String(groupedAllItems.attention.length),
+        hint: "Inativas ou ainda incompletas.",
+      },
+      {
+        label: "Leitura do momento",
+        value: readingValue,
+        hint: readingHint,
+      },
+    ];
+  }, [groupedAllItems.attention.length, previewCta, summary.activeCount, summary.configuredCount]);
+
   const journeyBanner = useMemo(() => {
     if (summary.total === 0) return null;
 
-    const previewCta = resolvePreviewCtaState(previewAvailability);
     if (!previewCta || previewCta.href === "/dashboard/tracking-links") {
       return null;
     }
@@ -448,7 +580,7 @@ export default function DashboardTrackingLinksPage() {
         hint: `${summary.activeCount} ativos · ${summary.configuredCount} configurados`,
         primaryCtaLabel: previewCta.label,
         primaryCtaHref: previewCta.href,
-        secondaryCtaLabel: "Criar novo link",
+        secondaryCtaLabel: "Criar nova origem",
         secondaryCtaHref: "/dashboard/tracking-links/new",
       };
     }
@@ -461,7 +593,7 @@ export default function DashboardTrackingLinksPage() {
         hint: `${summary.activeCount} ativos · ${summary.configuredCount} configurados`,
         primaryCtaLabel: previewCta.label,
         primaryCtaHref: previewCta.href,
-        secondaryCtaLabel: "Criar novo link",
+        secondaryCtaLabel: "Criar nova origem",
         secondaryCtaHref: "/dashboard/tracking-links/new",
       };
     }
@@ -473,15 +605,10 @@ export default function DashboardTrackingLinksPage() {
       hint: `${summary.activeCount} ativos · ${summary.configuredCount} configurados`,
       primaryCtaLabel: previewCta.label,
       primaryCtaHref: previewCta.href,
-      secondaryCtaLabel: "Criar novo link",
+      secondaryCtaLabel: "Criar nova origem",
       secondaryCtaHref: "/dashboard/tracking-links/new",
     };
-  }, [
-    previewAvailability,
-    summary.activeCount,
-    summary.configuredCount,
-    summary.total,
-  ]);
+  }, [previewCta, summary.activeCount, summary.configuredCount, summary.total]);
 
   async function handleCopy(item: TrackingLinkItem) {
     if (!item.public_tracking_url) return;
@@ -570,6 +697,213 @@ export default function DashboardTrackingLinksPage() {
     }
   }
 
+  function renderPrimaryAction(item: TrackingLinkItem) {
+    const group = getTrackingLinkGroup(item);
+
+    if (!canDeactivate(item)) {
+      return (
+        <button
+          type="button"
+          onClick={() => void handleToggleActive(item)}
+          disabled={updatingId === item.id}
+          className="inline-flex min-h-12 w-full items-center justify-center rounded-[13px] bg-[#E8B84F] px-4 text-sm font-semibold text-[#2A1A00] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {updatingId === item.id ? "Atualizando..." : "Reativar origem"}
+        </button>
+      );
+    }
+
+    if (group === "ready" && previewCta && previewCta.mode !== "none") {
+      return (
+        <Link
+          href={previewCta.href}
+          className="inline-flex min-h-12 w-full items-center justify-center rounded-[13px] bg-[#E8B84F] px-4 text-sm font-semibold text-[#2A1A00] transition hover:brightness-105"
+        >
+          {previewCta.label}
+        </Link>
+      );
+    }
+
+    return (
+      <Link
+        href={`/dashboard/tracking-links/${item.id}`}
+        className="inline-flex min-h-12 w-full items-center justify-center rounded-[13px] bg-[#E8B84F] px-4 text-sm font-semibold text-[#2A1A00] transition hover:brightness-105"
+      >
+        {group === "attention"
+          ? "Completar origem"
+          : group === "watching"
+            ? "Acompanhar origem"
+            : "Abrir detalhes"}
+      </Link>
+    );
+  }
+
+  function renderSecondaryActions(item: TrackingLinkItem) {
+    const isInactive = !canDeactivate(item);
+
+    return (
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link
+          href={`/dashboard/tracking-links/${item.id}`}
+          className="inline-flex min-h-10 items-center justify-center rounded-[12px] border border-white/8 bg-white/[0.03] px-3 text-sm text-[#EEE8DE] transition hover:bg-white/[0.05]"
+        >
+          Detalhes
+        </Link>
+
+        {item.public_tracking_url ? (
+          <button
+            type="button"
+            onClick={() => void handleCopy(item)}
+            className="inline-flex min-h-10 items-center justify-center rounded-[12px] border border-white/8 bg-white/[0.03] px-3 text-sm text-[#EEE8DE] transition hover:bg-white/[0.05]"
+          >
+            {copiedId === item.id ? "Link copiado" : "Copiar link"}
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={() => void handleToggleActive(item)}
+          disabled={updatingId === item.id}
+          className="inline-flex min-h-10 items-center justify-center rounded-[12px] border border-white/8 bg-white/[0.03] px-3 text-sm text-[#CFC7BC] transition hover:bg-white/[0.05] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {updatingId === item.id
+            ? "Atualizando..."
+            : isInactive
+              ? "Reativar"
+              : "Desativar"}
+        </button>
+      </div>
+    );
+  }
+
+  function renderTrackingLinkCard(item: TrackingLinkItem) {
+    const readiness = rowReadiness(item);
+    const group = getTrackingLinkGroup(item);
+    const groupBadgeTone =
+      group === "ready" ? "emerald" : group === "watching" ? "amber" : "rose";
+    const groupLabel =
+      group === "ready"
+        ? "Pronta para o próximo passo"
+        : group === "watching"
+          ? "Em observação"
+          : "Precisa de atenção";
+
+    return (
+      <article
+        key={item.id}
+        className="flex h-full flex-col rounded-[24px] border border-white/8 bg-[linear-gradient(180deg,rgba(18,18,19,0.96),rgba(11,11,12,0.96))] p-5 shadow-[0_18px_50px_rgba(0,0,0,0.25)]"
+      >
+        <div className="flex items-start gap-4">
+          <div className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-[18px] border border-white/8 bg-white/[0.035] text-sm font-semibold text-[#F7F3EE]">
+            {initialsFromName(item.name)}
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="truncate text-[21px] font-semibold leading-none text-[#F7F3EE]">
+                {item.name || "Link sem nome"}
+              </p>
+
+              <span
+                className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-medium ${chipClasses(
+                  item.destination_type === "whatsapp" ? "gold" : "slate"
+                )}`}
+              >
+                {item.destination_type === "whatsapp" ? "WhatsApp" : "URL"}
+              </span>
+
+              <span
+                className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-medium ${chipClasses(
+                  readiness.tone
+                )}`}
+              >
+                {readiness.label}
+              </span>
+            </div>
+
+            <p className="mt-2 truncate font-mono text-xs text-[#8D8273]">
+              {shortPublicPath(item)}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <span
+            className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-medium ${chipClasses(
+              groupBadgeTone
+            )}`}
+          >
+            {groupLabel}
+          </span>
+          <span className="inline-flex rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-[#C9C2B8]">
+            {isOperationalTrackingLink(item) ? "Ativa" : "Inativa"}
+          </span>
+        </div>
+
+        <p className="mt-4 text-sm leading-6 text-[#C9BCAC]">
+          {describeTrackingLinkState(item)}
+        </p>
+
+        <div className="mt-5 grid gap-4 rounded-[16px] border border-white/6 bg-white/[0.02] p-4 sm:grid-cols-2">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.16em] text-[#8D8273]">
+              Destino
+            </p>
+            <p className="mt-1 text-sm font-medium text-[#F4EFE8]">
+              {destinationLabel(item)}
+            </p>
+            <p className="mt-1 text-xs text-[#A79A88]">
+              {item.destination_type === "whatsapp"
+                ? "Entrada orientada a conversa."
+                : "Redirecionamento externo."}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.16em] text-[#8D8273]">
+              Canal
+            </p>
+            <p className="mt-1 text-sm font-medium text-[#F4EFE8]">
+              {sourceLabel(item)}
+            </p>
+            <p className="mt-1 text-xs text-[#A79A88]">
+              {creativeSurfaceLabel(item)}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.16em] text-[#8D8273]">
+              Campanha
+            </p>
+            <p className="mt-1 text-sm font-medium text-[#F4EFE8]">
+              {campaignLabel(item)}
+            </p>
+            <p className="mt-1 text-xs text-[#A79A88]">
+              {item.ad_id ? `Ad ${item.ad_id}` : "Sem anúncio ligado"}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.16em] text-[#8D8273]">
+              Criada em
+            </p>
+            <p className="mt-1 text-sm font-medium text-[#F4EFE8]">
+              {formatDate(item.created_at)}
+            </p>
+            <p className="mt-1 text-xs text-[#A79A88]">
+              {hasBinding(item) ? "Com vínculo de campanha." : "Sem vínculo ainda."}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 mt-auto">
+          {renderPrimaryAction(item)}
+          {renderSecondaryActions(item)}
+        </div>
+      </article>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-[#0C0C0D] px-4 py-8 text-[#F7F3EE] sm:px-6 lg:px-8">
       <div className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.08),transparent_34%)]" />
@@ -579,17 +913,16 @@ export default function DashboardTrackingLinksPage() {
         <ProductNav />
 
         <section className="overflow-hidden rounded-[34px] border border-white/8 bg-[linear-gradient(180deg,rgba(19,19,20,0.98),rgba(12,12,13,0.98))] px-6 py-8 shadow-[0_24px_80px_rgba(0,0,0,0.34)] sm:px-8">
-          <div className="grid gap-8 lg:grid-cols-[1.62fr_1fr] lg:items-end">
+          <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-end">
             <div className="max-w-3xl">
               <p className="text-[11px] uppercase tracking-[0.22em] text-[#D4B26A]">
                 Tracking links
               </p>
               <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#F7F3EE] sm:text-[42px] sm:leading-[1.05]">
-                Organize o que já está em circulação
+                Veja o estado das suas origens
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-7 text-[#C9BCAC] sm:text-base">
-                Veja seus links com mais calma, copie sem ruído e abra os detalhes
-                de cada origem quando precisar agir.
+                Bata o olho, entenda o que já está pronto, o que ainda pede atenção e siga para a próxima leitura sem virar uma planilha de links.
               </p>
 
               <div className="mt-8 flex flex-wrap gap-3">
@@ -597,32 +930,20 @@ export default function DashboardTrackingLinksPage() {
                   href="/dashboard/tracking-links/new"
                   className="inline-flex min-h-12 items-center justify-center rounded-[13px] bg-[#E8B84F] px-5 text-sm font-semibold text-[#2A1A00] transition hover:brightness-105"
                 >
-                  Criar novo link
+                  Criar nova origem
                 </Link>
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <SummaryCard
-                label="Links"
-                value={String(summary.total)}
-                hint="Tudo o que você já criou."
-              />
-              <SummaryCard
-                label="Ativos"
-                value={String(summary.activeCount)}
-                hint="Em circulação agora."
-              />
-              <SummaryCard
-                label="Inativos"
-                value={String(summary.inactiveCount)}
-                hint="Disponíveis para revisão."
-              />
-              <SummaryCard
-                label="Configurados"
-                value={String(summary.configuredCount)}
-                hint="Prontos para circular melhor."
-              />
+              {topStateCards.map((card) => (
+                <SystemStateCard
+                  key={card.label}
+                  label={card.label}
+                  value={card.value}
+                  hint={card.hint}
+                />
+              ))}
             </div>
           </div>
         </section>
@@ -665,7 +986,7 @@ export default function DashboardTrackingLinksPage() {
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_auto_auto] lg:items-end">
             <label className="block">
               <span className="text-[11px] uppercase tracking-[0.18em] text-[#8D8273]">
-                Buscar link
+                Buscar origem
               </span>
               <input
                 value={search}
@@ -755,19 +1076,23 @@ export default function DashboardTrackingLinksPage() {
         ) : null}
 
         {loading ? (
-          <div className="mt-5 rounded-[21px] border border-white/8 bg-white/[0.025] p-6 text-sm text-[#C9BCAC]">
-            Carregando seus links...
-          </div>
+          <section className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div
+                key={index}
+                className="h-[280px] animate-pulse rounded-[24px] border border-white/8 bg-white/[0.03]"
+              />
+            ))}
+          </section>
         ) : null}
 
         {!loading && items.length === 0 ? (
           <section className="mt-5 rounded-[21px] border border-white/8 bg-white/[0.025] p-8">
             <p className="text-lg font-semibold text-[#F7F3EE]">
-              Você ainda não tem links
+              Você ainda não colocou nenhuma origem em circulação
             </p>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[#C9BCAC]">
-              Crie o primeiro agora para começar a acompanhar melhor de onde vêm
-              suas conversas.
+              Crie a primeira agora para começar a acompanhar melhor de onde vêm suas conversas.
             </p>
 
             <div className="mt-5 flex flex-wrap gap-3">
@@ -775,7 +1100,7 @@ export default function DashboardTrackingLinksPage() {
                 href="/dashboard/tracking-links/new"
                 className="inline-flex min-h-12 items-center justify-center rounded-[13px] bg-[#E8B84F] px-5 text-sm font-semibold text-[#2A1A00]"
               >
-                Criar primeiro link
+                Criar primeira origem
               </Link>
             </div>
           </section>
@@ -784,7 +1109,7 @@ export default function DashboardTrackingLinksPage() {
         {!loading && items.length > 0 && filteredItems.length === 0 ? (
           <section className="mt-5 rounded-[21px] border border-white/8 bg-white/[0.025] p-8">
             <p className="text-lg font-semibold text-[#F7F3EE]">
-              Nenhum link encontrado
+              Nenhuma origem encontrada
             </p>
             <p className="mt-2 max-w-2xl text-sm text-[#C9BCAC]">
               Ajuste a busca ou os filtros.
@@ -793,225 +1118,61 @@ export default function DashboardTrackingLinksPage() {
         ) : null}
 
         {!loading && filteredItems.length > 0 ? (
-          <>
-            <section className="mt-5 hidden overflow-hidden rounded-[34px] border border-white/8 bg-[linear-gradient(180deg,rgba(18,18,19,0.96),rgba(11,11,12,0.96))] shadow-[0_24px_80px_rgba(0,0,0,0.28)] lg:block">
-              <div className="grid grid-cols-[minmax(0,1.95fr)_1fr_0.9fr] gap-6 border-b border-white/6 px-6 py-4 text-[11px] uppercase tracking-[0.16em] text-[#8D8273]">
-                <div>Origem</div>
-                <div>Contexto</div>
-                <div className="text-right">Ações</div>
-              </div>
+          <div className="mt-5 space-y-6">
+            <section className="space-y-4">
+              <SectionHeader
+                title="Precisa de atenção"
+                description="Origens inativas ou ainda incompletas para circular melhor."
+                count={groupedFilteredItems.attention.length}
+              />
 
-              <div className="divide-y divide-white/6">
-                {filteredItems.map((item) => {
-                  const readiness = rowReadiness(item);
-
-                  return (
-                    <article
-                      key={item.id}
-                      className="grid grid-cols-[minmax(0,1.95fr)_1fr_0.9fr] gap-6 px-6 py-6"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-start gap-4">
-                          <div className="flex h-[55px] w-[55px] shrink-0 items-center justify-center rounded-full border border-white/8 bg-white/[0.035] text-sm font-semibold text-[#F7F3EE]">
-                            {initialsFromName(item.name)}
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="truncate text-[21px] font-semibold leading-none text-[#F7F3EE]">
-                                {item.name || "Link sem nome"}
-                              </p>
-
-                              <span
-                                className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-medium ${chipClasses(
-                                  item.destination_type === "whatsapp" ? "gold" : "slate"
-                                )}`}
-                              >
-                                {item.destination_type === "whatsapp" ? "WhatsApp" : "URL"}
-                              </span>
-
-                              <span
-                                className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-medium ${chipClasses(
-                                  readiness.tone
-                                )}`}
-                              >
-                                {readiness.label}
-                              </span>
-                            </div>
-
-                            <p className="mt-2 truncate font-mono text-xs text-[#8D8273]">
-                              {shortPublicPath(item)}
-                            </p>
-
-                            <div className="mt-5 grid gap-4 md:grid-cols-3">
-                              <LabelValue
-                                label="Destino"
-                                value={destinationLabel(item)}
-                                subtle={
-                                  item.destination_type === "whatsapp"
-                                    ? "Entrada orientada a conversa."
-                                    : "Redirecionamento externo."
-                                }
-                              />
-                              <LabelValue
-                                label="Canal"
-                                value={sourceLabel(item)}
-                                subtle={creativeSurfaceLabel(item)}
-                              />
-                              <LabelValue
-                                label="Campanha"
-                                value={campaignLabel(item)}
-                                subtle={item.ad_id ? `Ad ${item.ad_id}` : "Sem anúncio ligado"}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="grid content-start gap-4 rounded-[21px] border border-white/6 bg-white/[0.02] px-5 py-4">
-                        <LabelValue
-                          label="Status"
-                          value={isOperationalTrackingLink(item) ? "Ativo" : "Inativo"}
-                          subtle={timeAgo(item.created_at)}
-                        />
-                        <LabelValue
-                          label="Vínculo"
-                          value={hasBinding(item) ? "Campanha vinculada" : "Sem vínculo ainda"}
-                          subtle={`Criado em ${formatDate(item.created_at)}`}
-                        />
-                      </div>
-
-                      <div className="flex flex-col items-end gap-3">
-                        <Link
-                          href={`/dashboard/tracking-links/${item.id}`}
-                          className="inline-flex min-h-12 w-full items-center justify-center rounded-[13px] bg-[#E8B84F] px-4 text-sm font-semibold text-[#2A1A00]"
-                        >
-                          Abrir detalhes
-                        </Link>
-
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(item)}
-                          className="inline-flex min-h-11 w-full items-center justify-center rounded-[13px] border border-white/8 bg-white/[0.03] px-4 text-sm text-[#EEE8DE] transition hover:bg-white/[0.05]"
-                        >
-                          {copiedId === item.id ? "Link copiado" : "Copiar link"}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleToggleActive(item)}
-                          disabled={updatingId === item.id}
-                          className="inline-flex min-h-11 w-full items-center justify-center rounded-[13px] border border-white/8 bg-white/[0.03] px-4 text-sm text-[#CFC7BC] transition hover:bg-white/[0.05] disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {updatingId === item.id
-                            ? "Atualizando..."
-                            : canDeactivate(item)
-                              ? "Desativar"
-                              : "Reativar"}
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
+              {groupedFilteredItems.attention.length > 0 ? (
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {groupedFilteredItems.attention.map((item) =>
+                    renderTrackingLinkCard(item)
+                  )}
+                </div>
+              ) : (
+                <EmptySection message="Nada aqui agora. As origens mais sensíveis já saíram dessa fila." />
+              )}
             </section>
 
-            <section className="mt-5 grid gap-4 lg:hidden">
-              {filteredItems.map((item) => {
-                const readiness = rowReadiness(item);
+            <section className="space-y-4">
+              <SectionHeader
+                title="Em observação"
+                description="Origens ativas que já podem circular, mas ainda sem configuração completa."
+                count={groupedFilteredItems.watching.length}
+              />
 
-                return (
-                  <article
-                    key={item.id}
-                    className="rounded-[21px] border border-white/8 bg-[linear-gradient(180deg,rgba(18,18,19,0.96),rgba(11,11,12,0.96))] p-5 shadow-[0_18px_50px_rgba(0,0,0,0.25)]"
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className="flex h-[55px] w-[55px] shrink-0 items-center justify-center rounded-full border border-white/8 bg-white/[0.035] text-sm font-semibold text-[#F7F3EE]">
-                        {initialsFromName(item.name)}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="truncate text-xl font-semibold text-[#F7F3EE]">
-                            {item.name || "Link sem nome"}
-                          </p>
-                          <span
-                            className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-medium ${chipClasses(
-                              item.destination_type === "whatsapp" ? "gold" : "slate"
-                            )}`}
-                          >
-                            {item.destination_type === "whatsapp" ? "WhatsApp" : "URL"}
-                          </span>
-                        </div>
-
-                        <p className="mt-2 truncate font-mono text-xs text-[#8D8273]">
-                          {shortPublicPath(item)}
-                        </p>
-
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          <span
-                            className={`inline-flex rounded-full border px-3 py-1 text-xs font-medium ${chipClasses(
-                              readiness.tone
-                            )}`}
-                          >
-                            {readiness.label}
-                          </span>
-                          <span className="inline-flex rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-[#C9C2B8]">
-                            {isOperationalTrackingLink(item) ? "Ativo" : "Inativo"}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-5 grid gap-4 rounded-[13px] border border-white/6 bg-white/[0.02] p-4">
-                      <LabelValue label="Destino" value={destinationLabel(item)} />
-                      <div className="grid grid-cols-2 gap-4">
-                        <LabelValue label="Canal" value={sourceLabel(item)} />
-                        <LabelValue label="Campanha" value={campaignLabel(item)} />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <LabelValue label="Criado em" value={formatDate(item.created_at)} />
-                        <LabelValue
-                          label="Vínculo"
-                          value={hasBinding(item) ? "Vinculado" : "Pendente"}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <Link
-                        href={`/dashboard/tracking-links/${item.id}`}
-                        className="inline-flex min-h-12 flex-1 items-center justify-center rounded-[13px] bg-[#E8B84F] px-4 text-sm font-semibold text-[#2A1A00]"
-                      >
-                        Abrir detalhes
-                      </Link>
-
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(item)}
-                        className="inline-flex min-h-11 items-center justify-center rounded-[13px] border border-white/8 bg-white/[0.03] px-4 text-sm text-[#EEE8DE]"
-                      >
-                        {copiedId === item.id ? "Copiado" : "Copiar"}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleToggleActive(item)}
-                        disabled={updatingId === item.id}
-                        className="inline-flex min-h-11 items-center justify-center rounded-[13px] border border-white/8 bg-white/[0.03] px-4 text-sm text-[#CFC7BC] disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {updatingId === item.id
-                          ? "Atualizando..."
-                          : canDeactivate(item)
-                            ? "Desativar"
-                            : "Reativar"}
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
+              {groupedFilteredItems.watching.length > 0 ? (
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {groupedFilteredItems.watching.map((item) =>
+                    renderTrackingLinkCard(item)
+                  )}
+                </div>
+              ) : (
+                <EmptySection message="Nenhuma origem nessa faixa agora." />
+              )}
             </section>
-          </>
+
+            <section className="space-y-4">
+              <SectionHeader
+                title="Prontas para o próximo passo"
+                description="Origens configuradas que já ajudam a preparar uma leitura melhor."
+                count={groupedFilteredItems.ready.length}
+              />
+
+              {groupedFilteredItems.ready.length > 0 ? (
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {groupedFilteredItems.ready.map((item) =>
+                    renderTrackingLinkCard(item)
+                  )}
+                </div>
+              ) : (
+                <EmptySection message="Quando uma origem estiver configurada, ela aparece aqui." />
+              )}
+            </section>
+          </div>
         ) : null}
       </div>
     </main>

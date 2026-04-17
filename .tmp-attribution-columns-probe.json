@@ -1,0 +1,26 @@
+{
+  "action": {
+    "exists": false,
+    "error": "column attribution_results.action does not exist"
+  },
+  "decision": {
+    "exists": false,
+    "error": "column attribution_results.decision does not exist"
+  },
+  "explanation": {
+    "exists": false,
+    "error": "column attribution_results.explanation does not exist"
+  },
+  "reason": {
+    "exists": false,
+    "error": "column attribution_results.reason does not exist"
+  },
+  "confidence_score": {
+    "exists": true,
+    "error": null
+  },
+  "metadata": {
+    "exists": true,
+    "error": null
+  }
+}
