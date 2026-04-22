@@ -3,17 +3,20 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOutAction } from "@/app/dashboard/actions";
+import { useEffect, useState } from "react";
 import { productPrimaryNav, type SiteNavItem } from "@/lib/site/navigation";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
+
+type NavAccount = {
+  email: string;
+  displayName: string | null;
+  planCode: "protecao" | "lucro";
+  planLabel: string;
+};
 
 type ProductNavProps = {
   mode?: "default" | "activation";
-  account: {
-    email: string;
-    displayName: string | null;
-    planCode: "protecao" | "lucro";
-    planLabel: string;
-  } | null;
+  account?: NavAccount | null;
 };
 
 function isActive(pathname: string, item: SiteNavItem): boolean {
@@ -57,14 +60,102 @@ function truncateEmail(email: string): string {
   return `${shortLocal}@${shortDomain}`;
 }
 
+function parseNavAccount(value: unknown): NavAccount | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+
+  const candidate = value as Record<string, unknown>;
+  const email =
+    typeof candidate.email === "string" ? candidate.email.trim() : "";
+  const displayName =
+    typeof candidate.displayName === "string"
+      ? candidate.displayName
+      : candidate.displayName === null
+        ? null
+        : null;
+  const planCode =
+    candidate.planCode === "lucro" ? "lucro" : candidate.planCode === "protecao" ? "protecao" : null;
+  const planLabel =
+    typeof candidate.planLabel === "string" ? candidate.planLabel.trim() : "";
+
+  if (!email || !planCode || !planLabel) {
+    return null;
+  }
+
+  return {
+    email,
+    displayName,
+    planCode,
+    planLabel,
+  };
+}
+
 export default function ProductNavClient({
   mode = "default",
   account,
 }: ProductNavProps) {
   const pathname = usePathname();
+  const [resolvedAccount, setResolvedAccount] = useState<NavAccount | null>(
+    account ?? null
+  );
+  const [isAccountLoading, setIsAccountLoading] = useState(account == null);
+
+  useEffect(() => {
+    setResolvedAccount(account ?? null);
+    setIsAccountLoading(account == null);
+  }, [account]);
+
+  useEffect(() => {
+    if (account) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadAccount() {
+      try {
+        const response = await fetch("/api/account/nav", {
+          method: "GET",
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+
+        if (!response.ok) {
+          return;
+        }
+
+        const payload = (await response.json().catch(() => null)) as unknown;
+        const parsed = parseNavAccount(payload);
+
+        if (!cancelled && parsed) {
+          setResolvedAccount(parsed);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsAccountLoading(false);
+        }
+      }
+    }
+
+    void loadAccount();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [account]);
 
   const brandHref =
     mode === "activation" ? "/dashboard/tracking-links/new" : "/dashboard/radar";
+
+  async function handleSignOut() {
+    try {
+      const supabase = getSupabaseBrowserClient();
+      await supabase.auth.signOut();
+    } finally {
+      window.location.assign("/login");
+    }
+  }
 
   return (
     <div className="mb-5 rounded-[18px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(16,16,16,0.96),rgba(11,11,11,0.94))] px-4 py-3 shadow-[0_20px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl sm:px-5">
@@ -115,22 +206,22 @@ export default function ProductNavClient({
         </nav>
 
         <div className="flex flex-wrap items-center justify-start gap-2 xl:justify-end">
-          {account ? (
+          {resolvedAccount ? (
             <>
               <Link
                 href="/pricing"
                 className={`rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors ${badgeClassName(
-                  account.planCode
+                  resolvedAccount.planCode
                 )}`}
               >
-                {account.planLabel}
+                {resolvedAccount.planLabel}
               </Link>
 
               <details className="group relative">
                 <summary className="list-none rounded-full border border-[#514532]/70 bg-[#1C1B1B]/70 px-3.5 py-2 text-sm font-medium text-[#EDE7DA] transition-colors hover:border-[#6B5B43] hover:bg-[#1E1D1C]">
                   <span className="inline-flex items-center gap-2">
                     <span className="max-w-[170px] truncate">
-                      {truncateEmail(account.email)}
+                      {truncateEmail(resolvedAccount.email)}
                     </span>
                     <span className="text-[#C7B08A] transition-transform group-open:rotate-180">
                       ▾
@@ -140,18 +231,18 @@ export default function ProductNavClient({
 
                 <div className="absolute right-0 top-[calc(100%+10px)] z-30 min-w-[260px] rounded-2xl border border-[#514532]/80 bg-[#111111]/98 p-2 shadow-[0_24px_60px_rgba(0,0,0,0.38)]">
                   <div className="rounded-[14px] border border-[#2D261E] bg-[#171717]/90 px-3 py-3">
-                    {account.displayName ? (
+                    {resolvedAccount.displayName ? (
                       <p className="truncate text-sm font-semibold text-[#F3EAD8]">
-                        {account.displayName}
+                        {resolvedAccount.displayName}
                       </p>
                     ) : null}
 
                     <p className="truncate text-sm text-[#D5C4AB]/82">
-                      {account.email}
+                      {resolvedAccount.email}
                     </p>
 
                     <div className="mt-2 inline-flex rounded-full border border-[#514532]/70 bg-[#1D1915] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E7D8BC]">
-                      Plano atual · {account.planLabel}
+                      Plano atual · {resolvedAccount.planLabel}
                     </div>
                   </div>
 
@@ -163,7 +254,12 @@ export default function ProductNavClient({
                       Ver planos
                     </Link>
 
-                    <form action={signOutAction}>
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void handleSignOut();
+                      }}
+                    >
                       <button
                         type="submit"
                         className="w-full rounded-xl px-3 py-2 text-left text-sm text-[#D5C4AB]/88 transition-colors hover:bg-[#1C1B1B] hover:text-[#FFF4DE]"
@@ -177,6 +273,12 @@ export default function ProductNavClient({
             </>
           ) : (
             <>
+              {isAccountLoading ? (
+                <span className="rounded-full border border-[#514532]/50 bg-[#1C1B1B]/45 px-3 py-1.5 text-xs text-[#C9BBA2]/70">
+                  Carregando conta...
+                </span>
+              ) : null}
+
               <Link
                 href="/pricing"
                 className="rounded-full border border-[#514532]/70 bg-[#1C1B1B]/70 px-3.5 py-2 text-sm font-medium text-[#D5C4AB]/85 transition-colors hover:border-[#6B5B43] hover:bg-[#1E1D1C] hover:text-[#EDE7DA]"
@@ -184,7 +286,12 @@ export default function ProductNavClient({
                 Planos
               </Link>
 
-              <form action={signOutAction}>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void handleSignOut();
+                }}
+              >
                 <button
                   type="submit"
                   className="rounded-full border border-[#514532]/70 bg-[#1C1B1B]/70 px-3.5 py-2 text-sm font-medium text-[#D5C4AB]/85 transition-colors hover:border-[#6B5B43] hover:bg-[#1E1D1C] hover:text-[#EDE7DA]"
