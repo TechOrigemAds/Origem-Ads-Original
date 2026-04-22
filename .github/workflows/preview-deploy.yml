@@ -38,6 +38,9 @@ jobs:
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
+      SMOKE_BEARER_TOKEN_PREVIEW: ${{ secrets.SMOKE_BEARER_TOKEN_PREVIEW }}
+      SMOKE_BEARER_TOKEN: ${{ secrets.SMOKE_BEARER_TOKEN }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -101,6 +104,11 @@ jobs:
           [ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ] || { echo "Missing SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
           [ -n "${VERCEL_AUTOMATION_BYPASS_SECRET:-}" ] || { echo "Missing VERCEL_AUTOMATION_BYPASS_SECRET for protected preview automation"; exit 1; }
 
+          if [ -z "${SMOKE_BEARER_TOKEN_PREVIEW:-}" ] && [ -z "${SMOKE_BEARER_TOKEN:-}" ]; then
+            echo "Missing smoke bearer token. Set SMOKE_BEARER_TOKEN_PREVIEW or SMOKE_BEARER_TOKEN"
+            exit 1
+          fi
+
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
 
@@ -128,6 +136,13 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           vercel build --token "$VERCEL_TOKEN"
+          
+      - name: Run preview predeploy gate
+        shell: bash
+        env:
+          SMOKE_APP_URL_PREVIEW: ${{ steps.deploy_preview.outputs.deployment_url }}
+          SMOKE_BEARER_TOKEN: ${{ secrets.SMOKE_BEARER_TOKEN }}   # 👈 ADICIONA ESSA LINHA
+        run: |
 
       - name: Deploy preview
         id: deploy_preview
@@ -157,3 +172,4 @@ jobs:
             echo "VERCEL_AUTOMATION_BYPASS_SECRET_PRESENT=no"
           fi
           npm run predeploy:preview
+          
