@@ -112,7 +112,6 @@ jobs:
       - name: Debug smoke token presence
         shell: bash
         run: |
-          # Temporary debug step: can be removed after one green run.
           if [ -n "${SMOKE_BEARER_TOKEN_PREVIEW:-}" ]; then
             echo "SMOKE_BEARER_TOKEN_PREVIEW=present"
           else
@@ -152,13 +151,6 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           vercel build --token "$VERCEL_TOKEN"
-          
-      - name: Run preview predeploy gate
-        shell: bash
-        env:
-          SMOKE_APP_URL_PREVIEW: ${{ steps.deploy_preview.outputs.deployment_url }}
-          SMOKE_BEARER_TOKEN: ${{ secrets.SMOKE_BEARER_TOKEN }}   # 👈 ADICIONA ESSA LINHA
-        run: |
 
       - name: Deploy preview
         id: deploy_preview
@@ -188,4 +180,3 @@ jobs:
             echo "VERCEL_AUTOMATION_BYPASS_SECRET_PRESENT=no"
           fi
           npm run predeploy:preview
-          
