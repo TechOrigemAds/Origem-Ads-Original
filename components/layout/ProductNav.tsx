@@ -1,149 +1,240 @@
-"use client";
-
-import Image from "next/image";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { signOutAction } from "@/app/dashboard/actions";
 import {
-  productPrimaryNav,
-  productSecondaryNav,
-  type SiteNavItem,
-} from "@/lib/site/navigation";
+  getPlanDefinition,
+  type PlanCode,
+} from "@/lib/plans/planCapabilities";
+import { resolveCommercialPlan } from "@/lib/plans/commercialPlanResolution";
+import { createClient } from "@/lib/supabase/server";
+import ProductNavClient from "@/components/layout/ProductNavClient";
 
 type ProductNavProps = {
   mode?: "default" | "activation";
 };
 
-const activationPrimaryNav: SiteNavItem[] = [
-  {
-    href: "/dashboard/tracking-links/new",
-    label: "Links",
-    aliases: ["/dashboard/tracking-links"],
-  },
-  {
-    href: "/preview",
-    label: "Leitura",
-    aliases: ["/preview", "/paywall", "/analyzing", "/dashboard/radar"],
-  },
-  {
-    href: "/help",
-    label: "Ajuda",
-    aliases: ["/help"],
-  },
-];
+type TenantCandidate = {
+  tenant_id?: string | null;
+  id?: string | null;
+};
 
-const activationSecondaryNav: SiteNavItem[] = [
-  {
-    href: "/pricing",
-    label: "Planos",
-    aliases: ["/pricing"],
-  },
-];
+type GenericRecord = Record<string, unknown>;
 
-function isActive(pathname: string, item: SiteNavItem): boolean {
-  if (pathname === item.href) {
-    return true;
+type NavAccountContext = {
+  email: string;
+  displayName: string | null;
+  planCode: PlanCode;
+  planLabel: string;
+};
+
+type UserLike = {
+  id: string;
+  email?: string | null;
+  user_metadata?: Record<string, unknown> | null;
+};
+
+function readString(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
   }
 
-  return (
-    item.aliases?.some(
-      (alias) => pathname === alias || pathname.startsWith(`${alias}/`)
-    ) ?? false
-  );
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
-function navItemClassName(active: boolean): string {
-  return active
-    ? "border-[#FFB800]/30 bg-[#FFB800]/10 text-[#FFE3A8] shadow-[0_0_0_1px_rgba(255,184,0,0.08)]"
-    : "border-[#514532]/70 bg-[#171717]/80 text-[#D5C4AB]/85 hover:border-[#6B5B43] hover:bg-[#1E1D1C] hover:text-[#EDE7DA]";
+function readDisplayName(user: UserLike): string | null {
+  const metadata = user.user_metadata ?? {};
+
+  const direct =
+    readString(metadata.full_name) ??
+    readString(metadata.name) ??
+    readString(metadata.display_name);
+
+  if (direct) {
+    return direct;
+  }
+
+  const firstName = readString(metadata.first_name);
+  const lastName = readString(metadata.last_name);
+
+  if (firstName && lastName) {
+    return `${firstName} ${lastName}`;
+  }
+
+  return firstName ?? lastName ?? null;
 }
 
-export default function ProductNav({ mode = "default" }: ProductNavProps) {
-  const pathname = usePathname();
+async function resolveTenantIdForUser(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string
+): Promise<string | null> {
+  const profileQuery = supabase
+    .from("users_profile")
+    .select("tenant_id")
+    .eq("user_id", userId)
+    .limit(1)
+    .maybeSingle();
 
-  const primaryNav =
-    mode === "activation" ? activationPrimaryNav : productPrimaryNav;
-  const secondaryNav =
-    mode === "activation" ? activationSecondaryNav : productSecondaryNav;
+  const ownerQuery = supabase
+    .from("tenants")
+    .select("id")
+    .eq("owner_id", userId)
+    .limit(1)
+    .maybeSingle();
 
-  const brandHref =
-    mode === "activation" ? "/dashboard/tracking-links/new" : "/dashboard";
+  const memberQuery = supabase
+    .from("tenant_members")
+    .select("tenant_id")
+    .eq("user_id", userId)
+    .limit(1)
+    .maybeSingle();
 
-  return (
-    <div className="mb-5 rounded-[18px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(16,16,16,0.96),rgba(11,11,11,0.94))] px-4 py-3 shadow-[0_20px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl sm:px-5">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,184,0,0.24),transparent)]" />
+  const legacyQuery = supabase
+    .from("user_tenants")
+    .select("tenant_id")
+    .eq("user_id", userId)
+    .limit(1)
+    .maybeSingle();
 
-      <div className="relative flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <Link
-          href={brandHref}
-          className="inline-flex min-w-0 items-center gap-3 text-[#E5E2E1]"
-        >
-          <span className="inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-[#514532]/70 bg-gradient-to-br from-[#FFB800]/18 to-[#6B4E16]/18">
-            <Image
-              src="/brand/origem-logo-transparent-cropped.png"
-              alt="Origem Ads"
-              width={36}
-              height={36}
-              priority={mode === "activation"}
-              className="h-9 w-9 object-contain"
-            />
-          </span>
+  const [profileResult, ownerResult, memberResult, legacyResult] =
+    await Promise.all([profileQuery, ownerQuery, memberQuery, legacyQuery]);
 
-          <div className="min-w-0">
-            <span className="block truncate text-[15px] font-extrabold tracking-[0.01em] text-[#E5E2E1]">
-              Origem Ads
-            </span>
-            <span className="block truncate text-[11px] uppercase tracking-[0.18em] text-[#D5C4AB]/55">
-              Clareza para decidir
-            </span>
-          </div>
-        </Link>
+  const profileTenantId =
+    (profileResult.data as TenantCandidate | null)?.tenant_id ?? null;
+  if (profileTenantId) {
+    return profileTenantId;
+  }
 
-        <nav className="flex flex-wrap gap-2">
-          {primaryNav.map((item) => {
-            const active = isActive(pathname, item);
+  const ownerTenantId = (ownerResult.data as TenantCandidate | null)?.id ?? null;
+  if (ownerTenantId) {
+    return ownerTenantId;
+  }
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${navItemClassName(
-                  active
-                )}`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+  const memberTenantId =
+    (memberResult.data as TenantCandidate | null)?.tenant_id ?? null;
+  if (memberTenantId) {
+    return memberTenantId;
+  }
 
-        <div className="flex flex-wrap gap-2">
-          {secondaryNav.map((item) => {
-            const active = isActive(pathname, item);
+  const legacyTenantId =
+    (legacyResult.data as TenantCandidate | null)?.tenant_id ?? null;
+  if (legacyTenantId) {
+    return legacyTenantId;
+  }
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${navItemClassName(
-                  active
-                )}`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+  return null;
+}
 
-          <form action={signOutAction}>
-            <button
-              type="submit"
-              className="rounded-full border border-[#514532]/70 bg-[#1C1B1B]/70 px-3.5 py-2 text-sm font-medium text-[#D5C4AB]/85 transition-colors hover:border-[#6B5B43] hover:bg-[#1E1D1C] hover:text-[#EDE7DA]"
-            >
-              Sair
-            </button>
-          </form>
-        </div>
-      </div>
-    </div>
-  );
+async function resolvePlanForTenant(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tenantId: string
+): Promise<{ planCode: PlanCode; planLabel: string }> {
+  const subscriptionsQuery = supabase
+    .from("subscriptions")
+    .select(
+      [
+        "active",
+        "status",
+        "plan_code",
+        "plan",
+        "subscription_plan",
+        "current_plan",
+        "metadata",
+        "price_id",
+        "stripe_price_id",
+        "stripe_subscription_id",
+        "checkout_session_id",
+        "created_at",
+        "updated_at",
+      ].join(",")
+    )
+    .eq("tenant_id", tenantId)
+    .limit(10);
+
+  const tenantQuery = supabase
+    .from("tenants")
+    .select("plan_code")
+    .eq("id", tenantId)
+    .limit(1)
+    .maybeSingle();
+
+  const tenantCapabilitiesQuery = supabase
+    .from("tenant_capabilities")
+    .select("plan_code")
+    .eq("tenant_id", tenantId)
+    .limit(1)
+    .maybeSingle();
+
+  const [subscriptionsResult, tenantResult, tenantCapabilitiesResult] =
+    await Promise.all([
+      subscriptionsQuery,
+      tenantQuery,
+      tenantCapabilitiesQuery,
+    ]);
+
+  const subscriptionRows = ((subscriptionsResult.data ?? []) as GenericRecord[]) ?? [];
+  const tenantPlanCode =
+    readString((tenantResult.data as GenericRecord | null)?.plan_code) ?? null;
+  const tenantCapabilitiesPlanCode =
+    readString(
+      (tenantCapabilitiesResult.data as GenericRecord | null)?.plan_code
+    ) ?? null;
+
+  const resolved = resolveCommercialPlan({
+    subscriptionRows,
+    tenantPlanCode,
+    tenantCapabilitiesPlanCode,
+  });
+
+  return {
+    planCode: resolved.planCode,
+    planLabel: getPlanDefinition(resolved.planCode).label,
+  };
+}
+
+async function loadNavAccountContext(): Promise<NavAccountContext | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user?.id) {
+    return null;
+  }
+
+  const typedUser = user as UserLike;
+  const email = readString(typedUser.email);
+
+  if (!email) {
+    return null;
+  }
+
+  const tenantId = await resolveTenantIdForUser(supabase, typedUser.id);
+  const displayName = readDisplayName(typedUser);
+
+  if (!tenantId) {
+    const fallbackPlanCode: PlanCode = "protecao";
+
+    return {
+      email,
+      displayName,
+      planCode: fallbackPlanCode,
+      planLabel: getPlanDefinition(fallbackPlanCode).label,
+    };
+  }
+
+  const { planCode, planLabel } = await resolvePlanForTenant(supabase, tenantId);
+
+  return {
+    email,
+    displayName,
+    planCode,
+    planLabel,
+  };
+}
+
+export default async function ProductNav({
+  mode = "default",
+}: ProductNavProps) {
+  const account = await loadNavAccountContext();
+
+  return <ProductNavClient mode={mode} account={account} />;
 }

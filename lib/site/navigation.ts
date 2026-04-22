@@ -17,8 +17,9 @@ export type HelpTopic = {
 
 export const productPrimaryNav: SiteNavItem[] = [
   {
-    href: "/dashboard",
-    label: "Painel",
+    href: "/dashboard/radar",
+    label: "Radar",
+    aliases: ["/dashboard", "/dashboard/radar"],
   },
   {
     href: "/dashboard/tracking-links",
@@ -28,7 +29,12 @@ export const productPrimaryNav: SiteNavItem[] = [
   {
     href: "/preview",
     label: "Leitura",
-    aliases: ["/preview", "/paywall", "/analyzing", "/dashboard/radar"],
+    aliases: ["/preview", "/paywall", "/analyzing"],
+  },
+  {
+    href: "/connect-ads",
+    label: "Conexões",
+    aliases: ["/connect-ads"],
   },
   {
     href: "/help",
@@ -37,13 +43,7 @@ export const productPrimaryNav: SiteNavItem[] = [
   },
 ];
 
-export const productSecondaryNav: SiteNavItem[] = [
-  {
-    href: "/pricing",
-    label: "Planos",
-    aliases: ["/pricing"],
-  },
-];
+export const productSecondaryNav: SiteNavItem[] = [];
 
 export const helpQuickLinks: SiteQuickLink[] = [
   {
@@ -95,9 +95,9 @@ export const helpTopics: HelpTopic[] = [
       "A leitura mostra o que revisar, ajustar, aumentar ou parar com base no que o produto já encontrou.",
   },
   {
-    title: "Painel",
+    title: "Radar",
     description:
-      "O painel não é o começo. Ele vira sua rotina depois que os links e a leitura já começaram a alimentar o produto.",
+      "O radar não é o começo. Ele vira sua rotina depois que os links e a leitura já começaram a alimentar o produto.",
   },
   {
     title: "Planos e continuidade",
