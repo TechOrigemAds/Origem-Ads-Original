@@ -40,6 +40,10 @@ jobs:
 
       SMOKE_BEARER_TOKEN_PREVIEW: ${{ secrets.SMOKE_BEARER_TOKEN_PREVIEW }}
       SMOKE_BEARER_TOKEN: ${{ secrets.SMOKE_BEARER_TOKEN }}
+      SMOKE_TRACKING_LINK_WITH_ATTRIBUTION_PREVIEW: ${{ secrets.SMOKE_TRACKING_LINK_WITH_ATTRIBUTION_PREVIEW }}
+      SMOKE_TRACKING_LINK_WITH_ATTRIBUTION: ${{ secrets.SMOKE_TRACKING_LINK_WITH_ATTRIBUTION }}
+      SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION_PREVIEW: ${{ secrets.SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION_PREVIEW }}
+      SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION: ${{ secrets.SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION }}
 
     steps:
       - name: Checkout
@@ -109,9 +113,16 @@ jobs:
             exit 1
           fi
 
-      - name: Debug smoke token presence
+          if [ -z "${SMOKE_TRACKING_LINK_WITH_ATTRIBUTION_PREVIEW:-}" ] && [ -z "${SMOKE_TRACKING_LINK_WITH_ATTRIBUTION:-}" ]; then
+            echo "Missing smoke tracking link with attribution. Set SMOKE_TRACKING_LINK_WITH_ATTRIBUTION_PREVIEW or SMOKE_TRACKING_LINK_WITH_ATTRIBUTION"
+            exit 1
+          fi
+
+      - name: Debug preview env presence
         shell: bash
         run: |
+          echo "PROJECT_DIR=${PROJECT_DIR:-missing}"
+
           if [ -n "${SMOKE_BEARER_TOKEN_PREVIEW:-}" ]; then
             echo "SMOKE_BEARER_TOKEN_PREVIEW=present"
           else
@@ -122,6 +133,30 @@ jobs:
             echo "SMOKE_BEARER_TOKEN=present"
           else
             echo "SMOKE_BEARER_TOKEN=missing"
+          fi
+
+          if [ -n "${SMOKE_TRACKING_LINK_WITH_ATTRIBUTION_PREVIEW:-}" ]; then
+            echo "SMOKE_TRACKING_LINK_WITH_ATTRIBUTION_PREVIEW=present"
+          else
+            echo "SMOKE_TRACKING_LINK_WITH_ATTRIBUTION_PREVIEW=missing"
+          fi
+
+          if [ -n "${SMOKE_TRACKING_LINK_WITH_ATTRIBUTION:-}" ]; then
+            echo "SMOKE_TRACKING_LINK_WITH_ATTRIBUTION=present"
+          else
+            echo "SMOKE_TRACKING_LINK_WITH_ATTRIBUTION=missing"
+          fi
+
+          if [ -n "${SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION_PREVIEW:-}" ]; then
+            echo "SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION_PREVIEW=present"
+          else
+            echo "SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION_PREVIEW=missing"
+          fi
+
+          if [ -n "${SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION:-}" ]; then
+            echo "SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION=present"
+          else
+            echo "SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION=missing"
           fi
 
       - name: Install Vercel CLI
@@ -157,12 +192,18 @@ jobs:
         shell: bash
         run: |
           cd "$PROJECT_DIR"
-          DEPLOYMENT_URL="$(vercel deploy --prebuilt --token "$VERCEL_TOKEN")"
+          DEPLOYMENT_OUTPUT="$(vercel deploy --prebuilt --token "$VERCEL_TOKEN")"
+          DEPLOYMENT_URL="$(printf "%s\n" "$DEPLOYMENT_OUTPUT" | tail -n 1 | tr -d '\r' | xargs)"
 
           if [ -z "$DEPLOYMENT_URL" ]; then
             echo "Failed to capture preview deployment URL."
             exit 1
           fi
+
+          case "$DEPLOYMENT_URL" in
+            http://*|https://*) ;;
+            *) DEPLOYMENT_URL="https://$DEPLOYMENT_URL" ;;
+          esac
 
           echo "deployment_url=$DEPLOYMENT_URL" >> "$GITHUB_OUTPUT"
           echo "Preview deployment URL: $DEPLOYMENT_URL"
@@ -174,6 +215,7 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           echo "SMOKE_TRACK_VERSION=with_vercel_bypass_debug_v1"
+          echo "SMOKE_APP_URL_PREVIEW=${SMOKE_APP_URL_PREVIEW:-missing}"
           if [ -n "${VERCEL_AUTOMATION_BYPASS_SECRET:-}" ]; then
             echo "VERCEL_AUTOMATION_BYPASS_SECRET_PRESENT=yes"
           else
