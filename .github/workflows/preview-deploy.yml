@@ -109,6 +109,22 @@ jobs:
             exit 1
           fi
 
+      - name: Debug smoke token presence
+        shell: bash
+        run: |
+          # Temporary debug step: can be removed after one green run.
+          if [ -n "${SMOKE_BEARER_TOKEN_PREVIEW:-}" ]; then
+            echo "SMOKE_BEARER_TOKEN_PREVIEW=present"
+          else
+            echo "SMOKE_BEARER_TOKEN_PREVIEW=missing"
+          fi
+
+          if [ -n "${SMOKE_BEARER_TOKEN:-}" ]; then
+            echo "SMOKE_BEARER_TOKEN=present"
+          else
+            echo "SMOKE_BEARER_TOKEN=missing"
+          fi
+
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
 
