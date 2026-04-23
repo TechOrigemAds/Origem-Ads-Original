@@ -212,10 +212,26 @@ jobs:
         shell: bash
         env:
           SMOKE_APP_URL_PREVIEW: ${{ steps.deploy_preview.outputs.deployment_url }}
+          SMOKE_BEARER_TOKEN_PREVIEW: ${{ secrets.SMOKE_BEARER_TOKEN_PREVIEW }}
+          SMOKE_BEARER_TOKEN: ${{ secrets.SMOKE_BEARER_TOKEN }}
+          SMOKE_TRACKING_LINK_WITH_ATTRIBUTION_PREVIEW: ${{ secrets.SMOKE_TRACKING_LINK_WITH_ATTRIBUTION_PREVIEW }}
+          SMOKE_TRACKING_LINK_WITH_ATTRIBUTION: ${{ secrets.SMOKE_TRACKING_LINK_WITH_ATTRIBUTION }}
+          SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION_PREVIEW: ${{ secrets.SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION_PREVIEW }}
+          SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION: ${{ secrets.SMOKE_TRACKING_LINK_WITHOUT_ATTRIBUTION }}
         run: |
           cd "$PROJECT_DIR"
           echo "SMOKE_TRACK_VERSION=with_vercel_bypass_debug_v1"
           echo "SMOKE_APP_URL_PREVIEW=${SMOKE_APP_URL_PREVIEW:-missing}"
+          if [ -n "${SMOKE_BEARER_TOKEN_PREVIEW:-}" ]; then
+            echo "FINAL_STEP_SMOKE_BEARER_TOKEN_PREVIEW=present"
+          else
+            echo "FINAL_STEP_SMOKE_BEARER_TOKEN_PREVIEW=missing"
+          fi
+          if [ -n "${SMOKE_BEARER_TOKEN:-}" ]; then
+            echo "FINAL_STEP_SMOKE_BEARER_TOKEN=present"
+          else
+            echo "FINAL_STEP_SMOKE_BEARER_TOKEN=missing"
+          fi
           if [ -n "${VERCEL_AUTOMATION_BYPASS_SECRET:-}" ]; then
             echo "VERCEL_AUTOMATION_BYPASS_SECRET_PRESENT=yes"
           else
