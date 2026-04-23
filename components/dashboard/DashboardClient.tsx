@@ -55,32 +55,10 @@ const infoChipStyle = {
     "color-mix(in srgb, var(--oa-outline-variant) 70%, transparent 30%)",
 } as const;
 
-const warningBannerStyle = {
-  background: "var(--oa-amber-soft)",
-  borderColor: "color-mix(in srgb, var(--oa-primary) 30%, transparent 70%)",
-} as const;
-
-const pausedBannerStyle = {
-  background: "var(--oa-amber-soft)",
-  borderColor: "color-mix(in srgb, var(--oa-primary) 30%, transparent 70%)",
-} as const;
-
-const nextStepStyle = {
-  background: "var(--oa-amber-soft)",
-  borderColor:
-    "color-mix(in srgb, var(--oa-outline-variant) 92%, var(--oa-primary) 8%)",
-} as const;
-
 const primaryButtonStyle = {
   background: "var(--oa-primary)",
   color: "var(--oa-on-primary)",
   boxShadow: "var(--oa-shadow-cta)",
-} as const;
-
-const secondaryButtonStyle = {
-  borderColor: "var(--oa-card-border)",
-  background: "color-mix(in srgb, var(--oa-amber-soft) 100%, transparent)",
-  color: "var(--oa-text-primary)",
 } as const;
 
 const quietButtonStyle = {
@@ -337,21 +315,12 @@ export default function DashboardClient({
     selectedZone,
     serverWarning,
   });
+  const collection = viewModel.collectionState;
   const hasData = !viewModel.emptyState.isEmpty;
   const isCollectionPaused =
     hasData &&
     (totalTrackingLinksCount ?? 0) > 0 &&
     (activeTrackingLinksCount ?? 0) === 0;
-  const headerTitle = hasData
-    ? isCollectionPaused
-      ? dashboardCopy.header.paused.title
-      : dashboardCopy.header.normal.title
-    : dashboardCopy.header.empty.title;
-  const headerSubtitle = hasData
-    ? isCollectionPaused
-      ? dashboardCopy.header.paused.subtitle
-      : dashboardCopy.header.normal.subtitle
-    : dashboardCopy.header.empty.subtitle;
 
   const handoffBannerProps =
     !dismissed &&
@@ -396,46 +365,112 @@ export default function DashboardClient({
                 className="text-xs uppercase tracking-[0.22em]"
                 style={{ color: "var(--oa-primary-light)" }}
               >
-                {dashboardCopy.header.eyebrow}
+                Contexto · Diagnóstico · Próxima ação
               </p>
               <h1
                 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl"
                 style={{ color: "var(--oa-text-primary)" }}
               >
-                {headerTitle}
+                {hasData
+                  ? "Leitura operacional da conta"
+                  : dashboardCopy.header.empty.title}
               </h1>
               <p
                 className="mt-4 max-w-2xl text-sm leading-7 sm:text-base"
                 style={{ color: "var(--oa-text-secondary)" }}
               >
-                {headerSubtitle}
+                {hasData
+                  ? collection.summaryLabel
+                  : dashboardCopy.header.empty.subtitle}
               </p>
             </div>
 
             <div className="grid w-full max-w-xl gap-3 sm:grid-cols-3">
-              <SummaryChip label="Anúncios" value={viewModel.hero.totalAds} />
               <SummaryChip
-                label="Zona ativa"
-                value={viewModel.table.isFiltered ? "Filtrada" : "Completa"}
+                label="Coletando agora"
+                value={collection.collectingRowsCount}
               />
               <SummaryChip
-                label="Leitura"
-                value={viewModel.emptyState.isEmpty ? "Inicial" : "Disponível"}
+                label="Histórico"
+                value={collection.historicalRowsCount}
+              />
+              <SummaryChip
+                label="Não classificado"
+                value={collection.unknownRowsCount}
               />
             </div>
           </div>
-        </section>
 
-        {viewModel.hero.serverWarning ? (
-          <div
-            className="mt-6 rounded-2xl border px-4 py-3 text-sm"
-            style={warningBannerStyle}
-          >
-            <span style={{ color: "var(--oa-primary-light)" }}>
-              {viewModel.hero.serverWarning}
-            </span>
-          </div>
-        ) : null}
+          {hasData ? (
+            <div className="mt-6 grid gap-4 rounded-2xl border border-[var(--oa-card-border)] bg-[color-mix(in_srgb,var(--oa-surface)_82%,black_18%)] p-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+              <div>
+                <p
+                  className="text-[11px] uppercase tracking-[0.18em]"
+                  style={{ color: "var(--oa-text-muted)" }}
+                >
+                  Diagnóstico
+                </p>
+                <p
+                  className="mt-2 text-xs uppercase tracking-[0.16em]"
+                  style={{
+                    color: collection.needsAttentionNow
+                      ? "var(--oa-primary-light)"
+                      : "var(--oa-text-muted)",
+                  }}
+                >
+                  {collection.needsAttentionNow
+                    ? "Exige atenção agora"
+                    : "Sem urgência imediata"}
+                </p>
+                <p
+                  className="mt-2 text-sm leading-6"
+                  style={{ color: "var(--oa-text-primary)" }}
+                >
+                  {collection.attentionLabel}
+                </p>
+                {isCollectionPaused ? (
+                  <p
+                    className="mt-2 text-sm leading-6"
+                    style={{ color: "var(--oa-primary-light)" }}
+                  >
+                    {dashboardCopy.collectionPaused.description}
+                  </p>
+                ) : null}
+                {viewModel.hero.serverWarning ? (
+                  <p
+                    className="mt-2 text-sm leading-6"
+                    style={{ color: "var(--oa-primary-light)" }}
+                  >
+                    {viewModel.hero.serverWarning}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="flex flex-col items-start justify-center gap-3">
+                <p
+                  className="text-[11px] uppercase tracking-[0.18em]"
+                  style={{ color: "var(--oa-text-muted)" }}
+                >
+                  Próxima ação
+                </p>
+                <Link
+                  href={collection.primaryActionHref}
+                  className="rounded-xl px-4 py-2 text-sm font-semibold transition-all"
+                  style={primaryButtonStyle}
+                >
+                  {collection.primaryActionLabel}
+                </Link>
+                <Link
+                  href="/dashboard/tracking-links/new"
+                  className="rounded-xl border px-4 py-2 text-sm transition-colors"
+                  style={quietButtonStyle}
+                >
+                  Criar nova origem
+                </Link>
+              </div>
+            </div>
+          ) : null}
+        </section>
 
         {viewModel.emptyState.isEmpty ? (
           <>
@@ -500,67 +535,6 @@ export default function DashboardClient({
           </>
         ) : (
           <>
-            {isCollectionPaused ? (
-              <section
-                className="mt-6 rounded-2xl border px-5 py-4"
-                style={pausedBannerStyle}
-              >
-                <p
-                  className="text-xs uppercase tracking-[0.16em]"
-                  style={{ color: "var(--oa-primary-light)" }}
-                >
-                  {dashboardCopy.collectionPaused.eyebrow}
-                </p>
-                <h2
-                  className="mt-2 text-xl font-semibold"
-                  style={{ color: "var(--oa-text-primary)" }}
-                >
-                  {dashboardCopy.collectionPaused.title}
-                </h2>
-                <p
-                  className="mt-2 text-sm leading-6"
-                  style={{ color: "var(--oa-text-secondary)" }}
-                >
-                  {dashboardCopy.collectionPaused.description}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  <Link
-                    href="/dashboard/tracking-links"
-                    className="rounded-xl px-4 py-2 text-sm font-semibold transition-all"
-                    style={primaryButtonStyle}
-                  >
-                    {dashboardCopy.collectionPaused.primaryCtaLabel}
-                  </Link>
-                </div>
-              </section>
-            ) : null}
-
-            <DecisionBanner decisionBanner={viewModel.decisionBanner} />
-
-            {handoffBannerProps ? (
-              <OnboardingHandoffBanner
-                headline={handoffBannerProps.headline}
-                summary={handoffBannerProps.summary}
-                nextAction={handoffBannerProps.nextAction}
-                confidenceLevel={handoff.confidenceLevel}
-                onDismiss={handleDismissHandoff}
-              />
-            ) : null}
-
-            {activation.bestAd && activation.recommendation ? (
-              <ActivationCard
-                adId={activation.bestAd.ad_id}
-                campaignId={activation.bestAd.campaign_id}
-                roas={activation.bestAd.roas}
-                profit={activation.bestAd.profit}
-                revenueSnapshot={activation.bestAd.revenue}
-                spendSnapshot={activation.bestAd.spend}
-                recommendation={activation.recommendation}
-                goal={activation.goal}
-                confidence={handoff.confidenceLevel}
-              />
-            ) : null}
-
             <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.95fr)]">
               <div className="space-y-6">
                 <section
@@ -657,41 +631,31 @@ export default function DashboardClient({
               </aside>
             </div>
 
-            <section
-              className="mt-6 rounded-[24px] border p-5"
-              style={nextStepStyle}
-            >
-              <p
-                className="text-sm font-semibold"
-                style={{ color: "var(--oa-primary-light)" }}
-              >
-                {dashboardCopy.nextStep.eyebrow}
-              </p>
-              <p
-                className="mt-2 max-w-3xl text-sm leading-6"
-                style={{ color: "var(--oa-text-primary)" }}
-              >
-                {isCollectionPaused
-                  ? dashboardCopy.nextStep.pausedBody
-                  : dashboardCopy.nextStep.normalBody}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <Link
-                  href="/dashboard/tracking-links"
-                  className="rounded-xl px-4 py-2 text-sm font-semibold transition-all"
-                  style={primaryButtonStyle}
-                >
-                  {dashboardCopy.nextStep.primaryCtaLabel}
-                </Link>
-                <Link
-                  href="/dashboard/tracking-links/new"
-                  className="rounded-xl border px-4 py-2 text-sm transition-colors"
-                  style={secondaryButtonStyle}
-                >
-                  {dashboardCopy.nextStep.secondaryCtaLabel}
-                </Link>
-              </div>
-            </section>
+            <DecisionBanner decisionBanner={viewModel.decisionBanner} />
+
+            {handoffBannerProps ? (
+              <OnboardingHandoffBanner
+                headline={handoffBannerProps.headline}
+                summary={handoffBannerProps.summary}
+                nextAction={handoffBannerProps.nextAction}
+                confidenceLevel={handoff.confidenceLevel}
+                onDismiss={handleDismissHandoff}
+              />
+            ) : null}
+
+            {activation.bestAd && activation.recommendation ? (
+              <ActivationCard
+                adId={activation.bestAd.ad_id}
+                campaignId={activation.bestAd.campaign_id}
+                roas={activation.bestAd.roas}
+                profit={activation.bestAd.profit}
+                revenueSnapshot={activation.bestAd.revenue}
+                spendSnapshot={activation.bestAd.spend}
+                recommendation={activation.recommendation}
+                goal={activation.goal}
+                confidence={handoff.confidenceLevel}
+              />
+            ) : null}
           </>
         )}
       </div>

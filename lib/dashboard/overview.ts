@@ -14,6 +14,12 @@ export type DashboardOverviewInsight = {
   reason: string;
 };
 
+export type DashboardOverviewCollection = {
+  collecting_rows_count: number;
+  historical_rows_count: number;
+  unknown_rows_count: number;
+};
+
 export type DashboardOverview = {
   summary: {
     total_spend: number;
@@ -35,6 +41,7 @@ export type DashboardOverview = {
   };
   ads: DashboardOverviewAd[];
   insights: DashboardOverviewInsight[];
+  collection: DashboardOverviewCollection;
 };
 
 type DashboardOverviewPayload = Record<string, unknown>;
@@ -55,6 +62,12 @@ type DashboardOverviewInsightRow = {
   reason: string | null;
 };
 
+type DashboardOverviewCollectionRow = {
+  collecting_rows_count?: number | string | null;
+  historical_rows_count?: number | string | null;
+  unknown_rows_count?: number | string | null;
+};
+
 function toNumber(value: unknown): number {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -71,6 +84,9 @@ export function normalizeDashboardOverview(
   const summary = candidate.summary as DashboardOverviewPayload | undefined;
   const zones = candidate.zones as DashboardOverviewPayload | undefined;
   const headline = candidate.headline as DashboardOverviewPayload | undefined;
+  const collection = candidate.collection as
+    | DashboardOverviewCollectionRow
+    | undefined;
 
   if (!summary || !zones || !headline) {
     return null;
@@ -157,6 +173,11 @@ export function normalizeDashboardOverview(
     },
     ads,
     insights,
+    collection: {
+      collecting_rows_count: toNumber(collection?.collecting_rows_count),
+      historical_rows_count: toNumber(collection?.historical_rows_count),
+      unknown_rows_count: toNumber(collection?.unknown_rows_count),
+    },
   };
 }
 
@@ -182,12 +203,18 @@ export function emptyDashboardOverview(): DashboardOverview {
     },
     ads: [],
     insights: [],
+    collection: {
+      collecting_rows_count: 0,
+      historical_rows_count: 0,
+      unknown_rows_count: 0,
+    },
   };
 }
 
 export function buildDashboardOverview(params: {
   ads: DashboardOverviewAdRow[];
   insights: DashboardOverviewInsightRow[];
+  collection?: DashboardOverviewCollectionRow | null;
 }): DashboardOverview {
   const normalizedAds = params.ads
     .map((ad) => ({
@@ -213,6 +240,11 @@ export function buildDashboardOverview(params: {
 
   overview.ads = normalizedAds;
   overview.insights = normalizedInsights;
+  overview.collection = {
+    collecting_rows_count: toNumber(params.collection?.collecting_rows_count),
+    historical_rows_count: toNumber(params.collection?.historical_rows_count),
+    unknown_rows_count: toNumber(params.collection?.unknown_rows_count),
+  };
   overview.summary.total_ads = normalizedAds.length;
   overview.summary.total_spend = normalizedAds.reduce((sum, ad) => sum + ad.spend, 0);
   overview.summary.total_revenue = normalizedAds.reduce((sum, ad) => sum + ad.revenue, 0);

@@ -49,6 +49,8 @@ function toLegacyRadarRow(row: {
   confidenceScore: number;
   source: "ad_profit_radar" | "attribution_results";
   missingCanonicalSpend: boolean;
+  hasActiveTrackingLink: boolean | null;
+  collectionState: "collecting_now" | "historical_no_active_link" | "unknown";
 }) {
   const confidence =
     row.source === "attribution_results" || row.missingCanonicalSpend
@@ -75,6 +77,9 @@ function toLegacyRadarRow(row: {
     explanation: row.explanation,
     confidence,
     confidence_score: confidenceScore,
+    has_active_tracking_link: row.hasActiveTrackingLink,
+    collection_state: row.collectionState,
+    is_collecting_now: row.collectionState === "collecting_now",
   };
 }
 
@@ -195,6 +200,9 @@ export async function GET(request: NextRequest) {
   let radar: Array<Record<string, unknown>> = [];
   let radar_source = "empty";
   let radar_warning: string | null = null;
+  let collecting_rows_count: number | null = null;
+  let historical_rows_count: number | null = null;
+  let unknown_rows_count: number | null = null;
 
   if (serving.error) {
     radar_warning = serving.error;
@@ -202,6 +210,15 @@ export async function GET(request: NextRequest) {
     radar = serving.rows.map(toLegacyRadarRow);
     radar_source = `serving:${serving.mode}`;
     radar_warning = serving.warning;
+    collecting_rows_count = serving.rows.filter(
+      (row) => row.collectionState === "collecting_now"
+    ).length;
+    historical_rows_count = serving.rows.filter(
+      (row) => row.collectionState === "historical_no_active_link"
+    ).length;
+    unknown_rows_count = serving.rows.filter(
+      (row) => row.collectionState === "unknown"
+    ).length;
   }
 
   let total_tracking_links_count: number | null = null;
@@ -226,5 +243,8 @@ export async function GET(request: NextRequest) {
     radar_warning,
     total_tracking_links_count,
     active_tracking_links_count,
+    collecting_rows_count,
+    historical_rows_count,
+    unknown_rows_count,
   });
 }

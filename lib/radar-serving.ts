@@ -23,6 +23,8 @@ export type ServingRadarRow = {
   confidenceScore: number;
   source: "ad_profit_radar" | "attribution_results";
   missingCanonicalSpend: boolean;
+  hasActiveTrackingLink: boolean | null;
+  collectionState: "collecting_now" | "historical_no_active_link" | "unknown";
 };
 
 type RawRow = Record<string, unknown>;
@@ -42,9 +44,57 @@ type AttributionMergeMetrics = {
   canonicalSpendMissingRows: number;
 };
 
+type TrackingLinkEvidence = {
+  adId: string | null;
+  campaignId: string | null;
+  activeState: boolean | null;
+};
+
+type LinkMatchClassification =
+  | "collecting_now"
+  | "historical_no_active_link"
+  | "unknown"
+  | "none";
+
 function toNumber(value: unknown): number {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function toBoolean(value: unknown): boolean | null {
+  if (typeof value === "boolean") {
+    return value;
+  }
+
+  if (typeof value === "number") {
+    if (value === 1) return true;
+    if (value === 0) return false;
+  }
+
+  const normalized = toText(value)?.toLowerCase();
+  if (!normalized) {
+    return null;
+  }
+
+  if (
+    normalized === "true" ||
+    normalized === "1" ||
+    normalized === "yes" ||
+    normalized === "active"
+  ) {
+    return true;
+  }
+
+  if (
+    normalized === "false" ||
+    normalized === "0" ||
+    normalized === "no" ||
+    normalized === "inactive"
+  ) {
+    return false;
+  }
+
+  return null;
 }
 
 function toText(value: unknown): string | null {
@@ -54,6 +104,218 @@ function toText(value: unknown): string | null {
 
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+function deriveTrackingLinkActiveState(params: {
+  activeRaw: unknown;
+  archivedAtRaw: unknown;
+}): boolean | null {
+  const archivedAt = toText(params.archivedAtRaw);
+  if (archivedAt) {
+    return false;
+  }
+
+  const active = toBoolean(params.activeRaw);
+  if (active === true) {
+    return true;
+  }
+
+  if (active === false) {
+    return false;
+  }
+
+  return null;
+}
+
+function classifyLinkMatches(matches: TrackingLinkEvidence[]): LinkMatchClassification {
+  if (matches.length === 0) {
+    return "none";
+  }
+
+  const hasActive = matches.some((match) => match.activeState === true);
+  if (hasActive) {
+    return "collecting_now";
+  }
+
+  const hasInactive = matches.some((match) => match.activeState === false);
+  const hasUnknown = matches.some((match) => match.activeState === null);
+
+  if (hasInactive && !hasUnknown) {
+    return "historical_no_active_link";
+  }
+
+  return "unknown";
+}
+
+async function fetchTrackingLinkEvidence(params: {
+  supabase: SupabaseClient;
+  tenantId: string;
+  rows: ServingRadarRow[];
+}): Promise<{
+  evidence: TrackingLinkEvidence[];
+  warning: string | null;
+  schemaIncompatible: boolean;
+}> {
+  const { supabase, tenantId, rows } = params;
+
+  const adIds = Array.from(new Set(rows.map((row) => row.adId).filter(Boolean)));
+  const campaignIds = Array.from(
+    new Set(
+      rows
+        .map((row) => row.campaignId)
+        .filter((value): value is string => value !== null)
+    )
+  );
+
+  if (adIds.length === 0 && campaignIds.length === 0) {
+    return { evidence: [], warning: null, schemaIncompatible: false };
+  }
+
+  const evidenceMap = new Map<string, TrackingLinkEvidence>();
+  const warnings: string[] = [];
+  let schemaIncompatible = false;
+
+  const pushRows = (data: unknown[] | null) => {
+    for (const row of (data ?? []) as RawRow[]) {
+      const adId = toText(row.ad_id);
+      const campaignId = toText(row.campaign_id);
+      const activeState = deriveTrackingLinkActiveState({
+        activeRaw: row.active,
+        archivedAtRaw: row.archived_at,
+      });
+
+      const key = `${adId ?? "-"}|${campaignId ?? "-"}|${String(activeState)}`;
+      if (!evidenceMap.has(key)) {
+        evidenceMap.set(key, {
+          adId,
+          campaignId,
+          activeState,
+        });
+      }
+    }
+  };
+
+  const queryByColumn = async (column: "ad_id" | "campaign_id", values: string[]) => {
+    if (values.length === 0 || schemaIncompatible) {
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from("tracking_links")
+      .select("ad_id,campaign_id,active,archived_at")
+      .eq("tenant_id", tenantId)
+      .in(column, values);
+
+    if (error) {
+      if (isSchemaCompatibilityError(error)) {
+        schemaIncompatible = true;
+        return;
+      }
+
+      warnings.push(`Unable to read tracking_links by ${column}: ${error.message}`);
+      return;
+    }
+
+    pushRows((data ?? []) as unknown[]);
+  };
+
+  await queryByColumn("ad_id", adIds);
+  await queryByColumn("campaign_id", campaignIds);
+
+  if (schemaIncompatible) {
+    return {
+      evidence: [],
+      warning:
+        "Unable to classify collection state from tracking_links due to schema compatibility. Falling back to unknown.",
+      schemaIncompatible: true,
+    };
+  }
+
+  return {
+    evidence: Array.from(evidenceMap.values()),
+    warning: warnings.length > 0 ? warnings.join(" ") : null,
+    schemaIncompatible: false,
+  };
+}
+
+function classifyRowsCollectionState(params: {
+  rows: ServingRadarRow[];
+  evidence: TrackingLinkEvidence[];
+}): ServingRadarRow[] {
+  const { rows, evidence } = params;
+
+  const byAdId = new Map<string, TrackingLinkEvidence[]>();
+  const byCampaignId = new Map<string, TrackingLinkEvidence[]>();
+
+  for (const item of evidence) {
+    if (item.adId) {
+      const bucket = byAdId.get(item.adId) ?? [];
+      bucket.push(item);
+      byAdId.set(item.adId, bucket);
+    }
+
+    if (item.campaignId) {
+      const bucket = byCampaignId.get(item.campaignId) ?? [];
+      bucket.push(item);
+      byCampaignId.set(item.campaignId, bucket);
+    }
+  }
+
+  return rows.map((row) => {
+    const adMatch = classifyLinkMatches(byAdId.get(row.adId) ?? []);
+    if (adMatch === "collecting_now") {
+      return {
+        ...row,
+        hasActiveTrackingLink: true,
+        collectionState: "collecting_now",
+      };
+    }
+    if (adMatch === "historical_no_active_link") {
+      return {
+        ...row,
+        hasActiveTrackingLink: false,
+        collectionState: "historical_no_active_link",
+      };
+    }
+    if (adMatch === "unknown") {
+      return {
+        ...row,
+        hasActiveTrackingLink: null,
+        collectionState: "unknown",
+      };
+    }
+
+    const campaignMatch = classifyLinkMatches(
+      row.campaignId ? byCampaignId.get(row.campaignId) ?? [] : []
+    );
+    if (campaignMatch === "collecting_now") {
+      return {
+        ...row,
+        hasActiveTrackingLink: true,
+        collectionState: "collecting_now",
+      };
+    }
+    if (campaignMatch === "historical_no_active_link") {
+      return {
+        ...row,
+        hasActiveTrackingLink: false,
+        collectionState: "historical_no_active_link",
+      };
+    }
+    if (campaignMatch === "unknown") {
+      return {
+        ...row,
+        hasActiveTrackingLink: null,
+        collectionState: "unknown",
+      };
+    }
+
+    return {
+      ...row,
+      hasActiveTrackingLink: null,
+      collectionState: "unknown",
+    };
+  });
 }
 
 function explanationFromMetadata(value: unknown): string | null {
@@ -476,6 +738,8 @@ function toServingRow(raw: RawRow): ServingRadarRow | null {
     confidenceScore: confidenceContract.confidenceScore,
     source: "ad_profit_radar",
     missingCanonicalSpend: false,
+    hasActiveTrackingLink: null,
+    collectionState: "unknown",
   };
 }
 
@@ -884,6 +1148,8 @@ async function fetchAttributedRows(params: {
       confidenceScore: confidenceContract.confidenceScore,
       source: "attribution_results",
       missingCanonicalSpend,
+      hasActiveTrackingLink: null,
+      collectionState: "unknown",
     });
 
     if (missingCanonicalSpend) {
@@ -985,33 +1251,48 @@ export async function fetchServingRadarRows(params: {
     );
   }
 
-  if (attributed.error) {
-    return {
-      rows: base.rows,
-      mode: base.mode,
-      warning: warningParts.join(" "),
-      error: null,
-    };
-  }
-
   const rowsByAdId = new Map<string, ServingRadarRow>();
-
   for (const row of base.rows) {
     rowsByAdId.set(row.adId, row);
   }
 
-  for (const attrRow of attributed.rows) {
-    const current = rowsByAdId.get(attrRow.adId);
-    if (!current) {
-      rowsByAdId.set(attrRow.adId, attrRow);
-      continue;
-    }
+  if (!attributed.error) {
+    for (const attrRow of attributed.rows) {
+      const current = rowsByAdId.get(attrRow.adId);
+      if (!current) {
+        rowsByAdId.set(attrRow.adId, attrRow);
+        continue;
+      }
 
-    rowsByAdId.set(attrRow.adId, mergeServingRows(current, attrRow));
+      rowsByAdId.set(attrRow.adId, mergeServingRows(current, attrRow));
+    }
   }
 
+  const mergedRows = Array.from(rowsByAdId.values());
+
+  const trackingLinkEvidence = await fetchTrackingLinkEvidence({
+    supabase,
+    tenantId,
+    rows: mergedRows,
+  });
+
+  if (trackingLinkEvidence.warning) {
+    warningParts.push(trackingLinkEvidence.warning);
+  }
+
+  const classifiedRows = trackingLinkEvidence.schemaIncompatible
+    ? mergedRows.map((row) => ({
+        ...row,
+        hasActiveTrackingLink: null,
+        collectionState: "unknown" as const,
+      }))
+    : classifyRowsCollectionState({
+        rows: mergedRows,
+        evidence: trackingLinkEvidence.evidence,
+      });
+
   return {
-    rows: Array.from(rowsByAdId.values()),
+    rows: classifiedRows,
     mode: base.mode,
     warning: warningParts.length > 0 ? warningParts.join(" ") : null,
     error: null,
