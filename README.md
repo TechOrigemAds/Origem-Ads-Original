@@ -9,6 +9,7 @@ Este pacote replica as cores-base do HTML que você colou.
 - `components/landing/HeroAppleMobile.tsx`
 - `tailwind.extend.landing.txt`
 
+<!-- trigger deploy: fix META_REDIRECT_URI -->
 ## Onde colar
 
 ### 1) Tokens
