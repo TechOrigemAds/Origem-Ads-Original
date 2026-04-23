@@ -64,7 +64,24 @@ export async function GET(request: NextRequest) {
     })
     .map((entry) => entry.row);
 
-  const ads = orderedRows.map((row) => ({
+  const collectingRows = orderedRows.filter(
+    (row) => row.collectionState === "collecting_now"
+  );
+  const historicalRows = orderedRows.filter(
+    (row) => row.collectionState === "historical_no_active_link"
+  );
+  const unknownRows = orderedRows.filter(
+    (row) => row.collectionState === "unknown"
+  );
+
+  const overviewRows =
+    collectingRows.length > 0
+      ? collectingRows
+      : unknownRows.length > 0
+        ? unknownRows
+        : [];
+
+  const ads = overviewRows.map((row) => ({
     external_ad_id: row.adId,
     campaign_id: row.campaignId,
     spend: row.spend,
@@ -73,7 +90,7 @@ export async function GET(request: NextRequest) {
     roas: row.roas,
   }));
 
-  const insights = orderedRows.map((row) => ({
+  const insights = overviewRows.map((row) => ({
     external_ad_id: row.adId,
     radar_zone: row.radarZone,
     decision: row.decision.toUpperCase(),
@@ -84,15 +101,9 @@ export async function GET(request: NextRequest) {
   }));
 
   const collection = {
-    collecting_rows_count: radar.rows.filter(
-      (row) => row.collectionState === "collecting_now"
-    ).length,
-    historical_rows_count: radar.rows.filter(
-      (row) => row.collectionState === "historical_no_active_link"
-    ).length,
-    unknown_rows_count: radar.rows.filter(
-      (row) => row.collectionState === "unknown"
-    ).length,
+    collecting_rows_count: collectingRows.length,
+    historical_rows_count: historicalRows.length,
+    unknown_rows_count: unknownRows.length,
   };
 
   return NextResponse.json({

@@ -321,6 +321,12 @@ export default function DashboardClient({
     hasData &&
     (totalTrackingLinksCount ?? 0) > 0 &&
     (activeTrackingLinksCount ?? 0) === 0;
+  const hasCollectionContextWithoutActiveRead =
+    hasData &&
+    viewModel.kpis.totalAds === 0 &&
+    (collection.collectingRowsCount > 0 ||
+      collection.historicalRowsCount > 0 ||
+      collection.unknownRowsCount > 0);
 
   const handoffBannerProps =
     !dismissed &&
@@ -535,6 +541,16 @@ export default function DashboardClient({
           </>
         ) : (
           <>
+            {hasCollectionContextWithoutActiveRead ? (
+              <p
+                className="mt-6 text-sm leading-6"
+                style={{ color: "var(--oa-text-muted)" }}
+              >
+                Sem leitura ativa suficiente agora. O resumo acima mostra o que
+                ainda está coletando e o que já é histórico.
+              </p>
+            ) : null}
+
             <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.95fr)]">
               <div className="space-y-6">
                 <section

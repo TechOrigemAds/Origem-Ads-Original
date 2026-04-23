@@ -260,7 +260,7 @@ export function buildDashboardViewModel(params: {
       items: overview.insights,
     },
     emptyState: {
-      isEmpty: overview.ads.length === 0,
+      isEmpty: overview.ads.length === 0 && totalCollectionRows === 0,
     },
   };
 }
