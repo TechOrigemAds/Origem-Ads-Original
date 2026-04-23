@@ -7,7 +7,11 @@ import { journeyCopy } from "@/lib/copy/journeyCopy";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+export const dynamic = "force-dynamic";
+
+type SearchParamsValue = string | string[] | undefined;
+type SearchParamsRecord = Record<string, SearchParamsValue>;
+type SearchParamsInput = Promise<SearchParamsRecord> | SearchParamsRecord | undefined;
 
 type TenantWebhookConfig = {
   id: string;
@@ -15,7 +19,7 @@ type TenantWebhookConfig = {
   webhook_secret: string | null;
 };
 
-function toSingle(value: string | string[] | undefined): string | null {
+function toSingle(value: SearchParamsValue): string | null {
   if (typeof value === "string") {
     return value;
   }
@@ -25,6 +29,16 @@ function toSingle(value: string | string[] | undefined): string | null {
   }
 
   return null;
+}
+
+async function resolveSearchParams(
+  input: SearchParamsInput
+): Promise<SearchParamsRecord> {
+  if (!input) {
+    return {};
+  }
+
+  return await Promise.resolve(input);
 }
 
 function normalizeShopifyDomain(value: string): string | null {
@@ -76,7 +90,9 @@ async function getTenantWebhookConfig(): Promise<TenantWebhookConfig | null> {
     return null;
   }
 
-  const { data: tenantId, error: tenantError } = await supabase.rpc("get_user_tenant");
+  const { data: tenantId, error: tenantError } = await supabase.rpc(
+    "get_user_tenant"
+  );
 
   if (tenantError || !tenantId) {
     return null;
@@ -113,7 +129,9 @@ async function saveStoreDomainAction(formData: FormData) {
     redirect("/connect-ads/shopify?status=env_missing");
   }
 
-  const { data: tenantId, error: tenantError } = await supabase.rpc("get_user_tenant");
+  const { data: tenantId, error: tenantError } = await supabase.rpc(
+    "get_user_tenant"
+  );
 
   if (tenantError || !tenantId) {
     redirect("/login?next=%2Fconnect-ads%2Fshopify");
@@ -138,10 +156,10 @@ async function saveStoreDomainAction(formData: FormData) {
 export default async function ShopifyConnectGuidePage({
   searchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams?: SearchParamsInput;
 }) {
   const copy = journeyCopy.shopifyGuide;
-  const params = await searchParams;
+  const params = await resolveSearchParams(searchParams);
   const status = toSingle(params.status);
   const tenant = await getTenantWebhookConfig();
 
@@ -153,6 +171,7 @@ export default async function ShopifyConnectGuidePage({
   const webhookEndpoint = `${appOrigin}/api/webhooks/sale?provider=shopify`;
   const webhookSecret = tenant.webhook_secret ?? "Nao disponivel neste ambiente";
   const configuredDomain = tenant.store_domain?.trim() || "";
+
   const statusMessage =
     status === "saved"
       ? copy.status.saved
@@ -216,7 +235,9 @@ export default async function ShopifyConnectGuidePage({
                         <span className="h-2.5 w-2.5 rounded-full bg-[#f87171]" />
                         <span className="h-2.5 w-2.5 rounded-full bg-[#fbbf24]" />
                         <span className="h-2.5 w-2.5 rounded-full bg-[#34d399]" />
-                        <p className="ml-2 text-xs text-slate-400">{step.shotTitle}</p>
+                        <p className="ml-2 text-xs text-slate-400">
+                          {step.shotTitle}
+                        </p>
                       </div>
 
                       <div className="mt-4 space-y-3">
@@ -248,6 +269,7 @@ export default async function ShopifyConnectGuidePage({
                 <p className="text-xs uppercase tracking-[0.16em] text-amber-200">
                   {copy.cards.detailsLabel}
                 </p>
+
                 <ul className="mt-4 space-y-4">
                   <li className="rounded-2xl border border-white/10 bg-black/20 p-4">
                     <p className="text-xs uppercase tracking-[0.14em] text-slate-400">
@@ -257,6 +279,7 @@ export default async function ShopifyConnectGuidePage({
                       {configuredDomain || "Ainda nao confirmado"}
                     </p>
                   </li>
+
                   <li className="rounded-2xl border border-white/10 bg-black/20 p-4">
                     <p className="text-xs uppercase tracking-[0.14em] text-slate-400">
                       {copy.cards.endpointLabel}
@@ -265,6 +288,7 @@ export default async function ShopifyConnectGuidePage({
                       {webhookEndpoint}
                     </p>
                   </li>
+
                   <li className="rounded-2xl border border-white/10 bg-black/20 p-4">
                     <p className="text-xs uppercase tracking-[0.14em] text-slate-400">
                       {copy.cards.secretLabel}
@@ -334,6 +358,7 @@ export default async function ShopifyConnectGuidePage({
                   >
                     {copy.actions.backLabel}
                   </Link>
+
                   <Link
                     href="/dashboard/tracking-links"
                     className="rounded-2xl bg-amber-400 px-4 py-3 text-center text-sm font-semibold text-[#2A1A00] transition-transform hover:translate-y-[-1px]"
