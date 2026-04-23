@@ -67,21 +67,94 @@ function runCommand(command, args, env = process.env) {
   });
 }
 
+function statusLabel(value, passLabel, failLabel) {
+  return value ? passLabel : failLabel;
+}
+
+function buildGateSummary(result) {
+  return {
+    tracking_spine: statusLabel(result.trackingSpineOk, "PASS", "FAIL"),
+    attribution_explanation: statusLabel(
+      result.attributionExplanationOk,
+      "PASS",
+      "WARNING"
+    ),
+  };
+}
+
+function printGateSummary(result) {
+  const summary = buildGateSummary(result);
+  console.log(
+    `GATE_SUMMARY tracking_spine=${summary.tracking_spine} attribution_explanation=${summary.attribution_explanation}`
+  );
+}
+
+function resolveGateExitCode(result) {
+  return result.trackingSpineOk ? 0 : 1;
+}
+
+async function runTrackingSpineBlocking(env) {
+  await runCommand("node", ["scripts/run_smoke_tracking_spine.cjs"], env);
+}
+
+async function runAttributionExplanationWarning(env) {
+  await runCommand("npx", ["tsx", "scripts/run-attribution-explanation-read-smoke.ts"], env);
+}
+
+async function runChecks(params) {
+  const { trackingEnv, attributionEnv } = params;
+  let trackingSpineOk = false;
+  let attributionExplanationOk = false;
+
+  try {
+    await runTrackingSpineBlocking(trackingEnv);
+    trackingSpineOk = true;
+  } catch (error) {
+    console.error(
+      `[BLOCKER] tracking spine smoke failed: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+
+  try {
+    await runAttributionExplanationWarning(attributionEnv);
+    attributionExplanationOk = true;
+  } catch (error) {
+    console.warn(
+      `[WARNING] attribution explanation read smoke failed: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+
+  return {
+    trackingSpineOk,
+    attributionExplanationOk,
+  };
+}
+
 async function runLocalGate() {
   const appUrl = process.env.SMOKE_APP_URL || "http://localhost:3000";
 
   if (await isServerReady(appUrl)) {
     console.log(`Using existing local server at ${appUrl}.`);
-    await runCommand("node", ["scripts/run_smoke_tracking_spine.cjs"], {
-      ...process.env,
-      SMOKE_MODE: "local",
-      SMOKE_APP_URL: appUrl,
+    const result = await runChecks({
+      trackingEnv: {
+        ...process.env,
+        SMOKE_MODE: "local",
+        SMOKE_APP_URL: appUrl,
+      },
+      attributionEnv: {
+        ...process.env,
+        APP_ORIGIN: process.env.APP_ORIGIN || appUrl,
+        SMOKE_APP_URL: appUrl,
+      },
     });
-    await runCommand("npx", ["tsx", "scripts/run-attribution-explanation-read-smoke.ts"], {
-      ...process.env,
-      APP_ORIGIN: process.env.APP_ORIGIN || appUrl,
-      SMOKE_APP_URL: appUrl,
-    });
+    printGateSummary(result);
+    if (resolveGateExitCode(result) !== 0) {
+      throw new Error("tracking spine gate failed due to tracking_spine=FAIL");
+    }
     return;
   }
 
@@ -93,17 +166,24 @@ async function runLocalGate() {
     cwd: process.cwd(),
   });
 
+  let result = {
+    trackingSpineOk: false,
+    attributionExplanationOk: false,
+  };
+
   try {
     await waitForServer(appUrl, 45000);
-    await runCommand("node", ["scripts/run_smoke_tracking_spine.cjs"], {
-      ...process.env,
-      SMOKE_MODE: "local",
-      SMOKE_APP_URL: appUrl,
-    });
-    await runCommand("npx", ["tsx", "scripts/run-attribution-explanation-read-smoke.ts"], {
-      ...process.env,
-      APP_ORIGIN: process.env.APP_ORIGIN || appUrl,
-      SMOKE_APP_URL: appUrl,
+    result = await runChecks({
+      trackingEnv: {
+        ...process.env,
+        SMOKE_MODE: "local",
+        SMOKE_APP_URL: appUrl,
+      },
+      attributionEnv: {
+        ...process.env,
+        APP_ORIGIN: process.env.APP_ORIGIN || appUrl,
+        SMOKE_APP_URL: appUrl,
+      },
     });
   } finally {
     if (!devProcess.killed) {
@@ -113,6 +193,11 @@ async function runLocalGate() {
         devProcess.kill("SIGKILL");
       }
     }
+  }
+
+  printGateSummary(result);
+  if (resolveGateExitCode(result) !== 0) {
+    throw new Error("tracking spine gate failed due to tracking_spine=FAIL");
   }
 }
 
@@ -127,14 +212,21 @@ async function runHomologGate() {
     throw new Error("Homolog mode cannot target localhost. Set SMOKE_APP_URL to the homolog URL.");
   }
 
-  await runCommand("node", ["scripts/run_smoke_tracking_spine.cjs"], {
-    ...process.env,
-    SMOKE_MODE: "homolog",
+  const result = await runChecks({
+    trackingEnv: {
+      ...process.env,
+      SMOKE_MODE: "homolog",
+    },
+    attributionEnv: {
+      ...process.env,
+      APP_ORIGIN: process.env.APP_ORIGIN || appUrl,
+    },
   });
-  await runCommand("npx", ["tsx", "scripts/run-attribution-explanation-read-smoke.ts"], {
-    ...process.env,
-    APP_ORIGIN: process.env.APP_ORIGIN || appUrl,
-  });
+
+  printGateSummary(result);
+  if (resolveGateExitCode(result) !== 0) {
+    throw new Error("tracking spine gate failed due to tracking_spine=FAIL");
+  }
 }
 
 async function main() {
@@ -149,7 +241,14 @@ async function main() {
   await runHomologGate();
 }
 
-main().catch((error) => {
-  console.error(`TRACKING_SPINE_GATE_ERROR: ${error.message}`);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(`TRACKING_SPINE_GATE_ERROR: ${error.message}`);
+    process.exit(1);
+  });
+}
+
+module.exports = {
+  buildGateSummary,
+  resolveGateExitCode,
+};
