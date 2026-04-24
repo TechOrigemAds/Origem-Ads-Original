@@ -38,6 +38,7 @@ export type AttributionPipelineResult = {
   skipped: number;
   trackingReconcileUpdated: number;
   reconcileUpdated: number;
+  revenueResidualZeroCount: number;
   refreshed: boolean;
   refreshError: string | null;
 };
@@ -91,14 +92,38 @@ async function log_pipeline_run(params: {
   tenantId: string | null;
   edgesCreated: number;
   ordersAttributed: number;
+  skipped: number;
+  trackingReconcileUpdated: number;
+  reconcileUpdated: number;
+  revenueResidualZeroCount: number;
+  refreshed: boolean;
+  refreshError: string | null;
   runtimeMs: number;
 }): Promise<void> {
-  const { supabase, tenantId, edgesCreated, ordersAttributed, runtimeMs } = params;
+  const {
+    supabase,
+    tenantId,
+    edgesCreated,
+    ordersAttributed,
+    skipped,
+    trackingReconcileUpdated,
+    reconcileUpdated,
+    revenueResidualZeroCount,
+    refreshed,
+    refreshError,
+    runtimeMs,
+  } = params;
 
   const { error } = await supabase.from("pipeline_runs").insert({
     tenant_id: tenantId,
     edges_created: edgesCreated,
     orders_attributed: ordersAttributed,
+    skipped,
+    tracking_reconcile_updated: trackingReconcileUpdated,
+    reconcile_updated: reconcileUpdated,
+    revenue_residual_zero_count: revenueResidualZeroCount,
+    refreshed,
+    refresh_error: refreshError,
     runtime_ms: runtimeMs,
   });
 
@@ -406,6 +431,33 @@ export async function reconcile_attributed_revenue(params: {
   return { updated, error: null };
 }
 
+async function countRevenueResidualZeroRows(params: {
+  supabase: SupabaseClient;
+  tenantId?: string | null;
+}): Promise<{ count: number; error: string | null }> {
+  const { supabase } = params;
+  const tenantId = normalizeTenantId(params.tenantId);
+
+  let query = supabase
+    .from("attribution_results")
+    .select("id", { count: "exact", head: true })
+    .eq("engine_type", "deterministic")
+    .not("order_id", "is", null)
+    .eq("attributed_revenue", 0);
+
+  if (tenantId) {
+    query = query.eq("tenant_id", tenantId);
+  }
+
+  const { count, error } = await query;
+
+  if (error) {
+    return { count: 0, error: error.message };
+  }
+
+  return { count: Number(count ?? 0), error: null };
+}
+
 export async function refresh_ad_performance_mv(params: {
   supabase: SupabaseClient;
 }): Promise<{ refreshed: boolean; error: string | null }> {
@@ -474,6 +526,7 @@ export async function run_attribution_pipeline(params?: {
   let refreshError: string | null = null;
   let trackingReconcileUpdated = 0;
   let reconcileUpdated = 0;
+  let revenueResidualZeroCount = 0;
 
   const trackingReconcileResult = await reconcile_attribution_tracking_ids({
     supabase,
@@ -509,6 +562,27 @@ export async function run_attribution_pipeline(params?: {
     updated: reconcileUpdated,
   });
 
+  const residualCountResult = await countRevenueResidualZeroRows({
+    supabase,
+    tenantId,
+  });
+
+  if (residualCountResult.error) {
+    console.warn("attribution_revenue_residual_zero_count_failed", {
+      tenantId,
+      error: residualCountResult.error,
+    });
+  } else {
+    revenueResidualZeroCount = residualCountResult.count;
+  }
+
+  if (revenueResidualZeroCount > 0) {
+    console.warn("attribution_revenue_residual_zero_rows", {
+      tenantId,
+      revenueResidualZeroCount,
+    });
+  }
+
   const hasMeaningfulUpdates =
     attributed.inserted > 0 ||
     trackingReconcileUpdated > 0 ||
@@ -530,7 +604,25 @@ export async function run_attribution_pipeline(params?: {
     tenantId,
     edgesCreated: resolved.rows.length,
     ordersAttributed: attributed.inserted,
+    skipped: attributed.skipped,
+    trackingReconcileUpdated,
+    reconcileUpdated,
+    revenueResidualZeroCount,
+    refreshed,
+    refreshError,
     runtimeMs: Date.now() - startedAt,
+  });
+
+  console.info("attribution_pipeline_summary", {
+    tenantId,
+    resolved: resolved.rows.length,
+    inserted: attributed.inserted,
+    skipped: attributed.skipped,
+    trackingReconcileUpdated,
+    reconcileUpdated,
+    revenueResidualZeroCount,
+    refreshed,
+    refreshError,
   });
 
   return {
@@ -539,6 +631,7 @@ export async function run_attribution_pipeline(params?: {
     skipped: attributed.skipped,
     trackingReconcileUpdated,
     reconcileUpdated,
+    revenueResidualZeroCount,
     refreshed,
     refreshError,
   };
