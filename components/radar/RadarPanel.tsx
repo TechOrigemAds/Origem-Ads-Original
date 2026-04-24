@@ -257,13 +257,6 @@ export default function RadarPanel({
             {zones.map((zone) => {
               const tone = zoneTone[zone.key];
               const selected = selectedZone === zone.key;
-              const zoneButtonStyle: RadarZoneButtonStyle = {
-                borderColor: tone.cardBorder,
-                background: tone.cardBackground,
-                color: "var(--oa-text-primary)",
-                "--tw-ring-color":
-                  "color-mix(in srgb, var(--oa-primary) 30%, transparent 70%)",
-              };
 
               return (
                 <button
