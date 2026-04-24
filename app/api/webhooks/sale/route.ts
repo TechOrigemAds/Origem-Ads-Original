@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
+import { writeCanonicalOrder } from "@/lib/orders/writeCanonicalOrder";
 import { checkApiRateLimit, extractClientIp } from "@/lib/rate-limit";
 import {
   asObject,
@@ -58,67 +59,6 @@ function extractOutcomeContext(body: JsonObject): Record<string, unknown> {
   if (Number.isFinite(saleValue) && saleValue >= 0) context.sale_value = saleValue;
 
   return context;
-}
-
-async function insertCanonicalOrder(
-  supabase: NonNullable<ReturnType<typeof getSupabaseAdminClient>>,
-  params: {
-    tenantId: string;
-    trackingId: string;
-    revenue: number;
-    uniqueExternalId: string | null;
-  }
-): Promise<{ orderKey: string; error: string | null }> {
-  const { tenantId, trackingId, revenue, uniqueExternalId } = params;
-  const nowIso = new Date().toISOString();
-  const trackingOrderKey = `trk:${trackingId}`;
-  const orderKey = uniqueExternalId || trackingOrderKey;
-
-  const payloadAttempts: Array<Record<string, unknown>> = [
-    {
-      tenant_id: tenantId,
-      tracking_id: trackingId,
-      order_id: orderKey,
-      external_order_id: trackingOrderKey,
-      revenue,
-      order_value: revenue,
-      created_at: nowIso,
-      timestamp: nowIso,
-      updated_at: nowIso,
-    },
-    {
-      tenant_id: tenantId,
-      tracking_id: trackingId,
-      order_id: orderKey,
-      revenue,
-      order_value: revenue,
-      created_at: nowIso,
-      timestamp: nowIso,
-      updated_at: nowIso,
-    },
-    {
-      tenant_id: tenantId,
-      tracking_id: trackingId,
-      order_id: orderKey,
-      revenue,
-      created_at: nowIso,
-      timestamp: nowIso,
-      updated_at: nowIso,
-    },
-  ];
-
-  let lastError = "orders insert failed";
-
-  for (const payload of payloadAttempts) {
-    const { error } = await supabase.from("orders").insert(payload);
-    if (!error || error.code === "23505") {
-      return { orderKey, error: null };
-    }
-
-    lastError = error.message;
-  }
-
-  return { orderKey, error: lastError };
 }
 
 async function logIntegration(
@@ -356,7 +296,8 @@ export async function POST(req: NextRequest) {
       }
 
       if (normalized.trackingId) {
-        const canonicalOrder = await insertCanonicalOrder(supabase, {
+        const canonicalOrder = await writeCanonicalOrder({
+          supabase,
           tenantId: tenant.id,
           trackingId: normalized.trackingId,
           revenue: normalized.revenue,
@@ -485,7 +426,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const canonicalOrder = await insertCanonicalOrder(supabase, {
+  const canonicalOrder = await writeCanonicalOrder({
+    supabase,
     tenantId: session.tenant_id,
     trackingId,
     revenue,

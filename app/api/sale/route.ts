@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import { requireTenantContext } from "@/lib/api-auth";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { writeCanonicalOrder } from "@/lib/orders/writeCanonicalOrder";
 
 type SalePayload = {
   tracking_id?: string;
@@ -19,69 +19,6 @@ type SalePayload = {
   closed_at?: string;
   metadata?: Record<string, unknown> | null;
 };
-
-async function insertCanonicalOrder(params: {
-  supabase: SupabaseClient;
-  tenantId: string;
-  trackingId: string;
-  revenue: number;
-  uniqueExternalId: string | null;
-}): Promise<{ orderKey: string; error: string | null }> {
-  const { supabase, tenantId, trackingId, revenue, uniqueExternalId } = params;
-  const nowIso = new Date().toISOString();
-  const trackingOrderKey = `trk:${trackingId}`;
-  const orderKey = uniqueExternalId || trackingOrderKey;
-
-  const payloadAttempts: Array<Record<string, unknown>> = [
-    {
-      tenant_id: tenantId,
-      tracking_id: trackingId,
-      order_id: orderKey,
-      external_order_id: trackingOrderKey,
-      revenue,
-      order_value: revenue,
-      created_at: nowIso,
-      timestamp: nowIso,
-      updated_at: nowIso,
-    },
-    {
-      tenant_id: tenantId,
-      tracking_id: trackingId,
-      order_id: orderKey,
-      revenue,
-      order_value: revenue,
-      created_at: nowIso,
-      timestamp: nowIso,
-      updated_at: nowIso,
-    },
-    {
-      tenant_id: tenantId,
-      tracking_id: trackingId,
-      order_id: orderKey,
-      revenue,
-      created_at: nowIso,
-      timestamp: nowIso,
-      updated_at: nowIso,
-    },
-  ];
-
-  let lastError = "orders insert failed";
-
-  for (const payload of payloadAttempts) {
-    const { error } = await supabase.from("orders").insert(payload);
-    if (!error) {
-      return { orderKey, error: null };
-    }
-
-    if (error.code === "23505") {
-      return { orderKey, error: null };
-    }
-
-    lastError = error.message;
-  }
-
-  return { orderKey, error: lastError };
-}
 
 export async function POST(request: NextRequest) {
   const auth = await requireTenantContext(request);
@@ -190,7 +127,7 @@ export async function POST(request: NextRequest) {
   const effectiveClosedAt = closedAt || nowIso;
   const trackingOrderKey = `trk:${trackingId}`;
 
-  const canonicalOrder = await insertCanonicalOrder({
+  const canonicalOrder = await writeCanonicalOrder({
     supabase,
     tenantId,
     trackingId,
