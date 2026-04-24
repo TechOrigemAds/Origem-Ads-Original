@@ -42,6 +42,7 @@ type AttributionMergeMetrics = {
   fallbackTrackingRows: number;
   missingTrackingRows: number;
   canonicalSpendMissingRows: number;
+  mismatchRevenueRows: number;
 };
 
 type TrackingLinkEvidence = {
@@ -886,7 +887,7 @@ async function fetchAttributedRows(params: {
   const { supabase, tenantId, limit } = params;
 
   const selectAttempts = [
-    "external_ad_id,order_id,tracking_id,action,decision,explanation,reason,confidence,confidence_score,metadata",
+    "external_ad_id,order_id,tracking_id,attributed_revenue,action,decision,explanation,reason,confidence,confidence_score,metadata",
     "external_ad_id,order_id,tracking_id,metadata",
   ];
 
@@ -924,6 +925,7 @@ async function fetchAttributedRows(params: {
         fallbackTrackingRows: 0,
         missingTrackingRows: 0,
         canonicalSpendMissingRows: 0,
+        mismatchRevenueRows: 0,
       },
       error: attributionError.message,
     };
@@ -933,6 +935,7 @@ async function fetchAttributedRows(params: {
     external_ad_id?: string | null;
     order_id?: string | null;
     tracking_id?: string | null;
+    attributed_revenue?: number | string | null;
     action?: string | null;
     decision?: string | null;
     explanation?: string | null;
@@ -955,6 +958,7 @@ async function fetchAttributedRows(params: {
         fallbackTrackingRows: 0,
         missingTrackingRows: 0,
         canonicalSpendMissingRows: 0,
+        mismatchRevenueRows: 0,
       },
       error: null,
     };
@@ -974,6 +978,7 @@ async function fetchAttributedRows(params: {
         fallbackTrackingRows: 0,
         missingTrackingRows: 0,
         canonicalSpendMissingRows: 0,
+        mismatchRevenueRows: 0,
       },
       error: ordersError.message,
     };
@@ -981,7 +986,11 @@ async function fetchAttributedRows(params: {
 
   const ordersById = new Map<
     string,
-    { revenue: number; trackingId: string | null; externalOrderId: string | null }
+    {
+      trackingId: string | null;
+      externalOrderId: string | null;
+      orderRevenue: number;
+    }
   >();
   for (const rawOrder of (orders ?? []) as unknown as RawRow[]) {
     const id = toText(rawOrder.id);
@@ -990,9 +999,9 @@ async function fetchAttributedRows(params: {
     }
 
     ordersById.set(id, {
-      revenue: toNumber(rawOrder.revenue ?? rawOrder.order_value),
       trackingId: toText(rawOrder.tracking_id),
       externalOrderId: toText(rawOrder.external_order_id),
+      orderRevenue: toNumber(rawOrder.revenue ?? rawOrder.order_value),
     });
   }
 
@@ -1002,6 +1011,7 @@ async function fetchAttributedRows(params: {
     fallbackTrackingRows: 0,
     missingTrackingRows: 0,
     canonicalSpendMissingRows: 0,
+    mismatchRevenueRows: 0,
   };
 
   const adIdsFromAttribution = Array.from(
@@ -1038,7 +1048,7 @@ async function fetchAttributedRows(params: {
     }
 
     const order = ordersById.get(orderId);
-    const revenue = order?.revenue ?? 0;
+    const revenue = toNumber(row.attributed_revenue);
     const canonicalTrackingId = toText(row.tracking_id);
     const fallbackTrackingId =
       order?.trackingId ??
@@ -1046,6 +1056,10 @@ async function fetchAttributedRows(params: {
     const effectiveTrackingId = canonicalTrackingId ?? fallbackTrackingId;
 
     metrics.totalRows += 1;
+    if (revenue <= 0 && (order?.orderRevenue ?? 0) > 0) {
+      metrics.mismatchRevenueRows += 1;
+    }
+
     if (canonicalTrackingId) {
       metrics.canonicalTrackingRows += 1;
     } else if (effectiveTrackingId) {
@@ -1238,6 +1252,12 @@ export async function fetchServingRadarRows(params: {
   if (!attributed.error && attributed.metrics.canonicalSpendMissingRows > 0) {
     warningParts.push(
       `Canonical spend missing for ${attributed.metrics.canonicalSpendMissingRows} attributed radar rows; investment_30d/roi_30d kept at 0 conservatively.`
+    );
+  }
+
+  if (!attributed.error && attributed.metrics.mismatchRevenueRows > 0) {
+    warningParts.push(
+      `Revenue mismatch detected for ${attributed.metrics.mismatchRevenueRows} attributed rows: orders.revenue > 0 while attributed_revenue = 0.`
     );
   }
 
