@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import type { JsonObject } from "@/lib/integrations/core/types";
 import type { AdPlatformExportRow } from "@/lib/ad-exports/types";
 
 const DEFAULT_META_GRAPH_VERSION = "v22.0";
+const DEFAULT_META_EVENT_SOURCE_URL = "https://origemads.com.br/teste-capi";
 
 type RuntimeError = {
   code?: string;
@@ -30,6 +32,7 @@ type StoredMetaPayload = {
   event_time?: unknown;
   event_id?: unknown;
   action_source?: unknown;
+  event_source_url?: unknown;
   user_data?: unknown;
   custom_data?: unknown;
   test_event_code?: unknown;
@@ -144,6 +147,76 @@ function isMissingColumn(error: RuntimeError | null, column: string): boolean {
   return error?.code === "42703" && mentionsColumn(error, column);
 }
 
+function isSha256Hex(value: string): boolean {
+  return /^[a-f0-9]{64}$/i.test(value.trim());
+}
+
+function normalizeEmailHash(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const normalized = value.trim().toLowerCase();
+
+  if (!normalized) {
+    return null;
+  }
+
+  if (isSha256Hex(normalized)) {
+    return normalized;
+  }
+
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized);
+  if (!isEmail) {
+    return null;
+  }
+
+  return createHash("sha256").update(normalized).digest("hex");
+}
+
+function normalizeMetaEmailField(value: unknown): string | null {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const normalized = normalizeEmailHash(item);
+      if (normalized) {
+        return normalized;
+      }
+    }
+
+    return null;
+  }
+
+  return normalizeEmailHash(value);
+}
+
+function normalizeUserData(value: JsonObject | null): JsonObject | null {
+  if (!value) {
+    return null;
+  }
+
+  const emailHash =
+    normalizeMetaEmailField(value.em) ??
+    normalizeMetaEmailField(value.email);
+
+  if (!emailHash) {
+    return null;
+  }
+
+  const normalized: JsonObject = {};
+
+  for (const [key, fieldValue] of Object.entries(value)) {
+    if (key === "email") {
+      continue;
+    }
+
+    normalized[key] = fieldValue;
+  }
+
+  normalized.em = emailHash;
+
+  return normalized;
+}
+
 function toEpochSeconds(value: unknown, fallbackIso: string): number {
   if (typeof value === "number" && Number.isFinite(value) && value > 0) {
     return Math.trunc(value);
@@ -186,6 +259,19 @@ function toCurrency(value: unknown): string | null {
 
 function getGraphVersion(): string {
   return trimOrNull(process.env.META_GRAPH_VERSION) || DEFAULT_META_GRAPH_VERSION;
+}
+
+function getDefaultEventSourceUrl(): string {
+  const explicit =
+    trimOrNull(process.env.META_EVENT_SOURCE_URL) ||
+    trimOrNull(process.env.NEXT_PUBLIC_APP_URL) ||
+    trimOrNull(process.env.APP_URL);
+
+  if (!explicit) {
+    return DEFAULT_META_EVENT_SOURCE_URL;
+  }
+
+  return explicit.endsWith("/") ? `${explicit}teste-capi` : `${explicit}/teste-capi`;
 }
 
 function getMetaErrorMessage(
@@ -354,7 +440,6 @@ export async function prepareMetaAdPlatformExportRequest(params: {
   const customData = asJsonObject(payload.custom_data) ?? {};
 
   const value = toMoney(customData.value) ?? toMoney(payload.value);
-
   const currency =
     toCurrency(customData.currency) ?? toCurrency(payload.currency);
 
@@ -370,14 +455,27 @@ export async function prepareMetaAdPlatformExportRequest(params: {
     };
   }
 
+  const userData = normalizeUserData(asJsonObject(payload.user_data));
+  if (!userData) {
+    return {
+      ok: false,
+      error: "Meta export payload is missing valid user_data.em.",
+      retryable: false,
+      httpStatus: null,
+      responseBody: null,
+      reason: "invalid_payload",
+    };
+  }
+
   const eventName = trimOrNull(payload.event_name) || "Purchase";
   const eventTime = toEpochSeconds(payload.event_time, params.row.created_at);
   const eventId = trimOrNull(payload.event_id) || `oae:${params.row.id}`;
-  const actionSource = trimOrNull(payload.action_source) || "system_generated";
+  const actionSource = trimOrNull(payload.action_source) || "website";
+  const eventSourceUrl =
+    trimOrNull(payload.event_source_url) || getDefaultEventSourceUrl();
   const testEventCode =
     trimOrNull(payload.test_event_code) || trimOrNull(connection.test_event_code);
 
-  const userData = asJsonObject(payload.user_data);
   const mergedCustomData: JsonObject = {
     ...customData,
     value,
@@ -395,8 +493,9 @@ export async function prepareMetaAdPlatformExportRequest(params: {
     event_time: eventTime,
     event_id: eventId,
     action_source: actionSource,
+    event_source_url: eventSourceUrl,
+    user_data: userData,
     custom_data: mergedCustomData,
-    ...(userData && Object.keys(userData).length > 0 ? { user_data: userData } : {}),
   };
 
   const body: JsonObject = {

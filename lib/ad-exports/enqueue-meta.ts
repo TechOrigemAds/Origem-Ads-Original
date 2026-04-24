@@ -44,9 +44,22 @@ type SalesCurrencyRow = {
   created_at?: string | null;
 };
 
+type SalesEmailRow = {
+  tracking_id?: string | null;
+  metadata?: Record<string, unknown> | null;
+  created_at?: string | null;
+};
+
 type TrackingEventCurrencyRow = {
   tracking_id?: string | null;
   metadata?: Record<string, unknown> | null;
+  created_at?: string | null;
+};
+
+type TrackingEventEmailRow = {
+  tracking_id?: string | null;
+  metadata?: Record<string, unknown> | null;
+  raw_payload?: Record<string, unknown> | null;
   created_at?: string | null;
 };
 
@@ -56,6 +69,8 @@ export type EnqueueMetaAdPlatformExportsResult = {
   skipped: number;
   errors: number;
 };
+
+const DEFAULT_META_EVENT_SOURCE_URL = "https://origemads.com.br/teste-capi";
 
 function toNumber(value: number | string | null | undefined): number {
   const parsed = Number(value ?? 0);
@@ -110,6 +125,41 @@ function isOptionalSchemaError(error: PostgrestError | null): boolean {
   );
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+
+  return value as Record<string, unknown>;
+}
+
+function isSha256Hex(value: string): boolean {
+  return /^[a-f0-9]{64}$/i.test(value.trim());
+}
+
+function normalizeEmailHash(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const normalized = value.trim().toLowerCase();
+
+  if (!normalized) {
+    return null;
+  }
+
+  if (isSha256Hex(normalized)) {
+    return normalized;
+  }
+
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized);
+  if (!isEmail) {
+    return null;
+  }
+
+  return createHash("sha256").update(normalized).digest("hex");
+}
+
 function extractCurrencyFromMetadata(
   metadata: Record<string, unknown> | null | undefined
 ): string | null {
@@ -143,6 +193,19 @@ function normalizeChannelToPlatform(value: string | null | undefined): "meta" | 
   return null;
 }
 
+function getMetaEventSourceUrl(): string {
+  const explicit =
+    normalizeText(process.env.META_EVENT_SOURCE_URL) ??
+    normalizeText(process.env.NEXT_PUBLIC_APP_URL) ??
+    normalizeText(process.env.APP_URL);
+
+  if (!explicit) {
+    return DEFAULT_META_EVENT_SOURCE_URL;
+  }
+
+  return explicit.endsWith("/") ? `${explicit}teste-capi` : `${explicit}/teste-capi`;
+}
+
 function buildMetaPayloadHash(params: {
   tenantId: string;
   orderId: string;
@@ -150,6 +213,7 @@ function buildMetaPayloadHash(params: {
   attributionResultId: string;
   value: number;
   currency: string;
+  emailHash: string;
 }): string {
   const raw = JSON.stringify({
     tenant_id: params.tenantId,
@@ -159,9 +223,85 @@ function buildMetaPayloadHash(params: {
     platform: "meta",
     value: params.value,
     currency: params.currency,
+    email_hash: params.emailHash,
   });
 
   return createHash("sha256").update(raw).digest("hex");
+}
+
+function extractEmailHashFromUnknown(value: unknown, depth = 0): string | null {
+  if (depth > 5 || value == null) {
+    return null;
+  }
+
+  if (typeof value === "string") {
+    return normalizeEmailHash(value);
+  }
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const candidate = extractEmailHashFromUnknown(item, depth + 1);
+      if (candidate) {
+        return candidate;
+      }
+    }
+
+    return null;
+  }
+
+  const record = asRecord(value);
+  if (!record) {
+    return null;
+  }
+
+  const directKeys = [
+    "em",
+    "email",
+    "customer_email",
+    "buyer_email",
+    "contact_email",
+    "email_address",
+    "mail",
+  ];
+
+  for (const key of directKeys) {
+    const direct = extractEmailHashFromUnknown(record[key], depth + 1);
+    if (direct) {
+      return direct;
+    }
+  }
+
+  const preferredNestedKeys = [
+    "customer",
+    "buyer",
+    "contact",
+    "client",
+    "cliente",
+    "consumer",
+    "billing_address",
+    "shipping_address",
+    "billing",
+    "shipping",
+    "payload",
+    "raw_payload",
+    "metadata",
+  ];
+
+  for (const key of preferredNestedKeys) {
+    const nested = extractEmailHashFromUnknown(record[key], depth + 1);
+    if (nested) {
+      return nested;
+    }
+  }
+
+  for (const nestedValue of Object.values(record)) {
+    const nested = extractEmailHashFromUnknown(nestedValue, depth + 1);
+    if (nested) {
+      return nested;
+    }
+  }
+
+  return null;
 }
 
 async function fetchAttributionExportCandidates(params: {
@@ -377,6 +517,61 @@ async function fetchSalesCurrencyMap(params: {
   return { byTrackingId, error: null };
 }
 
+async function fetchSalesEmailMap(params: {
+  supabase: SupabaseClient;
+  trackingIds: string[];
+}): Promise<{ byTrackingId: Map<string, string>; error: string | null }> {
+  const { supabase, trackingIds } = params;
+
+  if (trackingIds.length === 0) {
+    return { byTrackingId: new Map(), error: null };
+  }
+
+  const selectAttempts = [
+    "tracking_id,metadata,created_at",
+    "tracking_id,created_at",
+  ];
+
+  let schemaError: string | null = null;
+
+  for (const select of selectAttempts) {
+    const { data, error } = await supabase
+      .from("sales")
+      .select(select)
+      .in("tracking_id", trackingIds)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      if (isOptionalSchemaError(error as PostgrestError)) {
+        schemaError = error.message;
+        continue;
+      }
+
+      return { byTrackingId: new Map(), error: error.message };
+    }
+
+    const byTrackingId = new Map<string, string>();
+
+    for (const row of ((data ?? []) as unknown as SalesEmailRow[])) {
+      const trackingId = normalizeTenantId(row.tracking_id);
+      const emailHash = extractEmailHashFromUnknown(row.metadata);
+
+      if (!trackingId || !emailHash || byTrackingId.has(trackingId)) {
+        continue;
+      }
+
+      byTrackingId.set(trackingId, emailHash);
+    }
+
+    return { byTrackingId, error: null };
+  }
+
+  return {
+    byTrackingId: new Map(),
+    error: schemaError,
+  };
+}
+
 async function fetchTrackingEventCurrencyMap(params: {
   supabase: SupabaseClient;
   trackingIds: string[];
@@ -416,6 +611,64 @@ async function fetchTrackingEventCurrencyMap(params: {
   }
 
   return { byTrackingId, error: null };
+}
+
+async function fetchTrackingEventEmailMap(params: {
+  supabase: SupabaseClient;
+  trackingIds: string[];
+}): Promise<{ byTrackingId: Map<string, string>; error: string | null }> {
+  const { supabase, trackingIds } = params;
+
+  if (trackingIds.length === 0) {
+    return { byTrackingId: new Map(), error: null };
+  }
+
+  const selectAttempts = [
+    "tracking_id,metadata,raw_payload,created_at",
+    "tracking_id,metadata,created_at",
+  ];
+
+  let schemaError: string | null = null;
+
+  for (const select of selectAttempts) {
+    const { data, error } = await supabase
+      .from("tracking_events")
+      .select(select)
+      .eq("event_type", "sale")
+      .in("tracking_id", trackingIds)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      if (isOptionalSchemaError(error as PostgrestError)) {
+        schemaError = error.message;
+        continue;
+      }
+
+      return { byTrackingId: new Map(), error: error.message };
+    }
+
+    const byTrackingId = new Map<string, string>();
+
+    for (const row of ((data ?? []) as unknown as TrackingEventEmailRow[])) {
+      const trackingId = normalizeTenantId(row.tracking_id);
+      const emailHash =
+        extractEmailHashFromUnknown(row.metadata) ??
+        extractEmailHashFromUnknown(row.raw_payload);
+
+      if (!trackingId || !emailHash || byTrackingId.has(trackingId)) {
+        continue;
+      }
+
+      byTrackingId.set(trackingId, emailHash);
+    }
+
+    return { byTrackingId, error: null };
+  }
+
+  return {
+    byTrackingId: new Map(),
+    error: schemaError,
+  };
 }
 
 export async function enqueueMetaAdPlatformExports(params: {
@@ -511,7 +764,9 @@ export async function enqueueMetaAdPlatformExports(params: {
     });
   }
 
-  const adIds = Array.from(new Set(Array.from(trackingSessionResult.byTrackingId.values())));
+  const adIds = Array.from(
+    new Set(Array.from(trackingSessionResult.byTrackingId.values()))
+  );
 
   const platformMapResult = await fetchTrackingLinkPlatformByAdMap({
     supabase,
@@ -547,6 +802,30 @@ export async function enqueueMetaAdPlatformExports(params: {
     console.warn("meta_ad_platform_exports_tracking_event_currency_failed", {
       tenantId,
       error: trackingEventCurrencyResult.error,
+    });
+  }
+
+  const trackingEventEmailResult = await fetchTrackingEventEmailMap({
+    supabase,
+    trackingIds,
+  });
+
+  if (trackingEventEmailResult.error) {
+    console.warn("meta_ad_platform_exports_tracking_event_email_failed", {
+      tenantId,
+      error: trackingEventEmailResult.error,
+    });
+  }
+
+  const salesEmailResult = await fetchSalesEmailMap({
+    supabase,
+    trackingIds,
+  });
+
+  if (salesEmailResult.error) {
+    console.warn("meta_ad_platform_exports_sales_email_failed", {
+      tenantId,
+      error: salesEmailResult.error,
     });
   }
 
@@ -604,6 +883,22 @@ export async function enqueueMetaAdPlatformExports(params: {
       continue;
     }
 
+    const emailHash =
+      trackingEventEmailResult.byTrackingId.get(trackingId) ??
+      salesEmailResult.byTrackingId.get(trackingId) ??
+      null;
+
+    if (!emailHash) {
+      console.warn("meta_ad_platform_exports_email_missing", {
+        tenantId: candidateTenantId,
+        orderId,
+        trackingId,
+        attributionResultId,
+      });
+      skipped += 1;
+      continue;
+    }
+
     const candidateRevenue = roundMoney(toNumber(candidate.attributed_revenue));
     const value = candidateRevenue > 0 ? candidateRevenue : orderContext.value;
 
@@ -616,7 +911,11 @@ export async function enqueueMetaAdPlatformExports(params: {
       event_name: "Purchase",
       event_time: normalizeText(candidate.created_at) ?? orderContext.createdAt,
       event_id: `oae:${candidateTenantId}:${orderId}:meta`,
-      action_source: "system_generated",
+      action_source: "website",
+      event_source_url: getMetaEventSourceUrl(),
+      user_data: {
+        em: emailHash,
+      },
       custom_data: {
         value,
         currency,
@@ -641,6 +940,7 @@ export async function enqueueMetaAdPlatformExports(params: {
         attributionResultId,
         value,
         currency,
+        emailHash,
       }),
     });
 
