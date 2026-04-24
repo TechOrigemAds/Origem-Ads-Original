@@ -180,8 +180,12 @@ export async function listPendingAdPlatformExports(
     };
   }
 
+  const rows = Array.isArray(data)
+    ? ((data as unknown) as AdPlatformExportRow[])
+    : [];
+
   return {
-    rows: ((data ?? []) as AdPlatformExportRow[]) ?? [],
+    rows,
     error: null,
   };
 }
@@ -366,9 +370,8 @@ export async function bumpAdPlatformExportRetry(
     };
   }
 
-  const nextRetryCount = toRetryCount(
-    (currentRow as RetryCountRow | null)?.retry_count
-  ) + 1;
+  const nextRetryCount =
+    toRetryCount((currentRow as RetryCountRow | null)?.retry_count) + 1;
 
   const { data, error } = await clientResult.supabase
     .from("ad_platform_exports")

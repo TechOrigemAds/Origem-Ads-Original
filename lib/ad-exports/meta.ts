@@ -37,6 +37,13 @@ type StoredMetaPayload = {
   currency?: unknown;
 };
 
+type MetaPrepareExportFailureReason =
+  | "missing_connection"
+  | "missing_access_token"
+  | "missing_pixel_id"
+  | "connection_inactive"
+  | "invalid_payload";
+
 export type MetaPreparedExportRequest = {
   endpoint: string;
   body: JsonObject;
@@ -59,12 +66,7 @@ export type MetaPrepareExportResult =
       retryable: boolean;
       httpStatus: number | null;
       responseBody: JsonObject | null;
-      reason:
-        | "missing_connection"
-        | "missing_access_token"
-        | "missing_pixel_id"
-        | "connection_inactive"
-        | "invalid_payload";
+      reason: MetaPrepareExportFailureReason;
     };
 
 export type MetaSendExportResult =
@@ -82,10 +84,7 @@ export type MetaSendExportResult =
       httpStatus: number | null;
       responseBody: JsonObject | null;
       prepared?: MetaPreparedExportRequest;
-      reason:
-        | MetaPrepareExportResult["reason"]
-        | "request_failed"
-        | "meta_error";
+      reason: MetaPrepareExportFailureReason | "request_failed" | "meta_error";
     };
 
 function resolveSupabaseClient(
@@ -354,13 +353,10 @@ export async function prepareMetaAdPlatformExportRequest(params: {
   const payload = (params.row.payload_json ?? {}) as StoredMetaPayload;
   const customData = asJsonObject(payload.custom_data) ?? {};
 
-  const value =
-    toMoney(customData.value) ??
-    toMoney(payload.value);
+  const value = toMoney(customData.value) ?? toMoney(payload.value);
 
   const currency =
-    toCurrency(customData.currency) ??
-    toCurrency(payload.currency);
+    toCurrency(customData.currency) ?? toCurrency(payload.currency);
 
   if (value === null || !currency) {
     return {
