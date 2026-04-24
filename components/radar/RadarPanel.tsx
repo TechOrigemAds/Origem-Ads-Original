@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+
 type RadarZoneKey =
   | "money_leak"
   | "losing_money"
@@ -37,6 +39,10 @@ type RadarPanelProps = {
   kpis?: RadarKpiItem[];
   alertsTitle?: string;
   alerts?: RadarAlertItem[];
+};
+
+type RingStyle = CSSProperties & {
+  "--tw-ring-color": string;
 };
 
 const zoneTone = {
@@ -116,6 +122,19 @@ const alertItemStyle = {
   background: "color-mix(in srgb, var(--oa-surface-low) 82%, black 18%)",
   boxShadow: "0 12px 40px rgba(0, 0, 0, 0.2)",
 } as const;
+
+function createZoneButtonStyle(params: {
+  borderColor: string;
+  background: string;
+}): RingStyle {
+  return {
+    borderColor: params.borderColor,
+    background: params.background,
+    color: "var(--oa-text-primary)",
+    "--tw-ring-color":
+      "color-mix(in srgb, var(--oa-primary) 30%, transparent 70%)",
+  };
+}
 
 export default function RadarPanel({
   eyebrow,
@@ -247,13 +266,10 @@ export default function RadarPanel({
                   className={`rounded-[14px] border p-4 text-left transition hover:-translate-y-0.5 ${
                     selected ? "ring-2" : ""
                   } ${isInteractive ? "" : "cursor-default"}`}
-                  style={{
+                  style={createZoneButtonStyle({
                     borderColor: tone.cardBorder,
                     background: tone.cardBackground,
-                    color: "var(--oa-text-primary)",
-                    ["--tw-ring-color" as any]:
-                      "color-mix(in srgb, var(--oa-primary) 30%, transparent 70%)",
-                  }}
+                  })}
                   onClick={() =>
                     isInteractive
                       ? onSelectZone?.(selected ? null : zone.key)
