@@ -174,6 +174,38 @@ function normalizeEmailHash(value: unknown): string | null {
   return createHash("sha256").update(normalized).digest("hex");
 }
 
+function normalizePhoneHash(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const normalized = value.trim().toLowerCase();
+
+  if (!normalized) {
+    return null;
+  }
+
+  if (isSha256Hex(normalized)) {
+    return normalized;
+  }
+
+  let digits = normalized.replace(/\D+/g, "");
+
+  if (digits.startsWith("00")) {
+    digits = digits.slice(2);
+  }
+
+  if (digits.length === 10 || digits.length === 11) {
+    digits = `55${digits}`;
+  }
+
+  if (digits.length < 10 || digits.length > 15) {
+    return null;
+  }
+
+  return createHash("sha256").update(digits).digest("hex");
+}
+
 function normalizeMetaEmailField(value: unknown): string | null {
   if (Array.isArray(value)) {
     for (const item of value) {
@@ -189,6 +221,21 @@ function normalizeMetaEmailField(value: unknown): string | null {
   return normalizeEmailHash(value);
 }
 
+function normalizeMetaPhoneField(value: unknown): string | null {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const normalized = normalizePhoneHash(item);
+      if (normalized) {
+        return normalized;
+      }
+    }
+
+    return null;
+  }
+
+  return normalizePhoneHash(value);
+}
+
 function normalizeUserData(value: JsonObject | null): JsonObject | null {
   if (!value) {
     return null;
@@ -198,21 +245,46 @@ function normalizeUserData(value: JsonObject | null): JsonObject | null {
     normalizeMetaEmailField(value.em) ??
     normalizeMetaEmailField(value.email);
 
-  if (!emailHash) {
+  const phoneHash =
+    normalizeMetaPhoneField(value.ph) ??
+    normalizeMetaPhoneField(value.phone) ??
+    normalizeMetaPhoneField(value.phone_number) ??
+    normalizeMetaPhoneField(value.whatsapp) ??
+    normalizeMetaPhoneField(value.whatsapp_number) ??
+    normalizeMetaPhoneField(value.mobile) ??
+    normalizeMetaPhoneField(value.cellphone) ??
+    normalizeMetaPhoneField(value.msisdn);
+
+  if (!emailHash && !phoneHash) {
     return null;
   }
 
   const normalized: JsonObject = {};
 
   for (const [key, fieldValue] of Object.entries(value)) {
-    if (key === "email") {
+    if (
+      key === "email" ||
+      key === "phone" ||
+      key === "phone_number" ||
+      key === "whatsapp" ||
+      key === "whatsapp_number" ||
+      key === "mobile" ||
+      key === "cellphone" ||
+      key === "msisdn"
+    ) {
       continue;
     }
 
     normalized[key] = fieldValue;
   }
 
-  normalized.em = emailHash;
+  if (emailHash) {
+    normalized.em = emailHash;
+  }
+
+  if (phoneHash) {
+    normalized.ph = phoneHash;
+  }
 
   return normalized;
 }
@@ -459,7 +531,7 @@ export async function prepareMetaAdPlatformExportRequest(params: {
   if (!userData) {
     return {
       ok: false,
-      error: "Meta export payload is missing valid user_data.em.",
+      error: "Meta export payload is missing valid user_data.em or user_data.ph.",
       retryable: false,
       httpStatus: null,
       responseBody: null,
