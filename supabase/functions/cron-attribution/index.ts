@@ -11,20 +11,10 @@ type CapabilityRow = {
   tenant_id: string;
 };
 
-type DeterministicAttributionRow = {
-  inserted: number | string | null;
-  skipped: number | string | null;
-};
-
 const BATCH_SIZE = 5;
 
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/+$/, "");
-}
-
-function toNumber(value: number | string | null | undefined): number {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function isMissingColumnError(error: { code?: string; message?: string } | null): boolean {
@@ -85,130 +75,32 @@ async function fetchTenantsBatch(supabase: ReturnType<typeof createClient>): Pro
 }
 
 async function triggerTenant(params: {
-  supabase: ReturnType<typeof createClient>;
   tenantId: string;
   baseUrl: string;
-  supabaseUrl: string;
   serviceRoleKey: string;
   attributionFunctionSecret: string;
 }): Promise<{ ok: boolean; endpoint: string; status: number; body: string }> {
-  const {
-    supabase,
-    tenantId,
-    baseUrl,
-    supabaseUrl,
-    serviceRoleKey,
-    attributionFunctionSecret,
-  } = params;
-  const endpoints = [
-    `${baseUrl}/api/attribution/run`,
-    `${baseUrl}/api/attributionrun`,
-    `${trimTrailingSlash(supabaseUrl)}/functions/v1/attribution`,
-  ];
+  const { tenantId, baseUrl, serviceRoleKey, attributionFunctionSecret } = params;
+  const endpoint = `${baseUrl}/api/attribution/run`;
 
   const bearerToken = attributionFunctionSecret || serviceRoleKey;
-  let lastFailure: { endpoint: string; status: number; body: string } | null = null;
-
-  for (const endpoint of endpoints) {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-service-role-key": serviceRoleKey,
-        Authorization: `Bearer ${bearerToken}`,
-        apikey: serviceRoleKey,
-      },
-      body: JSON.stringify({ tenantId }),
-    });
-
-    const body = await response.text();
-
-    if (response.ok) {
-      return {
-        ok: true,
-        endpoint,
-        status: response.status,
-        body,
-      };
-    }
-
-    lastFailure = {
-      endpoint,
-      status: response.status,
-      body,
-    };
-  }
-
-  // Final fallback: run the pipeline directly via RPC, independent of HTTP route/auth issues.
-  const { data: resolvedRows, error: resolveError } = await supabase.rpc("resolve_identity_edges", {
-    p_tenant_id: tenantId,
-    p_limit: 1000,
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-service-role-key": serviceRoleKey,
+      Authorization: `Bearer ${bearerToken}`,
+      apikey: serviceRoleKey,
+    },
+    body: JSON.stringify({ tenantId }),
   });
-
-  if (resolveError) {
-    if (lastFailure) {
-      return {
-        ok: false,
-        endpoint: lastFailure.endpoint,
-        status: lastFailure.status,
-        body: `${lastFailure.body} | ${resolveError.message}`,
-      };
-    }
-
-    return {
-      ok: false,
-      endpoint: "rpc:resolve_identity_edges",
-      status: 500,
-      body: resolveError.message,
-    };
-  }
-
-  const { data: deterministicRows, error: deterministicError } = await supabase.rpc(
-    "deterministic_attribution",
-    {
-      p_tenant_id: tenantId,
-      p_limit: 1000,
-    }
-  );
-
-  if (deterministicError) {
-    return {
-      ok: false,
-      endpoint: "rpc:deterministic_attribution",
-      status: 500,
-      body: deterministicError.message,
-    };
-  }
-
-  const row = ((deterministicRows ?? []) as DeterministicAttributionRow[])[0] ?? null;
-  const inserted = toNumber(row?.inserted);
-
-  if (inserted > 0) {
-    const refreshPrimary = await supabase.rpc("refresh_ads_analytics_engine");
-
-    if (refreshPrimary.error) {
-      const refreshFallback = await supabase.rpc("refresh_analytics_views");
-
-      if (refreshFallback.error) {
-        return {
-          ok: false,
-          endpoint: "rpc:refresh",
-          status: 500,
-          body: `${refreshPrimary.error.message} | ${refreshFallback.error.message}`,
-        };
-      }
-    }
-  }
+  const body = await response.text();
 
   return {
-    ok: true,
-    endpoint: "rpc:fallback",
-    status: 200,
-    body: JSON.stringify({
-      resolved: Array.isArray(resolvedRows) ? resolvedRows.length : 0,
-      inserted,
-      skipped: toNumber(row?.skipped),
-    }),
+    ok: response.ok,
+    endpoint,
+    status: response.status,
+    body,
   };
 }
 
@@ -264,10 +156,8 @@ Deno.serve(async (request) => {
 
       try {
         const result = await triggerTenant({
-          supabase,
           tenantId,
           baseUrl: nextPublicUrl,
-          supabaseUrl,
           serviceRoleKey,
           attributionFunctionSecret,
         });
