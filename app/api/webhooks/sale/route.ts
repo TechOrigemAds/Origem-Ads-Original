@@ -20,6 +20,11 @@ type TenantRow = {
   store_domain: string | null;
 };
 
+type PayloadValidationIssue = {
+  field: string;
+  message: string;
+};
+
 const WEBHOOK_SCOPE = "api:webhooks:sale";
 const WEBHOOK_RATE_LIMIT = 120;
 const RATE_LIMIT_WINDOW_SECONDS = 60;
@@ -45,6 +50,9 @@ function extractOutcomeContext(body: JsonObject): Record<string, unknown> {
   const serviceName = toText(body.service_name);
   const outcomeSource = toText(body.outcome_source);
   const closedAt = toText(body.closed_at);
+  const externalOrderId = toText(body.external_order_id);
+  const customerEmail = toText(body.customer_email) ?? toText(body.email);
+  const customerPhone = toText(body.customer_phone) ?? toText(body.phone);
   const convertedRaw = body.converted;
   const saleValue = toNumber(body.sale_value);
 
@@ -55,10 +63,84 @@ function extractOutcomeContext(body: JsonObject): Record<string, unknown> {
   if (serviceName) context.service_name = serviceName;
   if (outcomeSource) context.outcome_source = outcomeSource;
   if (closedAt) context.closed_at = closedAt;
+  if (externalOrderId) context.external_order_id = externalOrderId;
+  if (customerEmail) {
+    context.customer_email = customerEmail;
+    context.email = customerEmail;
+  }
+  if (customerPhone) {
+    context.customer_phone = customerPhone;
+    context.phone = customerPhone;
+  }
   if (typeof convertedRaw === "boolean") context.converted = convertedRaw;
   if (Number.isFinite(saleValue) && saleValue >= 0) context.sale_value = saleValue;
 
   return context;
+}
+
+function resolveCurrency(body: JsonObject): string | null {
+  const metadata = asObject(body.metadata);
+
+  return toText(body.currency) ?? toText(metadata.currency);
+}
+
+function resolveExternalOrderId(body: JsonObject): string | null {
+  const metadata = asObject(body.metadata);
+
+  return (
+    toText(body.external_order_id) ??
+    toText(body.unique_external_id) ??
+    toText(body.external_id) ??
+    toText(metadata.external_order_id) ??
+    toText(metadata.unique_external_id) ??
+    toText(metadata.external_id)
+  );
+}
+
+function getLegacySalePayloadIssues(params: {
+  trackingId: string | null;
+  revenue: number;
+  currency: string | null;
+  idempotencyKey: string | null;
+}): PayloadValidationIssue[] {
+  const { trackingId, revenue, currency, idempotencyKey } = params;
+  const issues: PayloadValidationIssue[] = [];
+
+  if (!trackingId) {
+    issues.push({
+      field: "tracking_id",
+      message: "tracking_id is required.",
+    });
+  }
+
+  if (!Number.isFinite(revenue)) {
+    issues.push({
+      field: "revenue",
+      message: "revenue is required and must be numeric.",
+    });
+  } else if (revenue < 0) {
+    issues.push({
+      field: "revenue",
+      message: "revenue must be >= 0.",
+    });
+  }
+
+  if (!currency) {
+    issues.push({
+      field: "currency",
+      message: "currency is required.",
+    });
+  }
+
+  if (!idempotencyKey) {
+    issues.push({
+      field: "external_order_id",
+      message:
+        "external_order_id, unique_external_id or external_id is required for idempotency.",
+    });
+  }
+
+  return issues;
 }
 
 async function logIntegration(
@@ -359,11 +441,23 @@ export async function POST(req: NextRequest) {
 
   const trackingId = toTrackingId(body.tracking_id);
   const revenue = toNumber(body.revenue);
-  const uniqueExternalId = toText(body.unique_external_id) ?? toText(body.external_id);
+  const currency = resolveCurrency(body);
+  const idempotencyKey = resolveExternalOrderId(body);
+  const externalOrderId = toText(body.external_order_id) ?? idempotencyKey;
+  const uniqueExternalId = idempotencyKey;
+  const legacyPayloadIssues = getLegacySalePayloadIssues({
+    trackingId,
+    revenue,
+    currency,
+    idempotencyKey,
+  });
 
-  if (!trackingId || !Number.isFinite(revenue) || revenue < 0) {
+  if (legacyPayloadIssues.length > 0) {
     return NextResponse.json(
-      { error: "tracking_id and revenue (>= 0) are required." },
+      {
+        error: "Invalid sale webhook payload.",
+        issues: legacyPayloadIssues,
+      },
       { status: 400 }
     );
   }
@@ -387,6 +481,12 @@ export async function POST(req: NextRequest) {
   }
 
   const legacyOutcomeContext = extractOutcomeContext(body);
+  const legacyMetadata = {
+    ...asObject(body.metadata),
+    ...legacyOutcomeContext,
+    currency,
+    ...(externalOrderId ? { external_order_id: externalOrderId } : {}),
+  };
 
   const { error: insertError } = await supabase.from("tracking_events").insert({
     tenant_id: session.tenant_id,
@@ -394,11 +494,8 @@ export async function POST(req: NextRequest) {
     tracking_id: trackingId,
     event_type: "sale",
     revenue,
-    metadata: {
-      ...asObject(body.metadata),
-      ...legacyOutcomeContext,
-    },
-    external_id: toText(body.external_id),
+    metadata: legacyMetadata,
+    external_id: toText(body.external_id) ?? externalOrderId,
     unique_external_id: uniqueExternalId,
     provider: "legacy",
     raw_payload: body,
@@ -407,7 +504,7 @@ export async function POST(req: NextRequest) {
 
   if (insertError) {
     if (insertError.code === "23505") {
-      return NextResponse.json({ ok: true, duplicate: true });
+      return NextResponse.json({ ok: true, duplicate: true, idempotency_key: uniqueExternalId });
     }
 
     await logIntegration(supabase, {
@@ -417,6 +514,7 @@ export async function POST(req: NextRequest) {
       payload: {
         details: insertError.message,
         tracking_id: trackingId,
+        idempotency_key: uniqueExternalId,
       },
     });
 
@@ -431,7 +529,7 @@ export async function POST(req: NextRequest) {
     tenantId: session.tenant_id,
     trackingId,
     revenue,
-    uniqueExternalId: uniqueExternalId ?? null,
+    uniqueExternalId,
   });
 
   if (canonicalOrder.error) {
@@ -467,5 +565,10 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  return NextResponse.json({ ok: true, queued: true, legacy: true });
+  return NextResponse.json({
+    ok: true,
+    queued: true,
+    legacy: true,
+    idempotency_key: uniqueExternalId,
+  });
 }
