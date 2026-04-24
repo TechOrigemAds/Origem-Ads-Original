@@ -1,6 +1,6 @@
 import path from "node:path";
 import dotenv from "dotenv";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 
 dotenv.config({ path: path.resolve(__dirname, "..", ".env.local") });
@@ -35,6 +35,9 @@ type SmokeSeed = {
   trackingLinkId: string;
   slug: string;
 };
+
+// Script de smoke: usa tabelas reais do Supabase sem depender dos tipos gerados do projeto.
+type SmokeSupabaseClient = SupabaseClient;
 
 const APP_ORIGIN = readEnv("APP_ORIGIN") || readEnv("SMOKE_APP_URL") || "http://localhost:3000";
 const SUPABASE_URL = readEnv("NEXT_PUBLIC_SUPABASE_URL") || readEnv("SUPABASE_URL");
@@ -122,8 +125,18 @@ function createSmokeCredentials() {
   };
 }
 
+function getStringField(row: unknown, field: string): string | null {
+  if (!row || typeof row !== "object") {
+    return null;
+  }
+
+  const value = (row as Record<string, unknown>)[field];
+
+  return typeof value === "string" && value.trim().length > 0 ? value : null;
+}
+
 async function ensureTenantForUser(
-  admin: ReturnType<typeof createClient>,
+  admin: SmokeSupabaseClient,
   userId: string,
   email: string
 ): Promise<string> {
@@ -138,8 +151,10 @@ async function ensureTenantForUser(
     throw new Error(`resolve tenant failed: ${existingTenant.error.message}`);
   }
 
-  if (existingTenant.data?.id) {
-    return String(existingTenant.data.id);
+  const existingTenantId = getStringField(existingTenant.data, "id");
+
+  if (existingTenantId) {
+    return existingTenantId;
   }
 
   const tenantId = randomUUID();
@@ -161,7 +176,7 @@ async function ensureTenantForUser(
 }
 
 async function bindUserToTenant(
-  admin: ReturnType<typeof createClient>,
+  admin: SmokeSupabaseClient,
   params: { userId: string; tenantId: string; email: string }
 ) {
   const timestamp = nowIso();
@@ -198,8 +213,8 @@ async function bindUserToTenant(
 }
 
 async function createSmokeActor(
-  admin: ReturnType<typeof createClient>,
-  anon: ReturnType<typeof createClient>
+  admin: SmokeSupabaseClient,
+  anon: SmokeSupabaseClient
 ): Promise<SmokeActor> {
   const credentials = createSmokeCredentials();
 
@@ -237,7 +252,7 @@ async function createSmokeActor(
 }
 
 async function seedBaseData(
-  admin: ReturnType<typeof createClient>,
+  admin: SmokeSupabaseClient,
   tenantId: string
 ): Promise<SmokeSeed> {
   const now = nowIso();
@@ -364,7 +379,7 @@ async function postWebhookSale(body: Record<string, unknown>): Promise<{
 }
 
 async function countRows(
-  admin: ReturnType<typeof createClient>,
+  admin: SmokeSupabaseClient,
   table: string,
   filters: Record<string, string>
 ): Promise<number> {
@@ -386,8 +401,8 @@ async function countRows(
 async function run() {
   assertRequiredEnv();
 
-  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
-  const anon = createClient(SUPABASE_URL, ANON_KEY);
+  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY) as SmokeSupabaseClient;
+  const anon = createClient(SUPABASE_URL, ANON_KEY) as SmokeSupabaseClient;
   const actor = await createSmokeActor(admin, anon);
   const seed = await seedBaseData(admin, actor.tenantId);
   const trackingId = await createRealTrackingId(seed);
