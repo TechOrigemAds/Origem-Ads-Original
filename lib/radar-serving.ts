@@ -1034,10 +1034,19 @@ async function fetchAttributedRows(params: {
       revenue: number;
       conversions: number;
       spend: number;
+      revenueByOrderId: Map<string, number>;
       decisionRaw: string | null;
       explanationRaw: string | null;
       confidenceRaw: string | null;
       confidenceScoreRaw: number | string | null;
+    }
+  >();
+  const mismatchStateByAdOrder = new Map<
+    string,
+    {
+      hasOrderRevenuePositive: boolean;
+      hasAttributedNonPositive: boolean;
+      hasEffectivePositive: boolean;
     }
   >();
   for (const row of attributionRows) {
@@ -1048,7 +1057,10 @@ async function fetchAttributedRows(params: {
     }
 
     const order = ordersById.get(orderId);
-    const revenue = toNumber(row.attributed_revenue);
+    const attributedRevenue = toNumber(row.attributed_revenue);
+    const orderRevenue = order?.orderRevenue ?? 0;
+    const revenueForServing =
+      attributedRevenue > 0 ? attributedRevenue : orderRevenue;
     const canonicalTrackingId = toText(row.tracking_id);
     const fallbackTrackingId =
       order?.trackingId ??
@@ -1056,9 +1068,19 @@ async function fetchAttributedRows(params: {
     const effectiveTrackingId = canonicalTrackingId ?? fallbackTrackingId;
 
     metrics.totalRows += 1;
-    if (revenue <= 0 && (order?.orderRevenue ?? 0) > 0) {
-      metrics.mismatchRevenueRows += 1;
-    }
+    const adOrderKey = `${adId}|${orderId}`;
+    const mismatchState = mismatchStateByAdOrder.get(adOrderKey) ?? {
+      hasOrderRevenuePositive: false,
+      hasAttributedNonPositive: false,
+      hasEffectivePositive: false,
+    };
+    mismatchState.hasOrderRevenuePositive =
+      mismatchState.hasOrderRevenuePositive || orderRevenue > 0;
+    mismatchState.hasAttributedNonPositive =
+      mismatchState.hasAttributedNonPositive || attributedRevenue <= 0;
+    mismatchState.hasEffectivePositive =
+      mismatchState.hasEffectivePositive || attributedRevenue > 0 || revenueForServing > 0;
+    mismatchStateByAdOrder.set(adOrderKey, mismatchState);
 
     if (canonicalTrackingId) {
       metrics.canonicalTrackingRows += 1;
@@ -1070,8 +1092,17 @@ async function fetchAttributedRows(params: {
 
     const existing = aggregate.get(adId);
     if (existing) {
-      existing.revenue += revenue;
-      existing.conversions += 1;
+      const existingRevenueForOrder = existing.revenueByOrderId.get(orderId);
+      if (existingRevenueForOrder == null) {
+        existing.revenueByOrderId.set(orderId, revenueForServing);
+        existing.revenue += revenueForServing;
+        if (revenueForServing >= 0) {
+          existing.conversions += 1;
+        }
+      } else if (revenueForServing > existingRevenueForOrder) {
+        existing.revenue += revenueForServing - existingRevenueForOrder;
+        existing.revenueByOrderId.set(orderId, revenueForServing);
+      }
       if (!existing.decisionRaw) {
         existing.decisionRaw =
           normalizeDecisionValue(row.action) ?? normalizeDecisionValue(row.decision);
@@ -1092,9 +1123,10 @@ async function fetchAttributedRows(params: {
     }
 
     aggregate.set(adId, {
-      revenue,
-      conversions: 1,
+      revenue: revenueForServing,
+      conversions: revenueForServing >= 0 ? 1 : 0,
       spend: adSpendByAdId.get(adId) ?? 0,
+      revenueByOrderId: new Map([[orderId, revenueForServing]]),
       decisionRaw:
         normalizeDecisionValue(row.action) ?? normalizeDecisionValue(row.decision),
       explanationRaw:
@@ -1105,6 +1137,13 @@ async function fetchAttributedRows(params: {
       confidenceScoreRaw: row.confidence_score ?? null,
     });
   }
+
+  metrics.mismatchRevenueRows = Array.from(mismatchStateByAdOrder.values()).filter(
+    (state) =>
+      state.hasOrderRevenuePositive &&
+      state.hasAttributedNonPositive &&
+      !state.hasEffectivePositive
+  ).length;
 
   const rows: ServingRadarRow[] = [];
   for (const [adId, aggregateMetrics] of aggregate.entries()) {

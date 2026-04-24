@@ -45,7 +45,7 @@ function buildRadarHeaders() {
   return headers;
 }
 
-export default function () {
+export default function k6Load() {
   const route = pickRoute();
   const pageRes = http.get(`${BASE_URL}${route}`, { tags: { name: route } });
 
