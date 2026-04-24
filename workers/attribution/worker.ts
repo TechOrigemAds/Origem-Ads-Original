@@ -1,5 +1,6 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
+import { enqueueMetaAdPlatformExports } from "@/lib/ad-exports/enqueue-meta";
 
 type ResolveIdentityEdgeRow = {
   tenant_id: string | null;
@@ -589,6 +590,20 @@ export async function run_attribution_pipeline(params?: {
     reconcileUpdated > 0;
 
   if (hasMeaningfulUpdates) {
+    const queueResult = await enqueueMetaAdPlatformExports({
+      supabase,
+      tenantId,
+      limit,
+    });
+
+    console.info("meta_ad_platform_exports_queue_result", {
+      tenantId,
+      created: queueResult.created,
+      duplicates: queueResult.duplicates,
+      skipped: queueResult.skipped,
+      errors: queueResult.errors,
+    });
+
     const refreshResult = await refresh_ad_performance_mv({ supabase });
     refreshed = refreshResult.refreshed;
     refreshError = refreshResult.error;
