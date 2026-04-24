@@ -16,3 +16,4 @@ yarn-error.log*
 .tmp-*.log
 .tmp_public_types.ts
 *.code-workspace
+.env*.local

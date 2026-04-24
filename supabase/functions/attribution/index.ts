@@ -122,14 +122,6 @@ Deno.serve(async (request) => {
   const token = (getAuthorizationToken(request) ?? "").trim();
   const serviceRoleHeader = request.headers.get("x-service-role-key")?.trim() ?? "";
   const apiKeyHeader = request.headers.get("apikey")?.trim() ?? "";
-  const strictTriggerSecret =
-    (Deno.env.get("ATTRIBUTION_FUNCTION_SECRET") ?? "").trim();
-
-  if (strictTriggerSecret) {
-    if (token !== strictTriggerSecret) {
-      return jsonResponse({ error: "Unauthorized" }, 401);
-    }
-  }
 
   const hasCredential =
     token.length > 0 || serviceRoleHeader.length > 0 || apiKeyHeader.length > 0;
