@@ -26,6 +26,9 @@ type InvestmentMode = "daily" | "last_7d";
 type InvestmentState = "not_informed" | "manual" | "manual_stale" | "imported";
 type InvestmentSource = "not_informed" | "manual" | "imported";
 
+const ATTRIBUTION_EXPLANATION_FALLBACK =
+  "Esta origem já gerou uma venda atribuída. Use este sinal como leitura inicial enquanto o Radar consolida mais dados.";
+
 function buildPublicTrackingUrl(origin: string, slug: string): string {
   return `${origin}/r/${slug}`;
 }
@@ -509,7 +512,8 @@ export async function GET(
         readString(attributionRow.reason) ??
         readString(attributionMetadata?.explanation) ??
         readString(attributionMetadata?.reason) ??
-        readString(attributionMetadata?.message);
+        readString(attributionMetadata?.message) ??
+        ATTRIBUTION_EXPLANATION_FALLBACK;
       const confidenceScore = readConfidenceScore(attributionRow.confidence_score);
 
       latestAttribution = {
