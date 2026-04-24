@@ -78,16 +78,21 @@ async function triggerTenant(params: {
   tenantId: string;
   baseUrl: string;
   serviceRoleKey: string;
+  attributionRunBasicAuth: string;
 }): Promise<{ ok: boolean; endpoint: string; status: number; body: string }> {
-  const { tenantId, baseUrl, serviceRoleKey } = params;
+  const { tenantId, baseUrl, serviceRoleKey, attributionRunBasicAuth } = params;
   const endpoint = `${baseUrl}/api/attribution/run`;
+  const authorizationHeader =
+    attributionRunBasicAuth.length > 0
+      ? `Basic ${btoa(attributionRunBasicAuth)}`
+      : `Bearer ${serviceRoleKey}`;
 
   const response = await fetch(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "x-service-role-key": serviceRoleKey,
-      Authorization: `Bearer ${serviceRoleKey}`,
+      Authorization: authorizationHeader,
       apikey: serviceRoleKey,
     },
     body: JSON.stringify({ tenantId }),
@@ -110,6 +115,8 @@ Deno.serve(async (request) => {
   const supabaseUrl = (Deno.env.get("SUPABASE_URL") ?? "").trim();
   const serviceRoleKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
   const nextPublicUrl = trimTrailingSlash((Deno.env.get("NEXT_PUBLIC_URL") ?? "").trim());
+  const attributionRunBasicAuth =
+    (Deno.env.get("ATTRIBUTION_RUN_BASIC_AUTH") ?? "").trim();
 
   if (!supabaseUrl || !serviceRoleKey || !nextPublicUrl) {
     return new Response("Missing SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, or NEXT_PUBLIC_URL", {
@@ -155,6 +162,7 @@ Deno.serve(async (request) => {
           tenantId,
           baseUrl: nextPublicUrl,
           serviceRoleKey,
+          attributionRunBasicAuth,
         });
 
         if (result.ok) {
