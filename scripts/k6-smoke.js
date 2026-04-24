@@ -31,7 +31,7 @@ function buildRadarHeaders() {
 
 const radarExpectedStatuses = http.expectedStatuses({ min: 200, max: 399 }, 400, 401, 403);
 
-export default function () {
+export default function k6Smoke() {
   const homeRes = http.get(`${BASE_URL}/`, { tags: { name: "home" } });
   check(homeRes, {
     "home status 200-399": (r) => r.status >= 200 && r.status < 400,

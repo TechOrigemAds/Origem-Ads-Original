@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+
 type RadarZoneKey =
   | "money_leak"
   | "losing_money"
@@ -37,6 +39,10 @@ type RadarPanelProps = {
   kpis?: RadarKpiItem[];
   alertsTitle?: string;
   alerts?: RadarAlertItem[];
+};
+
+type RadarZoneButtonStyle = CSSProperties & {
+  "--tw-ring-color": string;
 };
 
 const zoneTone = {
@@ -238,6 +244,13 @@ export default function RadarPanel({
             {zones.map((zone) => {
               const tone = zoneTone[zone.key];
               const selected = selectedZone === zone.key;
+              const zoneButtonStyle: RadarZoneButtonStyle = {
+                borderColor: tone.cardBorder,
+                background: tone.cardBackground,
+                color: "var(--oa-text-primary)",
+                "--tw-ring-color":
+                  "color-mix(in srgb, var(--oa-primary) 30%, transparent 70%)",
+              };
 
               return (
                 <button
@@ -247,13 +260,7 @@ export default function RadarPanel({
                   className={`rounded-[14px] border p-4 text-left transition hover:-translate-y-0.5 ${
                     selected ? "ring-2" : ""
                   } ${isInteractive ? "" : "cursor-default"}`}
-                  style={{
-                    borderColor: tone.cardBorder,
-                    background: tone.cardBackground,
-                    color: "var(--oa-text-primary)",
-                    ["--tw-ring-color" as any]:
-                      "color-mix(in srgb, var(--oa-primary) 30%, transparent 70%)",
-                  }}
+                  style={zoneButtonStyle}
                   onClick={() =>
                     isInteractive
                       ? onSelectZone?.(selected ? null : zone.key)
