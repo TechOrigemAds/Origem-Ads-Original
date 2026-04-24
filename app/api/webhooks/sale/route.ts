@@ -452,7 +452,7 @@ export async function POST(req: NextRequest) {
     idempotencyKey,
   });
 
-  if (legacyPayloadIssues.length > 0) {
+  if (legacyPayloadIssues.length > 0 || !trackingId) {
     return NextResponse.json(
       {
         error: "Invalid sale webhook payload.",
