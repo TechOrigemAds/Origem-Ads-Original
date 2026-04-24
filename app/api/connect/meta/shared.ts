@@ -1,3 +1,4 @@
+// fix: production META_REDIRECT_URI - origemads.com.br
 import { NextRequest, NextResponse } from "next/server";
 import { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
