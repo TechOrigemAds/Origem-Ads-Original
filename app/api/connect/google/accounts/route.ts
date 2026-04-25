@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { resolveUserTenantFromSession } from "@/app/api/connect/google/shared";
 
@@ -42,6 +42,41 @@ type GoogleAdAccountConnectionRow = {
   connected_at?: string | null;
   updated_at?: string | null;
 };
+
+type DebugStage =
+  | "load_connection"
+  | "before_refresh"
+  | "refresh_token"
+  | "list_accessible_customers"
+  | "fetch_customer_info"
+  | "success";
+
+type GoogleAccountsDebug = {
+  enabled: true;
+  stage: DebugStage;
+  selected_row_id: string | null;
+  selected_status: string | null;
+  selected_platform: string | null;
+  selected_provider: string | null;
+  token_present: boolean;
+  token_length: number;
+  has_refresh_token: boolean;
+  refresh_token_length: number;
+  token_expires_at: string | null;
+  token_expired: boolean;
+  developer_token_present: boolean;
+  developer_token_length: number;
+  google_ads_api_version: string;
+  accessible_customer_count?: number;
+  customer_ids_count?: number;
+  failed_customer_id?: string;
+  google_error_status?: number;
+  google_error_message?: string;
+  deploy_marker: string;
+};
+
+const GOOGLE_ACCOUNTS_DEPLOY_MARKER = "google-accounts-debug-2026-04-25-a";
+const GOOGLE_ADS_API_VERSION = "v20";
 
 function getDeveloperToken():
   | { ok: true; value: string }
@@ -120,6 +155,83 @@ function isTokenExpired(tokenExpiresAt: string | null | undefined): boolean {
   }
 
   return expiresAtMs <= Date.now() + 60_000;
+}
+
+function createDebugState(enabled: boolean): GoogleAccountsDebug | null {
+  if (!enabled) {
+    return null;
+  }
+
+  return {
+    enabled: true,
+    stage: "load_connection",
+    selected_row_id: null,
+    selected_status: null,
+    selected_platform: null,
+    selected_provider: null,
+    token_present: false,
+    token_length: 0,
+    has_refresh_token: false,
+    refresh_token_length: 0,
+    token_expires_at: null,
+    token_expired: false,
+    developer_token_present: false,
+    developer_token_length: 0,
+    google_ads_api_version: GOOGLE_ADS_API_VERSION,
+    deploy_marker: GOOGLE_ACCOUNTS_DEPLOY_MARKER,
+  };
+}
+
+function setDebugSelectedRow(
+  debug: GoogleAccountsDebug | null,
+  row: GoogleAdAccountConnectionRow | null,
+  accessToken: string,
+  refreshToken: string | null,
+  tokenExpired: boolean
+): void {
+  if (!debug) {
+    return;
+  }
+
+  debug.selected_row_id = row?.id ?? null;
+  debug.selected_status = row?.status ?? null;
+  debug.selected_platform = row?.platform ?? null;
+  debug.selected_provider = row?.provider ?? null;
+  debug.token_present = accessToken.length > 0;
+  debug.token_length = accessToken.length;
+  debug.has_refresh_token = Boolean(refreshToken && refreshToken.length > 0);
+  debug.refresh_token_length = refreshToken?.length ?? 0;
+  debug.token_expires_at = row?.token_expires_at ?? null;
+  debug.token_expired = tokenExpired;
+}
+
+function setDebugGoogleError(
+  debug: GoogleAccountsDebug | null,
+  status: number,
+  message: string
+): void {
+  if (!debug) {
+    return;
+  }
+
+  debug.google_error_status = status;
+  debug.google_error_message = message;
+}
+
+function jsonResponse(
+  body: Record<string, unknown>,
+  status: number,
+  debug: GoogleAccountsDebug | null
+) {
+  const responseBody = debug ? { ...body, debug } : body;
+
+  const response = NextResponse.json(responseBody, { status });
+  response.headers.set(
+    "x-origem-google-accounts-version",
+    GOOGLE_ACCOUNTS_DEPLOY_MARKER
+  );
+
+  return response;
 }
 
 async function refreshAccessToken(params: {
@@ -261,7 +373,7 @@ async function listAccessibleCustomers(params: {
 
   try {
     response = await fetch(
-      "https://googleads.googleapis.com/v20/customers:listAccessibleCustomers",
+      `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/customers:listAccessibleCustomers`,
       {
         method: "GET",
         headers: {
@@ -338,7 +450,7 @@ async function fetchCustomerInfo(params: {
 
   try {
     response = await fetch(
-      `https://googleads.googleapis.com/v20/customers/${params.customerId}/googleAds:search`,
+      `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/customers/${params.customerId}/googleAds:search`,
       {
         method: "POST",
         headers: {
@@ -387,10 +499,10 @@ async function fetchCustomerInfo(params: {
       : undefined;
   const idValue = customer?.id != null ? String(customer.id) : params.customerId;
   const nameValue =
-    (typeof customer?.descriptiveName === "string" &&
+    typeof customer?.descriptiveName === "string" &&
     customer.descriptiveName.trim().length > 0
       ? customer.descriptiveName
-      : `Google Ads ${idValue}`);
+      : `Google Ads ${idValue}`;
   const statusValue =
     (typeof customer?.status === "string" && customer.status.trim()) ||
     "UNKNOWN";
@@ -411,11 +523,14 @@ async function fetchCustomerInfo(params: {
   };
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const debugEnabled = request.nextUrl.searchParams.get("debug") === "google-accounts";
+  const debug = createDebugState(debugEnabled);
+
   const sessionResult = await resolveUserTenantFromSession();
 
   if (!sessionResult.ok) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         connected: false,
         accounts: [],
@@ -424,20 +539,22 @@ export async function GET() {
             ? "Unauthorized"
             : "Tenant not found for current session.",
       },
-      { status: sessionResult.reason === "unauthorized" ? 401 : 403 }
+      sessionResult.reason === "unauthorized" ? 401 : 403,
+      debug
     );
   }
 
   const admin = getSupabaseAdminClient();
 
   if (!admin) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         connected: false,
         accounts: [],
         error: "Supabase admin client not configured on server.",
       },
-      { status: 500 }
+      500,
+      debug
     );
   }
 
@@ -453,23 +570,25 @@ export async function GET() {
     .limit(20);
 
   if (accountError) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         connected: false,
         accounts: [],
         error: accountError.message || "Failed to load Google Ads connection.",
       },
-      { status: 500 }
+      500,
+      debug
     );
   }
 
   if (!Array.isArray(accountRows) || accountRows.length === 0) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         connected: false,
         accounts: [],
       },
-      { status: 200 }
+      200,
+      debug
     );
   }
 
@@ -478,25 +597,27 @@ export async function GET() {
   const hasPlaceholderOnly = !realConnectionRow && rows.some(isPlaceholder);
 
   if (!realConnectionRow && hasPlaceholderOnly) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         connected: false,
         accounts: [],
         error: "Google OAuth real is not connected yet.",
       },
-      { status: 200 }
+      200,
+      debug
     );
   }
 
   const accountRow = realConnectionRow;
 
   if (!accountRow) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         connected: false,
         accounts: [],
       },
-      { status: 200 }
+      200,
+      debug
     );
   }
 
@@ -508,42 +629,58 @@ export async function GET() {
     typeof accountRow.refresh_token === "string" && accountRow.refresh_token.trim()
       ? accountRow.refresh_token.trim()
       : null;
+  const expired = isTokenExpired(accountRow.token_expires_at);
+
+  if (debug) {
+    debug.stage = "load_connection";
+    setDebugSelectedRow(debug, accountRow, accessToken, refreshToken, expired);
+  }
 
   if (!accessToken || accessToken.toLowerCase() === "oauth_placeholder") {
-    return NextResponse.json(
+    return jsonResponse(
       {
         connected: false,
         accounts: [],
         error:
           "Google connection is missing a valid access token. Reconnect Google Ads.",
       },
-      { status: 200 }
+      200,
+      debug
     );
   }
 
-  const expired = isTokenExpired(accountRow.token_expires_at);
+  if (debug) {
+    debug.stage = "before_refresh";
+  }
+
   if (expired) {
     if (!refreshToken) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           connected: false,
           accounts: [],
           error:
             "Google OAuth token expired and no refresh token is available. Reconnect Google Ads.",
         },
-        { status: 200 }
+        200,
+        debug
       );
+    }
+
+    if (debug) {
+      debug.stage = "refresh_token";
     }
 
     const oauthClient = getOAuthClientCredentials();
     if (!oauthClient.ok) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           connected: false,
           accounts: [],
           error: oauthClient.error,
         },
-        { status: 500 }
+        500,
+        debug
       );
     }
 
@@ -554,7 +691,9 @@ export async function GET() {
     });
 
     if (!refreshed.ok) {
-      return NextResponse.json(
+      setDebugGoogleError(debug, refreshed.status, refreshed.error);
+
+      return jsonResponse(
         {
           connected: false,
           accounts: [],
@@ -563,7 +702,8 @@ export async function GET() {
               ? "Google OAuth refresh failed. Reconnect Google Ads."
               : refreshed.error,
         },
-        { status: refreshed.status === 400 ? 401 : refreshed.status }
+        refreshed.status === 400 ? 401 : refreshed.status,
+        debug
       );
     }
 
@@ -579,27 +719,45 @@ export async function GET() {
     });
 
     if (!persisted.ok) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           connected: false,
           accounts: [],
           error: persisted.error,
         },
-        { status: 500 }
+        500,
+        debug
       );
+    }
+
+    if (debug) {
+      debug.token_present = accessToken.length > 0;
+      debug.token_length = accessToken.length;
     }
   }
 
   const developerToken = getDeveloperToken();
+  if (debug) {
+    debug.developer_token_present = developerToken.ok;
+    debug.developer_token_length = developerToken.ok
+      ? developerToken.value.length
+      : 0;
+  }
+
   if (!developerToken.ok) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         connected: true,
         accounts: [],
         error: developerToken.error,
       },
-      { status: 500 }
+      500,
+      debug
     );
+  }
+
+  if (debug) {
+    debug.stage = "list_accessible_customers";
   }
 
   let accessibleResult = await listAccessibleCustomers({
@@ -612,6 +770,11 @@ export async function GET() {
     (accessibleResult.status === 401 || accessibleResult.status === 403) &&
     refreshToken
   ) {
+    if (debug) {
+      debug.stage = "refresh_token";
+      setDebugGoogleError(debug, accessibleResult.status, accessibleResult.error);
+    }
+
     const oauthClient = getOAuthClientCredentials();
     if (oauthClient.ok) {
       const refreshed = await refreshAccessToken({
@@ -631,6 +794,12 @@ export async function GET() {
           tokenExpiresAt: refreshed.tokenExpiresAt,
         });
 
+        if (debug) {
+          debug.stage = "list_accessible_customers";
+          debug.token_present = accessToken.length > 0;
+          debug.token_length = accessToken.length;
+        }
+
         accessibleResult = await listAccessibleCustomers({
           accessToken,
           developerToken: developerToken.value,
@@ -645,29 +814,46 @@ export async function GET() {
         ? accessibleResult.status
         : 502;
 
-    return NextResponse.json(
+    setDebugGoogleError(debug, status, accessibleResult.error);
+
+    return jsonResponse(
       {
         connected: true,
         accounts: [],
         error: accessibleResult.error,
       },
-      { status }
+      status,
+      debug
     );
   }
 
+  if (debug) {
+    debug.accessible_customer_count = accessibleResult.customerIds.length;
+    debug.customer_ids_count = accessibleResult.customerIds.length;
+  }
+
   if (accessibleResult.customerIds.length === 0) {
-    return NextResponse.json(
+    if (debug) {
+      debug.stage = "success";
+    }
+
+    return jsonResponse(
       {
         connected: true,
         accounts: [],
       },
-      { status: 200 }
+      200,
+      debug
     );
   }
 
   const accounts: GoogleAdsAccount[] = [];
 
   for (const customerId of accessibleResult.customerIds) {
+    if (debug) {
+      debug.stage = "fetch_customer_info";
+    }
+
     let customerResult = await fetchCustomerInfo({
       accessToken,
       developerToken: developerToken.value,
@@ -679,6 +865,12 @@ export async function GET() {
       (customerResult.status === 401 || customerResult.status === 403) &&
       refreshToken
     ) {
+      if (debug) {
+        debug.stage = "refresh_token";
+        debug.failed_customer_id = customerId;
+        setDebugGoogleError(debug, customerResult.status, customerResult.error);
+      }
+
       const oauthClient = getOAuthClientCredentials();
       if (oauthClient.ok) {
         const refreshed = await refreshAccessToken({
@@ -698,6 +890,12 @@ export async function GET() {
             tokenExpiresAt: refreshed.tokenExpiresAt,
           });
 
+          if (debug) {
+            debug.stage = "fetch_customer_info";
+            debug.token_present = accessToken.length > 0;
+            debug.token_length = accessToken.length;
+          }
+
           customerResult = await fetchCustomerInfo({
             accessToken,
             developerToken: developerToken.value,
@@ -713,24 +911,35 @@ export async function GET() {
           ? customerResult.status
           : 502;
 
-      return NextResponse.json(
+      if (debug) {
+        debug.failed_customer_id = customerId;
+      }
+      setDebugGoogleError(debug, status, customerResult.error);
+
+      return jsonResponse(
         {
           connected: true,
           accounts: [],
           error: customerResult.error,
         },
-        { status }
+        status,
+        debug
       );
     }
 
     accounts.push(customerResult.account);
   }
 
-  return NextResponse.json(
+  if (debug) {
+    debug.stage = "success";
+  }
+
+  return jsonResponse(
     {
       connected: true,
       accounts,
     },
-    { status: 200 }
+    200,
+    debug
   );
 }
