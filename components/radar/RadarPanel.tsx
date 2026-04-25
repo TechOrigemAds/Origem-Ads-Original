@@ -45,6 +45,8 @@ type RingStyle = CSSProperties & {
   "--tw-ring-color": string;
 };
 
+type RadarZoneButtonStyle = RingStyle;
+
 const zoneTone = {
   money_leak: {
     cardBorder: "color-mix(in srgb, var(--oa-red) 24%, transparent 76%)",
@@ -257,13 +259,10 @@ export default function RadarPanel({
             {zones.map((zone) => {
               const tone = zoneTone[zone.key];
               const selected = selectedZone === zone.key;
-              const zoneButtonStyle: RadarZoneButtonStyle = {
+              const zoneButtonStyle: RadarZoneButtonStyle = createZoneButtonStyle({
                 borderColor: tone.cardBorder,
                 background: tone.cardBackground,
-                color: "var(--oa-text-primary)",
-                "--tw-ring-color":
-                  "color-mix(in srgb, var(--oa-primary) 30%, transparent 70%)",
-              };
+              });
 
               return (
                 <button
@@ -273,10 +272,7 @@ export default function RadarPanel({
                   className={`rounded-[14px] border p-4 text-left transition hover:-translate-y-0.5 ${
                     selected ? "ring-2" : ""
                   } ${isInteractive ? "" : "cursor-default"}`}
-                  style={createZoneButtonStyle({
-                    borderColor: tone.cardBorder,
-                    background: tone.cardBackground,
-                  })}
+                  style={zoneButtonStyle}
                   onClick={() =>
                     isInteractive
                       ? onSelectZone?.(selected ? null : zone.key)
