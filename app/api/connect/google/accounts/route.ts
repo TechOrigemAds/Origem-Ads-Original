@@ -82,11 +82,19 @@ type GoogleAccountsDebug = {
   tokeninfo_audience_matches_client?: boolean;
   tokeninfo_email_present?: boolean;
   tokeninfo_issued_to_present?: boolean;
+  list_accessible_get_status?: number;
+  list_accessible_get_ok?: boolean;
+  list_accessible_get_error_message?: string;
+  list_accessible_post_status?: number;
+  list_accessible_post_ok?: boolean;
+  list_accessible_post_error_message?: string;
+  list_accessible_post_body_used?: boolean;
+  list_accessible_selected_method_recommendation?: "GET" | "POST" | "inconclusive";
   deploy_marker: string;
 };
 
 const GOOGLE_ACCOUNTS_DEPLOY_MARKER =
-  "google-accounts-tokeninfo-debug-2026-04-25-a";
+  "google-accounts-method-probe-2026-04-25-a";
 const GOOGLE_ADS_API_VERSION = "v20";
 const GOOGLE_ADWORDS_SCOPE = "https://www.googleapis.com/auth/adwords";
 
@@ -521,6 +529,55 @@ async function listAccessibleCustomers(params: {
   return { ok: true, customerIds };
 }
 
+async function probeListAccessibleCustomersCall(params: {
+  accessToken: string;
+  developerToken: string;
+  method: "GET" | "POST";
+  useBody: boolean;
+}): Promise<{ ok: boolean; status: number; errorMessage: string | null }> {
+  let response: Response;
+
+  try {
+    response = await fetch(
+      `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/customers:listAccessibleCustomers`,
+      {
+        method: params.method,
+        headers: {
+          Authorization: `Bearer ${params.accessToken}`,
+          "developer-token": params.developerToken,
+          ...(params.method === "POST" ? { "Content-Type": "application/json" } : {}),
+        },
+        ...(params.method === "POST" && params.useBody ? { body: "{}" } : {}),
+        cache: "no-store",
+      }
+    );
+  } catch (error) {
+    return {
+      ok: false,
+      status: 502,
+      errorMessage:
+        error instanceof Error
+          ? error.message
+          : "Failed to call Google Ads API.",
+    };
+  }
+
+  if (response.ok) {
+    return { ok: true, status: response.status, errorMessage: null };
+  }
+
+  const payload = (await response.json().catch(() => null)) as
+    | { error?: { message?: string } }
+    | null;
+
+  return {
+    ok: false,
+    status: response.status,
+    errorMessage:
+      payload?.error?.message || `Google Ads API error (${response.status})`,
+  };
+}
+
 async function fetchCustomerInfo(params: {
   accessToken: string;
   developerToken: string;
@@ -620,6 +677,8 @@ async function fetchCustomerInfo(params: {
 
 export async function GET(request: NextRequest) {
   const debugEnabled = request.nextUrl.searchParams.get("debug") === "google-accounts";
+  const methodProbeEnabled =
+    debugEnabled && request.nextUrl.searchParams.get("methodProbe") === "1";
   const debug = createDebugState(debugEnabled);
 
   const sessionResult = await resolveUserTenantFromSession();
@@ -881,6 +940,48 @@ export async function GET(request: NextRequest) {
       debug.tokeninfo_email_present = false;
       debug.tokeninfo_issued_to_present = false;
     }
+  }
+
+  if (methodProbeEnabled) {
+    const getProbe = await probeListAccessibleCustomersCall({
+      accessToken,
+      developerToken: developerToken.value,
+      method: "GET",
+      useBody: false,
+    });
+
+    const postProbe = await probeListAccessibleCustomersCall({
+      accessToken,
+      developerToken: developerToken.value,
+      method: "POST",
+      useBody: true,
+    });
+
+    if (debug) {
+      debug.list_accessible_get_status = getProbe.status;
+      debug.list_accessible_get_ok = getProbe.ok;
+      debug.list_accessible_get_error_message = getProbe.errorMessage ?? undefined;
+      debug.list_accessible_post_status = postProbe.status;
+      debug.list_accessible_post_ok = postProbe.ok;
+      debug.list_accessible_post_error_message = postProbe.errorMessage ?? undefined;
+      debug.list_accessible_post_body_used = true;
+      debug.list_accessible_selected_method_recommendation =
+        postProbe.ok && !getProbe.ok
+          ? "POST"
+          : getProbe.ok && !postProbe.ok
+            ? "GET"
+            : "inconclusive";
+      debug.stage = "success";
+    }
+
+    return jsonResponse(
+      {
+        connected: true,
+        accounts: [],
+      },
+      200,
+      debug
+    );
   }
 
   let accessibleResult = await listAccessibleCustomers({
