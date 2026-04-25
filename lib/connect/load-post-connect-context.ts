@@ -35,6 +35,12 @@ function normalizeProvider(value: unknown): ConnectedAdsProvider | null {
   return value === "meta" || value === "google" ? value : null;
 }
 
+function resolveProviderFromRow(row: AdAccountRow): ConnectedAdsProvider | null {
+  return normalizeProvider(
+    typeof row.platform === "string" ? row.platform : row.provider
+  );
+}
+
 function readString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
@@ -58,8 +64,60 @@ function normalizeSyncStatus(
   return null;
 }
 
+function readAccountStatus(row: AdAccountRow): string {
+  return typeof row.status === "string" ? row.status.toLowerCase() : "";
+}
+
+function readAccessToken(row: AdAccountRow): string | null {
+  if (typeof row.access_token !== "string") {
+    return null;
+  }
+
+  const token = row.access_token.trim();
+  return token.length > 0 ? token : null;
+}
+
+function hasGooglePlaceholderMetadata(row: AdAccountRow): boolean {
+  if (!row.metadata || typeof row.metadata !== "object") {
+    return false;
+  }
+
+  return (row.metadata as Record<string, unknown>).oauth_placeholder === true;
+}
+
+function isRealGoogleConnectedAccount(row: AdAccountRow): boolean {
+  if (resolveProviderFromRow(row) !== "google") {
+    return false;
+  }
+
+  if (readAccountStatus(row) !== "connected") {
+    return false;
+  }
+
+  const token = readAccessToken(row);
+  if (!token) {
+    return false;
+  }
+
+  if (token.toLowerCase() === "oauth_placeholder") {
+    return false;
+  }
+
+  if (hasGooglePlaceholderMetadata(row)) {
+    return false;
+  }
+
+  return true;
+}
+
 function isOperationalConnectedAccount(row: AdAccountRow): boolean {
-  const status = typeof row.status === "string" ? row.status.toLowerCase() : "";
+  const provider = resolveProviderFromRow(row);
+
+  if (provider === "google") {
+    return isRealGoogleConnectedAccount(row);
+  }
+
+  const status = readAccountStatus(row);
   return !status || status === "active" || status === "connected";
 }
 
@@ -69,9 +127,7 @@ function resolveConnectedProviders(rows: AdAccountRow[]): ConnectedAdsProvider[]
   for (const row of rows) {
     if (!isOperationalConnectedAccount(row)) continue;
 
-    const provider = normalizeProvider(
-      typeof row.platform === "string" ? row.platform : row.provider
-    );
+    const provider = resolveProviderFromRow(row);
 
     if (provider) {
       providers.add(provider);
@@ -88,9 +144,7 @@ function countAccountsForProvider(
   return rows.filter((row) => {
     if (!isOperationalConnectedAccount(row)) return false;
 
-    const rowProvider = normalizeProvider(
-      typeof row.platform === "string" ? row.platform : row.provider
-    );
+    const rowProvider = resolveProviderFromRow(row);
 
     return rowProvider === provider;
   }).length;

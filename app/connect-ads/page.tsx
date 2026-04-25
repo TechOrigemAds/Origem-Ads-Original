@@ -89,6 +89,7 @@ export default async function ConnectAdsPage({
   const hasConnectedProvider = context.hasConnectedProvider;
   const connectedProviders = context.connectedProviders;
   const summary = context.postConnectSummary;
+  const hasRealGoogleConnection = connectedProviders.includes("google");
 
   const primaryCta =
     context.destination && summary
@@ -126,9 +127,17 @@ export default async function ConnectAdsPage({
 
   const successMessage =
     hasConnectedProvider &&
-    (connectedCode === "meta" || connectedCode === "google") &&
-    statusCode === "success"
+    preferredProvider !== null &&
+    statusCode === "success" &&
+    connectedProviders.includes(preferredProvider)
       ? copy.successMessage
+      : null;
+
+  const googleNeedsConnectionMessage =
+    preferredProvider === "google" &&
+    statusCode === "success" &&
+    !hasRealGoogleConnection
+      ? "Google precisa ser conectado com OAuth real para confirmar esta fonte."
       : null;
 
   return (
@@ -170,7 +179,7 @@ export default async function ConnectAdsPage({
                 </button>
               </form>
 
-              <form action="/api/ads/google/connect" method="get">
+              <form action="/api/connect/google/auth" method="get">
                 <button
                   type="submit"
                   className="block w-full rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/80 px-4 py-4 text-left transition-colors hover:border-[#6B5B43] hover:bg-[#23211F]"
@@ -208,6 +217,12 @@ export default async function ConnectAdsPage({
               {successMessage ? (
                 <p className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
                   {successMessage}
+                </p>
+              ) : null}
+
+              {googleNeedsConnectionMessage ? (
+                <p className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+                  {googleNeedsConnectionMessage}
                 </p>
               ) : null}
             </div>
