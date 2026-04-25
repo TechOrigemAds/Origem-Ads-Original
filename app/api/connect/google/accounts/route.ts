@@ -72,11 +72,23 @@ type GoogleAccountsDebug = {
   failed_customer_id?: string;
   google_error_status?: number;
   google_error_message?: string;
+  tokeninfo_checked?: boolean;
+  tokeninfo_ok?: boolean;
+  tokeninfo_error_status?: number;
+  tokeninfo_error_message?: string;
+  tokeninfo_scope_present?: boolean;
+  tokeninfo_scopes_count?: number;
+  tokeninfo_expires_in_seconds?: number;
+  tokeninfo_audience_matches_client?: boolean;
+  tokeninfo_email_present?: boolean;
+  tokeninfo_issued_to_present?: boolean;
   deploy_marker: string;
 };
 
-const GOOGLE_ACCOUNTS_DEPLOY_MARKER = "google-accounts-debug-2026-04-25-a";
+const GOOGLE_ACCOUNTS_DEPLOY_MARKER =
+  "google-accounts-tokeninfo-debug-2026-04-25-a";
 const GOOGLE_ADS_API_VERSION = "v20";
+const GOOGLE_ADWORDS_SCOPE = "https://www.googleapis.com/auth/adwords";
 
 function getDeveloperToken():
   | { ok: true; value: string }
@@ -216,6 +228,89 @@ function setDebugGoogleError(
 
   debug.google_error_status = status;
   debug.google_error_message = message;
+}
+
+async function checkTokenInfo(accessToken: string): Promise<
+  | {
+      ok: true;
+      scopePresent: boolean;
+      scopesCount: number;
+      expiresInSeconds: number | null;
+      audienceMatchesClient: boolean;
+      emailPresent: boolean;
+      issuedToPresent: boolean;
+    }
+  | { ok: false; status: number; message: string }
+> {
+  let response: Response;
+
+  try {
+    response = await fetch(
+      `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(accessToken)}`,
+      {
+        method: "GET",
+        cache: "no-store",
+      }
+    );
+  } catch (error) {
+    return {
+      ok: false,
+      status: 502,
+      message:
+        error instanceof Error ? error.message : "Failed to call OAuth tokeninfo.",
+    };
+  }
+
+  const payload = (await response.json().catch(() => null)) as
+    | Record<string, unknown>
+    | null;
+
+  if (!response.ok || !payload) {
+    const message =
+      (payload?.error_description as string | undefined) ||
+      (payload?.error as string | undefined) ||
+      `OAuth tokeninfo failed (${response.status})`;
+
+    return {
+      ok: false,
+      status: response.status || 500,
+      message,
+    };
+  }
+
+  const scopeRaw = typeof payload.scope === "string" ? payload.scope : "";
+  const scopes = scopeRaw
+    .split(" ")
+    .map((scope) => scope.trim())
+    .filter(Boolean);
+  const scopePresent = scopes.includes(GOOGLE_ADWORDS_SCOPE);
+
+  const expiresInRaw = payload.expires_in;
+  const expiresInSeconds =
+    typeof expiresInRaw === "string" && /^\d+$/.test(expiresInRaw)
+      ? Number(expiresInRaw)
+      : typeof expiresInRaw === "number" && Number.isFinite(expiresInRaw)
+        ? expiresInRaw
+        : null;
+
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim() ?? "";
+  const aud = typeof payload.aud === "string" ? payload.aud : null;
+  const azp = typeof payload.azp === "string" ? payload.azp : null;
+  const audienceMatchesClient =
+    Boolean(clientId) && (aud === clientId || azp === clientId);
+
+  const emailPresent = typeof payload.email === "string" && payload.email.length > 0;
+  const issuedToPresent = Boolean(aud || azp);
+
+  return {
+    ok: true,
+    scopePresent,
+    scopesCount: scopes.length,
+    expiresInSeconds,
+    audienceMatchesClient,
+    emailPresent,
+    issuedToPresent,
+  };
 }
 
 function jsonResponse(
@@ -758,6 +853,34 @@ export async function GET(request: NextRequest) {
 
   if (debug) {
     debug.stage = "list_accessible_customers";
+    debug.tokeninfo_checked = false;
+    debug.tokeninfo_ok = false;
+  }
+
+  if (debug) {
+    const tokenInfoResult = await checkTokenInfo(accessToken);
+    debug.tokeninfo_checked = true;
+
+    if (tokenInfoResult.ok) {
+      debug.tokeninfo_ok = true;
+      debug.tokeninfo_scope_present = tokenInfoResult.scopePresent;
+      debug.tokeninfo_scopes_count = tokenInfoResult.scopesCount;
+      debug.tokeninfo_expires_in_seconds =
+        tokenInfoResult.expiresInSeconds ?? undefined;
+      debug.tokeninfo_audience_matches_client =
+        tokenInfoResult.audienceMatchesClient;
+      debug.tokeninfo_email_present = tokenInfoResult.emailPresent;
+      debug.tokeninfo_issued_to_present = tokenInfoResult.issuedToPresent;
+    } else {
+      debug.tokeninfo_ok = false;
+      debug.tokeninfo_error_status = tokenInfoResult.status;
+      debug.tokeninfo_error_message = tokenInfoResult.message;
+      debug.tokeninfo_scope_present = false;
+      debug.tokeninfo_scopes_count = 0;
+      debug.tokeninfo_audience_matches_client = false;
+      debug.tokeninfo_email_present = false;
+      debug.tokeninfo_issued_to_present = false;
+    }
   }
 
   let accessibleResult = await listAccessibleCustomers({
