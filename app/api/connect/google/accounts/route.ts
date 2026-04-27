@@ -90,11 +90,25 @@ type GoogleAccountsDebug = {
   list_accessible_post_error_message?: string;
   list_accessible_post_body_used?: boolean;
   list_accessible_selected_method_recommendation?: "GET" | "POST" | "inconclusive";
+  list_accessible_url_host?: string;
+  list_accessible_url_path?: string;
+  list_accessible_method?: string;
+  authorization_header_present?: boolean;
+  authorization_header_scheme?: string | null;
+  authorization_token_length?: number;
+  authorization_token_has_whitespace?: boolean;
+  authorization_token_starts_with_ya29?: boolean;
+  developer_token_header_present?: boolean;
+  developer_token_has_whitespace?: boolean;
+  content_type_present?: boolean;
+  login_customer_id_header_present?: boolean;
+  linked_customer_id_header_present?: boolean;
+  request_shape_marker?: string;
   deploy_marker: string;
 };
 
 const GOOGLE_ACCOUNTS_DEPLOY_MARKER =
-  "google-accounts-method-probe-2026-04-25-a";
+  "google-accounts-request-shape-2026-04-25-a";
 const GOOGLE_ADS_API_VERSION = "v20";
 const GOOGLE_ADWORDS_SCOPE = "https://www.googleapis.com/auth/adwords";
 
@@ -465,6 +479,41 @@ function resourceNameToCustomerId(resourceName: string): string | null {
   return match?.[1] ?? null;
 }
 
+function buildListAccessibleUrl(): URL {
+  return new URL(
+    `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/customers:listAccessibleCustomers`
+  );
+}
+
+function buildListAccessibleRequestShape(params: {
+  accessToken: string;
+  developerToken: string;
+}) {
+  const url = buildListAccessibleUrl();
+  const hasAuthorization = Boolean(params.accessToken);
+  const authScheme = hasAuthorization ? "Bearer" : null;
+  const tokenHasWhitespace = /\s/.test(params.accessToken);
+  const developerTokenHasWhitespace = /\s/.test(params.developerToken);
+
+  return {
+    list_accessible_url_host: url.host,
+    list_accessible_url_path: url.pathname,
+    list_accessible_method: "GET",
+    authorization_header_present: hasAuthorization,
+    authorization_header_scheme: authScheme,
+    authorization_token_length: params.accessToken.length,
+    authorization_token_has_whitespace: tokenHasWhitespace,
+    authorization_token_starts_with_ya29: params.accessToken.startsWith("ya29."),
+    developer_token_header_present: Boolean(params.developerToken),
+    developer_token_length: params.developerToken.length,
+    developer_token_has_whitespace: developerTokenHasWhitespace,
+    content_type_present: false,
+    login_customer_id_header_present: false,
+    linked_customer_id_header_present: false,
+    request_shape_marker: GOOGLE_ACCOUNTS_DEPLOY_MARKER,
+  } as const;
+}
+
 async function listAccessibleCustomers(params: {
   accessToken: string;
   developerToken: string;
@@ -475,17 +524,14 @@ async function listAccessibleCustomers(params: {
   let response: Response;
 
   try {
-    response = await fetch(
-      `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/customers:listAccessibleCustomers`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${params.accessToken}`,
-          "developer-token": params.developerToken,
-        },
-        cache: "no-store",
-      }
-    );
+    response = await fetch(buildListAccessibleUrl(), {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${params.accessToken}`,
+        "developer-token": params.developerToken,
+      },
+      cache: "no-store",
+    });
   } catch (error) {
     return {
       ok: false,
@@ -538,19 +584,16 @@ async function probeListAccessibleCustomersCall(params: {
   let response: Response;
 
   try {
-    response = await fetch(
-      `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/customers:listAccessibleCustomers`,
-      {
-        method: params.method,
-        headers: {
-          Authorization: `Bearer ${params.accessToken}`,
-          "developer-token": params.developerToken,
-          ...(params.method === "POST" ? { "Content-Type": "application/json" } : {}),
-        },
-        ...(params.method === "POST" && params.useBody ? { body: "{}" } : {}),
-        cache: "no-store",
-      }
-    );
+    response = await fetch(buildListAccessibleUrl(), {
+      method: params.method,
+      headers: {
+        Authorization: `Bearer ${params.accessToken}`,
+        "developer-token": params.developerToken,
+        ...(params.method === "POST" ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(params.method === "POST" && params.useBody ? { body: "{}" } : {}),
+      cache: "no-store",
+    });
   } catch (error) {
     return {
       ok: false,
@@ -679,6 +722,9 @@ export async function GET(request: NextRequest) {
   const debugEnabled = request.nextUrl.searchParams.get("debug") === "google-accounts";
   const methodProbeEnabled =
     debugEnabled && request.nextUrl.searchParams.get("methodProbe") === "1";
+  const requestShapeEnabled =
+    debugEnabled && request.nextUrl.searchParams.get("requestShape") === "1";
+  const persistAllowed = !debugEnabled;
   const debug = createDebugState(debugEnabled);
 
   const sessionResult = await resolveUserTenantFromSession();
@@ -863,25 +909,27 @@ export async function GET(request: NextRequest) {
 
     accessToken = refreshed.accessToken;
 
-    const persisted = await persistRefreshedToken({
-      admin,
-      tenantId: sessionResult.tenantId,
-      row: accountRow,
-      accessToken: refreshed.accessToken,
-      refreshToken: refreshed.refreshToken,
-      tokenExpiresAt: refreshed.tokenExpiresAt,
-    });
+    if (persistAllowed) {
+      const persisted = await persistRefreshedToken({
+        admin,
+        tenantId: sessionResult.tenantId,
+        row: accountRow,
+        accessToken: refreshed.accessToken,
+        refreshToken: refreshed.refreshToken,
+        tokenExpiresAt: refreshed.tokenExpiresAt,
+      });
 
-    if (!persisted.ok) {
-      return jsonResponse(
-        {
-          connected: false,
-          accounts: [],
-          error: persisted.error,
-        },
-        500,
-        debug
-      );
+      if (!persisted.ok) {
+        return jsonResponse(
+          {
+            connected: false,
+            accounts: [],
+            error: persisted.error,
+          },
+          500,
+          debug
+        );
+      }
     }
 
     if (debug) {
@@ -940,6 +988,47 @@ export async function GET(request: NextRequest) {
       debug.tokeninfo_email_present = false;
       debug.tokeninfo_issued_to_present = false;
     }
+  }
+
+  if (requestShapeEnabled) {
+    const requestShape = buildListAccessibleRequestShape({
+      accessToken,
+      developerToken: developerToken.value,
+    });
+
+    if (debug) {
+      debug.list_accessible_url_host = requestShape.list_accessible_url_host;
+      debug.list_accessible_url_path = requestShape.list_accessible_url_path;
+      debug.list_accessible_method = requestShape.list_accessible_method;
+      debug.authorization_header_present = requestShape.authorization_header_present;
+      debug.authorization_header_scheme = requestShape.authorization_header_scheme;
+      debug.authorization_token_length = requestShape.authorization_token_length;
+      debug.authorization_token_has_whitespace =
+        requestShape.authorization_token_has_whitespace;
+      debug.authorization_token_starts_with_ya29 =
+        requestShape.authorization_token_starts_with_ya29;
+      debug.developer_token_header_present =
+        requestShape.developer_token_header_present;
+      debug.developer_token_length = requestShape.developer_token_length;
+      debug.developer_token_has_whitespace =
+        requestShape.developer_token_has_whitespace;
+      debug.content_type_present = requestShape.content_type_present;
+      debug.login_customer_id_header_present =
+        requestShape.login_customer_id_header_present;
+      debug.linked_customer_id_header_present =
+        requestShape.linked_customer_id_header_present;
+      debug.request_shape_marker = requestShape.request_shape_marker;
+      debug.stage = "success";
+    }
+
+    return jsonResponse(
+      {
+        connected: true,
+        accounts: [],
+      },
+      200,
+      debug
+    );
   }
 
   if (methodProbeEnabled) {
@@ -1009,14 +1098,16 @@ export async function GET(request: NextRequest) {
 
       if (refreshed.ok) {
         accessToken = refreshed.accessToken;
-        await persistRefreshedToken({
-          admin,
-          tenantId: sessionResult.tenantId,
-          row: accountRow,
-          accessToken: refreshed.accessToken,
-          refreshToken: refreshed.refreshToken,
-          tokenExpiresAt: refreshed.tokenExpiresAt,
-        });
+        if (persistAllowed) {
+          await persistRefreshedToken({
+            admin,
+            tenantId: sessionResult.tenantId,
+            row: accountRow,
+            accessToken: refreshed.accessToken,
+            refreshToken: refreshed.refreshToken,
+            tokenExpiresAt: refreshed.tokenExpiresAt,
+          });
+        }
 
         if (debug) {
           debug.stage = "list_accessible_customers";
@@ -1105,14 +1196,16 @@ export async function GET(request: NextRequest) {
 
         if (refreshed.ok) {
           accessToken = refreshed.accessToken;
-          await persistRefreshedToken({
-            admin,
-            tenantId: sessionResult.tenantId,
-            row: accountRow,
-            accessToken: refreshed.accessToken,
-            refreshToken: refreshed.refreshToken,
-            tokenExpiresAt: refreshed.tokenExpiresAt,
-          });
+          if (persistAllowed) {
+            await persistRefreshedToken({
+              admin,
+              tenantId: sessionResult.tenantId,
+              row: accountRow,
+              accessToken: refreshed.accessToken,
+              refreshToken: refreshed.refreshToken,
+              tokenExpiresAt: refreshed.tokenExpiresAt,
+            });
+          }
 
           if (debug) {
             debug.stage = "fetch_customer_info";
