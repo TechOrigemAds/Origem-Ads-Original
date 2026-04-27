@@ -104,11 +104,24 @@ type GoogleAccountsDebug = {
   login_customer_id_header_present?: boolean;
   linked_customer_id_header_present?: boolean;
   request_shape_marker?: string;
+  login_customer_env_present?: boolean;
+  login_customer_id_normalized_length?: number;
+  login_customer_id_has_non_digits?: boolean;
+  list_accessible_without_login_status?: number;
+  list_accessible_without_login_ok?: boolean;
+  list_accessible_without_login_error_message?: string;
+  list_accessible_with_login_status?: number;
+  list_accessible_with_login_ok?: boolean;
+  list_accessible_with_login_error_message?: string;
+  list_accessible_login_customer_recommendation?:
+    | "with_login_customer_id"
+    | "without_login_customer_id"
+    | "inconclusive";
   deploy_marker: string;
 };
 
 const GOOGLE_ACCOUNTS_DEPLOY_MARKER =
-  "google-accounts-request-shape-2026-04-25-a";
+  "google-accounts-login-customer-probe-2026-04-25-b";
 const GOOGLE_ADS_API_VERSION = "v20";
 const GOOGLE_ADWORDS_SCOPE = "https://www.googleapis.com/auth/adwords";
 
@@ -514,6 +527,69 @@ function buildListAccessibleRequestShape(params: {
   } as const;
 }
 
+function getNormalizedLoginCustomerId(): {
+  present: boolean;
+  normalized: string;
+  hasNonDigits: boolean;
+} {
+  const raw = process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID?.trim() ?? "";
+  const present = raw.length > 0;
+  const normalized = raw.replace(/[\s-]/g, "");
+  const hasNonDigits = normalized.length > 0 ? /\D/.test(normalized) : false;
+
+  return {
+    present,
+    normalized,
+    hasNonDigits,
+  };
+}
+
+async function probeListAccessibleCustomersWithLoginHeader(params: {
+  accessToken: string;
+  developerToken: string;
+  loginCustomerId: string | null;
+}): Promise<{ ok: boolean; status: number; errorMessage: string | null }> {
+  let response: Response;
+
+  try {
+    response = await fetch(buildListAccessibleUrl(), {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${params.accessToken}`,
+        "developer-token": params.developerToken,
+        ...(params.loginCustomerId
+          ? { "login-customer-id": params.loginCustomerId }
+          : {}),
+      },
+      cache: "no-store",
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      status: 502,
+      errorMessage:
+        error instanceof Error
+          ? error.message
+          : "Failed to call Google Ads API.",
+    };
+  }
+
+  if (response.ok) {
+    return { ok: true, status: response.status, errorMessage: null };
+  }
+
+  const payload = (await response.json().catch(() => null)) as
+    | { error?: { message?: string } }
+    | null;
+
+  return {
+    ok: false,
+    status: response.status,
+    errorMessage:
+      payload?.error?.message || `Google Ads API error (${response.status})`,
+  };
+}
+
 async function listAccessibleCustomers(params: {
   accessToken: string;
   developerToken: string;
@@ -720,6 +796,8 @@ async function fetchCustomerInfo(params: {
 
 export async function GET(request: NextRequest) {
   const debugEnabled = request.nextUrl.searchParams.get("debug") === "google-accounts";
+  const loginCustomerProbeEnabled =
+    debugEnabled && request.nextUrl.searchParams.get("loginCustomerProbe") === "1";
   const methodProbeEnabled =
     debugEnabled && request.nextUrl.searchParams.get("methodProbe") === "1";
   const requestShapeEnabled =
@@ -988,6 +1066,58 @@ export async function GET(request: NextRequest) {
       debug.tokeninfo_email_present = false;
       debug.tokeninfo_issued_to_present = false;
     }
+  }
+
+  if (loginCustomerProbeEnabled) {
+    const loginCustomer = getNormalizedLoginCustomerId();
+    const loginCustomerIdForHeader =
+      loginCustomer.present &&
+      loginCustomer.normalized.length > 0 &&
+      !loginCustomer.hasNonDigits
+        ? loginCustomer.normalized
+        : null;
+
+    const withoutLoginProbe = await probeListAccessibleCustomersWithLoginHeader({
+      accessToken,
+      developerToken: developerToken.value,
+      loginCustomerId: null,
+    });
+
+    const withLoginProbe = await probeListAccessibleCustomersWithLoginHeader({
+      accessToken,
+      developerToken: developerToken.value,
+      loginCustomerId: loginCustomerIdForHeader,
+    });
+
+    if (debug) {
+      debug.login_customer_env_present = loginCustomer.present;
+      debug.login_customer_id_normalized_length = loginCustomer.normalized.length;
+      debug.login_customer_id_has_non_digits = loginCustomer.hasNonDigits;
+      debug.list_accessible_without_login_status = withoutLoginProbe.status;
+      debug.list_accessible_without_login_ok = withoutLoginProbe.ok;
+      debug.list_accessible_without_login_error_message =
+        withoutLoginProbe.errorMessage ?? undefined;
+      debug.list_accessible_with_login_status = withLoginProbe.status;
+      debug.list_accessible_with_login_ok = withLoginProbe.ok;
+      debug.list_accessible_with_login_error_message =
+        withLoginProbe.errorMessage ?? undefined;
+      debug.list_accessible_login_customer_recommendation =
+        withLoginProbe.ok && !withoutLoginProbe.ok
+          ? "with_login_customer_id"
+          : withoutLoginProbe.ok && !withLoginProbe.ok
+            ? "without_login_customer_id"
+            : "inconclusive";
+      debug.stage = "success";
+    }
+
+    return jsonResponse(
+      {
+        connected: true,
+        accounts: [],
+      },
+      200,
+      debug
+    );
   }
 
   if (requestShapeEnabled) {
