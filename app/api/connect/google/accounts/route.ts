@@ -117,11 +117,28 @@ type GoogleAccountsDebug = {
     | "with_login_customer_id"
     | "without_login_customer_id"
     | "inconclusive";
+  fetch_customer_probe_customer_count?: number;
+  fetch_customer_probe_login_env_present?: boolean;
+  fetch_customer_probe_login_id_normalized_length?: number;
+  fetch_customer_probe_login_id_has_non_digits?: boolean;
+  fetch_customer_probe_results?: Array<{
+    customer_id_last4: string;
+    without_login_status: number;
+    without_login_ok: boolean;
+    without_login_error_message?: string;
+    with_login_status: number;
+    with_login_ok: boolean;
+    with_login_error_message?: string;
+    recommendation:
+      | "with_login_customer_id"
+      | "without_login_customer_id"
+      | "inconclusive";
+  }>;
   deploy_marker: string;
 };
 
 const GOOGLE_ACCOUNTS_DEPLOY_MARKER =
-  "google-accounts-login-customer-probe-2026-04-25-b";
+  "google-accounts-fetch-customer-probe-2026-04-27-a";
 const GOOGLE_ADS_API_VERSION = "v20";
 const GOOGLE_ADWORDS_SCOPE = "https://www.googleapis.com/auth/adwords";
 
@@ -697,15 +714,8 @@ async function probeListAccessibleCustomersCall(params: {
   };
 }
 
-async function fetchCustomerInfo(params: {
-  accessToken: string;
-  developerToken: string;
-  customerId: string;
-}): Promise<
-  | { ok: true; account: GoogleAdsAccount }
-  | { ok: false; status: number; error: string }
-> {
-  const query = `
+function buildCustomerSearchQuery(): string {
+  return `
     SELECT
       customer.id,
       customer.descriptive_name,
@@ -716,6 +726,71 @@ async function fetchCustomerInfo(params: {
   `
     .replace(/\s+/g, " ")
     .trim();
+}
+
+async function probeFetchCustomerInfoCall(params: {
+  accessToken: string;
+  developerToken: string;
+  customerId: string;
+  loginCustomerId: string | null;
+}): Promise<{ ok: boolean; status: number; errorMessage: string | null }> {
+  const query = buildCustomerSearchQuery();
+
+  let response: Response;
+
+  try {
+    response = await fetch(
+      `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/customers/${params.customerId}/googleAds:search`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${params.accessToken}`,
+          "developer-token": params.developerToken,
+          "Content-Type": "application/json",
+          ...(params.loginCustomerId
+            ? { "login-customer-id": params.loginCustomerId }
+            : {}),
+        },
+        body: JSON.stringify({ query }),
+        cache: "no-store",
+      }
+    );
+  } catch (error) {
+    return {
+      ok: false,
+      status: 502,
+      errorMessage:
+        error instanceof Error
+          ? error.message
+          : "Failed to query Google Ads customer.",
+    };
+  }
+
+  if (response.ok) {
+    return { ok: true, status: response.status, errorMessage: null };
+  }
+
+  const payload = (await response.json().catch(() => null)) as
+    | { error?: { message?: string } }
+    | null;
+
+  return {
+    ok: false,
+    status: response.status,
+    errorMessage:
+      payload?.error?.message || `Google Ads customer query failed (${response.status})`,
+  };
+}
+
+async function fetchCustomerInfo(params: {
+  accessToken: string;
+  developerToken: string;
+  customerId: string;
+}): Promise<
+  | { ok: true; account: GoogleAdsAccount }
+  | { ok: false; status: number; error: string }
+> {
+  const query = buildCustomerSearchQuery();
 
   let response: Response;
 
@@ -796,6 +871,8 @@ async function fetchCustomerInfo(params: {
 
 export async function GET(request: NextRequest) {
   const debugEnabled = request.nextUrl.searchParams.get("debug") === "google-accounts";
+  const fetchCustomerProbeEnabled =
+    debugEnabled && request.nextUrl.searchParams.get("fetchCustomerProbe") === "1";
   const loginCustomerProbeEnabled =
     debugEnabled && request.nextUrl.searchParams.get("loginCustomerProbe") === "1";
   const methodProbeEnabled =
@@ -1066,6 +1143,92 @@ export async function GET(request: NextRequest) {
       debug.tokeninfo_email_present = false;
       debug.tokeninfo_issued_to_present = false;
     }
+  }
+
+  if (fetchCustomerProbeEnabled) {
+    const loginCustomer = getNormalizedLoginCustomerId();
+    const loginCustomerIdForHeader =
+      loginCustomer.present &&
+      loginCustomer.normalized.length > 0 &&
+      !loginCustomer.hasNonDigits
+        ? loginCustomer.normalized
+        : null;
+
+    const accessibleForProbe = await listAccessibleCustomers({
+      accessToken,
+      developerToken: developerToken.value,
+    });
+
+    const customerIds = accessibleForProbe.ok ? accessibleForProbe.customerIds : [];
+    const cappedCustomerIds = customerIds.slice(0, 5);
+
+    const results: Array<{
+      customer_id_last4: string;
+      without_login_status: number;
+      without_login_ok: boolean;
+      without_login_error_message?: string;
+      with_login_status: number;
+      with_login_ok: boolean;
+      with_login_error_message?: string;
+      recommendation: "with_login_customer_id" | "without_login_customer_id" | "inconclusive";
+    }> = [];
+
+    for (const customerId of cappedCustomerIds) {
+      const withoutLogin = await probeFetchCustomerInfoCall({
+        accessToken,
+        developerToken: developerToken.value,
+        customerId,
+        loginCustomerId: null,
+      });
+
+      const withLogin = await probeFetchCustomerInfoCall({
+        accessToken,
+        developerToken: developerToken.value,
+        customerId,
+        loginCustomerId: loginCustomerIdForHeader,
+      });
+
+      const recommendation =
+        withLogin.ok && !withoutLogin.ok
+          ? "with_login_customer_id"
+          : withoutLogin.ok && !withLogin.ok
+            ? "without_login_customer_id"
+            : "inconclusive";
+
+      const customerIdLast4 =
+        customerId.length >= 4 ? customerId.slice(-4) : customerId;
+
+      results.push({
+        customer_id_last4: customerIdLast4,
+        without_login_status: withoutLogin.status,
+        without_login_ok: withoutLogin.ok,
+        without_login_error_message: withoutLogin.errorMessage ?? undefined,
+        with_login_status: withLogin.status,
+        with_login_ok: withLogin.ok,
+        with_login_error_message: withLogin.errorMessage ?? undefined,
+        recommendation,
+      });
+    }
+
+    if (debug) {
+      debug.fetch_customer_probe_customer_count = customerIds.length;
+      debug.fetch_customer_probe_login_env_present = loginCustomer.present;
+      debug.fetch_customer_probe_login_id_normalized_length =
+        loginCustomer.normalized.length;
+      debug.fetch_customer_probe_login_id_has_non_digits =
+        loginCustomer.hasNonDigits;
+      debug.fetch_customer_probe_results = results;
+      debug.stage = "success";
+    }
+
+    return jsonResponse(
+      {
+        connected: true,
+        accounts: [],
+      },
+      200,
+      debug
+    );
   }
 
   if (loginCustomerProbeEnabled) {
