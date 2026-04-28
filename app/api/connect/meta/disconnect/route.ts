@@ -31,6 +31,32 @@ function isMissingColumn(error: UpsertRuntimeError | null, column: string): bool
   return error?.code === "42703" && mentionsColumn(error, column);
 }
 
+function getColumnDiagnostic(error: UpsertRuntimeError | null): string | null {
+  if (!error) {
+    return null;
+  }
+
+  if (error.code === "42703") {
+    return "missing_column";
+  }
+
+  if (error.code === "23502") {
+    return "invalid_null_column";
+  }
+
+  return null;
+}
+
+function logDisconnectUpdateError(error: UpsertRuntimeError | null) {
+  console.error("ad_account_disconnect_failed", {
+    provider: "meta",
+    stage: "disconnect_update",
+    code: error?.code ?? null,
+    message: error?.message ?? "Failed to disconnect Meta ad account",
+    column_diagnostic: getColumnDiagnostic(error),
+  });
+}
+
 async function updateWithOptionalColumns(params: {
   rowId: string;
   payload: UpdatePayload;
@@ -59,6 +85,8 @@ async function updateWithOptionalColumns(params: {
       delete payload[missingOptional];
       continue;
     }
+
+    logDisconnectUpdateError(runtimeError);
 
     return {
       ok: false as const,
@@ -119,7 +147,7 @@ export async function POST(request: Request) {
         refresh_token: null,
         token_expires_at: null,
         external_account_id: null,
-        account_name: null,
+        account_name: "placeholder",
         provider_account_id: null,
         business_id: null,
         manager_account_id: null,
