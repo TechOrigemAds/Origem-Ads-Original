@@ -31,7 +31,16 @@ function mentionsColumn(error: UpsertRuntimeError | null, column: string): boole
 }
 
 function isMissingColumn(error: UpsertRuntimeError | null, column: string): boolean {
-  return error?.code === "42703" && mentionsColumn(error, column);
+  if (!mentionsColumn(error, column)) {
+    return false;
+  }
+
+  if (error?.code === "42703" || error?.code === "PGRST204") {
+    return true;
+  }
+
+  const text = errorText(error);
+  return text.includes("could not find") && text.includes("schema cache");
 }
 
 function isStatusConstraintError(error: UpsertRuntimeError | null): boolean {
@@ -48,7 +57,7 @@ function getColumnDiagnostic(error: UpsertRuntimeError | null): string | null {
     return null;
   }
 
-  if (error.code === "42703") {
+  if (error.code === "42703" || error.code === "PGRST204") {
     return "missing_column";
   }
 
