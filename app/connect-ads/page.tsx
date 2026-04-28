@@ -90,6 +90,7 @@ export default async function ConnectAdsPage({
   const connectedProviders = context.connectedProviders;
   const summary = context.postConnectSummary;
   const hasRealGoogleConnection = connectedProviders.includes("google");
+  const hasRealMetaConnection = connectedProviders.includes("meta");
 
   const primaryCta =
     context.destination && summary
@@ -140,6 +141,13 @@ export default async function ConnectAdsPage({
       ? "Google precisa ser conectado com OAuth real para confirmar esta fonte."
       : null;
 
+  const disconnectedMessage =
+    statusCode === "disconnected_meta"
+      ? "Meta desconectado com sucesso. Seus links, leituras e histórico foram preservados."
+      : statusCode === "disconnected_google"
+        ? "Google desconectado com sucesso. Seus links, leituras e histórico foram preservados."
+        : null;
+
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#0E0E0E] px-4 py-8 text-[#E5E2E1] sm:px-6 lg:px-8">
       <div
@@ -178,6 +186,16 @@ export default async function ConnectAdsPage({
                   </span>
                 </button>
               </form>
+              {hasRealMetaConnection ? (
+                <form action="/api/connect/meta/disconnect" method="post">
+                  <button
+                    type="submit"
+                    className="text-xs text-[#D5C4AB]/80 underline underline-offset-4 transition-colors hover:text-[#E5E2E1]"
+                  >
+                    Desconectar Meta
+                  </button>
+                </form>
+              ) : null}
 
               <form action="/api/connect/google/auth" method="get">
                 <button
@@ -192,6 +210,22 @@ export default async function ConnectAdsPage({
                   </span>
                 </button>
               </form>
+              {hasRealGoogleConnection ? (
+                <form action="/api/connect/google/disconnect" method="post">
+                  <button
+                    type="submit"
+                    className="text-xs text-[#D5C4AB]/80 underline underline-offset-4 transition-colors hover:text-[#E5E2E1]"
+                  >
+                    Desconectar Google
+                  </button>
+                </form>
+              ) : null}
+
+              {hasRealMetaConnection || hasRealGoogleConnection ? (
+                <p className="text-xs text-[#D5C4AB]/70">
+                  Desconectar remove o acesso à conta de anúncios, mas mantém seus links, leituras e histórico no Origem Ads.
+                </p>
+              ) : null}
 
               <Link
                 href={copy.shopifySetup.href}
@@ -223,6 +257,12 @@ export default async function ConnectAdsPage({
               {googleNeedsConnectionMessage ? (
                 <p className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
                   {googleNeedsConnectionMessage}
+                </p>
+              ) : null}
+
+              {disconnectedMessage ? (
+                <p className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
+                  {disconnectedMessage}
                 </p>
               ) : null}
             </div>
