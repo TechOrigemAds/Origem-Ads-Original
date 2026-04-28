@@ -377,7 +377,6 @@ async function prepareTenantForShopify(
     .update({
       store_domain: SMOKE_SHOPIFY_STORE_DOMAIN,
       webhook_secret: SMOKE_SHOPIFY_WEBHOOK_SECRET,
-      updated_at: nowIso(),
     })
     .eq("id", tenantId);
 
