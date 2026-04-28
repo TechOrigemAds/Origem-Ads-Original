@@ -1,24 +1,34 @@
 import path from "node:path";
 import dotenv from "dotenv";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 
 dotenv.config({ path: path.resolve(__dirname, "..", ".env.local") });
 
-type CheckStatus = "PASS" | "FAIL";
+type CheckStatus = "PASS" | "FAIL" | "SKIPPED_ENV" | "NOT_EXECUTED";
+type CheckSeverity = "INFO" | "WARNING" | "BLOQUEADOR_CRITICO";
+
+type SmokeCheckKey =
+  | "invalid_missing_tracking_id"
+  | "invalid_missing_currency"
+  | "invalid_missing_provider_order_id"
+  | "valid_webhook_sale_accepted"
+  | "tracking_event_persisted"
+  | "canonical_order_persisted"
+  | "webhook_sale_idempotent"
+  | "attribution_result_persisted"
+  | "radar_not_silent"
+  | "shopify_valid_hmac_with_tracking_id"
+  | "shopify_duplicate_idempotent"
+  | "shopify_missing_tracking_id_no_order"
+  | "shopify_invalid_hmac_no_writes"
+  | "shopify_invalid_money_detected";
 
 type SmokeCheck = {
-  key:
-    | "invalid_missing_tracking_id"
-    | "invalid_missing_currency"
-    | "invalid_missing_provider_order_id"
-    | "valid_webhook_sale_accepted"
-    | "tracking_event_persisted"
-    | "canonical_order_persisted"
-    | "webhook_sale_idempotent"
-    | "attribution_result_persisted"
-    | "radar_not_silent";
+  key: SmokeCheckKey;
   status: CheckStatus;
+  severity: CheckSeverity;
+  evidence: string;
   details: Record<string, unknown>;
 };
 
@@ -36,10 +46,10 @@ type SmokeSeed = {
   slug: string;
 };
 
-// Script de smoke: usa tabelas reais do Supabase sem depender dos tipos gerados do projeto.
 type SmokeSupabaseClient = SupabaseClient;
+type PostResult = { status: number; payload: Record<string, unknown> | null };
 
-const APP_ORIGIN = readEnv("APP_ORIGIN") || readEnv("SMOKE_APP_URL") || "http://localhost:3000";
+const APP_ORIGIN = readEnv("APP_ORIGIN") || readEnv("SMOKE_APP_URL");
 const SUPABASE_URL = readEnv("NEXT_PUBLIC_SUPABASE_URL") || readEnv("SUPABASE_URL");
 const ANON_KEY =
   readEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY") || readEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
@@ -47,6 +57,8 @@ const SERVICE_ROLE_KEY = readEnv("SUPABASE_SERVICE_ROLE_KEY");
 const CRON_SECRET =
   readEnv("CRON_SECRET") || readEnv("VERCEL_CRON_SECRET") || readEnv("CONTROL_ROOM_SECRET");
 const VERCEL_AUTOMATION_BYPASS_SECRET = readEnv("VERCEL_AUTOMATION_BYPASS_SECRET");
+const SMOKE_SHOPIFY_STORE_DOMAIN = readEnv("SMOKE_SHOPIFY_STORE_DOMAIN");
+const SMOKE_SHOPIFY_WEBHOOK_SECRET = readEnv("SMOKE_SHOPIFY_WEBHOOK_SECRET");
 
 function readEnv(name: string): string {
   const value = process.env[name];
@@ -57,29 +69,38 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
-function assertRequiredEnv() {
-  const missing = [
-    ["NEXT_PUBLIC_SUPABASE_URL or SUPABASE_URL", SUPABASE_URL],
-    [
-      "NEXT_PUBLIC_SUPABASE_ANON_KEY or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-      ANON_KEY,
-    ],
-    ["SUPABASE_SERVICE_ROLE_KEY", SERVICE_ROLE_KEY],
-  ]
-    .filter(([, value]) => !value)
-    .map(([label]) => label);
+function getPayloadPreview(payload: Record<string, unknown> | null): string {
+  if (!payload) return "null_payload";
+  const keys = Object.keys(payload).slice(0, 8);
+  return `payload_keys=${keys.join(",") || "none"}`;
+}
 
-  if (missing.length > 0) {
-    throw new Error(`Missing required env vars: ${missing.join(", ")}`);
+function makeCheck(
+  key: SmokeCheckKey,
+  status: CheckStatus,
+  severity: CheckSeverity,
+  evidence: string,
+  details: Record<string, unknown> = {}
+): SmokeCheck {
+  return { key, status, severity, evidence, details };
+}
+
+function parseRequiredEnv() {
+  const missingCritical: string[] = [];
+  if (!APP_ORIGIN) missingCritical.push("APP_ORIGIN or SMOKE_APP_URL");
+  if (!SUPABASE_URL) missingCritical.push("NEXT_PUBLIC_SUPABASE_URL or SUPABASE_URL");
+  if (!ANON_KEY) {
+    missingCritical.push("NEXT_PUBLIC_SUPABASE_ANON_KEY or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
   }
-}
-
-function pass(key: SmokeCheck["key"], details: Record<string, unknown> = {}): SmokeCheck {
-  return { key, status: "PASS", details };
-}
-
-function fail(key: SmokeCheck["key"], details: Record<string, unknown> = {}): SmokeCheck {
-  return { key, status: "FAIL", details };
+  if (!SERVICE_ROLE_KEY) missingCritical.push("SUPABASE_SERVICE_ROLE_KEY");
+  return {
+    missingCritical,
+    hasShopifyEnv: Boolean(SMOKE_SHOPIFY_STORE_DOMAIN && SMOKE_SHOPIFY_WEBHOOK_SECRET),
+    missingShopify: [
+      !SMOKE_SHOPIFY_STORE_DOMAIN ? "SMOKE_SHOPIFY_STORE_DOMAIN" : null,
+      !SMOKE_SHOPIFY_WEBHOOK_SECRET ? "SMOKE_SHOPIFY_WEBHOOK_SECRET" : null,
+    ].filter(Boolean) as string[],
+  };
 }
 
 async function parseJsonSafe(response: Response): Promise<Record<string, unknown> | null> {
@@ -93,24 +114,16 @@ async function fetchWithTimeout(
 ): Promise<Response> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
-
   try {
     const headers = new Headers();
-
     if (VERCEL_AUTOMATION_BYPASS_SECRET) {
       headers.set("x-vercel-protection-bypass", VERCEL_AUTOMATION_BYPASS_SECRET);
     }
-
     if (options.headers) {
       const incoming = new Headers(options.headers);
       incoming.forEach((value, key) => headers.set(key, value));
     }
-
-    return await fetch(url, {
-      ...options,
-      headers,
-      signal: controller.signal,
-    });
+    return await fetch(url, { ...options, headers, signal: controller.signal });
   } finally {
     clearTimeout(timeout);
   }
@@ -118,7 +131,6 @@ async function fetchWithTimeout(
 
 function createSmokeCredentials() {
   const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
   return {
     email: `smoke.webhook.sale.${suffix}@origemads.local`,
     password: `Tmp!${Date.now()}Aa`,
@@ -126,12 +138,8 @@ function createSmokeCredentials() {
 }
 
 function getStringField(row: unknown, field: string): string | null {
-  if (!row || typeof row !== "object") {
-    return null;
-  }
-
+  if (!row || typeof row !== "object") return null;
   const value = (row as Record<string, unknown>)[field];
-
   return typeof value === "string" && value.trim().length > 0 ? value : null;
 }
 
@@ -140,38 +148,19 @@ async function ensureTenantForUser(
   userId: string,
   email: string
 ): Promise<string> {
-  const existingTenant = await admin
-    .from("tenants")
-    .select("id")
-    .eq("owner_id", userId)
-    .limit(1)
-    .maybeSingle();
-
-  if (existingTenant.error) {
-    throw new Error(`resolve tenant failed: ${existingTenant.error.message}`);
-  }
-
+  const existingTenant = await admin.from("tenants").select("id").eq("owner_id", userId).limit(1).maybeSingle();
+  if (existingTenant.error) throw new Error(`resolve tenant failed: ${existingTenant.error.message}`);
   const existingTenantId = getStringField(existingTenant.data, "id");
-
-  if (existingTenantId) {
-    return existingTenantId;
-  }
-
+  if (existingTenantId) return existingTenantId;
   const tenantId = randomUUID();
-  const createdAt = nowIso();
-
   const insertTenant = await admin.from("tenants").insert({
     id: tenantId,
     name: "Smoke Webhook Sale",
     email,
     owner_id: userId,
-    created_at: createdAt,
+    created_at: nowIso(),
   });
-
-  if (insertTenant.error) {
-    throw new Error(`create tenant failed: ${insertTenant.error.message}`);
-  }
-
+  if (insertTenant.error) throw new Error(`create tenant failed: ${insertTenant.error.message}`);
   return tenantId;
 }
 
@@ -180,7 +169,6 @@ async function bindUserToTenant(
   params: { userId: string; tenantId: string; email: string }
 ) {
   const timestamp = nowIso();
-
   const profile = await admin.from("users_profile").upsert(
     {
       user_id: params.userId,
@@ -192,11 +180,7 @@ async function bindUserToTenant(
     },
     { onConflict: "user_id" }
   );
-
-  if (profile.error) {
-    throw new Error(`users_profile upsert failed: ${profile.error.message}`);
-  }
-
+  if (profile.error) throw new Error(`users_profile upsert failed: ${profile.error.message}`);
   const member = await admin.from("tenant_members").upsert(
     {
       tenant_id: params.tenantId,
@@ -206,10 +190,7 @@ async function bindUserToTenant(
     },
     { onConflict: "tenant_id,user_id" }
   );
-
-  if (member.error) {
-    throw new Error(`tenant_members upsert failed: ${member.error.message}`);
-  }
+  if (member.error) throw new Error(`tenant_members upsert failed: ${member.error.message}`);
 }
 
 async function createSmokeActor(
@@ -217,44 +198,28 @@ async function createSmokeActor(
   anon: SmokeSupabaseClient
 ): Promise<SmokeActor> {
   const credentials = createSmokeCredentials();
-
   const createdUser = await admin.auth.admin.createUser({
     email: credentials.email,
     password: credentials.password,
     email_confirm: true,
   });
-
   if (createdUser.error || !createdUser.data.user?.id) {
-    throw new Error(
-      `create smoke user failed: ${createdUser.error?.message || "missing user id"}`
-    );
+    throw new Error(`create smoke user failed: ${createdUser.error?.message || "missing user id"}`);
   }
-
   const userId = createdUser.data.user.id;
   const tenantId = await ensureTenantForUser(admin, userId, credentials.email);
   await bindUserToTenant(admin, { userId, tenantId, email: credentials.email });
-
   const login = await anon.auth.signInWithPassword({
     email: credentials.email,
     password: credentials.password,
   });
-
   if (login.error || !login.data.session?.access_token) {
     throw new Error(`smoke auth login failed: ${login.error?.message || "missing session token"}`);
   }
-
-  return {
-    tenantId,
-    userId,
-    email: credentials.email,
-    bearer: login.data.session.access_token,
-  };
+  return { tenantId, userId, email: credentials.email, bearer: login.data.session.access_token };
 }
 
-async function seedBaseData(
-  admin: SmokeSupabaseClient,
-  tenantId: string
-): Promise<SmokeSeed> {
+async function seedBaseData(admin: SmokeSupabaseClient, tenantId: string): Promise<SmokeSeed> {
   const now = nowIso();
   const adId = randomUUID();
   const trackingLinkId = randomUUID();
@@ -264,23 +229,12 @@ async function seedBaseData(
   const adResult = await admin
     .from("ads")
     .upsert(
-      {
-        id: adId,
-        tenant_id: tenantId,
-        name: "Smoke Webhook Sale Ad",
-        destination_url: "https://example.com/webhook-sale-smoke",
-        ad_spend: 50,
-        platform: "meta",
-        created_at: now,
-      },
+      { id: adId, tenant_id: tenantId, name: "Smoke Webhook Sale Ad", destination_url: "https://example.com/webhook-sale-smoke", ad_spend: 50, platform: "meta", created_at: now },
       { onConflict: "id" }
     )
     .select("id")
     .single();
-
-  if (adResult.error) {
-    throw new Error(`seed ads failed: ${adResult.error.message}`);
-  }
+  if (adResult.error) throw new Error(`seed ads failed: ${adResult.error.message}`);
 
   const linkResult = await admin
     .from("tracking_links")
@@ -304,26 +258,15 @@ async function seedBaseData(
     )
     .select("id, slug")
     .single();
-
-  if (linkResult.error) {
-    throw new Error(`seed tracking_links failed: ${linkResult.error.message}`);
-  }
-
-  return {
-    tenantId,
-    adId,
-    trackingLinkId,
-    slug,
-  };
+  if (linkResult.error) throw new Error(`seed tracking_links failed: ${linkResult.error.message}`);
+  return { tenantId, adId, trackingLinkId, slug };
 }
 
 function extractTrackingIdFromLocation(location: string | null): string | null {
   if (!location) return null;
-
   try {
     const url = new URL(location);
     const trackingId = url.searchParams.get("tracking_id");
-
     return trackingId && trackingId.trim() ? trackingId.trim() : null;
   } catch {
     return null;
@@ -333,73 +276,131 @@ function extractTrackingIdFromLocation(location: string | null): string | null {
 async function createRealTrackingId(seed: SmokeSeed): Promise<string> {
   const response = await fetchWithTimeout(
     `${APP_ORIGIN}/api/track/${seed.adId}?utm_source=smoke&utm_campaign=webhook-sale`,
-    {
-      method: "GET",
-      redirect: "manual",
-    },
+    { method: "GET", redirect: "manual" },
     20000
   );
-
   const location = response.headers.get("location");
   const trackingId = extractTrackingIdFromLocation(location);
-
   if (!trackingId) {
     const bodyPreview = await response.text().catch(() => "");
-    throw new Error(
-      `expected tracking_id in redirect location; status=${response.status}; location=${location}; body=${bodyPreview.slice(
-        0,
-        300
-      )}`
-    );
+    throw new Error(`expected tracking_id in redirect location; status=${response.status}; location=${location}; body=${bodyPreview.slice(0, 300)}`);
   }
-
   return trackingId;
 }
 
-async function postWebhookSale(body: Record<string, unknown>): Promise<{
-  status: number;
-  payload: Record<string, unknown> | null;
-}> {
+async function postWebhookSaleLegacy(body: Record<string, unknown>): Promise<PostResult> {
   const response = await fetchWithTimeout(
     `${APP_ORIGIN}/api/webhooks/sale?provider=legacy`,
+    { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
+    30000
+  );
+  return { status: response.status, payload: await parseJsonSafe(response) };
+}
+
+function signShopifyBody(rawBody: string, secret: string): string {
+  return createHmac("sha256", secret).update(rawBody, "utf8").digest("base64");
+}
+
+async function postWebhookSaleShopify(
+  rawBody: string,
+  params: { shopDomain: string; secret: string; invalidHmac?: boolean }
+): Promise<PostResult> {
+  const validHmac = signShopifyBody(rawBody, params.secret);
+  const sentHmac = params.invalidHmac ? `${validHmac.slice(0, 8)}invalid` : validHmac;
+  const response = await fetchWithTimeout(
+    `${APP_ORIGIN}/api/webhooks/sale?provider=shopify`,
     {
       method: "POST",
       headers: {
         "content-type": "application/json",
+        "x-shopify-shop-domain": params.shopDomain,
+        "x-shopify-hmac-sha256": sentHmac,
       },
-      body: JSON.stringify(body),
+      body: rawBody,
     },
     30000
   );
-
-  return {
-    status: response.status,
-    payload: await parseJsonSafe(response),
-  };
+  return { status: response.status, payload: await parseJsonSafe(response) };
 }
 
-async function countRows(
-  admin: SmokeSupabaseClient,
-  table: string,
-  filters: Record<string, string>
-): Promise<number> {
+async function countRows(admin: SmokeSupabaseClient, table: string, filters: Record<string, string>): Promise<number> {
   let query = admin.from(table).select("id", { count: "exact", head: true });
-
-  for (const [field, value] of Object.entries(filters)) {
-    query = query.eq(field, value);
-  }
-
+  for (const [field, value] of Object.entries(filters)) query = query.eq(field, value);
   const result = await query;
-
-  if (result.error) {
-    throw new Error(`${table} count failed: ${result.error.message}`);
-  }
-
+  if (result.error) throw new Error(`${table} count failed: ${result.error.message}`);
   return result.count ?? 0;
 }
 
+function buildShopifyPayload(params: { externalId: string; totalPrice: string | null; trackingId?: string; tenantIdPoison?: string }): string {
+  const noteAttributes = params.trackingId ? [{ name: "tracking_id", value: params.trackingId }] : [{ name: "source", value: "smoke" }];
+  const payload: Record<string, unknown> = {
+    id: params.externalId,
+    admin_graphql_api_id: `gid://shopify/Order/${params.externalId}`,
+    total_price: params.totalPrice,
+    currency: "BRL",
+    note_attributes: noteAttributes,
+    email: "shopify.smoke@origemads.local",
+  };
+  if (params.tenantIdPoison) payload.tenant_id = params.tenantIdPoison;
+  return JSON.stringify(payload);
+}
+
+function expectedShopifyOrderKey(shopifyOrderId: string): string {
+  return `shopify:${shopifyOrderId}`;
+}
+
+async function prepareTenantForShopify(
+  admin: SmokeSupabaseClient,
+  tenantId: string
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  if (!SMOKE_SHOPIFY_STORE_DOMAIN || !SMOKE_SHOPIFY_WEBHOOK_SECRET) {
+    return { ok: false, reason: "missing_shopify_env" };
+  }
+
+  const conflict = await admin
+    .from("tenants")
+    .select("id")
+    .eq("store_domain", SMOKE_SHOPIFY_STORE_DOMAIN)
+    .neq("id", tenantId)
+    .limit(1)
+    .maybeSingle();
+
+  if (conflict.error) {
+    return { ok: false, reason: `tenant_conflict_lookup_error:${conflict.error.message}` };
+  }
+  if (conflict.data?.id) {
+    return { ok: false, reason: "store_domain_belongs_to_other_tenant" };
+  }
+
+  const updateResult = await admin
+    .from("tenants")
+    .update({
+      store_domain: SMOKE_SHOPIFY_STORE_DOMAIN,
+      webhook_secret: SMOKE_SHOPIFY_WEBHOOK_SECRET,
+      updated_at: nowIso(),
+    })
+    .eq("id", tenantId);
+
+  if (updateResult.error) {
+    return { ok: false, reason: `tenant_shopify_update_error:${updateResult.error.message}` };
+  }
+
+  return { ok: true };
+}
+
 async function run() {
-  assertRequiredEnv();
+  const env = parseRequiredEnv();
+  const checks: SmokeCheck[] = [];
+
+  if (env.missingCritical.length > 0) {
+    const allKeys: SmokeCheckKey[] = [
+      "invalid_missing_tracking_id","invalid_missing_currency","invalid_missing_provider_order_id","valid_webhook_sale_accepted","tracking_event_persisted","canonical_order_persisted","webhook_sale_idempotent","attribution_result_persisted","radar_not_silent","shopify_valid_hmac_with_tracking_id","shopify_duplicate_idempotent","shopify_missing_tracking_id_no_order","shopify_invalid_hmac_no_writes","shopify_invalid_money_detected",
+    ];
+    for (const key of allKeys) {
+      checks.push(makeCheck(key, "NOT_EXECUTED", "WARNING", "env crítica ausente; smoke não executado", { missing_env: env.missingCritical }));
+    }
+    return printReport(checks, { app_origin: APP_ORIGIN || null, missing_critical_env: env.missingCritical });
+  }
 
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY) as SmokeSupabaseClient;
   const anon = createClient(SUPABASE_URL, ANON_KEY) as SmokeSupabaseClient;
@@ -407,246 +408,160 @@ async function run() {
   const seed = await seedBaseData(admin, actor.tenantId);
   const trackingId = await createRealTrackingId(seed);
   const providerOrderId = `provider-order-${trackingId}`;
-  const checks: SmokeCheck[] = [];
 
-  const missingTracking = await postWebhookSale({
-    revenue: 123.45,
-    currency: "BRL",
-    external_order_id: `missing-tracking-${Date.now()}`,
-  });
-  checks.push(
-    missingTracking.status === 400
-      ? pass("invalid_missing_tracking_id", { status: missingTracking.status })
-      : fail("invalid_missing_tracking_id", {
-          status: missingTracking.status,
-          payload: missingTracking.payload,
-        })
-  );
+  const missingTracking = await postWebhookSaleLegacy({ revenue: 123.45, currency: "BRL", external_order_id: `missing-tracking-${Date.now()}` });
+  checks.push(missingTracking.status === 400 ? makeCheck("invalid_missing_tracking_id", "PASS", "INFO", "legacy rejeitou sem tracking_id", { status: missingTracking.status }) : makeCheck("invalid_missing_tracking_id", "FAIL", "INFO", "legacy aceitou sem tracking_id", { status: missingTracking.status, payload_preview: getPayloadPreview(missingTracking.payload) }));
 
-  const missingCurrency = await postWebhookSale({
-    tracking_id: trackingId,
-    revenue: 123.45,
-    external_order_id: `missing-currency-${Date.now()}`,
-  });
-  checks.push(
-    missingCurrency.status === 400
-      ? pass("invalid_missing_currency", { status: missingCurrency.status })
-      : fail("invalid_missing_currency", {
-          status: missingCurrency.status,
-          payload: missingCurrency.payload,
-        })
-  );
+  const missingCurrency = await postWebhookSaleLegacy({ tracking_id: trackingId, revenue: 123.45, external_order_id: `missing-currency-${Date.now()}` });
+  checks.push(missingCurrency.status === 400 ? makeCheck("invalid_missing_currency", "PASS", "INFO", "legacy rejeitou sem currency", { status: missingCurrency.status }) : makeCheck("invalid_missing_currency", "FAIL", "INFO", "legacy aceitou sem currency", { status: missingCurrency.status, payload_preview: getPayloadPreview(missingCurrency.payload) }));
 
-  const missingProviderOrderId = await postWebhookSale({
-    tracking_id: trackingId,
-    revenue: 123.45,
-    currency: "BRL",
-  });
-  checks.push(
-    missingProviderOrderId.status === 400
-      ? pass("invalid_missing_provider_order_id", { status: missingProviderOrderId.status })
-      : fail("invalid_missing_provider_order_id", {
-          status: missingProviderOrderId.status,
-          payload: missingProviderOrderId.payload,
-        })
-  );
+  const missingProviderOrderId = await postWebhookSaleLegacy({ tracking_id: trackingId, revenue: 123.45, currency: "BRL" });
+  checks.push(missingProviderOrderId.status === 400 ? makeCheck("invalid_missing_provider_order_id", "PASS", "INFO", "legacy rejeitou sem external_order_id", { status: missingProviderOrderId.status }) : makeCheck("invalid_missing_provider_order_id", "FAIL", "INFO", "legacy aceitou sem external_order_id", { status: missingProviderOrderId.status, payload_preview: getPayloadPreview(missingProviderOrderId.payload) }));
 
-  const validPayload = {
-    tracking_id: trackingId,
-    revenue: 123.45,
-    currency: "BRL",
-    external_order_id: providerOrderId,
-    customer_email: "smoke.customer@origemads.local",
-    customer_phone: "5551999999999",
-    outcome_source: "webhook_sale_smoke",
-  };
+  const validPayload = { tracking_id: trackingId, revenue: 123.45, currency: "BRL", external_order_id: providerOrderId, customer_email: "smoke.customer@origemads.local", customer_phone: "5551999999999", outcome_source: "webhook_sale_smoke" };
+  const validSale = await postWebhookSaleLegacy(validPayload);
+  checks.push(validSale.status >= 200 && validSale.status < 300 ? makeCheck("valid_webhook_sale_accepted", "PASS", "INFO", "legacy aceitou payload válido", { status: validSale.status }) : makeCheck("valid_webhook_sale_accepted", "FAIL", "INFO", "legacy rejeitou payload válido", { status: validSale.status, payload_preview: getPayloadPreview(validSale.payload) }));
 
-  const validSale = await postWebhookSale(validPayload);
-  checks.push(
-    validSale.status >= 200 && validSale.status < 300
-      ? pass("valid_webhook_sale_accepted", {
-          status: validSale.status,
-          payload: validSale.payload,
-        })
-      : fail("valid_webhook_sale_accepted", {
-          status: validSale.status,
-          payload: validSale.payload,
-        })
-  );
+  const trackingEventLookup = await admin.from("tracking_events").select("id, unique_external_id").eq("tenant_id", seed.tenantId).eq("tracking_id", trackingId).eq("event_type", "sale").eq("unique_external_id", providerOrderId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  checks.push(!trackingEventLookup.error && trackingEventLookup.data ? makeCheck("tracking_event_persisted", "PASS", "INFO", "tracking_event de sale persistido", { tracking_event_id: trackingEventLookup.data.id }) : makeCheck("tracking_event_persisted", "FAIL", "INFO", "tracking_event de sale ausente", { error: trackingEventLookup.error?.message || "not_found" }));
 
-  const trackingEventLookup = await admin
-    .from("tracking_events")
-    .select("id, tenant_id, tracking_id, revenue, metadata, unique_external_id")
-    .eq("tenant_id", seed.tenantId)
-    .eq("tracking_id", trackingId)
-    .eq("event_type", "sale")
-    .eq("unique_external_id", providerOrderId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const orderLookup = await admin.from("orders").select("id, order_id, revenue").eq("tenant_id", seed.tenantId).eq("order_id", providerOrderId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  checks.push(!orderLookup.error && orderLookup.data ? makeCheck("canonical_order_persisted", "PASS", "INFO", "order canônica persistida", { order_id: orderLookup.data.id, revenue: orderLookup.data.revenue }) : makeCheck("canonical_order_persisted", "FAIL", "INFO", "order canônica ausente", { error: orderLookup.error?.message || "not_found" }));
 
-  checks.push(
-    !trackingEventLookup.error && trackingEventLookup.data
-      ? pass("tracking_event_persisted", {
-          tracking_event_id: trackingEventLookup.data.id,
-          provider_order_id: trackingEventLookup.data.unique_external_id,
-        })
-      : fail("tracking_event_persisted", {
-          error: trackingEventLookup.error?.message || "not_found",
-        })
-  );
+  const orderCountBeforeDuplicate = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: providerOrderId });
+  const duplicateSale = await postWebhookSaleLegacy(validPayload);
+  const orderCountAfterDuplicate = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: providerOrderId });
+  checks.push(duplicateSale.status >= 200 && duplicateSale.status < 300 && orderCountAfterDuplicate === orderCountBeforeDuplicate ? makeCheck("webhook_sale_idempotent", "PASS", "INFO", "legacy idempotente para orders", { before: orderCountBeforeDuplicate, after: orderCountAfterDuplicate }) : makeCheck("webhook_sale_idempotent", "FAIL", "BLOQUEADOR_CRITICO", "duplicidade criou order extra", { before: orderCountBeforeDuplicate, after: orderCountAfterDuplicate }));
 
-  const orderLookup = await admin
-    .from("orders")
-    .select("id, tenant_id, order_id, external_order_id, revenue")
-    .eq("tenant_id", seed.tenantId)
-    .eq("order_id", providerOrderId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  checks.push(
-    !orderLookup.error && orderLookup.data
-      ? pass("canonical_order_persisted", {
-          order_id: orderLookup.data.id,
-          provider_order_id: orderLookup.data.order_id,
-          external_order_id: orderLookup.data.external_order_id,
-          revenue: orderLookup.data.revenue,
-        })
-      : fail("canonical_order_persisted", {
-          error: orderLookup.error?.message || "not_found",
-        })
-  );
-
-  const orderCountBeforeDuplicate = await countRows(admin, "orders", {
-    tenant_id: seed.tenantId,
-    order_id: providerOrderId,
-  });
-
-  const duplicateSale = await postWebhookSale(validPayload);
-  const orderCountAfterDuplicate = await countRows(admin, "orders", {
-    tenant_id: seed.tenantId,
-    order_id: providerOrderId,
-  });
-
-  checks.push(
-    duplicateSale.status >= 200 &&
-      duplicateSale.status < 300 &&
-      orderCountAfterDuplicate === orderCountBeforeDuplicate
-      ? pass("webhook_sale_idempotent", {
-          status: duplicateSale.status,
-          before: orderCountBeforeDuplicate,
-          after: orderCountAfterDuplicate,
-          payload: duplicateSale.payload,
-        })
-      : fail("webhook_sale_idempotent", {
-          status: duplicateSale.status,
-          before: orderCountBeforeDuplicate,
-          after: orderCountAfterDuplicate,
-          payload: duplicateSale.payload,
-        })
-  );
-
-  const cronHeaders: Record<string, string> = {};
-  if (CRON_SECRET) {
-    cronHeaders.Authorization = `Bearer ${CRON_SECRET}`;
+  if (!CRON_SECRET) {
+    checks.push(makeCheck("attribution_result_persisted", "SKIPPED_ENV", "WARNING", "CRON_SECRET ausente; etapa attribution pulada", { missing_env: "CRON_SECRET" }));
+  } else {
+    const attributionResponse = await fetchWithTimeout(`${APP_ORIGIN}/api/cron/attribution?tenant_id=${seed.tenantId}&limit=1000`, { method: "GET", headers: { Authorization: `Bearer ${CRON_SECRET}` } }, 45000);
+    const attributionLookup = orderLookup.data?.id ? await admin.from("attribution_results").select("id").eq("tenant_id", seed.tenantId).eq("order_id", orderLookup.data.id).order("created_at", { ascending: false }).limit(1).maybeSingle() : null;
+    checks.push(attributionResponse.ok && attributionLookup && !attributionLookup.error && attributionLookup.data ? makeCheck("attribution_result_persisted", "PASS", "INFO", "attribution_result persistido", { status: attributionResponse.status }) : makeCheck("attribution_result_persisted", "FAIL", "WARNING", "attribution_result ausente após order válida", { status: attributionResponse.status, lookup_error: attributionLookup?.error?.message || "not_found" }));
   }
 
-  const attributionResponse = await fetchWithTimeout(
-    `${APP_ORIGIN}/api/cron/attribution?tenant_id=${seed.tenantId}&limit=1000`,
-    {
-      method: "GET",
-      headers: cronHeaders,
-    },
-    45000
-  );
-
-  const attributionPayload = await parseJsonSafe(attributionResponse);
-
-  const attributionLookup = orderLookup.data?.id
-    ? await admin
-        .from("attribution_results")
-        .select("id, tenant_id, order_id, tracking_id, attributed_revenue")
-        .eq("tenant_id", seed.tenantId)
-        .eq("order_id", orderLookup.data.id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle()
-    : null;
-
-  checks.push(
-    attributionResponse.ok && attributionLookup && !attributionLookup.error && attributionLookup.data
-      ? pass("attribution_result_persisted", {
-          attribution_result_id: attributionLookup.data.id,
-          tracking_id: attributionLookup.data.tracking_id,
-          attributed_revenue: attributionLookup.data.attributed_revenue,
-        })
-      : fail("attribution_result_persisted", {
-          attribution_status: attributionResponse.status,
-          attribution_payload: attributionPayload,
-          lookup_error: attributionLookup?.error?.message || "not_found",
-        })
-  );
-
-  const radarResponse = await fetchWithTimeout(
-    `${APP_ORIGIN}/api/radar`,
-    {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${actor.bearer}`,
-      },
-    },
-    30000
-  );
+  const radarResponse = await fetchWithTimeout(`${APP_ORIGIN}/api/radar`, { method: "GET", headers: { Authorization: `Bearer ${actor.bearer}` } }, 30000);
   const radarPayload = await parseJsonSafe(radarResponse);
   const radarRows = Array.isArray(radarPayload?.radar) ? radarPayload.radar : [];
   const radarWarning = typeof radarPayload?.radar_warning === "string" ? radarPayload.radar_warning : null;
+  checks.push(radarResponse.ok && (radarRows.length > 0 || radarWarning) ? makeCheck("radar_not_silent", "PASS", "INFO", "radar respondeu com dados/aviso", { status: radarResponse.status, radar_rows_count: radarRows.length }) : makeCheck("radar_not_silent", "FAIL", "WARNING", "radar sem dados após attribution", { status: radarResponse.status }));
 
-  checks.push(
-    radarResponse.ok && (radarRows.length > 0 || radarWarning)
-      ? pass("radar_not_silent", {
-          status: radarResponse.status,
-          radar_rows_count: radarRows.length,
-          radar_warning: radarWarning,
-        })
-      : fail("radar_not_silent", {
-          status: radarResponse.status,
-          payload: radarPayload,
-        })
-  );
+  if (!env.hasShopifyEnv) {
+    const shopifyKeys: SmokeCheckKey[] = ["shopify_valid_hmac_with_tracking_id", "shopify_duplicate_idempotent", "shopify_missing_tracking_id_no_order", "shopify_invalid_hmac_no_writes", "shopify_invalid_money_detected"];
+    for (const key of shopifyKeys) checks.push(makeCheck(key, "SKIPPED_ENV", "WARNING", "env Shopify ausente", { missing_env: env.missingShopify }));
+    return printReport(checks, { app_origin: APP_ORIGIN, tenant_id: seed.tenantId, tracking_id: trackingId, provider_order_id: providerOrderId, missing_shopify_env: env.missingShopify });
+  }
 
-  const failures = checks.filter((check) => check.status === "FAIL");
-  const report = {
-    ok: failures.length === 0,
+  const tenantPreparation = await prepareTenantForShopify(admin, seed.tenantId);
+  if (!tenantPreparation.ok) {
+    const shopifyKeys: SmokeCheckKey[] = ["shopify_valid_hmac_with_tracking_id", "shopify_duplicate_idempotent", "shopify_missing_tracking_id_no_order", "shopify_invalid_hmac_no_writes", "shopify_invalid_money_detected"];
+    for (const key of shopifyKeys) {
+      checks.push(
+        makeCheck(key, "NOT_EXECUTED", "WARNING", "checks Shopify não executados por conflito/preparo de tenant", {
+          reason: tenantPreparation.reason,
+        })
+      );
+    }
+    return printReport(checks, {
+      app_origin: APP_ORIGIN,
+      tenant_id: seed.tenantId,
+      tracking_id: trackingId,
+      provider_order_id: providerOrderId,
+      shopify_not_executed_reason: tenantPreparation.reason,
+    });
+  }
+
+  const shopifyOrderId = `${Date.now()}1`;
+  const shopifyOrderExternalId = expectedShopifyOrderKey(shopifyOrderId);
+  const validRaw = buildShopifyPayload({ externalId: shopifyOrderId, totalPrice: "199.90", trackingId, tenantIdPoison: randomUUID() });
+  const poisonTenant = (JSON.parse(validRaw) as { tenant_id: string }).tenant_id;
+  const trackingBeforeValid = await countRows(admin, "tracking_events", { tenant_id: seed.tenantId, event_type: "sale", unique_external_id: shopifyOrderExternalId });
+  const ordersBeforeValid = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: shopifyOrderExternalId });
+  const valid = await postWebhookSaleShopify(validRaw, { shopDomain: SMOKE_SHOPIFY_STORE_DOMAIN, secret: SMOKE_SHOPIFY_WEBHOOK_SECRET });
+  const trackingAfterValid = await countRows(admin, "tracking_events", { tenant_id: seed.tenantId, event_type: "sale", unique_external_id: shopifyOrderExternalId });
+  const ordersAfterValid = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: shopifyOrderExternalId });
+  const tenantPoisonCount = await countRows(admin, "tracking_events", { tenant_id: poisonTenant, event_type: "sale", unique_external_id: shopifyOrderExternalId });
+  const poisonInfluenced = tenantPoisonCount > 0;
+  checks.push(valid.status >= 200 && valid.status < 300 && trackingAfterValid > trackingBeforeValid && ordersAfterValid > ordersBeforeValid && !poisonInfluenced ? makeCheck("shopify_valid_hmac_with_tracking_id", "PASS", "INFO", "Shopify válido inseriu tracking_event e order", { status: valid.status, tracking_delta: trackingAfterValid - trackingBeforeValid, order_delta: ordersAfterValid - ordersBeforeValid }) : makeCheck("shopify_valid_hmac_with_tracking_id", "FAIL", poisonInfluenced ? "BLOQUEADOR_CRITICO" : "INFO", poisonInfluenced ? "payload tenant_id influenciou tenant real" : "Shopify válido sem persistência completa esperada", { status: valid.status, tracking_before: trackingBeforeValid, tracking_after: trackingAfterValid, order_before: ordersBeforeValid, order_after: ordersAfterValid, payload_preview: getPayloadPreview(valid.payload) }));
+
+  const duplicateOrdersBefore = ordersAfterValid;
+  const duplicateTrackBefore = trackingAfterValid;
+  const duplicate = await postWebhookSaleShopify(validRaw, { shopDomain: SMOKE_SHOPIFY_STORE_DOMAIN, secret: SMOKE_SHOPIFY_WEBHOOK_SECRET });
+  const duplicateOrdersAfter = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: shopifyOrderExternalId });
+  const duplicateTrackAfter = await countRows(admin, "tracking_events", { tenant_id: seed.tenantId, event_type: "sale", unique_external_id: shopifyOrderExternalId });
+  const orderDuplicated = duplicateOrdersAfter > duplicateOrdersBefore;
+  const trackingDuplicated = duplicateTrackAfter > duplicateTrackBefore;
+  checks.push(!orderDuplicated && !trackingDuplicated ? makeCheck("shopify_duplicate_idempotent", "PASS", "INFO", "Shopify idempotente", { status: duplicate.status, orders_before: duplicateOrdersBefore, orders_after: duplicateOrdersAfter, tracking_before: duplicateTrackBefore, tracking_after: duplicateTrackAfter }) : makeCheck("shopify_duplicate_idempotent", "FAIL", orderDuplicated ? "BLOQUEADOR_CRITICO" : "WARNING", orderDuplicated ? "duplicidade criou order duplicada" : "tracking_event duplicado; possível comportamento atual sem constraint", { status: duplicate.status, orders_before: duplicateOrdersBefore, orders_after: duplicateOrdersAfter, tracking_before: duplicateTrackBefore, tracking_after: duplicateTrackAfter }));
+
+  const missingTrackingShopifyId = `${Date.now()}2`;
+  const missingTrackingExternalId = expectedShopifyOrderKey(missingTrackingShopifyId);
+  const missingTrackingRaw = buildShopifyPayload({ externalId: missingTrackingShopifyId, totalPrice: "99.90" });
+  const missingOrdersBefore = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: missingTrackingExternalId });
+  const missingAttributionBefore = await countRows(admin, "attribution_results", { tenant_id: seed.tenantId });
+  const missingTrackingResponse = await postWebhookSaleShopify(missingTrackingRaw, { shopDomain: SMOKE_SHOPIFY_STORE_DOMAIN, secret: SMOKE_SHOPIFY_WEBHOOK_SECRET });
+  const missingOrdersAfter = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: missingTrackingExternalId });
+  const missingAttributionAfter = await countRows(admin, "attribution_results", { tenant_id: seed.tenantId });
+  const createdOrderWithoutTracking = missingOrdersAfter > missingOrdersBefore;
+  const createdAttrWithoutTracking = missingAttributionAfter > missingAttributionBefore;
+  checks.push(!createdOrderWithoutTracking && !createdAttrWithoutTracking ? makeCheck("shopify_missing_tracking_id_no_order", "PASS", "INFO", "sem tracking_id não criou order/attribution", { status: missingTrackingResponse.status }) : makeCheck("shopify_missing_tracking_id_no_order", "FAIL", "BLOQUEADOR_CRITICO", createdOrderWithoutTracking ? "Shopify sem tracking_id criou order" : "Shopify sem tracking_id gerou attribution_result", { status: missingTrackingResponse.status, orders_before: missingOrdersBefore, orders_after: missingOrdersAfter, attribution_before: missingAttributionBefore, attribution_after: missingAttributionAfter }));
+
+  const invalidShopifyId = `${Date.now()}3`;
+  const invalidExternalId = expectedShopifyOrderKey(invalidShopifyId);
+  const invalidHmacRaw = buildShopifyPayload({ externalId: invalidShopifyId, totalPrice: "149.90", trackingId });
+  const invalidTrackingBefore = await countRows(admin, "tracking_events", { tenant_id: seed.tenantId, event_type: "sale", unique_external_id: invalidExternalId });
+  const invalidOrdersBefore = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: invalidExternalId });
+  const invalidAttrBefore = await countRows(admin, "attribution_results", { tenant_id: seed.tenantId });
+  const invalidHmacResponse = await postWebhookSaleShopify(invalidHmacRaw, { shopDomain: SMOKE_SHOPIFY_STORE_DOMAIN, secret: SMOKE_SHOPIFY_WEBHOOK_SECRET, invalidHmac: true });
+  const invalidTrackingAfter = await countRows(admin, "tracking_events", { tenant_id: seed.tenantId, event_type: "sale", unique_external_id: invalidExternalId });
+  const invalidOrdersAfter = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: invalidExternalId });
+  const invalidAttrAfter = await countRows(admin, "attribution_results", { tenant_id: seed.tenantId });
+  const invalidHasWrites = invalidTrackingAfter > invalidTrackingBefore || invalidOrdersAfter > invalidOrdersBefore || invalidAttrAfter > invalidAttrBefore;
+  checks.push((invalidHmacResponse.status === 401 || invalidHmacResponse.status === 403 || invalidHmacResponse.status === 400) && !invalidHasWrites ? makeCheck("shopify_invalid_hmac_no_writes", "PASS", "INFO", "HMAC inválido rejeitado sem writes", { status: invalidHmacResponse.status }) : makeCheck("shopify_invalid_hmac_no_writes", "FAIL", "BLOQUEADOR_CRITICO", invalidHasWrites ? "HMAC inválido gerou write" : "HMAC inválido não foi rejeitado", { status: invalidHmacResponse.status, tracking_before: invalidTrackingBefore, tracking_after: invalidTrackingAfter, orders_before: invalidOrdersBefore, orders_after: invalidOrdersAfter, attribution_before: invalidAttrBefore, attribution_after: invalidAttrAfter, payload_preview: getPayloadPreview(invalidHmacResponse.payload) }));
+
+  const invalidMoneyShopifyId = `${Date.now()}4`;
+  const invalidMoneyExternalId = expectedShopifyOrderKey(invalidMoneyShopifyId);
+  const invalidMoneyRaw = buildShopifyPayload({ externalId: invalidMoneyShopifyId, totalPrice: null, trackingId });
+  const invalidMoneyOrdersBefore = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: invalidMoneyExternalId });
+  const invalidMoneyResponse = await postWebhookSaleShopify(invalidMoneyRaw, { shopDomain: SMOKE_SHOPIFY_STORE_DOMAIN, secret: SMOKE_SHOPIFY_WEBHOOK_SECRET });
+  const invalidMoneyOrderLookup = await admin.from("orders").select("id, revenue").eq("tenant_id", seed.tenantId).eq("order_id", invalidMoneyExternalId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const invalidMoneyOrdersAfter = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: invalidMoneyExternalId });
+  const revenueValue = invalidMoneyOrderLookup.data?.revenue;
+  const persistedAsZero = invalidMoneyResponse.status >= 200 && invalidMoneyResponse.status < 300 && invalidMoneyOrdersAfter > invalidMoneyOrdersBefore && Number(revenueValue) === 0;
+  checks.push(persistedAsZero ? makeCheck("shopify_invalid_money_detected", "FAIL", "BLOQUEADOR_CRITICO", "money inválido virou venda válida com revenue=0", { status: invalidMoneyResponse.status, orders_before: invalidMoneyOrdersBefore, orders_after: invalidMoneyOrdersAfter, persisted_revenue: revenueValue ?? null }) : makeCheck("shopify_invalid_money_detected", "PASS", "INFO", "money inválido não virou venda válida com revenue=0", { status: invalidMoneyResponse.status, orders_before: invalidMoneyOrdersBefore, orders_after: invalidMoneyOrdersAfter, persisted_revenue: revenueValue ?? null }));
+
+  printReport(checks, {
     app_origin: APP_ORIGIN,
     tenant_id: seed.tenantId,
     ad_id: seed.adId,
     tracking_link_id: seed.trackingLinkId,
     tracking_id: trackingId,
     provider_order_id: providerOrderId,
-    checks,
-    failures,
+    missing_shopify_env: env.missingShopify,
+  });
+}
+
+function printReport(checks: SmokeCheck[], context: Record<string, unknown>) {
+  const totals = {
+    PASS: checks.filter((c) => c.status === "PASS").length,
+    FAIL: checks.filter((c) => c.status === "FAIL").length,
+    SKIPPED_ENV: checks.filter((c) => c.status === "SKIPPED_ENV").length,
+    NOT_EXECUTED: checks.filter((c) => c.status === "NOT_EXECUTED").length,
   };
-
+  const blockers = checks.filter((c) => c.status === "FAIL" && c.severity === "BLOQUEADOR_CRITICO");
+  const failures = checks.filter((c) => c.status === "FAIL");
+  const notExecuted = checks.filter((c) => c.status === "NOT_EXECUTED");
+  const warnings = checks.filter((c) => c.severity === "WARNING" && c.status !== "PASS");
+  const report = { ok: failures.length === 0 && notExecuted.length === 0, context, totals, blockers, warnings, checks };
   console.log(JSON.stringify(report, null, 2));
-  console.log(
-    `WEBHOOK_SALE_SMOKE_SUMMARY webhook_sale_contract=${
-      failures.length === 0 ? "PASS" : "FAIL"
-    } checks=${checks.length} failures=${failures.length}`
-  );
-
-  if (failures.length > 0) {
-    process.exit(1);
-  }
+  console.log(`WEBHOOK_SALE_SMOKE_SUMMARY PASS=${totals.PASS} FAIL=${totals.FAIL} SKIPPED_ENV=${totals.SKIPPED_ENV} NOT_EXECUTED=${totals.NOT_EXECUTED} BLOCKERS=${blockers.length} WARNINGS=${warnings.length}`);
+  if (failures.length > 0 || notExecuted.length > 0) process.exit(1);
 }
 
 run().catch((error) => {
   console.error(
     JSON.stringify(
-      {
-        ok: false,
-        error: error instanceof Error ? error.message : "unknown_error",
-      },
+      { ok: false, error: error instanceof Error ? error.message : "unknown_error" },
       null,
       2
     )
