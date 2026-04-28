@@ -22,13 +22,25 @@ function toMetadata(value: unknown): Record<string, unknown> {
   return { ...(value as Record<string, unknown>) };
 }
 
+function errorText(error: UpsertRuntimeError | null): string {
+  return `${error?.message ?? ""} ${error?.details ?? ""} ${error?.hint ?? ""}`.toLowerCase();
+}
+
 function mentionsColumn(error: UpsertRuntimeError | null, column: string): boolean {
-  const text = `${error?.message ?? ""} ${error?.details ?? ""} ${error?.hint ?? ""}`.toLowerCase();
-  return text.includes(column.toLowerCase());
+  return errorText(error).includes(column.toLowerCase());
 }
 
 function isMissingColumn(error: UpsertRuntimeError | null, column: string): boolean {
   return error?.code === "42703" && mentionsColumn(error, column);
+}
+
+function isStatusConstraintError(error: UpsertRuntimeError | null): boolean {
+  if (error?.code !== "23514") {
+    return false;
+  }
+
+  const text = errorText(error);
+  return text.includes("status") || text.includes("ad_accounts_status_check");
 }
 
 function getColumnDiagnostic(error: UpsertRuntimeError | null): string | null {
@@ -42,6 +54,10 @@ function getColumnDiagnostic(error: UpsertRuntimeError | null): string | null {
 
   if (error.code === "23502") {
     return "invalid_null_column";
+  }
+
+  if (isStatusConstraintError(error)) {
+    return "invalid_status_constraint";
   }
 
   return null;
@@ -83,6 +99,11 @@ async function updateWithOptionalColumns(params: {
 
     if (missingOptional) {
       delete payload[missingOptional];
+      continue;
+    }
+
+    if (payload.status === "expired" && isStatusConstraintError(runtimeError)) {
+      payload.status = "error";
       continue;
     }
 
