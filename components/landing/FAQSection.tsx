@@ -22,7 +22,7 @@ export default function FAQSection() {
           {(faq.items ?? []).map((item, index) => (
             <Reveal key={item.id} delayMs={index * 70}>
               <details
-                className="group overflow-hidden rounded-[24px] border transition-[border-color,box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5"
+                className="group overflow-hidden rounded-[24px] border transition-[border-color,box-shadow,transform,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5"
                 style={{
                   borderColor: "rgba(255,255,255,0.08)",
                   background:
@@ -37,7 +37,7 @@ export default function FAQSection() {
                   <span>{item.question}</span>
 
                   <span
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm transition-all duration-300 group-open:rotate-180"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-open:rotate-180"
                     style={{
                       borderColor: "rgba(255,255,255,0.10)",
                       background: "rgba(255,255,255,0.04)",
@@ -62,7 +62,7 @@ export default function FAQSection() {
                 </summary>
 
                 <div
-                  className="border-t px-5 py-4 text-sm leading-relaxed sm:px-6 sm:py-5"
+                  className="border-t px-5 py-4 text-sm leading-relaxed transition-[opacity,transform,border-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-open:opacity-100 group-open:translate-y-0 opacity-95 translate-y-0.5 sm:px-6 sm:py-5"
                   style={{
                     borderColor: "rgba(255,255,255,0.06)",
                     color: "var(--oa-text-secondary)",
