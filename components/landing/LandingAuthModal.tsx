@@ -431,11 +431,31 @@ export default function LandingAuthModal() {
             void handleGoogleSignIn();
           }}
           disabled={submitting || oauthSubmitting}
-          className={authTheme.googleButton}
+          className={`${authTheme.googleButton} cursor-pointer`}
         >
-          {oauthSubmitting
-            ? googleButtonCopy.pendingLabel
-            : googleButtonCopy.label}
+          <svg viewBox="0 0 18 18" aria-hidden="true" className="h-4 w-4 shrink-0">
+            <path
+              fill="#EA4335"
+              d="M17.64 9.2c0-.64-.06-1.26-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.56 2.68-3.86 2.68-6.62Z"
+            />
+            <path
+              fill="#4285F4"
+              d="M9 18c2.43 0 4.46-.8 5.95-2.18l-2.92-2.26c-.8.54-1.83.86-3.03.86-2.33 0-4.3-1.58-5-3.7H1.97v2.33A9 9 0 0 0 9 18Z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M4 10.72A5.4 5.4 0 0 1 3.72 9c0-.6.1-1.18.28-1.72V4.95H1.97A9 9 0 0 0 1 9c0 1.45.35 2.82.97 4.05L4 10.72Z"
+            />
+            <path
+              fill="#34A853"
+              d="M9 3.58c1.32 0 2.5.46 3.44 1.36l2.58-2.58C13.45.9 11.42 0 9 0a9 9 0 0 0-7.03 4.95L4 7.28c.7-2.12 2.67-3.7 5-3.7Z"
+            />
+          </svg>
+          <span>
+            {oauthSubmitting
+              ? googleButtonCopy.pendingLabel
+              : googleButtonCopy.label}
+          </span>
         </button>
 
         <div className={authTheme.divider}>
