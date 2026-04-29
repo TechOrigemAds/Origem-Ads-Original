@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { productPrimaryNav, type SiteNavItem } from "@/lib/site/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -60,6 +60,31 @@ function truncateEmail(email: string): string {
   return `${shortLocal}@${shortDomain}`;
 }
 
+function getAccountInitials(account: NavAccount): string {
+  const source =
+    account.displayName?.trim() || account.email.split("@")[0] || "OA";
+  const parts = source
+    .split(/\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+
+  return source.slice(0, 2).toUpperCase();
+}
+
+function getAccountName(account: NavAccount): string {
+  const displayName = account.displayName?.trim();
+
+  if (displayName) {
+    return displayName;
+  }
+
+  return account.email.split("@")[0] || "Conta Origem Ads";
+}
+
 function parseNavAccount(value: unknown): NavAccount | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return null;
@@ -75,7 +100,11 @@ function parseNavAccount(value: unknown): NavAccount | null {
         ? null
         : null;
   const planCode =
-    candidate.planCode === "lucro" ? "lucro" : candidate.planCode === "protecao" ? "protecao" : null;
+    candidate.planCode === "lucro"
+      ? "lucro"
+      : candidate.planCode === "protecao"
+        ? "protecao"
+        : null;
   const planLabel =
     typeof candidate.planLabel === "string" ? candidate.planLabel.trim() : "";
 
@@ -100,6 +129,10 @@ export default function ProductNavClient({
     account ?? null
   );
   const [isAccountLoading, setIsAccountLoading] = useState(account == null);
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const accountMenuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const accountMenuRef = useRef<HTMLDivElement | null>(null);
+  const accountMenuId = useId();
 
   useEffect(() => {
     setResolvedAccount(account ?? null);
@@ -157,8 +190,46 @@ export default function ProductNavClient({
     }
   }
 
+  function closeAccountMenu() {
+    setIsAccountMenuOpen(false);
+  }
+
+  function toggleAccountMenu() {
+    setIsAccountMenuOpen((current) => !current);
+  }
+
+  useEffect(() => {
+    if (!isAccountMenuOpen) {
+      return;
+    }
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node;
+      const clickedButton = accountMenuButtonRef.current?.contains(target);
+      const clickedMenu = accountMenuRef.current?.contains(target);
+
+      if (!clickedButton && !clickedMenu) {
+        closeAccountMenu();
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        closeAccountMenu();
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isAccountMenuOpen]);
+
   return (
-    <div className="mb-5 rounded-[18px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(16,16,16,0.96),rgba(11,11,11,0.94))] px-4 py-3 shadow-[0_20px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl sm:px-5">
+    <div className="relative z-[80] mb-5 rounded-[18px] border border-[#514532]/70 bg-[linear-gradient(180deg,rgba(16,16,16,0.96),rgba(11,11,11,0.94))] px-4 py-3 shadow-[0_20px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl sm:px-5">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,184,0,0.24),transparent)]" />
 
       <div className="relative flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
@@ -210,66 +281,110 @@ export default function ProductNavClient({
             <>
               <Link
                 href="/pricing"
-                className={`rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors ${badgeClassName(
+                className={`hidden rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors ${badgeClassName(
                   resolvedAccount.planCode
                 )}`}
               >
                 {resolvedAccount.planLabel}
               </Link>
 
-              <details className="group relative">
-                <summary className="list-none rounded-full border border-[#514532]/70 bg-[#1C1B1B]/70 px-3.5 py-2 text-sm font-medium text-[#EDE7DA] transition-colors hover:border-[#6B5B43] hover:bg-[#1E1D1C]">
-                  <span className="inline-flex items-center gap-2">
-                    <span className="max-w-[170px] truncate">
-                      {truncateEmail(resolvedAccount.email)}
+              <div className="relative">
+                <button
+                  ref={accountMenuButtonRef}
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={isAccountMenuOpen}
+                  aria-controls={accountMenuId}
+                  aria-label="Abrir menu da conta"
+                  title={truncateEmail(resolvedAccount.email)}
+                  onClick={toggleAccountMenu}
+                  className="flex min-w-[244px] max-w-[312px] items-center gap-3 rounded-[18px] border border-[#514532]/70 bg-[#171717]/90 px-3 py-2 text-left text-[#EDE7DA] shadow-[0_12px_32px_rgba(0,0,0,0.22)] transition-colors hover:border-[#6B5B43] hover:bg-[#1E1D1C]"
+                >
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#1E7DD1,#0E4D8F)] text-xs font-semibold text-[#F3EAD8]">
+                    {getAccountInitials(resolvedAccount)}
+                  </span>
+
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium leading-5 text-[#F3EAD8]">
+                      {getAccountName(resolvedAccount)}
                     </span>
-                    <span className="text-[#C7B08A] transition-transform group-open:rotate-180">
-                      ▾
+                    <span className="block truncate text-xs leading-4 text-[#D5C4AB]/68">
+                      {resolvedAccount.planLabel}
                     </span>
                   </span>
-                </summary>
 
-                <div className="absolute right-0 top-[calc(100%+10px)] z-30 min-w-[260px] rounded-2xl border border-[#514532]/80 bg-[#111111]/98 p-2 shadow-[0_24px_60px_rgba(0,0,0,0.38)]">
-                  <div className="rounded-[14px] border border-[#2D261E] bg-[#171717]/90 px-3 py-3">
-                    {resolvedAccount.displayName ? (
-                      <p className="truncate text-sm font-semibold text-[#F3EAD8]">
-                        {resolvedAccount.displayName}
-                      </p>
-                    ) : null}
+                  <span
+                    className={`text-lg leading-none text-white/78 transition-transform ${
+                      isAccountMenuOpen ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  >
+                    ▾
+                  </span>
+                </button>
 
-                    <p className="truncate text-sm text-[#D5C4AB]/82">
-                      {resolvedAccount.email}
-                    </p>
+                {isAccountMenuOpen ? (
+                  <div
+                    id={accountMenuId}
+                    ref={accountMenuRef}
+                    role="menu"
+                    aria-label="Menu da conta"
+                    className="absolute right-0 top-[calc(100%+10px)] z-[120] w-[260px] max-w-[calc(100vw-32px)] rounded-[18px] border border-[#4A4A4A] bg-[#303030] p-2 text-[#F4F4F4] shadow-[0_24px_70px_rgba(0,0,0,0.5)]"
+                  >
 
-                    <div className="mt-2 inline-flex rounded-full border border-[#514532]/70 bg-[#1D1915] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E7D8BC]">
-                      Plano atual · {resolvedAccount.planLabel}
-                    </div>
-                  </div>
-
-                  <div className="mt-2 flex flex-col gap-1">
                     <Link
                       href="/pricing"
-                      className="rounded-xl px-3 py-2 text-sm text-[#EDE7DA] transition-colors hover:bg-[#1C1B1B] hover:text-[#FFF4DE]"
+                      role="menuitem"
+                      onClick={closeAccountMenu}
+                      className="flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10"
                     >
-                      Ver planos
+                      <span aria-hidden="true" className="w-5 text-center text-base">
+                        ✧
+                      </span>
+                      <span>Upgrade plan</span>
                     </Link>
+
+                    <Link
+                      href="/help"
+                      role="menuitem"
+                      onClick={closeAccountMenu}
+                      className="flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10"
+                    >
+                      <span aria-hidden="true" className="w-5 text-center text-base">
+                        ◎
+                      </span>
+                      <span className="min-w-0 flex-1">Ajuda</span>
+                      <span
+                        aria-hidden="true"
+                        className="text-xl leading-none text-white/78"
+                      >
+                        ›
+                      </span>
+                    </Link>
+
+                    <div className="my-2 h-px bg-white/14" />
 
                     <form
                       onSubmit={(event) => {
                         event.preventDefault();
+                        closeAccountMenu();
                         void handleSignOut();
                       }}
                     >
                       <button
                         type="submit"
-                        className="w-full rounded-xl px-3 py-2 text-left text-sm text-[#D5C4AB]/88 transition-colors hover:bg-[#1C1B1B] hover:text-[#FFF4DE]"
+                        role="menuitem"
+                        className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm font-medium text-white transition-colors hover:bg-white/10"
                       >
-                        Sair
+                        <span aria-hidden="true" className="w-5 text-center text-base">
+                          ↪
+                        </span>
+                        <span>Sair</span>
                       </button>
                     </form>
                   </div>
-                </div>
-              </details>
+                ) : null}
+              </div>
             </>
           ) : (
             <>
