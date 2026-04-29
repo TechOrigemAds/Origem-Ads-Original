@@ -40,7 +40,7 @@ export default function LandingNavbar() {
             data-auth-open="signup"
             data-auth-plan="protecao"
             data-auth-source="navbar-signup"
-            className="landing-cta rounded-xl px-4 py-2.5 text-sm font-bold"
+            className="landing-cta cursor-pointer rounded-xl px-4 py-2.5 text-sm font-bold transition-transform duration-150 active:scale-[0.99]"
           >
             Ver primeira leitura
           </button>
@@ -112,7 +112,7 @@ export default function LandingNavbar() {
               data-auth-open="signup"
               data-auth-plan="protecao"
               data-auth-source="navbar-signup"
-              className="landing-cta w-full rounded-xl px-4 py-3 text-sm font-bold"
+              className="landing-cta w-full cursor-pointer rounded-xl px-4 py-3 text-sm font-bold transition-transform duration-150 active:scale-[0.99]"
               onClick={() => setOpen(false)}
             >
               Ver primeira leitura

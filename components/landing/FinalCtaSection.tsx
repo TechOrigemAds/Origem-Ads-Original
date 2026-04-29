@@ -57,7 +57,7 @@ export default function FinalCtaSection() {
               data-auth-open="signup"
               data-auth-plan="protecao"
               data-auth-source="final-cta"
-              className="landing-cta relative mt-8 inline-flex items-center justify-center rounded-2xl px-8 py-4 text-base font-bold"
+              className="landing-cta relative mt-8 inline-flex cursor-pointer items-center justify-center rounded-2xl px-8 py-4 text-base font-bold transition-transform duration-150 active:scale-[0.99]"
             >
               {finalCta.primaryCtaLabel}
             </button>

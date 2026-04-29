@@ -22,7 +22,7 @@ export default function FAQSection() {
           {(faq.items ?? []).map((item, index) => (
             <Reveal key={item.id} delayMs={index * 70}>
               <details
-                className="group overflow-hidden rounded-[24px] border transition-all"
+                className="group overflow-hidden rounded-[24px] border transition-[border-color,box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5"
                 style={{
                   borderColor: "rgba(255,255,255,0.08)",
                   background:
@@ -44,7 +44,20 @@ export default function FAQSection() {
                       color: "var(--oa-text-secondary)",
                     }}
                   >
-                    ⌄
+                    <svg
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      aria-hidden="true"
+                      className="h-4 w-4"
+                    >
+                      <path
+                        d="M5.5 7.5L10 12l4.5-4.5"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
                   </span>
                 </summary>
 

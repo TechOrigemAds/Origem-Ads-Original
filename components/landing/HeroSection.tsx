@@ -55,7 +55,7 @@ export default function HeroSection() {
                     data-auth-open="signup"
                     data-auth-plan="protecao"
                     data-auth-source="hero-primary"
-                    className="landing-cta inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold sm:w-auto"
+                    className="landing-cta inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold transition-transform duration-150 active:scale-[0.99] sm:w-auto"
                   >
                     {hero.primaryCtaLabel ?? ""}
                     <span aria-hidden="true">→</span>
@@ -63,7 +63,7 @@ export default function HeroSection() {
 
                   <Link
                     href="/pricing"
-                    className="inline-flex w-full items-center justify-center rounded-xl border px-6 py-3.5 text-sm font-semibold transition-all hover:-translate-y-0.5 sm:w-auto"
+                    className="inline-flex w-full cursor-pointer items-center justify-center rounded-xl border px-6 py-3.5 text-sm font-semibold transition-all transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0 sm:w-auto"
                     style={{
                       borderColor: "rgba(255,255,255,0.10)",
                       background: "rgba(255,255,255,0.04)",

@@ -76,16 +76,6 @@ export default function LandingFooter() {
                   >
                     Entrar
                   </Link>
-
-                  <button
-                    type="button"
-                    data-auth-open="signup"
-                    data-auth-plan="protecao"
-                    data-auth-source="footer-signup"
-                    className="w-fit text-left text-sm font-semibold transition-colors hover:text-[var(--oa-text-primary)]"
-                    style={{ color: "var(--oa-amber-hover)" }}
-                  >
-                  </button>
                 </div>
               </div>
 
@@ -118,14 +108,14 @@ export default function LandingFooter() {
 
             <div className="flex flex-wrap items-center gap-4">
               <a
-                href="#"
+                href="/legal/privacy"
                 className="transition-colors hover:text-[var(--oa-text-primary)]"
                 style={{ color: "var(--oa-text-muted)" }}
               >
                 Privacidade
               </a>
               <a
-                href="#"
+                href="/legal/terms"
                 className="transition-colors hover:text-[var(--oa-text-primary)]"
                 style={{ color: "var(--oa-text-muted)" }}
               >
