@@ -5,6 +5,7 @@ import {
   DEFAULT_POST_SIGNUP_REDIRECT,
   getPostAuthRedirect,
   hasAcceptedLegal,
+  normalizeAuthIntent,
   normalizePlan,
   resolveOAuthRedirect,
 } from "@/lib/auth-redirect";
@@ -45,6 +46,7 @@ export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const origin = requestUrl.origin;
   const code = requestUrl.searchParams.get("code");
+  const intent = normalizeAuthIntent(requestUrl.searchParams.get("intent"));
   const nextTarget = getPostAuthRedirect(requestUrl.searchParams.get("next"));
   const plan = normalizePlan(requestUrl.searchParams.get("plan"));
   const legalAccepted = hasAcceptedLegal(requestUrl.searchParams.get("legal"));
@@ -67,7 +69,9 @@ export async function GET(request: NextRequest) {
     plan,
   });
 
-  const isSignupFlow = redirectTarget.startsWith(DEFAULT_POST_SIGNUP_REDIRECT);
+  const isSignupFlow =
+    intent === "signup" &&
+    redirectTarget.startsWith(DEFAULT_POST_SIGNUP_REDIRECT);
 
   if (isSignupFlow) {
     if (!legalAccepted) {
