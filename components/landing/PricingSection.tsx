@@ -404,7 +404,7 @@ export default function PricingSection() {
         </div>
 
         <div
-          className="mt-14 grid gap-6 rounded-[22px] px-5 py-9 text-center sm:grid-cols-3 sm:px-8"
+          className="mt-12 grid gap-5 rounded-2xl px-4 py-7 text-center sm:grid-cols-3 sm:px-7"
           style={{
             background:
               "color-mix(in srgb, var(--oa-surface-high) 56%, transparent)",
@@ -418,11 +418,11 @@ export default function PricingSection() {
           ].map((item) => (
             <div
               key={item.label}
-              className="flex flex-col items-center gap-4"
+              className="flex flex-col items-center gap-3"
               style={{ color: "var(--oa-text-secondary)" }}
             >
               <span
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full border [&>svg]:h-5 [&>svg]:w-5"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border [&>svg]:h-[18px] [&>svg]:w-[18px]"
                 style={{
                   borderColor:
                     "color-mix(in srgb, var(--oa-outline-variant) 54%, transparent)",
@@ -434,7 +434,7 @@ export default function PricingSection() {
               >
                 {item.icon}
               </span>
-              <span className="text-xs font-semibold uppercase tracking-[0.12em]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.12em]">
                 {item.label}
               </span>
             </div>
