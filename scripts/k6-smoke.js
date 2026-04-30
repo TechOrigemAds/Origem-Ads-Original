@@ -1,60 +1,56 @@
 import http from "k6/http";
 import { check, sleep } from "k6";
 
-const BASE_URL = (__ENV.BASE_URL || "https://origem-ads-original-u5ll.vercel.app/").replace(/\/$/, "");
-const TENANT_ID = __ENV.TENANT_ID || "";
-const BEARER_TOKEN = __ENV.BEARER_TOKEN || "";
+const rawBaseUrl = __ENV.BASE_URL || "";
+
+if (!rawBaseUrl) {
+  throw new Error("BASE_URL is required. Refusing to run k6 smoke without an explicit target.");
+}
+
+const BASE_URL = rawBaseUrl.replace(/\/$/, "");
+const IS_LOCAL_TARGET = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(BASE_URL);
+const ALLOW_REMOTE_LOAD = __ENV.ALLOW_REMOTE_LOAD === "1";
+
+if (!IS_LOCAL_TARGET && !ALLOW_REMOTE_LOAD) {
+  throw new Error(
+    "Remote k6 smoke requires ALLOW_REMOTE_LOAD=1. Refusing to hit a remote target by accident."
+  );
+}
+
+const PUBLIC_READONLY_ROUTES = (__ENV.PUBLIC_READONLY_ROUTES || "/legal/privacy,/legal/terms")
+  .split(",")
+  .map((route) => route.trim())
+  .filter(Boolean);
+
+if (PUBLIC_READONLY_ROUTES.length === 0) {
+  throw new Error("PUBLIC_READONLY_ROUTES must include at least one route.");
+}
 
 export const options = {
   vus: Number(__ENV.VUS || 1),
-  iterations: Number(__ENV.ITERATIONS || 3),
+  iterations: Number(__ENV.ITERATIONS || PUBLIC_READONLY_ROUTES.length),
   thresholds: {
-    http_req_failed: ["rate<0.10"],
-    http_req_duration: ["p(95)<2000"],
-    checks: ["rate>0.95"],
+    http_req_failed: ["rate<0.01"],
+    http_req_duration: ["p(95)<1500"],
+    checks: ["rate>0.99"],
   },
 };
 
-function buildRadarHeaders() {
-  const headers = { Accept: "application/json" };
+const expectedStatuses = http.expectedStatuses({ min: 200, max: 399 });
 
-  if (BEARER_TOKEN) {
-    headers.Authorization = `Bearer ${BEARER_TOKEN}`;
-  }
-
-  if (TENANT_ID) {
-    headers["x-tenant-id"] = TENANT_ID;
-  }
-
-  return headers;
+function pickRoute() {
+  return PUBLIC_READONLY_ROUTES[__ITER % PUBLIC_READONLY_ROUTES.length];
 }
 
-const radarExpectedStatuses = http.expectedStatuses({ min: 200, max: 399 }, 400, 401, 403);
-
-export default function k6Smoke() {
-  const homeRes = http.get(`${BASE_URL}/`, { tags: { name: "home" } });
-  check(homeRes, {
-    "home status 200-399": (r) => r.status >= 200 && r.status < 400,
+export default function k6PublicReadonlySmoke() {
+  const route = pickRoute();
+  const response = http.get(`${BASE_URL}${route}`, {
+    responseCallback: expectedStatuses,
+    tags: { name: route, surface: "public-readonly" },
   });
 
-  const loginRes = http.get(`${BASE_URL}/login`, { tags: { name: "login" } });
-  check(loginRes, {
-    "login status 200-399": (r) => r.status >= 200 && r.status < 400,
-  });
-
-  const radarQuery = TENANT_ID ? `?tenant_id=${encodeURIComponent(TENANT_ID)}` : "";
-  const radarRes = http.get(`${BASE_URL}/api/radar${radarQuery}`, {
-    headers: buildRadarHeaders(),
-    responseCallback: radarExpectedStatuses,
-    tags: { name: "radar" },
-  });
-
-  const expectedRadarStatus = BEARER_TOKEN && TENANT_ID
-    ? radarRes.status === 200
-    : [400, 401, 403].includes(radarRes.status);
-
-  check(radarRes, {
-    "radar expected status": () => expectedRadarStatus,
+  check(response, {
+    "public readonly status 200-399": (r) => r.status >= 200 && r.status < 400,
   });
 
   sleep(1);
