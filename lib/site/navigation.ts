@@ -1,4 +1,4 @@
-﻿export type SiteNavItem = {
+export type SiteNavItem = {
   href: string;
   label: string;
   aliases?: string[];
@@ -29,7 +29,7 @@ export const productPrimaryNav: SiteNavItem[] = [
   {
     href: "/preview",
     label: "Leitura",
-    aliases: ["/preview", "/paywall", "/analyzing"],
+    aliases: ["/preview", "/paywall"],
   },
   {
     href: "/connect-ads",

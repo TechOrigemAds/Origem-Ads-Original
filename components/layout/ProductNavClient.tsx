@@ -296,7 +296,7 @@ export default function ProductNavClient({
         <div className="flex flex-wrap items-center justify-start gap-2 xl:justify-end">
           {resolvedAccount ? (
             <>
-<div className="relative">
+        <div className="relative">
                 <button
                   ref={accountMenuButtonRef}
                   type="button"
