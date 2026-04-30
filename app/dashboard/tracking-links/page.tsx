@@ -95,35 +95,11 @@ function resolvePreviewCtaState(
   };
 }
 
-function formatDate(value: string | null): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(date);
-}
-
 function destinationLabel(item: TrackingLinkItem): string {
   if (item.destination_type === "whatsapp") {
     return item.phone_number ? `WhatsApp · ${item.phone_number}` : "WhatsApp";
   }
   return item.destination_url || "URL externa";
-}
-
-function shortPublicPath(item: TrackingLinkItem): string {
-  if (item.slug) return `/r/${item.slug}`;
-  return item.public_tracking_url || "Sem URL pública";
-}
-
-function sourceLabel(item: TrackingLinkItem): string {
-  if (item.utm_source?.trim()) return item.utm_source.trim();
-  if (item.destination_type === "whatsapp") return "WhatsApp";
-  return "Origem direta";
-}
-
-function campaignLabel(item: TrackingLinkItem): string {
-  if (item.utm_campaign?.trim()) return item.utm_campaign.trim();
-  if (item.campaign_id?.trim()) return `Campanha ${item.campaign_id.trim()}`;
-  return "Sem campanha";
 }
 
 function hasBinding(item: TrackingLinkItem): boolean {
@@ -620,48 +596,13 @@ export default function DashboardTrackingLinksPage() {
               </span>
             </div>
 
-            <p className="mt-2 truncate font-mono text-xs text-[#8D8273]">
-              {shortPublicPath(item)}
-            </p>
           </div>
         </div>
 
-        <div className="mt-4 grid gap-3 rounded-[16px] border border-white/6 bg-white/[0.02] p-3.5 sm:grid-cols-2">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.16em] text-[#8D8273]">
-              Destino
-            </p>
-            <p className="mt-1 text-sm font-medium text-[#F4EFE8]">
-              {destinationLabel(item)}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.16em] text-[#8D8273]">
-              Canal
-            </p>
-            <p className="mt-1 text-sm font-medium text-[#F4EFE8]">
-              {sourceLabel(item)}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.16em] text-[#8D8273]">
-              Campanha
-            </p>
-            <p className="mt-1 text-sm font-medium text-[#F4EFE8]">
-              {campaignLabel(item)}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.16em] text-[#8D8273]">
-              Criada em
-            </p>
-            <p className="mt-1 text-sm font-medium text-[#F4EFE8]">
-              {formatDate(item.created_at)}
-            </p>
-          </div>
+        <div className="mt-3 rounded-[15px] border border-white/6 bg-white/[0.018] px-3 py-2.5">
+          <p className="truncate text-sm font-medium text-[#F4EFE8]">
+            {destinationLabel(item)}
+          </p>
         </div>
 
         <div className="mt-4 mt-auto">
