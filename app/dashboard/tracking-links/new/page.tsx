@@ -411,19 +411,19 @@ export default function NewTrackingLinkPage() {
 
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="max-w-3xl">
-              <p className={authTheme.overline}>
-                {createdUrl ? "Link criado" : "Novo link"}
-              </p>
+              {createdUrl ? (
+                <p className={authTheme.overline}>Link criado</p>
+              ) : null}
               <h1 className="mt-3 text-4xl font-semibold tracking-tight text-[#F7F3EE] sm:text-5xl">
                 {createdUrl
                   ? "Seu link está pronto"
                   : "Criar link de rastreamento"}
               </h1>
-              <p className="mt-4 max-w-2xl text-sm leading-7 text-[#D5C4AB]/78 sm:text-base">
-                {createdUrl
-                  ? "Agora ele precisa circular no canal certo. A leitura só nasce quando esse link gera clique, conversa ou venda."
-                  : "Use um link por campanha, anúncio ou canal. Menos explicação, mais uso real."}
-              </p>
+              {createdUrl ? (
+                <p className="mt-4 max-w-2xl text-sm leading-7 text-[#D5C4AB]/78 sm:text-base">
+                  Agora ele precisa circular no canal certo. A leitura só nasce quando esse link gera clique, conversa ou venda.
+                </p>
+              ) : null}
             </div>
 
             <Link
@@ -495,18 +495,9 @@ export default function NewTrackingLinkPage() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="min-w-0">
-                <div className="rounded-[34px] border border-white/8 bg-[linear-gradient(180deg,rgba(20,20,21,0.96),rgba(11,11,12,0.96))] p-6 shadow-[0_30px_90px_rgba(0,0,0,0.34)] sm:p-8">
-                  <div className="space-y-8">
-                    <div className="space-y-4">
-                      <div>
-                        <p className="text-[11px] uppercase tracking-[0.16em] text-[#C9BBA2]/50">
-                          Identificação
-                        </p>
-                        <h2 className="mt-2 text-2xl font-semibold text-[#F7F3EE]">
-                          Como você vai reconhecer essa origem
-                        </h2>
-                      </div>
-
+                <div className="rounded-[34px] border border-white/8 bg-[linear-gradient(180deg,rgba(20,20,21,0.96),rgba(11,11,12,0.96))] px-6 py-5 shadow-[0_30px_90px_rgba(0,0,0,0.34)] sm:px-8 sm:py-6">
+                  <div className="space-y-7">
+                    <div className="space-y-3">
                       <label className="block">
                         <span className="text-sm font-medium text-[#E5E2E1]">
                           Nome do link
@@ -521,14 +512,11 @@ export default function NewTrackingLinkPage() {
                       </label>
                     </div>
 
-                    <div className="space-y-5 border-t border-white/6 pt-8">
+                    <div className="space-y-5 border-t border-white/6 pt-7">
                       <div className="flex flex-wrap items-center justify-between gap-4">
                         <div>
-                          <p className="text-[11px] uppercase tracking-[0.16em] text-[#C9BBA2]/50">
-                            Destino
-                          </p>
-                          <h3 className="mt-2 text-xl font-semibold text-[#F7F3EE]">
-                            Para onde esse link vai
+                          <h3 className="text-xl font-semibold text-[#F7F3EE]">
+                            Para onde o cliente vai ao clicar?
                           </h3>
                         </div>
 
@@ -703,18 +691,7 @@ export default function NewTrackingLinkPage() {
                 </div>
               </div>
 
-              {!createdUrl ? (
-                <div className="rounded-[34px] border border-white/8 bg-white/[0.02] p-6">
-                  <p className="text-[11px] uppercase tracking-[0.18em] text-[#C9BBA2]/48">
-                    Como usar bem
-                  </p>
-                  <div className="mt-4 space-y-4 text-sm leading-7 text-[#D5C4AB]/80">
-                    <p>Crie um link por origem real.</p>
-                    <p>Publique esse link no anúncio, bio ou post certo.</p>
-                    <p>A leitura só aparece depois do primeiro sinal real.</p>
-                  </div>
-                </div>
-              ) : (
+              {createdUrl ? (
                 <>
                   <div className="rounded-[34px] border border-white/8 bg-white/[0.02] p-6">
                     <p className="text-[11px] uppercase tracking-[0.18em] text-[#C9BBA2]/48">
@@ -749,7 +726,7 @@ export default function NewTrackingLinkPage() {
                     </div>
                   </div>
                 </>
-              )}
+              ) : null}
 
               {errorMessage ? (
                 <div className={`${authTheme.errorBox} !mt-5`}>{errorMessage}</div>
