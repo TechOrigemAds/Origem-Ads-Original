@@ -26,6 +26,7 @@ type NavAccountResponse = {
   displayName: string | null;
   planCode: PlanCode;
   planLabel: string;
+  hasActiveAccess: boolean;
 };
 
 function readString(value: unknown): string | null {
@@ -131,7 +132,7 @@ async function resolveTenantIdForUser(
 async function resolvePlanForTenant(
   supabase: Awaited<ReturnType<typeof createClient>>,
   tenantId: string
-): Promise<{ planCode: PlanCode; planLabel: string }> {
+): Promise<{ planCode: PlanCode; planLabel: string; hasActiveAccess: boolean }> {
   const subscriptionsQuery = supabase
     .from("subscriptions")
     .select(
@@ -195,6 +196,7 @@ async function resolvePlanForTenant(
   return {
     planCode: resolved.planCode,
     planLabel: getPlanDefinition(resolved.planCode).label,
+    hasActiveAccess: resolved.source === "subscriptions",
   };
 }
 
@@ -226,17 +228,22 @@ export async function GET() {
       displayName,
       planCode: fallbackPlanCode,
       planLabel: getPlanDefinition(fallbackPlanCode).label,
+      hasActiveAccess: false,
     };
 
     return NextResponse.json(payload);
   }
 
-  const { planCode, planLabel } = await resolvePlanForTenant(supabase, tenantId);
+  const { planCode, planLabel, hasActiveAccess } = await resolvePlanForTenant(
+    supabase,
+    tenantId
+  );
   const payload: NavAccountResponse = {
     email,
     displayName,
     planCode,
     planLabel,
+    hasActiveAccess,
   };
 
   return NextResponse.json(payload);

@@ -12,6 +12,7 @@ type NavAccount = {
   displayName: string | null;
   planCode: "protecao" | "lucro";
   planLabel: string;
+  hasActiveAccess: boolean;
 };
 
 type ProductNavProps = {
@@ -37,13 +38,6 @@ function navItemClassName(active: boolean): string {
     : "border-[#514532]/70 bg-[#171717]/80 text-[#D5C4AB]/85 hover:border-[#6B5B43] hover:bg-[#1E1D1C] hover:text-[#EDE7DA]";
 }
 
-function badgeClassName(planCode: "protecao" | "lucro" | null): string {
-  if (planCode === "lucro") {
-    return "border-[#FFB800]/40 bg-[#FFB800]/12 text-[#FFE3A8] hover:border-[#FFB800]/55 hover:bg-[#FFB800]/16";
-  }
-
-  return "border-[#5C5140]/80 bg-[#211D18]/85 text-[#E7D8BC] hover:border-[#78684B] hover:bg-[#27211B]";
-}
 
 function truncateEmail(email: string): string {
   const [localPart, domainPart = ""] = email.split("@");
@@ -85,6 +79,27 @@ function getAccountName(account: NavAccount): string {
   return account.email.split("@")[0] || "Conta Origem Ads";
 }
 
+function buildProductNavItems(hasActiveAccess: boolean): SiteNavItem[] {
+  const radarItem = productPrimaryNav.find((item) => item.href === "/dashboard/radar");
+  const linksItem = productPrimaryNav.find(
+    (item) => item.href === "/dashboard/tracking-links"
+  );
+  const readingItem = productPrimaryNav.find((item) => item.href === "/preview");
+  const connectionsItem = productPrimaryNav.find((item) => item.href === "/connect-ads");
+
+  if (!linksItem || !connectionsItem || (!hasActiveAccess && !readingItem) || (hasActiveAccess && !radarItem)) {
+    throw new Error(
+      "ProductNavClient: required productPrimaryNav items not found for access-based navigation."
+    );
+  }
+
+  if (hasActiveAccess) {
+    return [radarItem!, linksItem!, connectionsItem!];
+  }
+
+  return [readingItem!, linksItem!, connectionsItem!];
+}
+
 function parseNavAccount(value: unknown): NavAccount | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return null;
@@ -107,6 +122,7 @@ function parseNavAccount(value: unknown): NavAccount | null {
         : null;
   const planLabel =
     typeof candidate.planLabel === "string" ? candidate.planLabel.trim() : "";
+  const hasActiveAccess = candidate.hasActiveAccess === true;
 
   if (!email || !planCode || !planLabel) {
     return null;
@@ -117,6 +133,7 @@ function parseNavAccount(value: unknown): NavAccount | null {
     displayName,
     planCode,
     planLabel,
+    hasActiveAccess,
   };
 }
 
@@ -259,7 +276,7 @@ export default function ProductNavClient({
         </Link>
 
         <nav className="flex flex-wrap gap-2">
-          {productPrimaryNav.map((item) => {
+          {buildProductNavItems(resolvedAccount?.hasActiveAccess === true).map((item) => {
             const active = isActive(pathname, item);
 
             return (
@@ -279,16 +296,7 @@ export default function ProductNavClient({
         <div className="flex flex-wrap items-center justify-start gap-2 xl:justify-end">
           {resolvedAccount ? (
             <>
-              <Link
-                href="/pricing"
-                className={`hidden rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors ${badgeClassName(
-                  resolvedAccount.planCode
-                )}`}
-              >
-                {resolvedAccount.planLabel}
-              </Link>
-
-              <div className="relative">
+<div className="relative">
                 <button
                   ref={accountMenuButtonRef}
                   type="button"
