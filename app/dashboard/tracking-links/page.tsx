@@ -239,14 +239,6 @@ function SectionHeader({
   );
 }
 
-function EmptySection({ message }: { message: string }) {
-  return (
-    <div className="rounded-[18px] border border-dashed border-white/8 bg-white/[0.02] px-5 py-6 text-sm text-[#A79A88]">
-      {message}
-    </div>
-  );
-}
-
 export default function DashboardTrackingLinksPage() {
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<TrackingLinkItem[]>([]);

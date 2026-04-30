@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -88,26 +88,12 @@ function formatDateTime(value: string | null): string {
   }).format(date);
 }
 
-function formatShortDate(value: string | null): string {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(date);
-}
-
 function formatMoney(value: number | null): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "-";
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
   }).format(value);
-}
-
-function formatConfidenceScore(value: number | null): string {
-  if (typeof value !== "number" || !Number.isFinite(value)) return "-";
-  const normalized = value >= 0 && value <= 1 ? value : value > 1 && value <= 100 ? value / 100 : null;
-  if (normalized === null) return "-";
-  return `${Math.round(normalized * 100)}%`;
 }
 
 function getInvestmentSourceLabel(source: InvestmentSource): string {
@@ -177,26 +163,6 @@ function TimelineItem({
   );
 }
 
-
-function EmptyState({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="rounded-[18px] border border-white/6 bg-white/[0.02] px-5 py-6">
-      <div className="flex items-start gap-3">
-        <div className="mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full bg-white/30" />
-        <div>
-          <p className="text-sm font-medium text-[#F7F3EE]">{title}</p>
-          <p className="mt-2 text-sm leading-6 text-[#D5C4AB]/68">{description}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function ContextLine({
   label,
@@ -301,7 +267,6 @@ export default function TrackingLinkDetailPage() {
   const latestSession = detail?.latest_tracking_session ?? null;
   const latestSale = detail?.latest_sale ?? null;
   const latestAttribution = detail?.latest_attribution ?? null;
-  const decisionContext = detail?.decision_context ?? null;
 
   useEffect(() => {
     if (!investment) return;
@@ -567,39 +532,24 @@ export default function TrackingLinkDetailPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#0A0A0B] px-4 py-8 text-[#F7F3EE] sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[#0A0A0B] px-4 py-6 text-[#F7F3EE] sm:px-6 lg:px-8">
       <div className="pointer-events-none fixed inset-x-0 top-0 h-56 bg-[radial-gradient(circle_at_top,rgba(255,210,120,0.06),transparent_38%)]" />
       <div className="pointer-events-none fixed right-0 top-0 h-80 w-[560px] bg-[radial-gradient(circle_at_top_right,rgba(130,180,160,0.05),transparent_60%)]" />
 
       <div className="relative mx-auto max-w-[1240px]">
         <ProductNav />
 
-        <section className="mt-5 rounded-[28px] border border-white/7 bg-[linear-gradient(180deg,rgba(18,18,20,0.94),rgba(11,11,12,0.98))] p-6 shadow-[0_28px_90px_rgba(0,0,0,0.34)] backdrop-blur-sm sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
+        <section className="mt-4 rounded-[26px] border border-white/7 bg-[linear-gradient(180deg,rgba(18,18,20,0.94),rgba(11,11,12,0.98))] p-4 shadow-[0_24px_70px_rgba(0,0,0,0.30)] backdrop-blur-sm sm:p-5">
+          {!item ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <Link
                 href="/dashboard/tracking-links"
-                className="inline-flex min-h-11 items-center justify-center rounded-[13px] border border-white/8 bg-white/[0.025] px-5 text-sm text-[#E5E2E1] transition hover:bg-white/[0.05]"
+                className="inline-flex min-h-10 items-center justify-center rounded-[13px] border border-white/8 bg-white/[0.025] px-4 text-sm text-[#E5E2E1] transition hover:bg-white/[0.05]"
               >
                 Voltar
               </Link>
-              {item ? (
-                <button
-                  type="button"
-                  onClick={handleToggleActive}
-                  disabled={updatingAction !== null}
-                  className="inline-flex min-h-11 items-center justify-center rounded-[13px] border border-white/10 bg-white/[0.03] px-5 text-sm text-[#E5E2E1] transition hover:bg-white/[0.05] disabled:opacity-60"
-                >
-                  {updatingAction
-                    ? "Atualizando..."
-                    : isActive
-                      ? "Desativar"
-                      : "Reativar"}
-                </button>
-              ) : null}
             </div>
-          </div>
-
+          ) : null}
           {errorMessage ? (
             <div className="mt-5 rounded-[21px] border border-red-500/35 bg-red-500/10 px-5 py-3 text-sm text-red-200">
               {errorMessage}
@@ -619,35 +569,58 @@ export default function TrackingLinkDetailPage() {
           ) : null}
 
           {!loading && item ? (
-            <div className="mt-8 space-y-8">
-              <section className="space-y-4 border-b border-white/8 pb-6">
-                <div className="flex flex-wrap items-center gap-3">
-                  <StatusBadge active={isActive} />
-                  <h1 className="text-[30px] font-semibold tracking-tight text-[#F7F3EE] sm:text-[34px]">
-                    {item.name?.trim() || "Origem sem nome"}
-                  </h1>
-                </div>
+            <div className="mt-4 space-y-5">
+              <section className="border-b border-white/8 pb-4">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <StatusBadge active={isActive} />
+                      <h1 className="min-w-0 truncate text-[30px] font-semibold tracking-tight text-[#F7F3EE] sm:text-[34px]">
+                        {item.name?.trim() || "Origem sem nome"}
+                      </h1>
+                    </div>
 
-                <div className="flex flex-wrap items-center gap-3 rounded-[18px] border border-white/6 bg-white/[0.025] px-4 py-3">
-                  <p className="min-w-0 flex-1 truncate text-sm text-[#D5C4AB]/72">
-                    {item.slug ? `/r/${item.slug}` : "Sem slug"}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(item.public_tracking_url, "public-link")}
-                    className="inline-flex min-h-9 items-center justify-center rounded-[12px] border border-white/10 bg-white/[0.03] px-4 text-sm text-[#E5E2E1] transition hover:bg-white/[0.05]"
-                  >
-                    {copiedKey === "public-link" ? "Copiado" : "Copiar"}
-                  </button>
-                  <span className="text-xs text-[#D5C4AB]/54">Criado em {formatShortDate(item.created_at)}</span>
+                    <div className="mt-3 flex min-h-11 items-center gap-3 rounded-[15px] border border-white/6 bg-white/[0.025] px-4 py-2">
+                      <p className="min-w-0 flex-1 truncate font-mono text-sm text-[#D5C4AB]/76">
+                        {item.slug ? `/r/${item.slug}` : "Sem slug"}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(item.public_tracking_url, "public-link")}
+                        className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-[12px] border border-white/10 bg-white/[0.03] px-4 text-sm text-[#E5E2E1] transition hover:bg-white/[0.05]"
+                      >
+                        {copiedKey === "public-link" ? "Copiado" : "Copiar"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap gap-2 lg:justify-end">
+                    <Link
+                      href="/dashboard/tracking-links"
+                      className="inline-flex min-h-10 items-center justify-center rounded-[13px] border border-white/8 bg-white/[0.025] px-4 text-sm text-[#E5E2E1] transition hover:bg-white/[0.05]"
+                    >
+                      Voltar
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={handleToggleActive}
+                      disabled={updatingAction !== null}
+                      className="inline-flex min-h-10 items-center justify-center rounded-[13px] border border-white/10 bg-white/[0.03] px-4 text-sm text-[#E5E2E1] transition hover:bg-white/[0.05] disabled:opacity-60"
+                    >
+                      {updatingAction
+                        ? "Atualizando..."
+                        : isActive
+                          ? "Desativar"
+                          : "Reativar"}
+                    </button>
+                  </div>
                 </div>
               </section>
-
-              <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_320px]">
-                <section className="rounded-[22px] border border-[#7E6940]/22 bg-[linear-gradient(180deg,rgba(27,24,18,0.94),rgba(16,15,12,0.98))] p-6 shadow-[0_16px_50px_rgba(0,0,0,0.22)]">
+              <section className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_320px]">
+                <section className="rounded-[20px] border border-[#7E6940]/22 bg-[linear-gradient(180deg,rgba(27,24,18,0.94),rgba(16,15,12,0.98))] p-5 shadow-[0_14px_42px_rgba(0,0,0,0.20)]">
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/44">Investimento</p>
-                    <p className="mt-3 text-[42px] font-semibold leading-none tracking-tight text-[#F7F3EE] tabular-nums">
+                    <p className="mt-2 text-[38px] font-semibold leading-none tracking-tight text-[#F7F3EE] tabular-nums">
                       {investment?.value == null ? "Não informado" : formatMoney(investment.value)}
                     </p>
                     <p className="mt-3 text-sm text-[#D5C4AB]/72">
@@ -658,7 +631,7 @@ export default function TrackingLinkDetailPage() {
                     </p>
                   </div>
 
-                  <div className="mt-5 rounded-[18px] border border-white/6 bg-black/18 p-5">
+                  <div className="mt-4 rounded-[16px] border border-white/6 bg-black/18 p-4">
                     <div className="flex flex-wrap items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] p-1">
                       <button
                         type="button"
@@ -726,12 +699,12 @@ export default function TrackingLinkDetailPage() {
                   </div>
                 </section>
 
-                <section className="rounded-[22px] border border-emerald-300/16 bg-[linear-gradient(180deg,rgba(13,26,23,0.95),rgba(10,16,15,0.99))] p-6 shadow-[0_16px_50px_rgba(0,0,0,0.20)]">
+                <section className="rounded-[20px] border border-emerald-300/16 bg-[linear-gradient(180deg,rgba(13,26,23,0.95),rgba(10,16,15,0.99))] p-5 shadow-[0_14px_42px_rgba(0,0,0,0.18)]">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                      <p className="text-[11px] uppercase tracking-[0.18em] text-emerald-100/62">Contexto e venda</p>
-                      <p className="mt-3 text-[34px] font-semibold leading-none tracking-tight text-[#F7F3EE]">
-                        {saleContextReady ? "Contexto pronto" : "Aguardando sinal"}
+                      <p className="text-[11px] uppercase tracking-[0.18em] text-emerald-100/62">Registrar venda</p>
+                      <p className="mt-2 text-[30px] font-semibold leading-none tracking-tight text-[#F7F3EE]">
+                        {saleContextReady ? "Contexto pronto" : "Aguardando conversa"}
                       </p>
                       <p className="mt-3 text-sm text-[#D5F2E8]/72">
                         {saleBlockedReason || `Sessão válida até ${formatDateTime(latestSession?.expires_at || null)}.`}
@@ -749,7 +722,7 @@ export default function TrackingLinkDetailPage() {
                     </span>
                   </div>
 
-                  <div className={`mt-5 transition-opacity ${saleContextReady ? "opacity-100" : "opacity-55"}`}>
+                  <div className={`mt-4 transition-opacity ${saleContextReady ? "opacity-100" : "opacity-55"}`}>
                     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
                       <div>
                         <label className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Valor da venda</label>
@@ -777,13 +750,7 @@ export default function TrackingLinkDetailPage() {
                     </div>
                   </div>
 
-                  <div className="mt-5 rounded-[18px] border border-white/6 bg-black/20 px-4 py-2">
-                    <ContextLine label="tracking_id" value={saleTrackingId || "-"} />
-                    <ContextLine
-                      label="Expiração"
-                      value={formatDateTime(latestSession?.expires_at || null)}
-                    />
-                  </div>
+
 
                   {saleErrorMessage ? (
                     <div className="mt-3 rounded-[13px] border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-200">
@@ -798,49 +765,26 @@ export default function TrackingLinkDetailPage() {
                   ) : null}
                 </section>
 
-                <section className="rounded-[22px] border border-white/7 bg-[linear-gradient(180deg,rgba(255,255,255,0.025),rgba(255,255,255,0.015))] p-5 shadow-[0_14px_34px_rgba(0,0,0,0.18)]">
-                  <p className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Saúde do link</p>
-                  <p className="mt-3 text-[30px] font-semibold leading-none tracking-tight text-[#F7F3EE]">
+                <section className="rounded-[20px] border border-white/7 bg-[linear-gradient(180deg,rgba(255,255,255,0.025),rgba(255,255,255,0.015))] p-5 shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Último resultado</p>
+                  <p className="mt-2 text-[28px] font-semibold leading-none tracking-tight text-[#F7F3EE]">
                     {latestSignalLabel}
                   </p>
                   <p className="mt-3 text-sm text-[#D5C4AB]/72">{formatDateTime(lastSignalAt)}</p>
 
                   <div className="mt-5 rounded-[18px] border border-white/6 bg-black/20 px-4 py-2">
                     <ContextLine label="Última venda" value={latestSaleValue} />
-                    <ContextLine label="Ad vinculado" value={item.ad_id || "-"} />
+
                   </div>
 
-                  <div className="mt-5 rounded-[18px] border border-white/6 bg-black/20 px-4 py-2">
-                    <ContextLine
-                      label="Decisão atual"
-                      value={
-                        decisionContext?.decision?.toUpperCase() ||
-                        decisionContext?.action?.toUpperCase() ||
-                        "Sem decisão recente"
-                      }
-                    />
-                    <ContextLine
-                      label="Confiança"
-                      value={formatConfidenceScore(decisionContext?.confidence_score ?? null)}
-                    />
-                    <ContextLine
-                      label="Explicação"
-                      value={decisionContext?.explanation || "Aguardando sinais para gerar explicação."}
-                    />
-                  </div>
+
                 </section>
               </section>
 
-              <section className="rounded-[22px] border border-white/7 bg-[linear-gradient(180deg,rgba(255,255,255,0.025),rgba(255,255,255,0.015))] p-5 shadow-[0_14px_34px_rgba(0,0,0,0.18)]">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Histórico desta origem</p>
-                    <p className="mt-2 text-sm text-[#D5C4AB]/66">
-                      Use esta seção apenas quando precisar auditar o que aconteceu por último.
-                    </p>
-                  </div>
-                </div>
-
+              <details className="rounded-[22px] border border-white/7 bg-[linear-gradient(180deg,rgba(255,255,255,0.025),rgba(255,255,255,0.015))] p-5 shadow-[0_14px_34px_rgba(0,0,0,0.18)]">
+                <summary className="cursor-pointer list-none text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/52 transition hover:text-[#F7F3EE]">
+                  Detalhes técnicos
+                </summary>
                 <div className="mt-5 grid gap-6 xl:grid-cols-2">
                   <div className="space-y-4 rounded-[18px] border border-white/6 bg-black/18 p-5">
                     <TimelineItem
@@ -861,7 +805,7 @@ export default function TrackingLinkDetailPage() {
                   </div>
 
                   <div className="rounded-[18px] border border-white/6 bg-black/18 p-5">
-                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Resumo técnico</p>
+                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Técnico</p>
                     <div className="mt-2">
                       <ContextLine label="Último sinal" value={latestSignalLabel} />
                       <ContextLine label="Investimento" value={formatMoney(investment?.value ?? null)} />
@@ -869,7 +813,7 @@ export default function TrackingLinkDetailPage() {
                     </div>
                   </div>
                 </div>
-              </section>
+              </details>
             </div>
           ) : null}
         </section>
@@ -877,3 +821,4 @@ export default function TrackingLinkDetailPage() {
     </main>
   );
 }
+
