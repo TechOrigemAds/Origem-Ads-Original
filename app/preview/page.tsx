@@ -109,7 +109,7 @@ function resolvePartialNextStep(params: {
   ) {
     return {
       href: "/dashboard/tracking-links/new",
-      label: "Criar novo link",
+      label: "Criar outro link",
     };
   }
 
@@ -120,7 +120,7 @@ function resolvePartialNextStep(params: {
   ) {
     return {
       href: "/dashboard/tracking-links",
-      label: "Colocar meus links em uso",
+      label: "Ver meus links",
     };
   }
 
@@ -140,49 +140,63 @@ function resolvePartialAction(params: {
   partialSignals: PartialSignals;
 }): PartialAction {
   const nextStep = resolvePartialNextStep(params);
+  const { partialSignals } = params;
 
-  if (nextStep.href === "/dashboard/tracking-links/new") {
-    return {
-      primaryHref: "/paywall",
-      primaryLabel: "Abrir leitura completa agora",
-      secondaryHref: nextStep.href,
-      secondaryLabel: nextStep.label,
-      helper:
-        "Você já saiu do zero. A visão completa agora é o passo mais valioso; criar mais links continua sendo útil para fortalecer a leitura depois.",
-    };
-  }
+  const helper =
+    partialSignals.attributionResultsCount > 0
+      ? `${formatCountChunk(
+          partialSignals.attributionResultsCount,
+          "venda atribuída já entrou",
+          "vendas atribuídas já entraram"
+        )}. Destrave a leitura para acompanhar onde a força aparece.`
+      : partialSignals.conversationsCount > 0
+        ? `${formatCountChunk(
+            partialSignals.conversationsCount,
+            "conversa já entrou",
+            "conversas já entraram"
+          )}. A leitura completa ajuda você a não decidir no escuro.`
+        : partialSignals.clickEventsCount > 0
+          ? `${formatCountChunk(
+              partialSignals.clickEventsCount,
+              "clique já entrou",
+              "cliques já entraram"
+            )}. A leitura completa mostra quando houver força real.`
+          : "A leitura completa acompanha seus sinais conforme eles entram.";
 
   return {
     primaryHref: "/paywall",
-    primaryLabel: "Abrir leitura completa agora",
+    primaryLabel: "Destravar minha leitura",
     secondaryHref: nextStep.href,
     secondaryLabel: nextStep.label,
-    helper:
-      "Você já tem sinal real. A visão completa é o próximo passo principal; continuar alimentando seus links ajuda a aprofundar a leitura ao longo do tempo.",
+    helper,
   };
 }
 
 function buildPartialHero(signals: PartialSignals) {
-  if (signals.salesCount > 0) {
+  if (signals.attributionResultsCount > 0) {
     return {
-      headline: "Sua conta já começou a mostrar resultado",
-      summary:
-        "Já existe venda registrada na sua conta. Agora falta força em mais de um link para a leitura comparativa ficar mais firme.",
+      headline: "Venda atribuída já apareceu",
+      summary: "Agora acompanhe onde a força começa a aparecer.",
     };
   }
 
   if (signals.conversationsCount > 0) {
     return {
-      headline: "Sua conta já começou a puxar conversa",
-      summary:
-        "Os sinais já saíram do zero. Agora falta contraste entre mais de um link para mostrar, com mais clareza, o que merece crescer e o que pede revisão.",
+      headline: "Seu anúncio já virou conversa",
+      summary: "Agora acompanhe quais sinais começam a ganhar força.",
+    };
+  }
+
+  if (signals.clickEventsCount > 0) {
+    return {
+      headline: "Seu anúncio já chamou atenção",
+      summary: "Agora acompanhe se esse movimento começa a virar venda.",
     };
   }
 
   return {
-    headline: "Sua conta já começou a mostrar movimento real",
-    summary:
-      "Os primeiros sinais já chegaram. O próximo passo é dar força a mais de um link para a leitura deixar de mostrar só movimento e começar a mostrar direção.",
+    headline: "Seu tracking já começou a captar movimento",
+    summary: "Agora acompanhe quando houver sinal forte para decidir.",
   };
 }
 
@@ -190,74 +204,98 @@ function buildPartialCards(params: {
   signals: PartialSignals;
   nextStepLabel: string;
 }): StoryCard[] {
-  const { signals, nextStepLabel } = params;
+  const { signals } = params;
 
   const firstCard = (() => {
-    if (signals.salesCount > 0) {
+    if (signals.attributionResultsCount > 0) {
       return {
-        eyebrow: "Veja o que já começou a aparecer",
-        title: `${formatCountChunk(signals.salesCount, "venda", "vendas")} já apareceram na sua conta`,
-        body:
-          "Isso mostra que seus links já começaram a sair do zero e a registrar resultado real na operação.",
-        proof: `${formatCountChunk(signals.trackingLinksCount, "link", "links")} • ${formatCountChunk(signals.conversationsCount, "conversa", "conversas")}`,
+        eyebrow: "Sinal capturado",
+        title: `${formatCountChunk(signals.attributionResultsCount, "venda atribuída", "vendas atribuídas")}`,
+        body: "O tracking já ligou venda a sinal real.",
+        proof: `${formatCountChunk(signals.trackingLinksCount, "link ativo", "links ativos")}`,
         tone: "good" as const,
       };
     }
 
     if (signals.conversationsCount > 0) {
       return {
-        eyebrow: "Veja o que já começou a aparecer",
-        title: `${formatCountChunk(signals.conversationsCount, "conversa", "conversas")} já começaram a chegar`,
-        body:
-          "A leitura já consegue ver resposta real da sua conta, em vez de só clique ou tráfego solto.",
-        proof: `${formatCountChunk(signals.trackingLinksCount, "link", "links")} • ${formatCountChunk(signals.clickEventsCount, "clique", "cliques")}`,
+        eyebrow: "Sinal capturado",
+        title: `${formatCountChunk(signals.conversationsCount, "conversa rastreada", "conversas rastreadas")}`,
+        body: "Seu anúncio já começou a puxar resposta.",
+        proof: `${formatCountChunk(signals.trackingLinksCount, "link ativo", "links ativos")}`,
         tone: "good" as const,
       };
     }
 
+    if (signals.clickEventsCount > 0) {
+      return {
+        eyebrow: "Sinal capturado",
+        title: `${formatCountChunk(signals.clickEventsCount, "clique rastreado", "cliques rastreados")}`,
+        body: "Seu anúncio já começou a gerar movimento.",
+        proof: `${formatCountChunk(signals.trackingLinksCount, "link ativo", "links ativos")}`,
+        tone: "observe" as const,
+      };
+    }
+
     return {
-      eyebrow: "Veja o que já começou a aparecer",
-      title: `${formatCountChunk(signals.clickEventsCount, "clique", "cliques")} já começaram a chegar`,
-      body:
-        "Os primeiros sinais já entraram na conta. Agora falta transformar esse começo em contraste entre mais de um link.",
-      proof: `${formatCountChunk(signals.trackingSessionsCount, "sessão", "sessões")} • ${formatCountChunk(signals.trackingLinksCount, "link", "links")}`,
+      eyebrow: "Sinal capturado",
+      title: `${formatCountChunk(signals.trackingSessionsCount, "sessão capturada", "sessões capturadas")}`,
+      body: "O tracking já começou a receber movimento.",
+      proof: `${formatCountChunk(signals.trackingLinksCount, "link ativo", "links ativos")}`,
       tone: "observe" as const,
     };
   })();
 
   const secondCard = {
-    eyebrow: "Descubra onde ainda falta força",
-    title:
-      signals.originsWithCommercialSignalCount > 1
-        ? "Os sinais já começaram, mas ainda não formam comparação suficiente"
-        : "Ainda falta contraste entre mais de um link",
+    eyebrow: "Risco",
+    title: "Não decida no escuro",
     body:
       signals.originsWithCommercialSignalCount > 0
-        ? "Já existe sinal comercial na sua conta, mas ainda não em volume suficiente para liberar uma leitura comparativa mais firme."
-        : "O sistema já saiu do escuro, mas ainda não há força suficiente em mais de um link para separar com clareza o que cresce e o que perde força.",
-    proof: `${formatCountChunk(
-      signals.originsWithCommercialSignalCount,
-      "link com sinal comercial",
-      "links com sinal comercial"
-    )}`,
+        ? "Já existe sinal, mas ainda falta força para decidir onde insistir."
+        : "Clique sozinho ainda não mostra onde insistir.",
+    proof:
+      signals.originsWithCommercialSignalCount > 0
+        ? `${formatCountChunk(
+            signals.originsWithCommercialSignalCount,
+            "origem com sinal",
+            "origens com sinal"
+          )}`
+        : "Ainda sem origem forte",
     tone: "review" as const,
   };
 
-  const thirdCard = {
-    eyebrow: "Saiba o próximo passo",
-    title: nextStepLabel,
-    body:
-      "Você pode continuar alimentando seus links, mas a visão completa já é o próximo passo principal para transformar os sinais atuais em leitura mais clara.",
-    proof:
-      signals.attributionResultsCount > 0
-        ? `${formatCountChunk(
-            signals.attributionResultsCount,
-            "leitura confirmada",
-            "leituras confirmadas"
-          )}`
-        : "A visão completa ajuda a interpretar melhor o que sua conta já começou a mostrar.",
-    tone: "observe" as const,
-  };
+  const thirdCard =
+    signals.attributionResultsCount > 0
+      ? {
+          eyebrow: "Leitura bloqueada",
+          title: "Veja qual origem já trouxe venda",
+          body: "A leitura completa mostra onde a força apareceu e o que acompanhar agora.",
+          proof: "Leitura bloqueada",
+          tone: "observe" as const,
+        }
+      : signals.conversationsCount > 0
+        ? {
+            eyebrow: "Leitura bloqueada",
+            title: "Veja quais conversas ganham força",
+            body: "A leitura completa acompanha quando uma origem começa a se destacar.",
+            proof: "Leitura bloqueada",
+            tone: "observe" as const,
+          }
+        : signals.clickEventsCount > 0
+          ? {
+              eyebrow: "Leitura bloqueada",
+              title: "Veja quando isso virar venda",
+              body: "A leitura completa acompanha seus sinais até aparecer força real.",
+              proof: "Leitura bloqueada",
+              tone: "observe" as const,
+            }
+          : {
+              eyebrow: "Leitura bloqueada",
+              title: "Veja quando surgir força",
+              body: "A leitura completa mostra a evolução quando seus links começarem a receber sinais.",
+              proof: "Leitura bloqueada",
+              tone: "observe" as const,
+            };
 
   return [firstCard, secondCard, thirdCard];
 }
@@ -274,28 +312,28 @@ function buildStoryCard(decision: InsightDecision, eyebrow: string): StoryCard {
 
 function StoryCards({ cards }: { cards: StoryCard[] }) {
   return (
-    <div className="mt-10 grid gap-4 lg:grid-cols-3">
+    <div className="mt-8 grid gap-3 lg:grid-cols-3">
       {cards.map((card) => {
         const tone = cardToneClasses(card.tone);
 
         return (
           <article
             key={`${card.eyebrow}-${card.title}`}
-            className={`rounded-[24px] border p-6 ${tone.shell}`}
+            className={`rounded-[22px] border p-5 ${tone.shell}`}
           >
             <p className={`text-[11px] font-semibold uppercase tracking-[0.18em] ${tone.eyebrow}`}>
               {card.eyebrow}
             </p>
 
-            <h2 className="mt-4 text-2xl font-semibold tracking-tight text-[#F7F3EE]">
+            <h2 className="mt-3 text-xl font-semibold tracking-tight text-[#F7F3EE]">
               {card.title}
             </h2>
 
-            <p className="mt-4 text-sm leading-7 text-[#D5C4AB]/82">
+            <p className="mt-3 text-sm leading-6 text-[#D5C4AB]/82">
               {card.body}
             </p>
 
-            <p className={`mt-6 text-sm font-medium ${tone.proof}`}>{card.proof}</p>
+            <p className={`mt-4 text-sm font-medium ${tone.proof}`}>{card.proof}</p>
           </article>
         );
       })}
@@ -305,19 +343,16 @@ function StoryCards({ cards }: { cards: StoryCard[] }) {
 
 function MiniProof({ items }: { items: Array<{ label: string; value: string }> }) {
   return (
-    <div className="mt-8 rounded-[24px] border border-white/10 bg-white/[0.03] p-5 sm:p-6">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D5C4AB]/64">
-        O que a leitura já mostra
-      </p>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        {items.map((item) => (
-          <div key={item.label} className="rounded-[18px] border border-white/8 bg-black/10 p-4">
-            <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/55">{item.label}</p>
-            <p className="mt-2 text-sm font-medium leading-6 text-[#F7F3EE]">{item.value}</p>
-          </div>
-        ))}
-      </div>
+    <div className="mt-6 flex flex-wrap justify-center gap-2 rounded-[20px] border border-white/8 bg-white/[0.025] px-4 py-3">
+      {items.map((item) => (
+        <span
+          key={item.label}
+          className="inline-flex rounded-full border border-white/8 bg-black/10 px-3 py-1.5 text-xs font-medium text-[#D5C4AB]/82"
+        >
+          <span className="text-[#8F8577]">{item.label}:&nbsp;</span>
+          <span className="text-[#F7F3EE]">{item.value}</span>
+        </span>
+      ))}
     </div>
   );
 }
@@ -355,85 +390,44 @@ export default async function PreviewPage() {
     });
 
     return (
-      <main className="min-h-screen bg-[#0D0D0D] px-4 py-8 text-[#F7F3EE] sm:px-6 lg:px-8">
+      <main className="min-h-screen bg-[#0D0D0D] px-4 py-6 text-[#F7F3EE] sm:px-6 lg:px-8">
         <div className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.10),transparent_34%)]" />
 
         <div className="relative mx-auto max-w-6xl">
           <ProductNav />
 
-          <section className="mt-4 rounded-[32px] border border-[#514532]/75 bg-[linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-8 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-10">
+          <section className="mt-4 rounded-[28px] border border-[#514532]/75 bg-[linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-6 shadow-[0_22px_66px_rgba(0,0,0,0.30)] sm:p-8">
             <div className="mx-auto max-w-3xl text-center">
               <p className="text-xs uppercase tracking-[0.22em] text-[#F7D77A]">
                 Primeira leitura
               </p>
 
-              <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[#F7F3EE] sm:text-5xl">
+              <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#F7F3EE] sm:text-[42px] sm:leading-[1.05]">
                 {hero.headline}
               </h1>
 
-              <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-[#D5C4AB]/82 sm:text-base">
+              <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-[#D5C4AB]/82 sm:text-base">
                 {hero.summary}
               </p>
             </div>
 
             <StoryCards cards={cards} />
 
-            <MiniProof
-              items={[
-                {
-                  label: "Links",
-                  value: formatCountChunk(
-                    flowGate.partialSignals.trackingLinksCount,
-                    "link ativo",
-                    "links ativos"
-                  ),
-                },
-                {
-                  label: "Sinal real",
-                  value:
-                    flowGate.partialSignals.salesCount > 0
-                      ? formatCountChunk(flowGate.partialSignals.salesCount, "venda", "vendas")
-                      : flowGate.partialSignals.conversationsCount > 0
-                        ? formatCountChunk(
-                            flowGate.partialSignals.conversationsCount,
-                            "conversa",
-                            "conversas"
-                          )
-                        : formatCountChunk(
-                            flowGate.partialSignals.clickEventsCount,
-                            "clique",
-                            "cliques"
-                          ),
-                },
-                {
-                  label: "Próximo ganho",
-                  value: "Leitura completa com mais contexto",
-                },
-              ]}
-            />
 
-            <div className="mt-10 flex flex-col items-center gap-3">
+
+            <div className="mt-8 flex flex-col items-center gap-3">
               <Link
                 href={action.primaryHref}
-                className="inline-flex min-h-14 w-full max-w-md items-center justify-center rounded-2xl bg-[#FFB800] px-6 text-base font-semibold text-[#2A1A00] transition hover:brightness-105"
+                className="inline-flex min-h-12 w-full max-w-md items-center justify-center rounded-[14px] bg-[#FFB800] px-6 text-sm font-semibold text-[#2A1A00] transition hover:brightness-105"
               >
                 {action.primaryLabel}
               </Link>
 
-              <p className="max-w-2xl text-center text-sm leading-6 text-[#D5C4AB]/72">
-                {action.helper}
-              </p>
 
-              <Link
-                href={action.secondaryHref}
-                className="inline-flex min-h-12 w-full max-w-md items-center justify-center rounded-2xl border border-[#514532]/80 bg-[#171717] px-4 text-sm text-[#E5E2E1] transition hover:bg-[#222222]"
-              >
-                {action.secondaryLabel}
-              </Link>
 
               <Link
                 href="/dashboard/tracking-links"
-                className="inline-flex min-h-12 items-center justify-center rounded-2xl px-4 text-sm text-[#D5C4AB]/78 transition hover:text-[#F7F3EE]"
+                className="inline-flex min-h-10 items-center justify-center rounded-[14px] px-4 text-sm text-[#D5C4AB]/78 transition hover:text-[#F7F3EE]"
               >
                 Voltar para meus links
               </Link>
@@ -475,23 +469,23 @@ export default async function PreviewPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#0D0D0D] px-4 py-8 text-[#F7F3EE] sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[#0D0D0D] px-4 py-6 text-[#F7F3EE] sm:px-6 lg:px-8">
       <div className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_top,rgba(255,184,0,0.10),transparent_34%)]" />
 
       <div className="relative mx-auto max-w-6xl">
         <ProductNav />
 
-        <section className="mt-4 rounded-[32px] border border-[#514532]/75 bg-[linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-8 shadow-[0_26px_80px_rgba(0,0,0,0.34)] sm:p-10">
+        <section className="mt-4 rounded-[28px] border border-[#514532]/75 bg-[linear-gradient(180deg,#131313_0%,#0D0D0D_100%)] p-6 shadow-[0_22px_66px_rgba(0,0,0,0.30)] sm:p-8">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-xs uppercase tracking-[0.22em] text-[#F7D77A]">
               Primeira leitura
             </p>
 
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-[#F7F3EE] sm:text-5xl">
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#F7F3EE] sm:text-[42px] sm:leading-[1.05]">
               Sua conta já começou a mostrar contraste
             </h1>
 
-            <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-[#D5C4AB]/82 sm:text-base">
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-[#D5C4AB]/82 sm:text-base">
               {comparisonPair.best.title} já mostra o melhor sinal atual da sua conta. {comparisonPair.review.title} ainda pede revisão antes de crescer{extraDecision ? `. ${extraDecision.title} ajuda a indicar o próximo ponto a acompanhar.` : "."}
             </p>
           </div>
@@ -515,21 +509,19 @@ export default async function PreviewPage() {
             ]}
           />
 
-          <div className="mt-10 flex flex-col items-center gap-3">
+          <div className="mt-8 flex flex-col items-center gap-3">
             <Link
               href="/paywall"
-              className="inline-flex min-h-14 w-full max-w-md items-center justify-center rounded-2xl bg-[#FFB800] px-6 text-base font-semibold text-[#2A1A00] transition hover:brightness-105"
+              className="inline-flex min-h-12 w-full max-w-md items-center justify-center rounded-[14px] bg-[#FFB800] px-6 text-sm font-semibold text-[#2A1A00] transition hover:brightness-105"
             >
-              Abrir leitura completa
+              Destravar minha leitura
             </Link>
 
-            <p className="max-w-2xl text-center text-sm leading-6 text-[#D5C4AB]/72">
-              Você já viu o melhor sinal atual e o ponto que ainda pede revisão. A visão completa acompanha isso com mais contexto e continuidade.
-            </p>
+
 
             <Link
               href="/dashboard/tracking-links"
-              className="inline-flex min-h-12 items-center justify-center rounded-2xl px-4 text-sm text-[#D5C4AB]/78 transition hover:text-[#F7F3EE]"
+              className="inline-flex min-h-10 items-center justify-center rounded-[14px] px-4 text-sm text-[#D5C4AB]/78 transition hover:text-[#F7F3EE]"
             >
               Voltar para meus links
             </Link>
