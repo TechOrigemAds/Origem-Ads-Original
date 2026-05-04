@@ -98,12 +98,11 @@ export const journeyCopy = {
   },
   shopifyGuide: {
     eyebrow: "Conexao guiada",
-    title: "Ligue sua loja Shopify ao webhook de vendas",
+    title: "Configure o webhook da Shopify",
     subtitle:
       "Aqui o foco nao e explicar a teoria. E mostrar visualmente onde pegar cada dado para a Shopify comecar a enviar os pedidos para o Origem Ads.",
     status: {
-      saved:
-        "Dominio salvo. Agora voce pode repetir exatamente este valor na Shopify.",
+      saved: "Dominio confirmado.",
       invalid_domain:
         "Nao conseguimos entender esse dominio. Use algo como sua-loja.myshopify.com.",
       save_failed:
@@ -113,13 +112,12 @@ export const journeyCopy = {
     },
     cards: {
       browserLabel: "Guia visual",
-      detailsLabel: "O que voce vai usar",
-      domainLabel: "Dominio da loja",
-      endpointLabel: "Endpoint do webhook de vendas",
+      detailsLabel: "Copie para a Shopify",
+      domainLabel: "Dominio",
+      endpointLabel: "Endpoint",
       secretLabel: "Secret de validacao",
-      storeDomainInputLabel: "Confirme o dominio da Shopify",
-      storeDomainInputHelp:
-        "Este dominio precisa bater com a loja que vai enviar os pedidos para o webhook.",
+      storeDomainInputLabel: "Confirme o domínio",
+      storeDomainInputHelp: "Use o domínio da loja que vai enviar os pedidos.",
       saveDomainLabel: "Salvar dominio",
       saveDomainPendingLabel: "Salvando dominio...",
       missingDomainTitle: "Antes de configurar na Shopify",
@@ -135,7 +133,7 @@ export const journeyCopy = {
     steps: [
       {
         number: "1",
-        title: "Abra a area de notificacoes da loja",
+        title: "Abra Notifications > Webhooks",
         body:
           "Entre nas configuracoes da Shopify e siga ate a area onde os webhooks de pedido sao criados e revisados.",
         shotTitle: "Settings > Notifications > Webhooks",
@@ -149,7 +147,7 @@ export const journeyCopy = {
       },
       {
         number: "2",
-        title: "Separe o endpoint que vai receber os pedidos",
+        title: "Copie o endpoint",
         body:
           "Ao criar o webhook, deixe pronto o endereco exato do Origem Ads e confirme que o envio sera em JSON.",
         shotTitle: "Formulario do webhook",
@@ -163,7 +161,7 @@ export const journeyCopy = {
       },
       {
         number: "3",
-        title: "Use o dominio da loja e o secret correto",
+        title: "Cole domínio e secret",
         body:
           "Separe o dominio real da loja e o mesmo secret usado para assinar o webhook. Esses dois dados precisam bater aqui e na Shopify.",
         shotTitle: "Validacao do webhook",
@@ -177,7 +175,7 @@ export const journeyCopy = {
       },
       {
         number: "4",
-        title: "Salve e volte para os links",
+        title: "Finalize e volte aos links",
         body:
           "Depois de salvar na Shopify, volte para os Tracking Links e acompanhe se os pedidos estao entrando de forma consistente.",
         shotTitle: "Revisao final",
@@ -215,4 +213,5 @@ export const journeyCopy = {
     secondaryCtaLabel: "Voltar para conexoes",
   },
 } as const;
+
 

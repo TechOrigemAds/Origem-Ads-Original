@@ -629,7 +629,6 @@ async function loadPartialPreviewStateForTenant(
     trackingSessionsCount > 0 ||
     clickEventsCount > 0 ||
     conversationsCount > 0 ||
-    salesCount > 0 ||
     attributionResultsCount > 0 ||
     originsWithCommercialSignalCount > 0;
 
