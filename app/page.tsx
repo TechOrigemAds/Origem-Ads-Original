@@ -53,9 +53,9 @@ export default async function Home() {
       <div className="relative z-10">
         <HeroSection />
 
-        <section className="relative px-4 pb-12 sm:px-6 lg:px-8 lg:pb-16">
+        <section className="relative px-4 pb-6 sm:px-6 lg:px-8 lg:pb-8">
           <div className="mx-auto max-w-[1200px]">
-            <div className="-mt-1 sm:-mt-2">
+            <div className="-mt-2 sm:-mt-3">
               <LandingRadarMock />
             </div>
           </div>
@@ -73,3 +73,4 @@ export default async function Home() {
     </main>
   );
 }
+

@@ -169,7 +169,7 @@ export default function PricingSection() {
     <section
       id="planos"
       ref={sectionRef}
-      className="relative scroll-mt-24 px-4 py-16 sm:px-6 lg:px-8 lg:py-20"
+      className="relative scroll-mt-24 px-4 pb-6 pt-10 sm:px-6 lg:px-8 lg:pb-8 lg:pt-12"
       style={{ background: "var(--oa-surface-low)" }}
     >
       <div className="mx-auto max-w-[1120px]">
@@ -184,10 +184,10 @@ export default function PricingSection() {
           </div>
         </Reveal>
 
-        <div className="mt-12 grid items-stretch gap-8 lg:grid-cols-[1fr_0.96fr]">
+        <div className="mt-10 grid items-stretch gap-5 lg:grid-cols-[1.34fr_1fr]">
           <Reveal className="h-full">
             <article
-              className="relative flex h-full flex-col overflow-visible rounded-[22px] border p-7 sm:p-8"
+              className="relative flex h-full flex-col overflow-visible rounded-[24px] border p-7 sm:p-8 lg:p-[34px]"
               style={{
                 borderColor:
                   "color-mix(in srgb, var(--oa-primary) 38%, var(--oa-outline-variant) 62%)",
@@ -198,7 +198,7 @@ export default function PricingSection() {
               }}
             >
               <div
-                className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.18em]"
+                className="absolute left-7 top-0 -translate-y-1/2 rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] sm:left-8 lg:left-[34px]"
                 style={{
                   background: "var(--oa-amber)",
                   color: "var(--oa-on-primary)",
@@ -209,7 +209,7 @@ export default function PricingSection() {
               </div>
 
               <h3
-                className="text-[2rem] font-extrabold tracking-[-0.04em]"
+                className="font-[var(--font-landing-display)] text-[2.35rem] font-extrabold leading-[0.94] tracking-[-0.05em] lg:text-[3rem]"
                 style={{ color: "var(--oa-amber)" }}
               >
                 Plano Proteção
@@ -224,7 +224,7 @@ export default function PricingSection() {
 
               <div className="mt-8 flex items-end gap-2">
                 <span
-                  className="text-5xl font-extrabold tracking-[-0.06em]"
+                  className="font-[var(--font-landing-display)] text-[3.15rem] font-extrabold leading-[0.9] tracking-[-0.065em] lg:text-[4rem]"
                   style={{ color: "var(--oa-text-primary)" }}
                 >
                   {protecaoPrice}
@@ -315,7 +315,7 @@ export default function PricingSection() {
 
           <Reveal delayMs={100} className="h-full">
             <article
-              className="flex h-full flex-col rounded-[22px] border p-7 sm:p-8"
+              className="flex h-full flex-col rounded-[21px] border p-7 sm:p-8 lg:p-[34px]"
               style={{
                 borderColor:
                   "color-mix(in srgb, var(--oa-outline-variant) 62%, transparent)",
@@ -326,7 +326,7 @@ export default function PricingSection() {
               }}
             >
               <h3
-                className="text-[2rem] font-extrabold tracking-[-0.04em]"
+                className="font-[var(--font-landing-display)] text-[1.9rem] font-extrabold leading-[0.96] tracking-[-0.045em] lg:text-[2.65rem]"
                 style={{ color: "var(--oa-text-primary)" }}
               >
                 Plano Lucro
@@ -341,7 +341,7 @@ export default function PricingSection() {
 
               <div className="mt-8 flex items-end gap-2">
                 <span
-                  className="text-5xl font-extrabold tracking-[-0.06em]"
+                  className="font-[var(--font-landing-display)] text-[2.8rem] font-extrabold leading-[0.9] tracking-[-0.06em] lg:text-[4.2rem]"
                   style={{ color: "var(--oa-text-primary)" }}
                 >
                   {lucroPrice}
@@ -404,7 +404,7 @@ export default function PricingSection() {
         </div>
 
         <div
-          className="mt-12 grid gap-5 rounded-2xl px-4 py-7 text-center sm:grid-cols-3 sm:px-7"
+          className="mx-auto mt-7 flex w-full max-w-[840px] flex-wrap justify-center gap-x-7 gap-y-3 rounded-[20px] px-7 py-4 text-center lg:flex-nowrap"
           style={{
             background:
               "color-mix(in srgb, var(--oa-surface-high) 56%, transparent)",
@@ -418,11 +418,11 @@ export default function PricingSection() {
           ].map((item) => (
             <div
               key={item.label}
-              className="flex flex-col items-center gap-3"
+              className="flex items-center gap-2.5"
               style={{ color: "var(--oa-text-secondary)" }}
             >
               <span
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border [&>svg]:h-[18px] [&>svg]:w-[18px]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border [&>svg]:h-[17px] [&>svg]:w-[17px]"
                 style={{
                   borderColor:
                     "color-mix(in srgb, var(--oa-outline-variant) 54%, transparent)",
@@ -434,7 +434,7 @@ export default function PricingSection() {
               >
                 {item.icon}
               </span>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.12em]">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.1em]">
                 {item.label}
               </span>
             </div>
@@ -444,3 +444,4 @@ export default function PricingSection() {
     </section>
   );
 }
+

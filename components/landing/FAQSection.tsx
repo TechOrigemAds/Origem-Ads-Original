@@ -5,7 +5,7 @@ export default function FAQSection() {
   const faq = landingCopy.faq;
 
   return (
-    <section className="relative px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
+    <section className="relative px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
       <div className="mx-auto max-w-[1120px]">
         <Reveal>
           <div className="mx-auto max-w-3xl text-center">
@@ -18,7 +18,7 @@ export default function FAQSection() {
           </div>
         </Reveal>
 
-        <div className="mx-auto mt-8 max-w-[860px] space-y-3">
+        <div className="mx-auto mt-6 max-w-[860px] space-y-3">
           {(faq.items ?? []).map((item, index) => (
             <Reveal key={item.id} delayMs={index * 70}>
               <details
@@ -78,3 +78,4 @@ export default function FAQSection() {
     </section>
   );
 }
+

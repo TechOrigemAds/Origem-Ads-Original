@@ -5,11 +5,11 @@ export default function FinalCtaSection() {
   const finalCta = landingCopy.finalCta;
 
   return (
-    <section className="relative px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+    <section className="relative px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
       <div className="mx-auto max-w-[1120px]">
         <Reveal>
           <div
-            className="relative mx-auto max-w-5xl overflow-hidden rounded-[34px] border px-6 py-12 text-center sm:px-10 lg:px-12 lg:py-14"
+            className="relative mx-auto max-w-5xl overflow-hidden rounded-[34px] border px-6 py-9 text-center sm:px-10 lg:px-12 lg:py-10"
             style={{
               borderColor: "rgba(245,158,11,0.16)",
               background:
@@ -57,7 +57,7 @@ export default function FinalCtaSection() {
               data-auth-open="signup"
               data-auth-plan="protecao"
               data-auth-source="final-cta"
-              className="landing-cta relative mt-8 inline-flex cursor-pointer items-center justify-center rounded-2xl px-8 py-4 text-base font-bold transition-transform duration-150 active:scale-[0.99]"
+              className="landing-cta relative mt-6 inline-flex cursor-pointer items-center justify-center rounded-2xl px-8 py-4 text-base font-bold transition-transform duration-150 active:scale-[0.99]"
             >
               {finalCta.primaryCtaLabel}
             </button>
@@ -76,3 +76,4 @@ export default function FinalCtaSection() {
     </section>
   );
 }
+

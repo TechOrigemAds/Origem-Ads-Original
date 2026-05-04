@@ -1,4 +1,4 @@
-﻿type RadarCard = {
+type RadarCard = {
   action: "PAUSAR" | "AJUSTAR" | "ESCALAR";
   diagnosis: string;
   proof: string;
@@ -29,7 +29,7 @@ const radarCards: RadarCard[] = [
 export default function LandingRadarMock() {
   return (
     <div
-      className="relative overflow-hidden rounded-[30px] border px-5 py-5 sm:px-6 sm:py-6 lg:px-7 lg:py-7"
+      className="relative overflow-hidden rounded-[30px] border px-5 py-4 sm:px-6 sm:py-5 lg:px-6 lg:py-5"
       style={{
         background:
           "linear-gradient(180deg, rgba(5,5,5,0.985) 0%, rgba(11,11,11,0.985) 100%)",
@@ -48,7 +48,7 @@ export default function LandingRadarMock() {
       />
 
       <div className="relative">
-        <div className="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p
               className="text-[10px] font-semibold uppercase tracking-[0.18em]"
@@ -76,11 +76,11 @@ export default function LandingRadarMock() {
           </span>
         </div>
 
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
           {radarCards.map((card) => (
             <article
               key={card.action}
-              className="relative overflow-hidden rounded-[22px] border p-5 sm:p-6"
+              className="relative overflow-hidden rounded-[22px] border p-4 sm:p-5"
               style={{
                 borderColor: `${card.color}44`,
                 background:
@@ -111,7 +111,7 @@ export default function LandingRadarMock() {
               </p>
 
               <p
-                className="mt-5 text-lg font-bold sm:text-[1.25rem]"
+                className="mt-4 text-lg font-bold sm:text-[1.25rem]"
                 style={{ color: card.color }}
               >
                 {card.proof}
@@ -120,13 +120,9 @@ export default function LandingRadarMock() {
           ))}
         </div>
 
-        <p
-          className="mt-5 text-center text-sm"
-          style={{ color: "rgba(229,226,225,0.72)" }}
-        >
-         
-        </p>
+        
       </div>
     </div>
   );
 }
+

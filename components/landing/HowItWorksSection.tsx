@@ -53,9 +53,9 @@ export default function HowItWorksSection() {
   }));
 
   return (
-    <section id="como-funciona" className="relative px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
+    <section id="como-funciona" className="relative px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <div
-        className="mx-auto max-w-[1120px] overflow-hidden rounded-[30px] border px-5 py-10 sm:px-8 lg:px-10"
+        className="mx-auto max-w-[1120px] overflow-hidden rounded-[30px] border px-5 py-7 sm:px-8 lg:px-10"
         style={{
           borderColor: "rgba(255,255,255,0.08)",
           background:
@@ -81,9 +81,9 @@ export default function HowItWorksSection() {
           </div>
         </Reveal>
 
-        <div className="relative mt-10 grid gap-8 md:grid-cols-3 md:gap-6">
+        <div className="relative mt-6 grid gap-6 md:grid-cols-3 md:gap-6">
           <div
-            className="pointer-events-none absolute left-1/2 top-8 hidden h-px w-[68%] -translate-x-1/2 md:block"
+            className="pointer-events-none absolute left-1/2 top-7 hidden h-px w-[68%] -translate-x-1/2 md:block"
             style={{
               background:
                 "linear-gradient(90deg, rgba(255,255,255,0.02) 0%, rgba(245,158,11,0.18) 50%, rgba(255,255,255,0.02) 100%)",
@@ -94,7 +94,7 @@ export default function HowItWorksSection() {
             <Reveal key={step.id} delayMs={index * 90}>
               <article className="relative text-center">
                 <div
-                  className="mx-auto flex h-[72px] w-[72px] items-center justify-center rounded-full border shadow-[0_12px_40px_rgba(0,0,0,0.26)]"
+                  className="mx-auto flex h-[60px] w-[60px] items-center justify-center rounded-full border shadow-[0_12px_40px_rgba(0,0,0,0.22)]"
                   style={{
                     borderColor: "rgba(245,158,11,0.18)",
                     background:
@@ -106,14 +106,14 @@ export default function HowItWorksSection() {
                 </div>
 
                 <h3
-                  className="mt-5 text-2xl font-bold tracking-[-0.03em]"
+                  className="mt-4 text-2xl font-bold tracking-[-0.03em]"
                   style={{ color: "var(--oa-text-primary)" }}
                 >
                   {step.title}
                 </h3>
 
                 <p
-                  className="mx-auto mt-3 max-w-xs text-sm leading-relaxed sm:text-[15px]"
+                  className="mx-auto mt-2 max-w-xs text-sm leading-relaxed sm:text-[15px]"
                   style={{ color: "var(--oa-text-secondary)" }}
                 >
                   {step.desc}
@@ -126,3 +126,4 @@ export default function HowItWorksSection() {
     </section>
   );
 }
+
