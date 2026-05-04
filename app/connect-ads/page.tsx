@@ -159,7 +159,8 @@ export default async function ConnectAdsPage({
         <ProductNav />
 
         <section className="rounded-3xl border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-8 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
-          <div className="max-w-3xl">            <h1 className="mt-3 text-3xl font-semibold text-[#E5E2E1] sm:text-4xl">
+          <div className="max-w-3xl">
+            <h1 className="mt-3 text-3xl font-semibold text-[#E5E2E1] sm:text-4xl">
               {copy.title}
             </h1>
             <p className="mt-3 text-sm leading-7 text-[#D5C4AB]/80">
@@ -295,35 +296,43 @@ export default async function ConnectAdsPage({
                   {summary ? (
                     <div className="grid gap-3 rounded-xl border border-[#514532]/60 bg-[#151515] p-4 text-sm text-[#EDE7DA]">
                       <div className="flex items-center justify-between gap-4">
-                        <span>{copy.summaryLabels.adAccountsFound}</span>
+                        <span>{copy.summaryLabels.connectedProvidersCount}</span>
                         <strong className="text-[#F7F3EE]">
-                          {summary.inventory.adAccountsFound}
+                          {connectedProviders.length}
                         </strong>
                       </div>
-                      <div className="flex items-center justify-between gap-4">
-                        <span>{copy.summaryLabels.campaignsFound}</span>
-                        <strong className="text-[#F7F3EE]">
-                          {summary.inventory.campaignsFound}
-                        </strong>
-                      </div>
-                      <div className="flex items-center justify-between gap-4">
-                        <span>{copy.summaryLabels.adsFound}</span>
-                        <strong className="text-[#F7F3EE]">
-                          {summary.inventory.adsFound}
-                        </strong>
-                      </div>
-                      <div className="flex items-center justify-between gap-4">
-                        <span>{copy.summaryLabels.matchedOrigins}</span>
-                        <strong className="text-[#F7F3EE]">
-                          {summary.binding.matchedOrigins}
-                        </strong>
-                      </div>
-                      <div className="flex items-center justify-between gap-4">
-                        <span>{copy.summaryLabels.unmatchedCampaigns}</span>
-                        <strong className="text-[#F7F3EE]">
-                          {summary.binding.unmatchedCampaigns}
-                        </strong>
-                      </div>
+                      {summary.inventory.campaignsFound > 0 ? (
+                        <div className="flex items-center justify-between gap-4">
+                          <span>{copy.summaryLabels.campaignsFound}</span>
+                          <strong className="text-[#F7F3EE]">
+                            {summary.inventory.campaignsFound}
+                          </strong>
+                        </div>
+                      ) : null}
+                      {summary.inventory.adsFound > 0 ? (
+                        <div className="flex items-center justify-between gap-4">
+                          <span>{copy.summaryLabels.adsFound}</span>
+                          <strong className="text-[#F7F3EE]">
+                            {summary.inventory.adsFound}
+                          </strong>
+                        </div>
+                      ) : null}
+                      {summary.binding.matchedOrigins > 0 ? (
+                        <div className="flex items-center justify-between gap-4">
+                          <span>{copy.summaryLabels.matchedOrigins}</span>
+                          <strong className="text-[#F7F3EE]">
+                            {summary.binding.matchedOrigins}
+                          </strong>
+                        </div>
+                      ) : null}
+                      {summary.binding.unmatchedCampaigns > 0 ? (
+                        <div className="flex items-center justify-between gap-4">
+                          <span>{copy.summaryLabels.unmatchedCampaigns}</span>
+                          <strong className="text-[#F7F3EE]">
+                            {summary.binding.unmatchedCampaigns}
+                          </strong>
+                        </div>
+                      ) : null}
                     </div>
                   ) : null}
 

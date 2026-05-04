@@ -60,7 +60,7 @@ export const journeyCopy = {
       wait_for_processing: "Atualizar status",
     },
     summaryLabels: {
-      adAccountsFound: "Contas lidas nesta fonte",
+      connectedProvidersCount: "Fontes conectadas",
       campaignsFound: "Campanhas",
       adsFound: "Anuncios",
       matchedOrigins: "Origens reconhecidas",
