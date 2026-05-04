@@ -1,4 +1,4 @@
-﻿export const journeyCopy = {
+export const journeyCopy = {
   setup: {
     eyebrow: "Setup oficial",
     title: "Agora vamos alimentar o radar.",
@@ -13,7 +13,6 @@
     secondaryCtaLabel: "Ver Tracking Links",
   },
   connectAds: {
-    eyebrow: "Passo 2 de 3",
     title: "Conecte suas campanhas",
     subtitle:
       "E assim que o Origem Ads encontra o que vale manter, o que vale rever e onde pode haver desperdicio.",
@@ -61,7 +60,7 @@
       wait_for_processing: "Atualizar status",
     },
     summaryLabels: {
-      adAccountsFound: "Contas encontradas",
+      adAccountsFound: "Contas lidas nesta fonte",
       campaignsFound: "Campanhas",
       adsFound: "Anuncios",
       matchedOrigins: "Origens reconhecidas",
@@ -216,3 +215,4 @@
     secondaryCtaLabel: "Voltar para conexoes",
   },
 } as const;
+

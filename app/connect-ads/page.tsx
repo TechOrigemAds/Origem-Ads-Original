@@ -159,11 +159,7 @@ export default async function ConnectAdsPage({
         <ProductNav />
 
         <section className="rounded-3xl border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-8 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
-          <div className="max-w-3xl">
-            <p className="text-xs uppercase tracking-[0.2em] text-[#D5C4AB]">
-              {copy.eyebrow}
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold text-[#E5E2E1] sm:text-4xl">
+          <div className="max-w-3xl">            <h1 className="mt-3 text-3xl font-semibold text-[#E5E2E1] sm:text-4xl">
               {copy.title}
             </h1>
             <p className="mt-3 text-sm leading-7 text-[#D5C4AB]/80">
@@ -379,3 +375,4 @@ export default async function ConnectAdsPage({
     </main>
   );
 }
+
