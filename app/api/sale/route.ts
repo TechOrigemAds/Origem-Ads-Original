@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import { requireTenantContext } from "@/lib/api-auth";
 import { writeCanonicalOrder } from "@/lib/orders/writeCanonicalOrder";
+import { run_attribution_pipeline } from "@/workers/attribution/worker";
 
 type SalePayload = {
   tracking_id?: string;
@@ -187,6 +188,34 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  // Best-effort canonical promotion: keep sale success even if attribution fails.
+  // Uses tenant already resolved on backend auth context (never from client payload).
+  try {
+    await run_attribution_pipeline({
+      tenantId,
+      limit: 200,
+    });
+  } catch (attributionError) {
+    console.error("[sale] attribution_pipeline_failed", {
+      tenant_id: tenantId,
+      tracking_id: trackingId,
+      order_key: canonicalOrder.orderKey,
+      error:
+        attributionError instanceof Error
+          ? attributionError.message
+          : "unknown attribution error",
+    });
+
+    return NextResponse.json(
+      {
+        success: true,
+        attribution_warning:
+          "Sale persisted, but attribution pipeline failed. Retry attribution pipeline for this tenant.",
+      },
+      { status: 201 }
+    );
   }
 
   return NextResponse.json({ success: true }, { status: 201 });
