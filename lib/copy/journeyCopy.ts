@@ -13,9 +13,9 @@ export const journeyCopy = {
     secondaryCtaLabel: "Ver Tracking Links",
   },
   connectAds: {
-    title: "Conecte suas campanhas",
+    title: "Conecte suas fontes de anuncio",
     subtitle:
-      "E assim que o Origem Ads encontra o que vale manter, o que vale rever e onde pode haver desperdicio.",
+      "Meta e Google ajudam a enriquecer sua leitura com sinais de midia paga. Voce pode conectar uma fonte agora ou continuar criando suas origens rastreaveis.",
     providers: {
       meta: {
         title: "Conectar Meta",
@@ -33,23 +33,23 @@ export const journeyCopy = {
           "Abra a configuracao guiada para ligar pedidos da loja ao webhook de vendas sem depender de OAuth.",
       },
     },
-    readyEyebrow: "Conexao confirmada",
-    readyTitle: "Agora sua primeira leitura ja pode seguir",
+    readyEyebrow: "Fonte conectada",
+    readyTitle: "Conexao pronta para enriquecer suas leituras",
     readyBody:
-      "Pelo menos uma fonte ja esta conectada de verdade. Agora sim faz sentido abrir a proxima etapa.",
-    pendingEyebrow: "Antes de seguir",
-    pendingTitle: "Confirme pelo menos uma conexao",
+      "A fonte conectada ajuda o Origem Ads a complementar sua analise com sinais das plataformas de anuncio.",
+    pendingEyebrow: "Conexoes de apoio",
+    pendingTitle: "Conecte quando fizer sentido",
     pendingBody:
-      "Sem uma conta conectada de verdade, a proxima etapa parece chute. Conecte Meta ou Google primeiro e so depois siga.",
+      "As conexoes ajudam a complementar sua leitura com sinais das plataformas de anuncio. A leitura principal continua vindo das origens rastreaveis que voce cria no Origem Ads.",
     pendingSteps: [
-      "Use um dos botoes acima para conectar uma fonte real.",
-      "Se voce voltar para a tela de anuncios, confirme se a conta apareceu conectada.",
-      "Assim que a conexao existir de verdade, esta etapa libera a proxima leitura.",
+      "Conecte Meta ou Google para enriquecer a analise quando suas campanhas estiverem nessas plataformas.",
+      "Use o Guia Shopify se quiser ligar pedidos da loja ao webhook de vendas.",
+      "Voce tambem pode continuar pelos Tracking Links para criar suas origens rastreaveis.",
     ],
     connectedProvidersLabel: "Fontes ja confirmadas",
     currentStatusEyebrow: "Estado atual",
     successMessage:
-      "Conexao confirmada. Agora sua jornada pode seguir sem sair do fluxo principal.",
+      "Conexao confirmada. Seus sinais de midia paga agora podem complementar as leituras do Origem Ads.",
     primaryCtaLabel: "Continuar para a leitura",
     secondaryCtaLabel: "Abrir ajuda",
     nextActionLabels: {
@@ -213,5 +213,3 @@ export const journeyCopy = {
     secondaryCtaLabel: "Voltar para conexoes",
   },
 } as const;
-
-
