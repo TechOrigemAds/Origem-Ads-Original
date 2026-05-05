@@ -247,6 +247,150 @@ function resolveInvestmentMode(value: unknown): InvestmentMode | null {
   return null;
 }
 
+function isUuid(value: string | null): boolean {
+  if (!value) return false;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value
+  );
+}
+
+function toIsoDateUTC(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function buildManualSpendDistribution(params: {
+  mode: InvestmentMode;
+  value: number;
+  now: Date;
+}): Array<{ date: string; spend: number }> {
+  const { mode, value, now } = params;
+  if (mode === "daily") {
+    return [{ date: toIsoDateUTC(now), spend: Number(value.toFixed(2)) }];
+  }
+
+  const totalCents = Math.round(value * 100);
+  const base = Math.floor(totalCents / 7);
+  const remainder = totalCents - base * 7;
+  const rows: Array<{ date: string; spend: number }> = [];
+
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const d = new Date(now);
+    d.setUTCDate(now.getUTCDate() - offset);
+    const extra = 6 - offset < remainder ? 1 : 0;
+    rows.push({
+      date: toIsoDateUTC(d),
+      spend: (base + extra) / 100,
+    });
+  }
+
+  return rows;
+}
+
+type SpendPromotionSummary = {
+  promoted: number;
+  skipped: number;
+  skippedReasons: string[];
+};
+
+async function promoteManualInvestmentToAdMetricsDaily(params: {
+  supabase: SupabaseClient;
+  tenantId: string;
+  trackingLinkId: string;
+  adId: string;
+  mode: InvestmentMode;
+  value: number;
+}): Promise<SpendPromotionSummary> {
+  const { supabase, tenantId, trackingLinkId, adId, mode, value } = params;
+  const now = new Date();
+  const rows = buildManualSpendDistribution({ mode, value, now });
+  const summary: SpendPromotionSummary = {
+    promoted: 0,
+    skipped: 0,
+    skippedReasons: [],
+  };
+
+  for (const row of rows) {
+    const { data: existing, error: existingError } = await supabase
+      .from("ad_metrics_daily")
+      .select("tenant_id,ad_id,date,spend,spend_source,source_tracking_link_id")
+      .eq("tenant_id", tenantId)
+      .eq("ad_id", adId)
+      .eq("date", row.date)
+      .maybeSingle();
+
+    if (existingError) {
+      throw new Error(
+        existingError.message || "Falha ao ler ad_metrics_daily para promoção manual."
+      );
+    }
+
+    const existingRow = (existing ?? null) as GenericRecord | null;
+    const existingSpend = readNumber(existingRow?.spend) ?? 0;
+    const existingSource = readString(existingRow?.spend_source);
+    const existingTrackingLinkId = readString(existingRow?.source_tracking_link_id);
+    const isManualFromSameLink =
+      existingSource === "manual_tracking_link" &&
+      existingTrackingLinkId === trackingLinkId;
+
+    if (existingSpend > 0 && !isManualFromSameLink) {
+      summary.skipped += 1;
+      summary.skippedReasons.push(
+        `date=${row.date}: spend positivo existente preservado (${existingSource ?? "sem_proveniencia"}).`
+      );
+      continue;
+    }
+
+    if (existingRow) {
+      const { error: updateError } = await supabase
+        .from("ad_metrics_daily")
+        .update({
+          spend: row.spend,
+          spend_source: "manual_tracking_link",
+          spend_origin: "tracking_link_investment",
+          source_tracking_link_id: trackingLinkId,
+          investment_mode: mode,
+          manual_investment_value: value,
+          spend_source_updated_at: now.toISOString(),
+        })
+        .eq("tenant_id", tenantId)
+        .eq("ad_id", adId)
+        .eq("date", row.date);
+
+      if (updateError) {
+        throw new Error(
+          updateError.message || "Falha ao atualizar spend manual em ad_metrics_daily."
+        );
+      }
+
+      summary.promoted += 1;
+      continue;
+    }
+
+    const { error: insertError } = await supabase.from("ad_metrics_daily").insert({
+      tenant_id: tenantId,
+      ad_id: adId,
+      date: row.date,
+      spend: row.spend,
+      spend_source: "manual_tracking_link",
+      spend_origin: "tracking_link_investment",
+      source_tracking_link_id: trackingLinkId,
+      investment_mode: mode,
+      manual_investment_value: value,
+      spend_source_updated_at: now.toISOString(),
+    });
+
+    if (insertError) {
+      throw new Error(
+        insertError.message || "Falha ao inserir spend manual em ad_metrics_daily."
+      );
+    }
+
+    summary.promoted += 1;
+  }
+
+  return summary;
+}
+
 function pickInvestmentValue(row: GenericRecord | null): number | null {
   if (!row) return null;
   const candidates = [
@@ -646,8 +790,54 @@ export async function PATCH(
       );
     }
 
+    const updatedRow = updated as GenericRecord;
+    const linkId = readString(updatedRow.id);
+    const adId = readString(updatedRow.ad_id);
+    let spendPromotion: SpendPromotionSummary | null = null;
+
+    if (value > 0) {
+      if (!linkId) {
+        return NextResponse.json(
+          { error: "Tracking link sem id válido para promover investimento manual." },
+          { status: 500 }
+        );
+      }
+
+      if (!adId || !isUuid(adId)) {
+        return NextResponse.json(
+          {
+            error:
+              "tracking_links.ad_id ausente ou incompatível com ad_metrics_daily.ad_id. Investimento salvo no metadata, sem promoção canônica.",
+          },
+          { status: 409 }
+        );
+      }
+
+      try {
+        spendPromotion = await promoteManualInvestmentToAdMetricsDaily({
+          supabase,
+          tenantId,
+          trackingLinkId: linkId,
+          adId,
+          mode,
+          value,
+        });
+      } catch (promotionError) {
+        return NextResponse.json(
+          {
+            error:
+              promotionError instanceof Error
+                ? promotionError.message
+                : "Falha ao promover investimento manual para spend canônico.",
+          },
+          { status: 500 }
+        );
+      }
+    }
+
     return NextResponse.json({
       item: toResponseItem(request.nextUrl.origin, updated as TrackingLinkRow),
+      spend_promotion: spendPromotion,
     });
   }
 
