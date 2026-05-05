@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   DashboardOverview,
   DashboardOverviewInsight,
 } from "@/lib/dashboard/overview";
@@ -112,29 +112,29 @@ export function buildDashboardViewModel(params: {
     hasCollectionAttentionSignal;
 
   let summaryLabel =
-    "Você está vendo uma leitura inicial: ainda não há evidência suficiente para classificar coleta, histórico ou vínculo.";
+    "Ainda não há evidência suficiente para classificar a leitura.";
 
   if (hasCollecting && hasHistorical && hasUnknown) {
     summaryLabel =
-      "Você está vendo uma conta mista: há coleta ativa, sinais históricos e sinais ainda sem vínculo claro.";
+      "Sinais ativos, históricos e sem vínculo claro detectados.";
   } else if (hasCollecting && hasHistorical && !hasUnknown) {
     summaryLabel =
-      "Você está vendo uma conta mista: parte da leitura vem de coleta ativa e parte já é histórica.";
+      "Sinais ativos e históricos detectados.";
   } else if (hasCollecting && !hasHistorical && hasUnknown) {
     summaryLabel =
-      "Você está vendo uma conta com coleta ativa e sinais que ainda não têm vínculo claro.";
+      "Sinais ativos e vínculos pendentes detectados.";
   } else if (!hasCollecting && hasHistorical && hasUnknown) {
     summaryLabel =
-      "Você está vendo uma leitura mista entre histórico e sinais sem vínculo claro no momento.";
+      "Histórico e vínculos pendentes detectados.";
   } else if (hasCollecting && !hasHistorical && !hasUnknown) {
     summaryLabel =
-      "Você está vendo uma conta em coleta ativa: os sinais mais recentes já estão alimentando a leitura.";
+      "Coleta ativa detectada.";
   } else if (!hasCollecting && hasHistorical && !hasUnknown) {
     summaryLabel =
-      "Você está vendo leitura predominantemente histórica, sem origem ativa vinculada no momento.";
+      "Leitura histórica, sem origem ativa vinculada.";
   } else if (!hasCollecting && !hasHistorical && hasUnknown) {
     summaryLabel =
-      "Você está vendo sinais sem vínculo suficiente para afirmar coleta ativa ou histórico com segurança.";
+      "Sinais sem vínculo suficiente.";
   }
 
   const actionByState: Record<
@@ -169,21 +169,21 @@ export function buildDashboardViewModel(params: {
       typeof estimatedImpact === "number"
         ? ` Impacto estimado atual: R$ ${Math.abs(estimatedImpact).toFixed(2)}.`
         : "";
-    attentionLabel = `Exige atenção agora: ${overview.headline.primary}.${impactLabel}`.trim();
+    attentionLabel = `${overview.headline.primary}.${impactLabel}`.trim();
   } else if (hasLosingMoney) {
-    attentionLabel = `Exige atenção agora: ${overview.headline.primary}. ${overview.headline.secondary}`.trim();
+    attentionLabel = `${overview.headline.primary}. ${overview.headline.secondary}`.trim();
   } else if (hasNegativeEstimatedImpact) {
-    attentionLabel = `Exige atenção agora: há impacto negativo estimado no resultado.${typeof estimatedImpact === "number" ? ` R$ ${Math.abs(estimatedImpact).toFixed(2)}.` : ""}`;
+    attentionLabel = `Há impacto negativo estimado no resultado.${typeof estimatedImpact === "number" ? ` R$ ${Math.abs(estimatedImpact).toFixed(2)}.` : ""}`;
   } else if (primaryStatus === "historical_only") {
     attentionLabel =
-      "Exige atenção agora: a leitura está histórica e sem origem ativa, o que pode distorcer a decisão operacional.";
+      "Revise links ativos: a leitura está histórica e sem origem ativa.";
   } else if (primaryStatus === "unknown_only") {
     attentionLabel =
-      "Exige atenção agora: faltam vínculos confiáveis para transformar leitura em decisão segura.";
+      "Fortaleça vínculos: ainda faltam sinais confiáveis para decidir.";
   } else if (primaryStatus === "mixed") {
     attentionLabel = hasCollecting
-      ? "Exige atenção moderada: a conta mistura coleta ativa com leitura histórica e/ou sinais sem vínculo claro, então vale revisar vínculos antes de escalar."
-      : "Exige atenção moderada: a leitura mistura histórico com sinais sem vínculo claro, então vale revisar vínculos antes de escalar.";
+      ? "Revise vínculos antes de escalar: há sinais ativos, históricos e sem vínculo claro."
+      : "Revise vínculos antes de escalar: há histórico e sinais sem vínculo claro.";
   } else if (primaryStatus === "no_data" || totalCollectionRows === 0) {
     attentionLabel =
       "Sem diagnóstico crítico por enquanto. O próximo passo é gerar sinais confiáveis para liberar uma leitura mais forte.";

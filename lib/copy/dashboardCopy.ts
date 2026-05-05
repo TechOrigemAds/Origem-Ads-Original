@@ -1,4 +1,4 @@
-﻿import { sharedCopy } from "@/lib/copy/sharedCopy";
+import { sharedCopy } from "@/lib/copy/sharedCopy";
 
 export const dashboardCopy = {
   loading: {
@@ -57,7 +57,7 @@ export const dashboardCopy = {
     ],
   },
   banner: {
-    eyebrow: "Leitura principal",
+    eyebrow: "",
     fallbackPrimary: "Sua conta já mostra um caminho",
     impactLabel: "Dinheiro em risco",
     impactDescription:
@@ -133,12 +133,12 @@ export const dashboardCopy = {
     radar: {
       eyebrow: sharedCopy.actions.whatNow,
       title: "Comece pelo que pede atenção",
-      hint: "Escolha um grupo para focar a próxima decisão.",
+      hint: "",
       clearFilterLabel: "Limpar filtro",
     },
     kpis: {
-      eyebrow: "Resumo do momento",
-      title: "Antes dos detalhes",
+      eyebrow: "",
+      title: "Resumo",
       labels: {
         spend: "Investido",
         revenue: "Vendas encontradas",
@@ -148,7 +148,7 @@ export const dashboardCopy = {
       },
     },
     table: {
-      eyebrow: "Lista principal",
+      eyebrow: "",
       title: "O que cada anúncio pede agora",
       activeFilterPrefix: "Filtro ativo:",
       emptyLabel: "Nenhum anúncio encontrado para este filtro.",
@@ -164,7 +164,7 @@ export const dashboardCopy = {
       },
     },
     insights: {
-      eyebrow: "Leituras",
+      eyebrow: "",
       title: "O que está acontecendo",
       emptyLabel: "Nenhuma leitura disponível agora.",
     },

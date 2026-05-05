@@ -39,6 +39,8 @@ type RadarPanelProps = {
   kpis?: RadarKpiItem[];
   alertsTitle?: string;
   alerts?: RadarAlertItem[];
+  density?: "default" | "compact";
+  showShellHeader?: boolean;
 };
 
 type RingStyle = CSSProperties & {
@@ -99,13 +101,6 @@ const topBarStyle = {
   background: "color-mix(in srgb, var(--oa-surface-low) 86%, black 14%)",
 } as const;
 
-const shellTagStyle = {
-  borderColor:
-    "color-mix(in srgb, var(--oa-outline-variant) 80%, transparent 20%)",
-  background: "color-mix(in srgb, var(--oa-surface-high) 90%, black 10%)",
-  color: "var(--oa-text-secondary)",
-} as const;
-
 const kpiStyle = {
   borderColor:
     "color-mix(in srgb, var(--oa-outline-variant) 70%, transparent 30%)",
@@ -149,48 +144,46 @@ export default function RadarPanel({
   kpis = [],
   alertsTitle,
   alerts = [],
+  density = "default",
+  showShellHeader = true,
 }: RadarPanelProps) {
   const hasAlerts = alerts.length > 0;
   const hasKpis = kpis.length > 0;
   const isInteractive = Boolean(onSelectZone);
+  const compact = density === "compact";
 
   return (
     <div
       className="relative overflow-hidden rounded-[20px] border"
       style={panelStyle}
     >
-      <div className="border-b px-4 py-3 sm:px-5" style={topBarStyle}>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ background: "#ff5f57" }}
-            />
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ background: "#febc2e" }}
-            />
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ background: "#28c840" }}
-            />
+      {showShellHeader ? (
+        <div className="border-b px-4 py-3 sm:px-5" style={topBarStyle}>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ background: "#ff5f57" }}
+              />
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ background: "#febc2e" }}
+              />
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ background: "#28c840" }}
+              />
+            </div>
           </div>
-
-          <span
-            className="rounded-md border px-3 py-1 text-[11px]"
-            style={shellTagStyle}
-          >
-            app.origemads.com.br / radar
-          </span>
         </div>
-      </div>
+      ) : null}
 
       <div
         className={`grid ${
           hasAlerts ? "xl:grid-cols-[minmax(0,1fr)_240px]" : ""
         }`}
       >
-        <div className="p-5 sm:p-6">
+        <div className={compact ? "p-4 sm:p-5" : "p-5 sm:p-6"}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               {eyebrow ? (
@@ -203,7 +196,11 @@ export default function RadarPanel({
               ) : null}
 
               <h3
-                className="mt-2 text-2xl font-semibold sm:text-[2rem] sm:leading-tight"
+                className={
+                  compact
+                    ? "mt-1 text-xl font-semibold sm:text-2xl sm:leading-tight"
+                    : "mt-2 text-2xl font-semibold sm:text-[2rem] sm:leading-tight"
+                }
                 style={{ color: "var(--oa-text-primary)" }}
               >
                 {title}
@@ -212,7 +209,7 @@ export default function RadarPanel({
 
             {hint ? (
               <p
-                className="max-w-xs text-sm leading-7"
+                className={compact ? "max-w-xs text-sm leading-6" : "max-w-xs text-sm leading-7"}
                 style={{ color: "var(--oa-text-secondary)" }}
               >
                 {hint}
@@ -255,7 +252,7 @@ export default function RadarPanel({
             </div>
           ) : null}
 
-          <div className="mt-5 grid gap-3 xl:grid-cols-3">
+          <div className={compact ? "mt-4 grid gap-2.5 xl:grid-cols-3" : "mt-5 grid gap-3 xl:grid-cols-3"}>
             {zones.map((zone) => {
               const tone = zoneTone[zone.key];
               const selected = selectedZone === zone.key;
@@ -272,7 +269,9 @@ export default function RadarPanel({
                   key={zone.key}
                   type="button"
                   disabled={!isInteractive}
-                  className={`rounded-[14px] border p-4 text-left transition hover:-translate-y-0.5 ${
+                  className={`rounded-[12px] border ${
+                    compact ? "p-3.5" : "p-4"
+                  } text-left transition hover:-translate-y-0.5 ${
                     selected ? "ring-2" : ""
                   } ${isInteractive ? "" : "cursor-default"}`}
                   style={zoneButtonStyle}
@@ -295,16 +294,18 @@ export default function RadarPanel({
                     </span>
                   </div>
 
-                  <p
-                    className="text-3xl font-extrabold"
-                    style={{ color: "var(--oa-text-primary)" }}
-                  >
-                    {zone.count}
-                  </p>
+                   <p
+                     className={compact ? "text-2xl font-bold" : "text-3xl font-extrabold"}
+                     style={{ color: "var(--oa-text-primary)" }}
+                   >
+                     {zone.count}
+                   </p>
 
                   {zone.actionLabel ? (
                     <div
-                      className="mt-4 rounded-[10px] px-3 py-2 text-center text-xs font-bold uppercase tracking-[0.08em]"
+                      className={`${
+                        compact ? "mt-3 rounded-[9px] px-2.5 py-1.5 text-[11px]" : "mt-4 rounded-[10px] px-3 py-2 text-xs"
+                      } text-center font-bold uppercase tracking-[0.08em]`}
                       style={{
                         background: tone.actionBackground,
                         color: tone.actionColor,
@@ -321,7 +322,9 @@ export default function RadarPanel({
           {isInteractive && clearFilterLabel ? (
             <button
               type="button"
-              className="mt-4 rounded-[12px] border px-4 py-2 text-sm transition-colors"
+              className={`${
+                compact ? "mt-3 rounded-[10px] px-3 py-1.5 text-xs" : "mt-4 rounded-[12px] px-4 py-2 text-sm"
+              } border transition-colors`}
               style={{
                 borderColor: "var(--oa-card-border)",
                 background:

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -376,12 +376,6 @@ export default function DashboardClient({
 
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
-              <p
-                className="text-xs uppercase tracking-[0.22em]"
-                style={{ color: "var(--oa-primary-light)" }}
-              >
-                Contexto · Diagnóstico · Próxima ação
-              </p>
               <h1
                 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl"
                 style={{ color: "var(--oa-text-primary)" }}
@@ -535,25 +529,7 @@ export default function DashboardClient({
                 <div className="grid gap-4 rounded-2xl border border-[var(--oa-card-border)] bg-[color-mix(in_srgb,var(--oa-surface)_82%,black_18%)] p-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
                   <div>
                     <p
-                      className="text-[11px] uppercase tracking-[0.18em]"
-                      style={{ color: "var(--oa-text-muted)" }}
-                    >
-                      Diagnóstico
-                    </p>
-                    <p
-                      className="mt-2 text-xs uppercase tracking-[0.16em]"
-                      style={{
-                        color: collection.needsAttentionNow
-                          ? "var(--oa-primary-light)"
-                          : "var(--oa-text-muted)",
-                      }}
-                    >
-                      {collection.needsAttentionNow
-                        ? "Exige atenção agora"
-                        : "Sem urgência imediata"}
-                    </p>
-                    <p
-                      className="mt-2 text-sm leading-6"
+                      className="text-sm leading-6"
                       style={{ color: "var(--oa-text-primary)" }}
                     >
                       {collection.attentionLabel}
@@ -577,12 +553,6 @@ export default function DashboardClient({
                   </div>
 
                   <div className="flex flex-col items-start justify-center gap-3">
-                    <p
-                      className="text-[11px] uppercase tracking-[0.18em]"
-                      style={{ color: "var(--oa-text-muted)" }}
-                    >
-                      Próxima ação
-                    </p>
                     <Link
                       href={collection.primaryActionHref}
                       className="rounded-xl px-4 py-2 text-sm font-semibold transition-all"
@@ -600,9 +570,11 @@ export default function DashboardClient({
                   </div>
                 </div>
 
-                <section className="rounded-[24px] border p-4" style={panelCardStyle}>
-                  <DecisionRadar radar={viewModel.radar} onSelect={setSelectedZone} />
-                </section>
+                <DecisionRadar
+                  radar={viewModel.radar}
+                  onSelect={setSelectedZone}
+                  density="compact"
+                />
 
                 <section className="rounded-[24px] border p-4" style={panelCardStyle}>
                   <div className="mb-4">
@@ -613,7 +585,7 @@ export default function DashboardClient({
                       {dashboardCopy.sections.kpis.eyebrow}
                     </p>
                     <h2
-                      className="mt-1 text-xl font-semibold"
+                      className="mt-1 text-lg font-semibold"
                       style={{ color: "var(--oa-text-primary)" }}
                     >
                       {dashboardCopy.sections.kpis.title}
@@ -636,14 +608,8 @@ export default function DashboardClient({
                 <section className="rounded-[24px] border p-4" style={panelCardStyle}>
                   <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                      <p
-                        className="text-xs uppercase tracking-[0.14em]"
-                        style={{ color: "var(--oa-text-muted)" }}
-                      >
-                        {dashboardCopy.sections.table.eyebrow}
-                      </p>
                       <h2
-                        className="mt-1 text-xl font-semibold"
+                        className="text-lg font-semibold"
                         style={{ color: "var(--oa-text-primary)" }}
                       >
                         {dashboardCopy.sections.table.title}
@@ -688,14 +654,8 @@ export default function DashboardClient({
               >
                 <section className="rounded-[24px] border p-4" style={panelCardStyle}>
                   <div className="mb-4">
-                    <p
-                      className="text-xs uppercase tracking-[0.14em]"
-                      style={{ color: "var(--oa-text-muted)" }}
-                    >
-                      {dashboardCopy.sections.insights.eyebrow}
-                    </p>
                     <h2
-                      className="mt-1 text-xl font-semibold"
+                      className="text-lg font-semibold"
                       style={{ color: "var(--oa-text-primary)" }}
                     >
                       {dashboardCopy.sections.insights.title}
