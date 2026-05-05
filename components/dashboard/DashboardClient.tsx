@@ -534,8 +534,8 @@ export default function DashboardClient({
                   density="compact"
                 />
 
-                <div className="grid gap-4 rounded-2xl border border-[var(--oa-card-border)] bg-[color-mix(in_srgb,var(--oa-surface)_82%,black_18%)] p-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-                  <div>
+                <div className="flex flex-col gap-3 rounded-2xl border border-[var(--oa-card-border)] bg-[color-mix(in_srgb,var(--oa-surface)_82%,black_18%)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
                     <p
                       className="text-sm leading-6"
                       style={{ color: "var(--oa-text-primary)" }}
@@ -544,7 +544,7 @@ export default function DashboardClient({
                     </p>
                     {isCollectionPaused ? (
                       <p
-                        className="mt-2 text-sm leading-6"
+                        className="mt-1 text-sm leading-6"
                         style={{ color: "var(--oa-primary-light)" }}
                       >
                         {dashboardCopy.collectionPaused.description}
@@ -552,7 +552,7 @@ export default function DashboardClient({
                     ) : null}
                     {viewModel.hero.serverWarning ? (
                       <p
-                        className="mt-2 text-sm leading-6"
+                        className="mt-1 text-sm leading-6"
                         style={{ color: "var(--oa-primary-light)" }}
                       >
                         {viewModel.hero.serverWarning}
@@ -560,7 +560,7 @@ export default function DashboardClient({
                     ) : null}
                   </div>
 
-                  <div className="flex flex-col items-start justify-center gap-3">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <Link
                       href={collection.primaryActionHref}
                       className="cursor-pointer rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-150 hover:-translate-y-0.5 hover:brightness-[1.03] active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
