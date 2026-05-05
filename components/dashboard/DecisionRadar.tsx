@@ -11,9 +11,14 @@ type RadarZoneKey =
 type Props = {
   radar: DashboardViewModel["radar"];
   onSelect?: (zone: string | null) => void;
+  density?: "default" | "compact";
 };
 
-export default function DecisionRadar({ radar, onSelect }: Props) {
+export default function DecisionRadar({
+  radar,
+  onSelect,
+  density = "default",
+}: Props) {
   const { zones, selectedZone } = radar;
   const orderedZones: RadarZoneKey[] = [
     "money_leak",
@@ -47,6 +52,8 @@ export default function DecisionRadar({ radar, onSelect }: Props) {
       title={dashboardCopy.sections.radar.title}
       hint={dashboardCopy.sections.radar.hint}
       zones={zoneItems}
+      density={density}
+      showShellHeader={density !== "compact"}
       selectedZone={selectedZone as RadarZoneKey | null}
       onSelectZone={onSelect as ((zone: RadarZoneKey | null) => void) | undefined}
       clearFilterLabel={dashboardCopy.sections.radar.clearFilterLabel}

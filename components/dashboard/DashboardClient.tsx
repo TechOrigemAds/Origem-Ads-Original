@@ -526,6 +526,14 @@ export default function DashboardClient({
                 aria-labelledby="dashboard-tab-agora"
                 className="mt-4 space-y-4"
               >
+
+
+                <DecisionRadar
+                  radar={viewModel.radar}
+                  onSelect={setSelectedZone}
+                  density="compact"
+                />
+
                 <div className="grid gap-4 rounded-2xl border border-[var(--oa-card-border)] bg-[color-mix(in_srgb,var(--oa-surface)_82%,black_18%)] p-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
                   <div>
                     <p
@@ -569,14 +577,7 @@ export default function DashboardClient({
                     </Link>
                   </div>
                 </div>
-
-                <DecisionRadar
-                  radar={viewModel.radar}
-                  onSelect={setSelectedZone}
-                  density="compact"
-                />
-
-                <section className="rounded-[24px] border p-4" style={panelCardStyle}>
+<section className="rounded-[24px] border p-4" style={panelCardStyle}>
                   <div className="mb-4">
                     <p
                       className="text-xs uppercase tracking-[0.14em]"
@@ -652,18 +653,16 @@ export default function DashboardClient({
                 aria-labelledby="dashboard-tab-leituras"
                 className="mt-4 space-y-4"
               >
-                <section className="rounded-[24px] border p-4" style={panelCardStyle}>
-                  <div className="mb-4">
-                    <h2
-                      className="text-lg font-semibold"
-                      style={{ color: "var(--oa-text-primary)" }}
-                    >
-                      {dashboardCopy.sections.insights.title}
-                    </h2>
-                  </div>
+                <div className="px-1">
+                  <h2
+                    className="text-lg font-semibold"
+                    style={{ color: "var(--oa-text-primary)" }}
+                  >
+                    {dashboardCopy.sections.insights.title}
+                  </h2>
+                </div>
 
-                  <InsightFeed insights={viewModel.insights.items} />
-                </section>
+                <InsightFeed insights={viewModel.insights.items} />
 
                 {handoffBannerProps ? (
                   <OnboardingHandoffBanner
