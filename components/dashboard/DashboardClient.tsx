@@ -26,6 +26,14 @@ type DashboardClientProps = {
   serverWarning?: string | null;
 };
 
+type DashboardTab = "agora" | "origens" | "leituras";
+
+const dashboardTabs: Array<{ key: DashboardTab; label: string }> = [
+  { key: "agora", label: "Agora" },
+  { key: "origens", label: "Origens" },
+  { key: "leituras", label: "Leituras" },
+];
+
 const pageShellClass =
   "landing-theme landing-selection relative min-h-screen overflow-hidden px-4 py-8 sm:px-6 lg:px-8";
 
@@ -98,7 +106,7 @@ function SummaryChip({
   value: string | number;
 }) {
   return (
-    <div className="rounded-2xl border px-4 py-3" style={infoChipStyle}>
+    <div className="rounded-[14px] border px-3 py-2.5" style={infoChipStyle}>
       <p
         className="text-[11px] uppercase tracking-[0.16em]"
         style={{ color: "var(--oa-text-muted)" }}
@@ -106,7 +114,7 @@ function SummaryChip({
         {label}
       </p>
       <p
-        className="mt-2 text-lg font-semibold"
+        className="mt-1 text-base font-semibold sm:text-lg"
         style={{ color: "var(--oa-text-primary)" }}
       >
         {value}
@@ -128,6 +136,7 @@ export default function DashboardClient({
   const [error, setError] = useState<string | null>(null);
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
+  const [activeTab, setActiveTab] = useState<DashboardTab>("agora");
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -354,7 +363,7 @@ export default function DashboardClient({
         <ProductNav />
 
         <section
-          className="relative mt-4 overflow-hidden rounded-[32px] border p-8 sm:p-10"
+          className="relative mt-4 overflow-hidden rounded-[28px] border p-5 sm:p-6 lg:p-7"
           style={heroCardStyle}
         >
           <div
@@ -365,7 +374,7 @@ export default function DashboardClient({
             }}
           />
 
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
               <p
                 className="text-xs uppercase tracking-[0.22em]"
@@ -374,7 +383,7 @@ export default function DashboardClient({
                 Contexto · Diagnóstico · Próxima ação
               </p>
               <h1
-                className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl"
+                className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl"
                 style={{ color: "var(--oa-text-primary)" }}
               >
                 {hasData
@@ -382,7 +391,7 @@ export default function DashboardClient({
                   : dashboardCopy.header.empty.title}
               </h1>
               <p
-                className="mt-4 max-w-2xl text-sm leading-7 sm:text-base"
+                className="mt-3 max-w-2xl text-sm leading-6 sm:text-base"
                 style={{ color: "var(--oa-text-secondary)" }}
               >
                 {hasData
@@ -407,75 +416,6 @@ export default function DashboardClient({
             </div>
           </div>
 
-          {hasData ? (
-            <div className="mt-6 grid gap-4 rounded-2xl border border-[var(--oa-card-border)] bg-[color-mix(in_srgb,var(--oa-surface)_82%,black_18%)] p-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-              <div>
-                <p
-                  className="text-[11px] uppercase tracking-[0.18em]"
-                  style={{ color: "var(--oa-text-muted)" }}
-                >
-                  Diagnóstico
-                </p>
-                <p
-                  className="mt-2 text-xs uppercase tracking-[0.16em]"
-                  style={{
-                    color: collection.needsAttentionNow
-                      ? "var(--oa-primary-light)"
-                      : "var(--oa-text-muted)",
-                  }}
-                >
-                  {collection.needsAttentionNow
-                    ? "Exige atenção agora"
-                    : "Sem urgência imediata"}
-                </p>
-                <p
-                  className="mt-2 text-sm leading-6"
-                  style={{ color: "var(--oa-text-primary)" }}
-                >
-                  {collection.attentionLabel}
-                </p>
-                {isCollectionPaused ? (
-                  <p
-                    className="mt-2 text-sm leading-6"
-                    style={{ color: "var(--oa-primary-light)" }}
-                  >
-                    {dashboardCopy.collectionPaused.description}
-                  </p>
-                ) : null}
-                {viewModel.hero.serverWarning ? (
-                  <p
-                    className="mt-2 text-sm leading-6"
-                    style={{ color: "var(--oa-primary-light)" }}
-                  >
-                    {viewModel.hero.serverWarning}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="flex flex-col items-start justify-center gap-3">
-                <p
-                  className="text-[11px] uppercase tracking-[0.18em]"
-                  style={{ color: "var(--oa-text-muted)" }}
-                >
-                  Próxima ação
-                </p>
-                <Link
-                  href={collection.primaryActionHref}
-                  className="rounded-xl px-4 py-2 text-sm font-semibold transition-all"
-                  style={primaryButtonStyle}
-                >
-                  {collection.primaryActionLabel}
-                </Link>
-                <Link
-                  href="/dashboard/tracking-links/new"
-                  className="rounded-xl border px-4 py-2 text-sm transition-colors"
-                  style={quietButtonStyle}
-                >
-                  Criar nova origem
-                </Link>
-              </div>
-            </div>
-          ) : null}
         </section>
 
         {viewModel.emptyState.isEmpty ? (
@@ -551,22 +491,120 @@ export default function DashboardClient({
               </p>
             ) : null}
 
-            <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.95fr)]">
-              <div className="space-y-6">
-                <section
-                  className="rounded-[32px] border p-5"
-                  style={panelCardStyle}
-                >
-                  <DecisionRadar
-                    radar={viewModel.radar}
-                    onSelect={setSelectedZone}
-                  />
+            <section className="mt-4 rounded-[22px] border p-2" style={panelCardStyle}>
+              <div
+                role="tablist"
+                aria-label="Seções do dashboard"
+                className="flex flex-wrap gap-2"
+              >
+                {dashboardTabs.map((tab) => {
+                  const isActive = activeTab === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      role="tab"
+                      id={`dashboard-tab-${tab.key}`}
+                      aria-selected={isActive}
+                      aria-controls={`dashboard-panel-${tab.key}`}
+                      onClick={() => setActiveTab(tab.key)}
+                      className="rounded-lg border px-3 py-1.5 text-sm transition-colors"
+                      style={
+                        isActive
+                          ? primaryButtonStyle
+                          : {
+                              ...quietButtonStyle,
+                              background: "transparent",
+                            }
+                      }
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {activeTab === "agora" ? (
+              <section
+                id="dashboard-panel-agora"
+                role="tabpanel"
+                aria-labelledby="dashboard-tab-agora"
+                className="mt-4 space-y-4"
+              >
+                <div className="grid gap-4 rounded-2xl border border-[var(--oa-card-border)] bg-[color-mix(in_srgb,var(--oa-surface)_82%,black_18%)] p-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+                  <div>
+                    <p
+                      className="text-[11px] uppercase tracking-[0.18em]"
+                      style={{ color: "var(--oa-text-muted)" }}
+                    >
+                      Diagnóstico
+                    </p>
+                    <p
+                      className="mt-2 text-xs uppercase tracking-[0.16em]"
+                      style={{
+                        color: collection.needsAttentionNow
+                          ? "var(--oa-primary-light)"
+                          : "var(--oa-text-muted)",
+                      }}
+                    >
+                      {collection.needsAttentionNow
+                        ? "Exige atenção agora"
+                        : "Sem urgência imediata"}
+                    </p>
+                    <p
+                      className="mt-2 text-sm leading-6"
+                      style={{ color: "var(--oa-text-primary)" }}
+                    >
+                      {collection.attentionLabel}
+                    </p>
+                    {isCollectionPaused ? (
+                      <p
+                        className="mt-2 text-sm leading-6"
+                        style={{ color: "var(--oa-primary-light)" }}
+                      >
+                        {dashboardCopy.collectionPaused.description}
+                      </p>
+                    ) : null}
+                    {viewModel.hero.serverWarning ? (
+                      <p
+                        className="mt-2 text-sm leading-6"
+                        style={{ color: "var(--oa-primary-light)" }}
+                      >
+                        {viewModel.hero.serverWarning}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="flex flex-col items-start justify-center gap-3">
+                    <p
+                      className="text-[11px] uppercase tracking-[0.18em]"
+                      style={{ color: "var(--oa-text-muted)" }}
+                    >
+                      Próxima ação
+                    </p>
+                    <Link
+                      href={collection.primaryActionHref}
+                      className="rounded-xl px-4 py-2 text-sm font-semibold transition-all"
+                      style={primaryButtonStyle}
+                    >
+                      {collection.primaryActionLabel}
+                    </Link>
+                    <Link
+                      href="/dashboard/tracking-links/new"
+                      className="rounded-xl border px-4 py-2 text-sm transition-colors"
+                      style={quietButtonStyle}
+                    >
+                      Criar nova origem
+                    </Link>
+                  </div>
+                </div>
+
+                <section className="rounded-[24px] border p-4" style={panelCardStyle}>
+                  <DecisionRadar radar={viewModel.radar} onSelect={setSelectedZone} />
                 </section>
 
-                <section
-                  className="rounded-[32px] border p-5"
-                  style={panelCardStyle}
-                >
+                <section className="rounded-[24px] border p-4" style={panelCardStyle}>
                   <div className="mb-4">
                     <p
                       className="text-xs uppercase tracking-[0.14em]"
@@ -584,10 +622,18 @@ export default function DashboardClient({
                   <KpiStrip kpis={viewModel.kpis} />
                 </section>
 
-                <section
-                  className="rounded-[32px] border p-5"
-                  style={panelCardStyle}
-                >
+                <DecisionBanner decisionBanner={viewModel.decisionBanner} />
+              </section>
+            ) : null}
+
+            {activeTab === "origens" ? (
+              <section
+                id="dashboard-panel-origens"
+                role="tabpanel"
+                aria-labelledby="dashboard-tab-origens"
+                className="mt-4 space-y-4"
+              >
+                <section className="rounded-[24px] border p-4" style={panelCardStyle}>
                   <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                       <p
@@ -619,14 +665,28 @@ export default function DashboardClient({
                   </div>
 
                   <DecisionTable table={viewModel.table} />
-                </section>
-              </div>
 
-              <aside className="space-y-6">
-                <section
-                  className="rounded-[32px] border p-5"
-                  style={panelCardStyle}
-                >
+                  <div className="mt-4">
+                    <Link
+                      href="/dashboard/tracking-links/new"
+                      className="rounded-xl border px-4 py-2 text-sm transition-colors"
+                      style={quietButtonStyle}
+                    >
+                      Criar nova origem
+                    </Link>
+                  </div>
+                </section>
+              </section>
+            ) : null}
+
+            {activeTab === "leituras" ? (
+              <section
+                id="dashboard-panel-leituras"
+                role="tabpanel"
+                aria-labelledby="dashboard-tab-leituras"
+                className="mt-4 space-y-4"
+              >
+                <section className="rounded-[24px] border p-4" style={panelCardStyle}>
                   <div className="mb-4">
                     <p
                       className="text-xs uppercase tracking-[0.14em]"
@@ -644,33 +704,31 @@ export default function DashboardClient({
 
                   <InsightFeed insights={viewModel.insights.items} />
                 </section>
-              </aside>
-            </div>
 
-            <DecisionBanner decisionBanner={viewModel.decisionBanner} />
+                {handoffBannerProps ? (
+                  <OnboardingHandoffBanner
+                    headline={handoffBannerProps.headline}
+                    summary={handoffBannerProps.summary}
+                    nextAction={handoffBannerProps.nextAction}
+                    confidenceLevel={handoff.confidenceLevel}
+                    onDismiss={handleDismissHandoff}
+                  />
+                ) : null}
 
-            {handoffBannerProps ? (
-              <OnboardingHandoffBanner
-                headline={handoffBannerProps.headline}
-                summary={handoffBannerProps.summary}
-                nextAction={handoffBannerProps.nextAction}
-                confidenceLevel={handoff.confidenceLevel}
-                onDismiss={handleDismissHandoff}
-              />
-            ) : null}
-
-            {activation.bestAd && activation.recommendation ? (
-              <ActivationCard
-                adId={activation.bestAd.ad_id}
-                campaignId={activation.bestAd.campaign_id}
-                roas={activation.bestAd.roas}
-                profit={activation.bestAd.profit}
-                revenueSnapshot={activation.bestAd.revenue}
-                spendSnapshot={activation.bestAd.spend}
-                recommendation={activation.recommendation}
-                goal={activation.goal}
-                confidence={handoff.confidenceLevel}
-              />
+                {activation.bestAd && activation.recommendation ? (
+                  <ActivationCard
+                    adId={activation.bestAd.ad_id}
+                    campaignId={activation.bestAd.campaign_id}
+                    roas={activation.bestAd.roas}
+                    profit={activation.bestAd.profit}
+                    revenueSnapshot={activation.bestAd.revenue}
+                    spendSnapshot={activation.bestAd.spend}
+                    recommendation={activation.recommendation}
+                    goal={activation.goal}
+                    confidence={handoff.confidenceLevel}
+                  />
+                ) : null}
+              </section>
             ) : null}
           </>
         )}
