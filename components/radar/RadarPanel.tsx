@@ -271,9 +271,9 @@ export default function RadarPanel({
                   disabled={!isInteractive}
                   className={`rounded-[12px] border ${
                     compact ? "p-3.5" : "p-4"
-                  } text-left transition hover:-translate-y-0.5 ${
+                  } text-left transition motion-reduce:transition-none hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 active:translate-y-0 active:scale-[0.995] ${
                     selected ? "ring-2" : ""
-                  } ${isInteractive ? "" : "cursor-default"}`}
+                  } ${isInteractive ? "cursor-pointer" : "cursor-default"}`}
                   style={zoneButtonStyle}
                   onClick={() =>
                     isInteractive
@@ -324,7 +324,7 @@ export default function RadarPanel({
               type="button"
               className={`${
                 compact ? "mt-3 rounded-[10px] px-3 py-1.5 text-xs" : "mt-4 rounded-[12px] px-4 py-2 text-sm"
-              } border transition-colors`}
+              } border cursor-pointer transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
               style={{
                 borderColor: "var(--oa-card-border)",
                 background:

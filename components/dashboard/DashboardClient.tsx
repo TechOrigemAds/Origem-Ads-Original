@@ -291,7 +291,7 @@ export default function DashboardClient({
               <button
                 type="button"
                 onClick={() => void loadDashboard()}
-                className="rounded-xl px-4 py-2 text-sm font-semibold transition-all"
+                className="cursor-pointer rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-150 hover:-translate-y-0.5 hover:brightness-[1.03] active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                 style={primaryButtonStyle}
               >
                 {dashboardCopy.error.retryLabel}
@@ -299,7 +299,7 @@ export default function DashboardClient({
 
               <Link
                 href="/dashboard/tracking-links/new"
-                className="rounded-xl border px-4 py-2 text-sm transition-colors"
+                className="cursor-pointer rounded-xl border px-4 py-2 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                 style={quietButtonStyle}
               >
                 Criar link
@@ -307,7 +307,7 @@ export default function DashboardClient({
 
               <Link
                 href="/help"
-                className="rounded-xl border px-4 py-2 text-sm transition-colors"
+                className="cursor-pointer rounded-xl border px-4 py-2 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                 style={quietButtonStyle}
               >
                 Abrir ajuda
@@ -450,7 +450,7 @@ export default function DashboardClient({
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link
                   href="/dashboard/tracking-links/new"
-                  className="rounded-xl px-4 py-2 text-sm font-semibold transition-all"
+                  className="cursor-pointer rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-150 hover:-translate-y-0.5 hover:brightness-[1.03] active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                   style={primaryButtonStyle}
                 >
                   {dashboardCopy.empty.primaryCtaLabel}
@@ -458,7 +458,7 @@ export default function DashboardClient({
 
                 <Link
                   href="/dashboard/tracking-links"
-                  className="rounded-xl border px-4 py-2 text-sm transition-colors"
+                  className="cursor-pointer rounded-xl border px-4 py-2 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                   style={quietButtonStyle}
                 >
                   {dashboardCopy.empty.secondaryCtaLabel}
@@ -502,7 +502,7 @@ export default function DashboardClient({
                       aria-selected={isActive}
                       aria-controls={`dashboard-panel-${tab.key}`}
                       onClick={() => setActiveTab(tab.key)}
-                      className="rounded-lg border px-3 py-1.5 text-sm transition-colors"
+                      className="cursor-pointer rounded-lg border px-3 py-1.5 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                       style={
                         isActive
                           ? primaryButtonStyle
@@ -563,14 +563,14 @@ export default function DashboardClient({
                   <div className="flex flex-col items-start justify-center gap-3">
                     <Link
                       href={collection.primaryActionHref}
-                      className="rounded-xl px-4 py-2 text-sm font-semibold transition-all"
+                      className="cursor-pointer rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-150 hover:-translate-y-0.5 hover:brightness-[1.03] active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                       style={primaryButtonStyle}
                     >
                       {collection.primaryActionLabel}
                     </Link>
                     <Link
                       href="/dashboard/tracking-links/new"
-                      className="rounded-xl border px-4 py-2 text-sm transition-colors"
+                      className="cursor-pointer rounded-xl border px-4 py-2 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                       style={quietButtonStyle}
                     >
                       Criar nova origem
@@ -636,7 +636,7 @@ export default function DashboardClient({
                   <div className="mt-4">
                     <Link
                       href="/dashboard/tracking-links/new"
-                      className="rounded-xl border px-4 py-2 text-sm transition-colors"
+                      className="cursor-pointer rounded-xl border px-4 py-2 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                       style={quietButtonStyle}
                     >
                       Criar nova origem
