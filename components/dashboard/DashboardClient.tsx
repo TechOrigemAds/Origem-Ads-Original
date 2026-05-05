@@ -489,7 +489,7 @@ export default function DashboardClient({
               <div
                 role="tablist"
                 aria-label="Seções do dashboard"
-                className="flex flex-wrap gap-2"
+                className="mx-auto flex w-fit flex-wrap justify-center gap-2"
               >
                 {dashboardTabs.map((tab) => {
                   const isActive = activeTab === tab.key;

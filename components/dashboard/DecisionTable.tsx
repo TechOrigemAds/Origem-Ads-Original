@@ -64,6 +64,27 @@ const headStyle = {
 export default function DecisionTable({ table }: Props) {
   const { rows } = table;
   const labels = dashboardCopy.sections.table;
+  const hasCampaignColumn = rows.some((row) => {
+    const campaignValue = String(row.campaign_id ?? "").trim();
+    return campaignValue.length > 0 && campaignValue !== "-";
+  });
+
+  const resolveOriginName = (row: (typeof rows)[number]): string => {
+    const candidate = row as { origin_name?: unknown; ad_name?: unknown };
+    const preferred =
+      typeof candidate.origin_name === "string"
+        ? candidate.origin_name.trim()
+        : typeof candidate.ad_name === "string"
+          ? candidate.ad_name.trim()
+          : "";
+
+    return preferred;
+  };
+
+  const resolveShortId = (value: string | null | undefined): string => {
+    const sanitized = String(value ?? "").trim();
+    return sanitized ? sanitized.slice(0, 8) : "";
+  };
 
   if (rows.length === 0) {
     return (
@@ -93,14 +114,16 @@ export default function DecisionTable({ table }: Props) {
               className="p-3 text-left"
               style={{ color: "var(--oa-text-secondary)" }}
             >
-              {labels.headers.ad}
+              Origem
             </th>
-            <th
-              className="p-3 text-left"
-              style={{ color: "var(--oa-text-secondary)" }}
-            >
-              {labels.headers.campaign}
-            </th>
+            {hasCampaignColumn ? (
+              <th
+                className="p-3 text-left"
+                style={{ color: "var(--oa-text-secondary)" }}
+              >
+                {labels.headers.campaign}
+              </th>
+            ) : null}
             <th
               className="p-3 text-right"
               style={{ color: "var(--oa-text-secondary)" }}
@@ -142,6 +165,16 @@ export default function DecisionTable({ table }: Props) {
         <tbody>
           {rows.map((row) => {
             const tone = decisionTone(row.decision);
+            const originName = resolveOriginName(row);
+            const shortId = resolveShortId(row.ad_id);
+            const hasOriginName = originName.length > 0;
+            const originPrimaryLabel = hasOriginName
+              ? originName
+              : shortId
+                ? `Origem #${shortId}`
+                : "Origem sem identificação";
+            const campaignLabel = String(row.campaign_id ?? "").trim();
+            const hasCampaign = campaignLabel.length > 0 && campaignLabel !== "-";
 
             return (
               <tr
@@ -159,10 +192,19 @@ export default function DecisionTable({ table }: Props) {
                   event.currentTarget.style.background = "transparent";
                 }}
               >
-                <td className="p-3 font-medium">#{row.ad_id.slice(0, 8)}</td>
-                <td className="p-3" style={{ color: "var(--oa-text-secondary)" }}>
-                  {row.campaign_id || "-"}
+                <td className="p-3 font-medium">
+                  <p>{originPrimaryLabel}</p>
+                  {hasOriginName && shortId ? (
+                    <p className="mt-0.5 text-xs" style={{ color: "var(--oa-text-muted)" }}>
+                      ID #{shortId}
+                    </p>
+                  ) : null}
                 </td>
+                {hasCampaignColumn ? (
+                  <td className="p-3" style={{ color: "var(--oa-text-secondary)" }}>
+                    {hasCampaign ? campaignLabel : "Sem campanha informada"}
+                  </td>
+                ) : null}
                 <td className="p-3 text-right">{formatCurrency(row.spend)}</td>
                 <td className="p-3 text-right">{formatCurrency(row.revenue)}</td>
                 <td className="p-3 text-right">{formatCurrency(row.profit)}</td>
