@@ -6,6 +6,9 @@ import type {
 export type DashboardTableRow = {
   ad_id: string;
   campaign_id: string;
+  tracking_link_id?: string | null;
+  origin_name?: string | null;
+  origin_short_id?: string | null;
   spend: number;
   revenue: number;
   profit: number;
@@ -201,10 +204,27 @@ export function buildDashboardViewModel(params: {
 
   const joinedRows = overview.ads.map((ad) => {
     const insight = overview.insights.find((item) => item.ad_id === ad.ad_id);
+    const adWithOrigin = ad as {
+      tracking_link_id?: unknown;
+      origin_name?: unknown;
+      origin_short_id?: unknown;
+    };
 
     return {
       ad_id: ad.ad_id,
       campaign_id: ad.campaign_id,
+      tracking_link_id:
+        typeof adWithOrigin.tracking_link_id === "string"
+          ? adWithOrigin.tracking_link_id
+          : null,
+      origin_name:
+        typeof adWithOrigin.origin_name === "string"
+          ? adWithOrigin.origin_name
+          : null,
+      origin_short_id:
+        typeof adWithOrigin.origin_short_id === "string"
+          ? adWithOrigin.origin_short_id
+          : null,
       spend: ad.spend,
       revenue: ad.revenue,
       profit: ad.profit,

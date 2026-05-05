@@ -1,4 +1,5 @@
-﻿import { dashboardCopy } from "@/lib/copy/dashboardCopy";
+import Link from "next/link";
+import { dashboardCopy } from "@/lib/copy/dashboardCopy";
 import type { DashboardViewModel } from "@/lib/dashboard/view-model";
 
 type Props = {
@@ -70,15 +71,10 @@ export default function DecisionTable({ table }: Props) {
   });
 
   const resolveOriginName = (row: (typeof rows)[number]): string => {
-    const candidate = row as { origin_name?: unknown; ad_name?: unknown };
-    const preferred =
-      typeof candidate.origin_name === "string"
-        ? candidate.origin_name.trim()
-        : typeof candidate.ad_name === "string"
-          ? candidate.ad_name.trim()
-          : "";
-
-    return preferred;
+    const candidate = row as { origin_name?: unknown };
+    return typeof candidate.origin_name === "string"
+      ? candidate.origin_name.trim()
+      : "";
   };
 
   const resolveShortId = (value: string | null | undefined): string => {
@@ -160,13 +156,26 @@ export default function DecisionTable({ table }: Props) {
             >
               {labels.headers.reason}
             </th>
+            <th
+              className="p-3 text-center"
+              style={{ color: "var(--oa-text-secondary)" }}
+            >
+              Detalhes
+            </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => {
             const tone = decisionTone(row.decision);
             const originName = resolveOriginName(row);
-            const shortId = resolveShortId(row.ad_id);
+            const trackingLinkId =
+              typeof row.tracking_link_id === "string"
+                ? row.tracking_link_id.trim()
+                : "";
+            const shortId =
+              typeof row.origin_short_id === "string" && row.origin_short_id.trim()
+                ? row.origin_short_id.trim()
+                : resolveShortId(trackingLinkId);
             const hasOriginName = originName.length > 0;
             const originPrimaryLabel = hasOriginName
               ? originName
@@ -229,6 +238,23 @@ export default function DecisionTable({ table }: Props) {
                 </td>
                 <td className="p-3" style={{ color: "var(--oa-text-secondary)" }}>
                   {row.reason || "-"}
+                </td>
+                <td className="p-3 text-center">
+                  {trackingLinkId ? (
+                    <Link
+                      href={`/dashboard/tracking-links/${trackingLinkId}`}
+                      className="inline-flex rounded-md border px-2 py-1 text-xs font-semibold"
+                      style={{
+                        borderColor:
+                          "color-mix(in srgb, var(--oa-outline-variant) 56%, transparent 44%)",
+                        color: "var(--oa-text-primary)",
+                      }}
+                    >
+                      Detalhes
+                    </Link>
+                  ) : (
+                    <span style={{ color: "var(--oa-text-muted)" }}>-</span>
+                  )}
                 </td>
               </tr>
             );

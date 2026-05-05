@@ -30,6 +30,48 @@ function enrichInsightReason(params: {
   return `Histórico (sem origem ativa agora): ${params.reason}`;
 }
 
+type TrackingLinkCandidate = {
+  id: string;
+  name: string | null;
+  ad_id: string | null;
+  campaign_id: string | null;
+};
+
+function readText(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function uniqueTrackingLinkBy(
+  rows: TrackingLinkCandidate[],
+  key: "ad_id" | "campaign_id"
+) {
+  const map = new Map<string, TrackingLinkCandidate | null>();
+
+  for (const row of rows) {
+    const value = readText(row[key]);
+    if (!value) {
+      continue;
+    }
+
+    const current = map.get(value);
+    if (!current) {
+      map.set(value, row);
+      continue;
+    }
+
+    if (current.id !== row.id) {
+      map.set(value, null);
+    }
+  }
+
+  return map;
+}
+
 export async function GET(request: NextRequest) {
   const auth = await requireTenantContext(request);
 
@@ -81,13 +123,84 @@ export async function GET(request: NextRequest) {
         ? unknownRows
         : [];
 
-  const ads = overviewRows.map((row) => ({
+  const adIds = Array.from(new Set(overviewRows.map((row) => row.adId).filter(Boolean)));
+  const campaignIds = Array.from(
+    new Set(
+      overviewRows
+        .map((row) => row.campaignId)
+        .filter(
+          (value): value is string =>
+            typeof value === "string" && value.trim().length > 0
+        )
+    )
+  );
+
+  let trackingLinkRows: TrackingLinkCandidate[] = [];
+
+  if (adIds.length > 0 || campaignIds.length > 0) {
+    const filters = [
+      adIds.length > 0 ? `ad_id.in.(${adIds.join(",")})` : null,
+      campaignIds.length > 0 ? `campaign_id.in.(${campaignIds.join(",")})` : null,
+    ]
+      .filter(Boolean)
+      .join(",");
+
+    if (filters) {
+      const { data: linksData, error: linksError } = await supabase
+        .from("tracking_links")
+        .select("id,name,ad_id,campaign_id")
+        .eq("tenant_id", tenantId)
+        .or(filters);
+
+      if (linksError) {
+        return NextResponse.json({ error: linksError.message }, { status: 500 });
+      }
+
+      trackingLinkRows = ((linksData ?? []) as Array<Record<string, unknown>>)
+        .map((row) => ({
+          id: readText(row.id) ?? "",
+          name: readText(row.name),
+          ad_id: readText(row.ad_id),
+          campaign_id: readText(row.campaign_id),
+        }))
+        .filter((row) => row.id.length > 0);
+    }
+  }
+
+  const uniqueByAdId = uniqueTrackingLinkBy(trackingLinkRows, "ad_id");
+  const uniqueByCampaignId = uniqueTrackingLinkBy(
+    trackingLinkRows,
+    "campaign_id"
+  );
+
+  const enrichedRows = overviewRows.map((row) => {
+    const adMatch = uniqueByAdId.get(row.adId) ?? null;
+    const campaignMatch = row.campaignId
+      ? uniqueByCampaignId.get(row.campaignId) ?? null
+      : null;
+
+    const hasConflict =
+      adMatch && campaignMatch && adMatch.id !== campaignMatch.id;
+    const safeMatch = hasConflict ? null : adMatch ?? campaignMatch;
+
+    return {
+      ...row,
+      tracking_link_id: safeMatch?.id ?? null,
+      origin_name: safeMatch?.name ?? null,
+      origin_short_id: safeMatch?.id ? safeMatch.id.slice(0, 8) : null,
+    };
+  });
+
+  const ads = enrichedRows.map((row) => ({
     external_ad_id: row.adId,
     campaign_id: row.campaignId,
     spend: row.spend,
     revenue: row.revenue,
     profit: row.profit,
     roas: row.roas,
+    tracking_link_id: row.tracking_link_id,
+    origin_name: row.origin_name,
+    origin_short_id: row.origin_short_id,
   }));
 
   const insights = overviewRows.map((row) => ({
@@ -106,8 +219,20 @@ export async function GET(request: NextRequest) {
     unknown_rows_count: unknownRows.length,
   };
 
+  const overview = buildDashboardOverview({ ads, insights });
+  const enrichedAds = overview.ads.map((ad) => {
+    const source = ads.find((item) => item.external_ad_id === ad.ad_id);
+    return {
+      ...ad,
+      tracking_link_id: source?.tracking_link_id ?? null,
+      origin_name: source?.origin_name ?? null,
+      origin_short_id: source?.origin_short_id ?? null,
+    };
+  });
+
   return NextResponse.json({
-    ...buildDashboardOverview({ ads, insights }),
+    ...overview,
+    ads: enrichedAds,
     serving: {
       mode: radar.mode,
       warning: radar.warning,
