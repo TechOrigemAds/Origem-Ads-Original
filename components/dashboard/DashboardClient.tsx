@@ -98,6 +98,63 @@ function getApiErrorMessage(payload: unknown, fallback: string): string {
   return fallback;
 }
 
+type RawOverviewAd = {
+  ad_id?: unknown;
+  tracking_link_id?: unknown;
+  origin_name?: unknown;
+  origin_short_id?: unknown;
+};
+
+function readOptionalString(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function enrichOverviewAdsWithOriginFields(params: {
+  normalizedOverview: NonNullable<ReturnType<typeof normalizeDashboardOverview>>;
+  payload: unknown;
+}) {
+  const { normalizedOverview, payload } = params;
+
+  if (!payload || typeof payload !== "object") {
+    return normalizedOverview;
+  }
+
+  const rawAds = Array.isArray((payload as { ads?: unknown }).ads)
+    ? ((payload as { ads: unknown[] }).ads as RawOverviewAd[])
+    : [];
+
+  if (rawAds.length === 0) {
+    return normalizedOverview;
+  }
+
+  const rawByAdId = new Map<string, RawOverviewAd>();
+  for (const rawAd of rawAds) {
+    const adId = readOptionalString(rawAd.ad_id);
+    if (adId) {
+      rawByAdId.set(adId, rawAd);
+    }
+  }
+
+  return {
+    ...normalizedOverview,
+    ads: normalizedOverview.ads.map((ad) => {
+      const raw = rawByAdId.get(ad.ad_id);
+
+      return {
+        ...ad,
+        tracking_link_id: readOptionalString(raw?.tracking_link_id),
+        origin_name: readOptionalString(raw?.origin_name),
+        origin_short_id: readOptionalString(raw?.origin_short_id),
+      };
+    }),
+  };
+}
+
 function SummaryChip({
   label,
   value,
@@ -179,7 +236,12 @@ export default function DashboardClient({
         return;
       }
 
-      setOverview(normalizedOverview);
+      const enrichedOverview = enrichOverviewAdsWithOriginFields({
+        normalizedOverview,
+        payload,
+      });
+
+      setOverview(enrichedOverview);
     } catch {
       setOverview(null);
       setError(dashboardCopy.error.loadFailed);
