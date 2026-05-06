@@ -1,7 +1,7 @@
 import type {
   DashboardOverview,
-  DashboardOverviewInsight,
 } from "@/lib/dashboard/overview";
+import type { InsightItem } from "@/components/radar/types";
 
 export type DashboardTableRow = {
   ad_id: string;
@@ -61,7 +61,7 @@ export type DashboardViewModel = {
     isFiltered: boolean;
   };
   insights: {
-    items: DashboardOverviewInsight[];
+    items: InsightItem[];
   };
   emptyState: {
     isEmpty: boolean;
@@ -239,6 +239,43 @@ export function buildDashboardViewModel(params: {
     ? joinedRows.filter((row) => row.radar_zone === selectedZone)
     : joinedRows;
 
+  const adById = new Map(overview.ads.map((ad) => [ad.ad_id, ad]));
+  const enrichedInsights: InsightItem[] = overview.insights.map((insight) => {
+    const ad = adById.get(insight.ad_id);
+    const adWithOrigin = ad as {
+      tracking_link_id?: unknown;
+      origin_name?: unknown;
+      origin_short_id?: unknown;
+    } | undefined;
+
+    const trackingLinkId =
+      typeof adWithOrigin?.tracking_link_id === "string"
+        ? adWithOrigin.tracking_link_id
+        : null;
+    const originName =
+      typeof adWithOrigin?.origin_name === "string"
+        ? adWithOrigin.origin_name
+        : null;
+    const originShortId =
+      typeof adWithOrigin?.origin_short_id === "string"
+        ? adWithOrigin.origin_short_id
+        : null;
+
+    return {
+      ad_id: insight.ad_id,
+      decision: insight.decision,
+      recommendation: insight.reason || null,
+      rationale: insight.reason || null,
+      message: insight.reason || null,
+      ad_name: originName,
+      roi_30d: ad ? ad.roas : null,
+      tracking_link_id: trackingLinkId,
+      origin_short_id: originShortId,
+      insight_type: insight.decision || null,
+      severity: insight.radar_zone || null,
+    } as InsightItem;
+  });
+
   return {
     hero: {
       totalAds: overview.summary.total_ads,
@@ -277,7 +314,7 @@ export function buildDashboardViewModel(params: {
       isFiltered: Boolean(selectedZone),
     },
     insights: {
-      items: overview.insights,
+      items: enrichedInsights,
     },
     emptyState: {
       isEmpty: overview.ads.length === 0 && totalCollectionRows === 0,
