@@ -13,6 +13,11 @@ type SmokeCheckKey =
   | "invalid_missing_currency"
   | "invalid_missing_provider_order_id"
   | "valid_webhook_sale_accepted"
+  | "crm_deal_won_valid"
+  | "gateway_payment_approved_valid"
+  | "crm_missing_tracking_id_rejected"
+  | "gateway_missing_idempotency_rejected"
+  | "crm_gateway_duplicate_idempotent"
   | "tracking_event_persisted"
   | "canonical_order_persisted"
   | "webhook_sale_idempotent"
@@ -393,7 +398,7 @@ async function run() {
 
   if (env.missingCritical.length > 0) {
     const allKeys: SmokeCheckKey[] = [
-      "invalid_missing_tracking_id","invalid_missing_currency","invalid_missing_provider_order_id","valid_webhook_sale_accepted","tracking_event_persisted","canonical_order_persisted","webhook_sale_idempotent","attribution_result_persisted","radar_not_silent","shopify_valid_hmac_with_tracking_id","shopify_duplicate_idempotent","shopify_missing_tracking_id_no_order","shopify_invalid_hmac_no_writes","shopify_invalid_money_detected",
+      "invalid_missing_tracking_id","invalid_missing_currency","invalid_missing_provider_order_id","valid_webhook_sale_accepted","crm_deal_won_valid","gateway_payment_approved_valid","crm_missing_tracking_id_rejected","gateway_missing_idempotency_rejected","crm_gateway_duplicate_idempotent","tracking_event_persisted","canonical_order_persisted","webhook_sale_idempotent","attribution_result_persisted","radar_not_silent","shopify_valid_hmac_with_tracking_id","shopify_duplicate_idempotent","shopify_missing_tracking_id_no_order","shopify_invalid_hmac_no_writes","shopify_invalid_money_detected",
     ];
     for (const key of allKeys) {
       checks.push(makeCheck(key, "NOT_EXECUTED", "WARNING", "env crítica ausente; smoke não executado", { missing_env: env.missingCritical }));
@@ -420,6 +425,205 @@ async function run() {
   const validPayload = { tracking_id: trackingId, revenue: 123.45, currency: "BRL", external_order_id: providerOrderId, customer_email: "smoke.customer@origemads.local", customer_phone: "5551999999999", outcome_source: "webhook_sale_smoke" };
   const validSale = await postWebhookSaleLegacy(validPayload);
   checks.push(validSale.status >= 200 && validSale.status < 300 ? makeCheck("valid_webhook_sale_accepted", "PASS", "INFO", "legacy aceitou payload válido", { status: validSale.status }) : makeCheck("valid_webhook_sale_accepted", "FAIL", "INFO", "legacy rejeitou payload válido", { status: validSale.status, payload_preview: getPayloadPreview(validSale.payload) }));
+
+  const crmOrderId = `crm-deal-${trackingId}`;
+  const crmPayload = {
+    tracking_id: trackingId,
+    revenue: 187.9,
+    currency: "BRL",
+    external_order_id: crmOrderId,
+    outcome_source: "crm",
+    customer_email: "crm.won@origemads.local",
+    customer_phone: "5551199990001",
+  };
+  const crmSale = await postWebhookSaleLegacy(crmPayload);
+  const crmTrackingLookup = await admin
+    .from("tracking_events")
+    .select("id")
+    .eq("tenant_id", seed.tenantId)
+    .eq("event_type", "sale")
+    .eq("tracking_id", trackingId)
+    .eq("unique_external_id", crmOrderId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const crmOrderLookup = await admin
+    .from("orders")
+    .select("id, order_id")
+    .eq("tenant_id", seed.tenantId)
+    .eq("order_id", crmOrderId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const crmValid = crmSale.status >= 200 && crmSale.status < 300 && !!crmTrackingLookup.data && !!crmOrderLookup.data;
+  checks.push(
+    crmValid
+      ? makeCheck("crm_deal_won_valid", "PASS", "INFO", "CRM deal won válido criou tracking_event e order", {
+          status: crmSale.status,
+          tracking_event_id: crmTrackingLookup.data?.id ?? null,
+          order_id: crmOrderLookup.data?.order_id ?? null,
+        })
+      : makeCheck("crm_deal_won_valid", "FAIL", "BLOQUEADOR_CRITICO", "CRM deal won válido não persistiu cadeia mínima", {
+          status: crmSale.status,
+          tracking_event_found: !!crmTrackingLookup.data,
+          order_found: !!crmOrderLookup.data,
+          tracking_error: crmTrackingLookup.error?.message ?? null,
+          order_error: crmOrderLookup.error?.message ?? null,
+          payload_preview: getPayloadPreview(crmSale.payload),
+        })
+  );
+
+  const gatewayOrderId = `gateway-payment-${trackingId}`;
+  const gatewayPayload = {
+    tracking_id: trackingId,
+    revenue: 219.5,
+    currency: "BRL",
+    external_order_id: gatewayOrderId,
+    outcome_source: "gateway",
+  };
+  const gatewaySale = await postWebhookSaleLegacy(gatewayPayload);
+  const gatewayTrackingLookup = await admin
+    .from("tracking_events")
+    .select("id")
+    .eq("tenant_id", seed.tenantId)
+    .eq("event_type", "sale")
+    .eq("tracking_id", trackingId)
+    .eq("unique_external_id", gatewayOrderId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const gatewayOrderLookup = await admin
+    .from("orders")
+    .select("id, order_id")
+    .eq("tenant_id", seed.tenantId)
+    .eq("order_id", gatewayOrderId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const gatewayValid = gatewaySale.status >= 200 && gatewaySale.status < 300 && !!gatewayTrackingLookup.data && !!gatewayOrderLookup.data;
+  checks.push(
+    gatewayValid
+      ? makeCheck("gateway_payment_approved_valid", "PASS", "INFO", "Gateway payment approved válido criou tracking_event e order", {
+          status: gatewaySale.status,
+          tracking_event_id: gatewayTrackingLookup.data?.id ?? null,
+          order_id: gatewayOrderLookup.data?.order_id ?? null,
+        })
+      : makeCheck("gateway_payment_approved_valid", "FAIL", "BLOQUEADOR_CRITICO", "Gateway payment approved válido não persistiu cadeia mínima", {
+          status: gatewaySale.status,
+          tracking_event_found: !!gatewayTrackingLookup.data,
+          order_found: !!gatewayOrderLookup.data,
+          tracking_error: gatewayTrackingLookup.error?.message ?? null,
+          order_error: gatewayOrderLookup.error?.message ?? null,
+          payload_preview: getPayloadPreview(gatewaySale.payload),
+        })
+  );
+
+  const crmMissingTrackingOrderId = `crm-missing-tracking-${Date.now()}`;
+  const crmMissingTrackingOrdersBefore = await countRows(admin, "orders", {
+    tenant_id: seed.tenantId,
+    order_id: crmMissingTrackingOrderId,
+  });
+  const crmMissingTrackingAttributionBefore = await countRows(admin, "attribution_results", {
+    tenant_id: seed.tenantId,
+  });
+  const crmMissingTracking = await postWebhookSaleLegacy({
+    revenue: 55,
+    currency: "BRL",
+    external_order_id: crmMissingTrackingOrderId,
+    outcome_source: "crm",
+  });
+  const crmMissingTrackingOrdersAfter = await countRows(admin, "orders", {
+    tenant_id: seed.tenantId,
+    order_id: crmMissingTrackingOrderId,
+  });
+  const crmMissingTrackingAttributionAfter = await countRows(admin, "attribution_results", {
+    tenant_id: seed.tenantId,
+  });
+  const crmMissingTrackingRejected =
+    crmMissingTracking.status === 400 &&
+    crmMissingTrackingOrdersBefore === crmMissingTrackingOrdersAfter &&
+    crmMissingTrackingAttributionBefore === crmMissingTrackingAttributionAfter;
+  checks.push(
+    crmMissingTrackingRejected
+      ? makeCheck("crm_missing_tracking_id_rejected", "PASS", "INFO", "CRM sem tracking_id foi rejeitado sem writes", {
+          status: crmMissingTracking.status,
+        })
+      : makeCheck("crm_missing_tracking_id_rejected", "FAIL", "BLOQUEADOR_CRITICO", "CRM sem tracking_id não foi bloqueado corretamente", {
+          status: crmMissingTracking.status,
+          orders_before: crmMissingTrackingOrdersBefore,
+          orders_after: crmMissingTrackingOrdersAfter,
+          attribution_before: crmMissingTrackingAttributionBefore,
+          attribution_after: crmMissingTrackingAttributionAfter,
+          payload_preview: getPayloadPreview(crmMissingTracking.payload),
+        })
+  );
+
+  const gatewayMissingKey = await postWebhookSaleLegacy({
+    tracking_id: trackingId,
+    revenue: 77,
+    currency: "BRL",
+    outcome_source: "gateway",
+  });
+  const gatewayMissingKeyOrderCount = await countRows(admin, "orders", {
+    tenant_id: seed.tenantId,
+    order_id: gatewayOrderId,
+  });
+  checks.push(
+    gatewayMissingKey.status === 400
+      ? makeCheck("gateway_missing_idempotency_rejected", "PASS", "INFO", "Gateway sem idempotency key foi rejeitado", {
+          status: gatewayMissingKey.status,
+          canonical_gateway_order_count: gatewayMissingKeyOrderCount,
+        })
+      : makeCheck("gateway_missing_idempotency_rejected", "FAIL", "BLOQUEADOR_CRITICO", "Gateway sem idempotency key não foi rejeitado", {
+          status: gatewayMissingKey.status,
+          payload_preview: getPayloadPreview(gatewayMissingKey.payload),
+        })
+  );
+
+  const crmOrdersBeforeDuplicate = await countRows(admin, "orders", {
+    tenant_id: seed.tenantId,
+    order_id: crmOrderId,
+  });
+  const crmDuplicate = await postWebhookSaleLegacy(crmPayload);
+  const crmOrdersAfterDuplicate = await countRows(admin, "orders", {
+    tenant_id: seed.tenantId,
+    order_id: crmOrderId,
+  });
+  const gatewayOrdersBeforeDuplicate = await countRows(admin, "orders", {
+    tenant_id: seed.tenantId,
+    order_id: gatewayOrderId,
+  });
+  const gatewayDuplicate = await postWebhookSaleLegacy(gatewayPayload);
+  const gatewayOrdersAfterDuplicate = await countRows(admin, "orders", {
+    tenant_id: seed.tenantId,
+    order_id: gatewayOrderId,
+  });
+  const crmGatewayIdempotent =
+    crmOrdersBeforeDuplicate === crmOrdersAfterDuplicate &&
+    gatewayOrdersBeforeDuplicate === gatewayOrdersAfterDuplicate &&
+    crmDuplicate.status >= 200 &&
+    crmDuplicate.status < 300 &&
+    gatewayDuplicate.status >= 200 &&
+    gatewayDuplicate.status < 300;
+  checks.push(
+    crmGatewayIdempotent
+      ? makeCheck("crm_gateway_duplicate_idempotent", "PASS", "INFO", "Duplicidade CRM/Gateway não duplicou orders", {
+          crm_before: crmOrdersBeforeDuplicate,
+          crm_after: crmOrdersAfterDuplicate,
+          gateway_before: gatewayOrdersBeforeDuplicate,
+          gateway_after: gatewayOrdersAfterDuplicate,
+          crm_status: crmDuplicate.status,
+          gateway_status: gatewayDuplicate.status,
+        })
+      : makeCheck("crm_gateway_duplicate_idempotent", "FAIL", "BLOQUEADOR_CRITICO", "Duplicidade CRM/Gateway criou order extra", {
+          crm_before: crmOrdersBeforeDuplicate,
+          crm_after: crmOrdersAfterDuplicate,
+          gateway_before: gatewayOrdersBeforeDuplicate,
+          gateway_after: gatewayOrdersAfterDuplicate,
+          crm_status: crmDuplicate.status,
+          gateway_status: gatewayDuplicate.status,
+        })
+  );
 
   const trackingEventLookup = await admin.from("tracking_events").select("id, unique_external_id").eq("tenant_id", seed.tenantId).eq("tracking_id", trackingId).eq("event_type", "sale").eq("unique_external_id", providerOrderId).order("created_at", { ascending: false }).limit(1).maybeSingle();
   checks.push(!trackingEventLookup.error && trackingEventLookup.data ? makeCheck("tracking_event_persisted", "PASS", "INFO", "tracking_event de sale persistido", { tracking_event_id: trackingEventLookup.data.id }) : makeCheck("tracking_event_persisted", "FAIL", "INFO", "tracking_event de sale ausente", { error: trackingEventLookup.error?.message || "not_found" }));
