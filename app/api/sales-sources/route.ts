@@ -26,8 +26,16 @@ type CreateSourceBody = {
   name?: unknown;
 };
 
+type UpdateSourceBody = {
+  id?: unknown;
+  status?: unknown;
+};
+
 const ALLOWED_SOURCE_TYPES = new Set(["crm", "gateway", "management_system", "custom"]);
+const ALLOWED_PATCH_STATUSES = new Set(["inactive", "revoked"]);
 const PROVIDER_PATTERN = /^[a-z0-9_-]+$/;
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_PROVIDER_LENGTH = 64;
 const MAX_NAME_LENGTH = 120;
 
@@ -79,6 +87,34 @@ function normalizeName(value: unknown): string | null {
   const normalized = value.trim();
 
   if (!normalized || normalized.length > MAX_NAME_LENGTH) {
+    return null;
+  }
+
+  return normalized;
+}
+
+function normalizeSourceId(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const normalized = value.trim();
+
+  if (!UUID_PATTERN.test(normalized)) {
+    return null;
+  }
+
+  return normalized;
+}
+
+function normalizePatchStatus(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const normalized = value.trim().toLowerCase();
+
+  if (!ALLOWED_PATCH_STATUSES.has(normalized)) {
     return null;
   }
 
@@ -206,4 +242,60 @@ export async function POST(request: NextRequest) {
     },
     { status: 201 }
   );
+}
+
+export async function PATCH(request: NextRequest) {
+  const auth = await requireTenantContext(request);
+
+  if (!auth.ok) {
+    return auth.response;
+  }
+
+  let body: UpdateSourceBody;
+
+  try {
+    body = (await request.json()) as UpdateSourceBody;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  const allowedKeys = new Set(["id", "status"]);
+  const bodyKeys = Object.keys(body ?? {});
+  const hasUnknownField = bodyKeys.some((key) => !allowedKeys.has(key));
+
+  if (hasUnknownField) {
+    return NextResponse.json({ error: "Invalid payload fields." }, { status: 400 });
+  }
+
+  const sourceId = normalizeSourceId(body.id);
+  if (!sourceId) {
+    return NextResponse.json({ error: "Invalid source id." }, { status: 400 });
+  }
+
+  const status = normalizePatchStatus(body.status);
+  if (!status) {
+    return NextResponse.json({ error: "Invalid status." }, { status: 400 });
+  }
+
+  const { supabase, tenantId } = auth.context;
+
+  const { data, error } = await supabase
+    .from("sales_sources")
+    .update({ status })
+    .eq("tenant_id", tenantId)
+    .eq("id", sourceId)
+    .select(
+      "id, source_type, provider, name, status, health_status, secret_preview, last_event_at, last_success_at, last_error_at, last_error_code, created_at, updated_at"
+    )
+    .maybeSingle();
+
+  if (error) {
+    return NextResponse.json({ error: "Failed to update sales source." }, { status: 500 });
+  }
+
+  if (!data) {
+    return NextResponse.json({ error: "Sales source not found." }, { status: 404 });
+  }
+
+  return NextResponse.json({ item: toPublicSalesSource(data as SalesSourceRow) }, { status: 200 });
 }
