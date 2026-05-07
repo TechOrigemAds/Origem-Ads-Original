@@ -14,6 +14,11 @@ type SmokeCheckKey =
   | "post_auth_valid_created_sanitized"
   | "get_auth_lists_created_sanitized"
   | "post_tenant_poison_rejected"
+  | "rotate_unauth_rejected_no_secret"
+  | "rotate_active_ok"
+  | "rotate_inactive_ok"
+  | "rotate_revoked_rejected"
+  | "rotate_not_found_404"
   | "patch_inactive_ok"
   | "patch_revoked_ok"
   | "patch_active_rejected"
@@ -132,6 +137,22 @@ async function callSalesSourcesApi(
     body: body ? JSON.stringify(body) : undefined,
   });
 
+  const payload = await parseJsonSafe(response);
+  return {
+    status: response.status,
+    payload,
+    redirected: response.status >= 300 && response.status < 400,
+    location: response.headers.get("location"),
+  };
+}
+
+async function callRotateSecretApi(sourceId: string, bearer: string | null): Promise<HttpResult> {
+  const headers = new Headers();
+  if (bearer) headers.set("authorization", `Bearer ${bearer}`);
+  const response = await fetchWithTimeout(`${APP_ORIGIN}/api/sales-sources/${sourceId}/rotate-secret`, {
+    method: "POST",
+    headers,
+  });
   const payload = await parseJsonSafe(response);
   return {
     status: response.status,
@@ -270,6 +291,7 @@ async function main() {
 
   const actor = await createSmokeActor(admin, anon);
   const createdName = `CRM Smoke ${Date.now()}`;
+  const activeRotateName = `CRM Rotate Active ${Date.now()}`;
   const poisonPostName = `CRM Tenant Poison ${Date.now()}`;
 
   const unauthGet = await callSalesSourcesApi("GET", null);
@@ -317,6 +339,8 @@ async function main() {
   );
 
   let createdSourceId: string | null = null;
+  let activeRotateSourceId: string | null = null;
+  let activeRotateInitialPreview: string | null = null;
 
   if (!env.hasPepper) {
     checks.push(
@@ -332,6 +356,11 @@ async function main() {
     const dependentKeys: SmokeCheckKey[] = [
       "get_auth_lists_created_sanitized",
       "post_tenant_poison_rejected",
+      "rotate_unauth_rejected_no_secret",
+      "rotate_active_ok",
+      "rotate_inactive_ok",
+      "rotate_revoked_rejected",
+      "rotate_not_found_404",
       "patch_inactive_ok",
       "patch_revoked_ok",
       "patch_active_rejected",
@@ -397,6 +426,20 @@ async function main() {
         })
   );
 
+  const activeRotatePost = await callSalesSourcesApi("POST", actor.bearer, {
+    source_type: "crm",
+    provider: "custom",
+    name: activeRotateName,
+  });
+  const activeRotateItem = getItem(activeRotatePost.payload);
+  const activeRotateSecret = activeRotatePost.payload?.secret;
+  const activeRotateHasForbidden = hasForbiddenSensitiveFields(activeRotatePost.payload);
+  if (activeRotateItem && typeof activeRotateItem.id === "string") {
+    activeRotateSourceId = activeRotateItem.id;
+    activeRotateInitialPreview =
+      typeof activeRotateItem.secret_preview === "string" ? activeRotateItem.secret_preview : null;
+  }
+
   const authGet = await callSalesSourcesApi("GET", actor.bearer);
   const authGetItems = getItems(authGet.payload);
   const foundCreated = authGetItems.find((row) => row.id === createdSourceId) || null;
@@ -444,8 +487,85 @@ async function main() {
         })
   );
 
+  if (createdSourceId) {
+    const rotateUnauth = await callRotateSecretApi(createdSourceId, null);
+    const rotateUnauthHasSecret = JSON.stringify(rotateUnauth.payload || {}).includes("\"secret\"");
+    const rotateUnauthOk =
+      (rotateUnauth.status === 401 || rotateUnauth.redirected) && !rotateUnauthHasSecret;
+    checks.push(
+      rotateUnauthOk
+        ? makeCheck("rotate_unauth_rejected_no_secret", "PASS", "INFO", "rotate sem auth rejeitado sem secret", {
+            status: rotateUnauth.status,
+            redirected: rotateUnauth.redirected,
+          })
+        : makeCheck("rotate_unauth_rejected_no_secret", "FAIL", "BLOQUEADOR_CRITICO", "rotate sem auth aceito ou expôs secret", {
+            status: rotateUnauth.status,
+            redirected: rotateUnauth.redirected,
+            payload_keys: Object.keys(rotateUnauth.payload || {}),
+          })
+    );
+  } else {
+    checks.push(
+      makeCheck("rotate_unauth_rejected_no_secret", "NOT_EXECUTED", "WARNING", "source_id ausente após POST válido", {})
+    );
+  }
+
+  const rotateActivePossible =
+    activeRotatePost.status === 201 &&
+    typeof activeRotateSecret === "string" &&
+    activeRotateSecret.startsWith("oa_src_") &&
+    activeRotateSecret.length > 20 &&
+    Boolean(activeRotateSourceId) &&
+    !activeRotateHasForbidden;
+  if (rotateActivePossible && activeRotateSourceId) {
+    const rotateActive = await callRotateSecretApi(activeRotateSourceId, actor.bearer);
+    const rotateActiveItem = getItem(rotateActive.payload);
+    const rotateActiveSecret = rotateActive.payload?.secret;
+    const rotateActiveForbidden = hasForbiddenSensitiveFields(rotateActive.payload);
+    const rotateActivePreview =
+      rotateActiveItem && typeof rotateActiveItem.secret_preview === "string"
+        ? rotateActiveItem.secret_preview
+        : null;
+    const rotateActiveOk =
+      rotateActive.status === 200 &&
+      rotateActiveItem?.status === "active" &&
+      typeof rotateActiveSecret === "string" &&
+      rotateActiveSecret.startsWith("oa_src_") &&
+      rotateActiveSecret.length > 20 &&
+      !rotateActiveForbidden &&
+      Boolean(rotateActivePreview) &&
+      rotateActivePreview !== activeRotateInitialPreview;
+    checks.push(
+      rotateActiveOk
+        ? makeCheck("rotate_active_ok", "PASS", "INFO", "rotate active retornou secret único e item sanitizado", {
+            status: rotateActive.status,
+            source_id: activeRotateSourceId,
+            preview_changed: rotateActivePreview !== activeRotateInitialPreview,
+            secret_shape: `${rotateActiveSecret.slice(0, 6)}...len${rotateActiveSecret.length}`,
+          })
+        : makeCheck("rotate_active_ok", "FAIL", "BLOQUEADOR_CRITICO", "rotate active falhou contrato de rotação", {
+            status: rotateActive.status,
+            source_id: activeRotateSourceId,
+            item_status: rotateActiveItem?.status,
+            preview_before: activeRotateInitialPreview,
+            preview_after: rotateActivePreview,
+            forbidden_fields_present: rotateActiveForbidden,
+          })
+    );
+  } else {
+    checks.push(
+      makeCheck("rotate_active_ok", "NOT_EXECUTED", "WARNING", "source active para rotação indisponível", {
+        create_status: activeRotatePost.status,
+        has_source_id: Boolean(activeRotateSourceId),
+      })
+    );
+  }
+
   if (!createdSourceId) {
     checks.push(
+      makeCheck("rotate_inactive_ok", "NOT_EXECUTED", "WARNING", "source_id ausente após POST válido", {}),
+      makeCheck("rotate_revoked_rejected", "NOT_EXECUTED", "WARNING", "source_id ausente após POST válido", {}),
+      makeCheck("rotate_not_found_404", "NOT_EXECUTED", "WARNING", "source_id ausente após POST válido", {}),
       makeCheck("patch_inactive_ok", "NOT_EXECUTED", "WARNING", "source_id ausente após POST válido", {}),
       makeCheck("patch_revoked_ok", "NOT_EXECUTED", "WARNING", "source_id ausente após POST válido", {}),
       makeCheck("patch_active_rejected", "NOT_EXECUTED", "WARNING", "source_id ausente após POST válido", {}),
@@ -486,6 +606,44 @@ async function main() {
         })
   );
 
+  const inactivePreviewBeforeRotate =
+    patchInactiveItem && typeof patchInactiveItem.secret_preview === "string"
+      ? patchInactiveItem.secret_preview
+      : null;
+  const rotateInactive = await callRotateSecretApi(createdSourceId, actor.bearer);
+  const rotateInactiveItem = getItem(rotateInactive.payload);
+  const rotateInactiveSecret = rotateInactive.payload?.secret;
+  const rotateInactiveForbidden = hasForbiddenSensitiveFields(rotateInactive.payload);
+  const rotateInactivePreview =
+    rotateInactiveItem && typeof rotateInactiveItem.secret_preview === "string"
+      ? rotateInactiveItem.secret_preview
+      : null;
+  const rotateInactiveOk =
+    rotateInactive.status === 200 &&
+    rotateInactiveItem?.status === "inactive" &&
+    typeof rotateInactiveSecret === "string" &&
+    rotateInactiveSecret.startsWith("oa_src_") &&
+    rotateInactiveSecret.length > 20 &&
+    !rotateInactiveForbidden &&
+    Boolean(rotateInactivePreview) &&
+    rotateInactivePreview !== inactivePreviewBeforeRotate;
+  checks.push(
+    rotateInactiveOk
+      ? makeCheck("rotate_inactive_ok", "PASS", "INFO", "rotate inactive retornou secret único mantendo inactive", {
+          status: rotateInactive.status,
+          source_id: createdSourceId,
+          preview_changed: rotateInactivePreview !== inactivePreviewBeforeRotate,
+          secret_shape: typeof rotateInactiveSecret === "string" ? `${rotateInactiveSecret.slice(0, 6)}...len${rotateInactiveSecret.length}` : "missing",
+        })
+      : makeCheck("rotate_inactive_ok", "FAIL", "BLOQUEADOR_CRITICO", "rotate inactive falhou contrato", {
+          status: rotateInactive.status,
+          item_status: rotateInactiveItem?.status,
+          preview_before: inactivePreviewBeforeRotate,
+          preview_after: rotateInactivePreview,
+          forbidden_fields_present: rotateInactiveForbidden,
+        })
+  );
+
   const patchRevoked = await callSalesSourcesApi("PATCH", actor.bearer, {
     id: createdSourceId,
     status: "revoked",
@@ -507,6 +665,36 @@ async function main() {
           status: patchRevoked.status,
           item_status: patchRevokedItem?.status,
           forbidden_fields_present: patchRevokedHasForbidden,
+        })
+  );
+
+  const revokedPreviewBeforeRotate =
+    patchRevokedItem && typeof patchRevokedItem.secret_preview === "string"
+      ? patchRevokedItem.secret_preview
+      : null;
+  const rotateRevoked = await callRotateSecretApi(createdSourceId, actor.bearer);
+  const rotateRevokedHasSecret = JSON.stringify(rotateRevoked.payload || {}).includes("\"secret\"");
+  const rotateRevokedReadback = await callSalesSourcesApi("GET", actor.bearer);
+  const revokedAfterRotate = getItems(rotateRevokedReadback.payload).find((row) => row.id === createdSourceId) || null;
+  const revokedPreviewAfterRotate =
+    revokedAfterRotate && typeof revokedAfterRotate.secret_preview === "string"
+      ? revokedAfterRotate.secret_preview
+      : null;
+  const rotateRevokedOk =
+    (rotateRevoked.status === 400 || rotateRevoked.status === 409) &&
+    !rotateRevokedHasSecret &&
+    revokedPreviewAfterRotate === revokedPreviewBeforeRotate;
+  checks.push(
+    rotateRevokedOk
+      ? makeCheck("rotate_revoked_rejected", "PASS", "INFO", "rotate revoked rejeitado sem alterar preview", {
+          status: rotateRevoked.status,
+          preview_unchanged: revokedPreviewAfterRotate === revokedPreviewBeforeRotate,
+        })
+      : makeCheck("rotate_revoked_rejected", "FAIL", "BLOQUEADOR_CRITICO", "rotate revoked não respeitou bloqueio", {
+          status: rotateRevoked.status,
+          has_secret_in_payload: rotateRevokedHasSecret,
+          preview_before: revokedPreviewBeforeRotate,
+          preview_after: revokedPreviewAfterRotate,
         })
   );
 
@@ -557,12 +745,29 @@ async function main() {
         })
   );
 
+  const rotateNotFound = await callRotateSecretApi(
+    "00000000-0000-4000-8000-000000000000",
+    actor.bearer
+  );
+  const rotateNotFoundOk = rotateNotFound.status === 404;
+  checks.push(
+    rotateNotFoundOk
+      ? makeCheck("rotate_not_found_404", "PASS", "INFO", "rotate source inexistente retornou 404", {
+          status: rotateNotFound.status,
+        })
+      : makeCheck("rotate_not_found_404", "FAIL", "WARNING", "rotate source inexistente não retornou 404", {
+          status: rotateNotFound.status,
+          payload_keys: Object.keys(rotateNotFound.payload || {}),
+        })
+  );
+
   printReport(checks, {
     app_origin: APP_ORIGIN,
     actor_email: actor.email,
     tenant_id: actor.tenantId,
     sales_source_secret_pepper_present: true,
     created_source_id: createdSourceId,
+    rotate_active_source_id: activeRotateSourceId,
   });
 }
 
