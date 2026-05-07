@@ -59,9 +59,6 @@ export default async function LoginPage({
   const errorValue = toSingle(params.error);
   const noticeValue = toSingle(params.notice);
 
-  console.log("[login-page] nextValue", nextValue);
-  console.log("[login-page] isRecoveryNext", isRecoveryNext(nextValue));
-
   if (isRecoveryNext(nextValue)) {
     redirect("/recuperar-senha");
   }
@@ -76,4 +73,5 @@ export default async function LoginPage({
     />
   );
 }
+
 

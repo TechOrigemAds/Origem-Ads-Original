@@ -33,6 +33,19 @@ const LEGACY_REDIRECT_MAP: Record<string, string> = {
   "/dashboard/tracking-links/new": DEFAULT_POST_AUTH_REDIRECT,
   "/connect-ads": DEFAULT_POST_AUTH_REDIRECT,
 };
+const DISALLOWED_POST_AUTH_PATHS = new Set([
+  "/login",
+  "/signup",
+  "/recuperar-senha",
+]);
+
+function normalizeRedirectPathname(value: string): string {
+  const pathname = value.split(/[?#]/, 1)[0] ?? "/";
+  if (pathname.length > 1 && pathname.endsWith("/")) {
+    return pathname.slice(0, -1);
+  }
+  return pathname;
+}
 
 export function normalizeAuthIntent(
   value: string | null | undefined
@@ -110,6 +123,11 @@ export function sanitizeRelativeRedirect(
     decoded.startsWith("/\\") ||
     /[\r\n]/.test(decoded)
   ) {
+    return null;
+  }
+
+  const decodedPathname = normalizeRedirectPathname(decoded);
+  if (DISALLOWED_POST_AUTH_PATHS.has(decodedPathname)) {
     return null;
   }
 
