@@ -125,7 +125,7 @@ product: {
         id: "step2",
         num: "02",
         title: "Conecte",
-        desc: "Conecte esse link ao anúncio, ao post, ao story ou à bio.",
+        desc: "Conecte esse link ao anúncio, post, story ou bio.",
       },
       {
         id: "step3",
