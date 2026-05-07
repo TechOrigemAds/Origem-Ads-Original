@@ -9,6 +9,10 @@ const RATE_LIMIT_MAX_REQUESTS = 1000;
 const RATE_LIMIT_WINDOW = "15 m";
 const CONTROL_ROOM_PATH = "/grid/alpha-7e91c2-monitor";
 const AUTH_ENTRY_PATHS = new Set(["/login", "/signup"]);
+const AUTH_RECOVERY_PUBLIC_PATHS = new Set([
+  "/recuperar-senha",
+  "/resetar-senha",
+]);
 const LEGAL_PUBLIC_PATHS = new Set(["/legal/privacy", "/legal/terms"]);
 
 const PUBLIC_SITE_PATHS = new Set([
@@ -16,6 +20,7 @@ const PUBLIC_SITE_PATHS = new Set([
   "/help",
   "/pricing",
   ...AUTH_ENTRY_PATHS,
+  ...AUTH_RECOVERY_PUBLIC_PATHS,
   ...LEGAL_PUBLIC_PATHS,
 ]);
 

@@ -26,12 +26,14 @@ export default function RecuperarSenhaPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const trimmedEmail = email.trim();
+  const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!email.trim()) {
-      setErrorMessage("Preencha seu email para continuar.");
+    if (!isEmailValid) {
+      setErrorMessage("Digite um email valido para continuar.");
       setSuccessMessage(null);
       return;
     }
@@ -41,21 +43,40 @@ export default function RecuperarSenhaPage() {
     setSuccessMessage(null);
 
     const redirectTo = `${window.location.origin}/resetar-senha`;
-
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    console.info("[auth-recovery] resetPasswordForEmail request", {
+      email: trimmedEmail,
       redirectTo,
     });
 
-    if (error) {
-      setErrorMessage(error.message);
-      setSubmitting(false);
-      return;
-    }
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+        redirectTo,
+      });
 
-    setSuccessMessage(
-      "Enviamos um link para redefinir sua senha. Verifique seu email."
-    );
-    setSubmitting(false);
+      if (error) {
+        console.error("[auth-recovery] resetPasswordForEmail error", {
+          message: error.message,
+        });
+        setErrorMessage(error.message);
+        return;
+      }
+
+      console.info("[auth-recovery] resetPasswordForEmail accepted", {
+        redirectTo,
+      });
+      setSuccessMessage(
+        "Enviamos um link para redefinir sua senha. Verifique seu email."
+      );
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Falha inesperada ao solicitar recuperacao de senha.";
+      console.error("[auth-recovery] resetPasswordForEmail exception", { error });
+      setErrorMessage(message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -101,7 +122,7 @@ export default function RecuperarSenhaPage() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !isEmailValid}
               className={authTheme.primaryButton}
             >
               {submitting ? "Enviando..." : "Enviar link de recuperação"}
