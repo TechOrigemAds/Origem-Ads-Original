@@ -111,6 +111,55 @@ Depois da mudança:
   - não testado
 
 ---
+## ChatGPT + GitHub connector discipline
+
+Quando estiver usando ChatGPT com GitHub conectado, o modo padrão deve ser read-only.
+
+Use este modo para:
+- responder perguntas sobre arquitetura
+- localizar arquivos e funções
+- explicar fluxos existentes
+- comparar contratos entre arquivos
+- auditar riscos antes de abrir tarefa no Codex
+- analisar PRs, commits e histórico
+- identificar duplicações, fallbacks e caminhos concorrentes
+- transformar achados em prompts seguros para Codex
+
+Regras:
+1. Não propor alteração antes de mapear os arquivos reais.
+2. Não assumir existência de arquivo, função, tabela ou rota sem citar evidência do repo.
+3. Diferenciar claramente:
+   - encontrado
+   - não encontrado
+   - inferido
+   - não verificado
+4. Sempre responder com caminhos exatos de arquivos quando a pergunta envolver código.
+5. Quando houver múltiplas fontes de verdade, listar todas e recomendar a canônica mais conservadora.
+6. Não tratar documentação como verdade se o runtime contradizer o código.
+7. Não tratar código legado como contrato sem verificar se ainda é chamado.
+8. Não sugerir Codex antes de explicar o diagnóstico read-only.
+9. Se a resposta gerar trabalho de implementação, terminar com um prompt pronto e estreito para Codex.
+10. Se a área tocar tracking, attribution, radar, tenant, billing, preview/paywall/dashboard gates ou auth redirect, classificar como sensível.
+
+Formato recomendado para Q&A read-only:
+
+### Resposta curta
+- conclusão objetiva
+
+### Evidências no repo
+- arquivos e símbolos encontrados
+- trechos relevantes
+- relação entre eles
+
+### Leitura técnica
+- o que isso significa
+- riscos
+- ambiguidade, se existir
+
+### Próximo passo seguro
+- nenhuma ação, se for só esclarecimento
+- ou prompt mínimo para Codex, se precisar implementar
+---
 
 ## Primary objective right now
 A prioridade máxima atual é fazer o tracking funcionar de forma comprovável.
@@ -272,6 +321,27 @@ Sempre responda neste formato:
 Se não foi executado, diga explicitamente que não foi executado.
 
 Se não foi provado, diga explicitamente que não foi provado.
+
+### Exceção — Q&A read-only com GitHub connector
+
+Quando a tarefa for apenas consulta, auditoria, explicação ou mapeamento sem alteração de código, use este formato:
+
+### Resposta curta
+- conclusão objetiva
+
+### Evidências no repo
+- arquivos, funções, rotas, tabelas ou commits encontrados
+
+### Leitura técnica
+- interpretação conservadora dos achados
+
+### Riscos / ambiguidade
+- o que não foi verificado
+- o que depende de runtime, env ou banco
+
+### Próximo passo seguro
+- nenhuma ação
+- ou prompt mínimo para Codex, se houver implementação
 
 ---
 
