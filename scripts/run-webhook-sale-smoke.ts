@@ -23,6 +23,13 @@ type SmokeCheckKey =
   | "webhook_sale_idempotent"
   | "attribution_result_persisted"
   | "radar_not_silent"
+  | "source_token_valid_same_tenant"
+  | "source_token_invalid_no_writes"
+  | "source_token_inactive_no_writes"
+  | "source_token_revoked_no_writes"
+  | "source_token_tenant_mismatch_no_writes"
+  | "source_token_valid_missing_tracking_id_no_order"
+  | "source_token_report_redacted"
   | "shopify_valid_hmac_with_tracking_id"
   | "shopify_duplicate_idempotent"
   | "shopify_missing_tracking_id_no_order"
@@ -64,6 +71,7 @@ const CRON_SECRET =
 const VERCEL_AUTOMATION_BYPASS_SECRET = readEnv("VERCEL_AUTOMATION_BYPASS_SECRET");
 const SMOKE_SHOPIFY_STORE_DOMAIN = readEnv("SMOKE_SHOPIFY_STORE_DOMAIN");
 const SMOKE_SHOPIFY_WEBHOOK_SECRET = readEnv("SMOKE_SHOPIFY_WEBHOOK_SECRET");
+const SALES_SOURCE_SECRET_PEPPER = readEnv("SALES_SOURCE_SECRET_PEPPER");
 
 function readEnv(name: string): string {
   const value = process.env[name];
@@ -78,6 +86,11 @@ function getPayloadPreview(payload: Record<string, unknown> | null): string {
   if (!payload) return "null_payload";
   const keys = Object.keys(payload).slice(0, 8);
   return `payload_keys=${keys.join(",") || "none"}`;
+}
+
+function getTokenShape(token: string | null): string {
+  if (!token) return "missing";
+  return `${token.slice(0, 10)}...len${token.length}`;
 }
 
 function makeCheck(
@@ -100,6 +113,7 @@ function parseRequiredEnv() {
   if (!SERVICE_ROLE_KEY) missingCritical.push("SUPABASE_SERVICE_ROLE_KEY");
   return {
     missingCritical,
+    hasSalesSourcePepper: Boolean(SALES_SOURCE_SECRET_PEPPER),
     hasShopifyEnv: Boolean(SMOKE_SHOPIFY_STORE_DOMAIN && SMOKE_SHOPIFY_WEBHOOK_SECRET),
     missingShopify: [
       !SMOKE_SHOPIFY_STORE_DOMAIN ? "SMOKE_SHOPIFY_STORE_DOMAIN" : null,
@@ -293,13 +307,68 @@ async function createRealTrackingId(seed: SmokeSeed): Promise<string> {
   return trackingId;
 }
 
-async function postWebhookSaleLegacy(body: Record<string, unknown>): Promise<PostResult> {
+async function postWebhookSaleLegacy(
+  body: Record<string, unknown>,
+  headers?: Record<string, string>
+): Promise<PostResult> {
   const response = await fetchWithTimeout(
     `${APP_ORIGIN}/api/webhooks/sale?provider=legacy`,
-    { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(headers ?? {}) },
+      body: JSON.stringify(body),
+    },
     30000
   );
   return { status: response.status, payload: await parseJsonSafe(response) };
+}
+
+async function createSalesSource(
+  bearer: string,
+  name: string
+): Promise<{ sourceId: string; token: string }> {
+  const response = await fetchWithTimeout(
+    `${APP_ORIGIN}/api/sales-sources`,
+    {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${bearer}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        source_type: "crm",
+        provider: "custom",
+        name,
+      }),
+    },
+    30000
+  );
+  const payload = await parseJsonSafe(response);
+  const item = payload?.item;
+  const sourceId =
+    item && typeof item === "object" && typeof (item as Record<string, unknown>).id === "string"
+      ? ((item as Record<string, unknown>).id as string)
+      : null;
+  const token = typeof payload?.secret === "string" ? payload.secret : null;
+
+  if (response.status !== 201 || !sourceId || !token) {
+    throw new Error(`create sales source failed: status=${response.status}`);
+  }
+
+  return { sourceId, token };
+}
+
+async function updateSalesSourceStatus(
+  admin: SmokeSupabaseClient,
+  params: { sourceId: string; status: "inactive" | "revoked" }
+) {
+  const result = await admin
+    .from("sales_sources")
+    .update({ status: params.status })
+    .eq("id", params.sourceId);
+  if (result.error) {
+    throw new Error(`update sales source status failed: ${result.error.message}`);
+  }
 }
 
 function signShopifyBody(rawBody: string, secret: string): string {
@@ -398,7 +467,7 @@ async function run() {
 
   if (env.missingCritical.length > 0) {
     const allKeys: SmokeCheckKey[] = [
-      "invalid_missing_tracking_id","invalid_missing_currency","invalid_missing_provider_order_id","valid_webhook_sale_accepted","crm_deal_won_valid","gateway_payment_approved_valid","crm_missing_tracking_id_rejected","gateway_missing_idempotency_rejected","crm_gateway_duplicate_idempotent","tracking_event_persisted","canonical_order_persisted","webhook_sale_idempotent","attribution_result_persisted","radar_not_silent","shopify_valid_hmac_with_tracking_id","shopify_duplicate_idempotent","shopify_missing_tracking_id_no_order","shopify_invalid_hmac_no_writes","shopify_invalid_money_detected",
+      "invalid_missing_tracking_id","invalid_missing_currency","invalid_missing_provider_order_id","valid_webhook_sale_accepted","crm_deal_won_valid","gateway_payment_approved_valid","crm_missing_tracking_id_rejected","gateway_missing_idempotency_rejected","crm_gateway_duplicate_idempotent","tracking_event_persisted","canonical_order_persisted","webhook_sale_idempotent","attribution_result_persisted","radar_not_silent","source_token_valid_same_tenant","source_token_invalid_no_writes","source_token_inactive_no_writes","source_token_revoked_no_writes","source_token_tenant_mismatch_no_writes","source_token_valid_missing_tracking_id_no_order","source_token_report_redacted","shopify_valid_hmac_with_tracking_id","shopify_duplicate_idempotent","shopify_missing_tracking_id_no_order","shopify_invalid_hmac_no_writes","shopify_invalid_money_detected",
     ];
     for (const key of allKeys) {
       checks.push(makeCheck(key, "NOT_EXECUTED", "WARNING", "env crítica ausente; smoke não executado", { missing_env: env.missingCritical }));
@@ -649,6 +718,255 @@ async function run() {
   const radarRows = Array.isArray(radarPayload?.radar) ? radarPayload.radar : [];
   const radarWarning = typeof radarPayload?.radar_warning === "string" ? radarPayload.radar_warning : null;
   checks.push(radarResponse.ok && (radarRows.length > 0 || radarWarning) ? makeCheck("radar_not_silent", "PASS", "INFO", "radar respondeu com dados/aviso", { status: radarResponse.status, radar_rows_count: radarRows.length }) : makeCheck("radar_not_silent", "FAIL", "WARNING", "radar sem dados após attribution", { status: radarResponse.status }));
+
+  const sourceTokenKeys: SmokeCheckKey[] = [
+    "source_token_valid_same_tenant",
+    "source_token_invalid_no_writes",
+    "source_token_inactive_no_writes",
+    "source_token_revoked_no_writes",
+    "source_token_tenant_mismatch_no_writes",
+    "source_token_valid_missing_tracking_id_no_order",
+    "source_token_report_redacted",
+  ];
+
+  if (!env.hasSalesSourcePepper) {
+    for (const key of sourceTokenKeys) {
+      checks.push(
+        makeCheck(key, "SKIPPED_ENV", "WARNING", "env de source token ausente", {
+          missing_env: ["source_token_env"],
+        })
+      );
+    }
+  } else {
+    const sourceTokenShapes: string[] = [];
+
+    const invalidSourceOrderId = `source-invalid-${trackingId}`;
+    const invalidSourceTrackingBefore = await countRows(admin, "tracking_events", { tenant_id: seed.tenantId, event_type: "sale", unique_external_id: invalidSourceOrderId });
+    const invalidSourceOrdersBefore = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: invalidSourceOrderId });
+    const invalidSourceResponse = await postWebhookSaleLegacy(
+      {
+        tracking_id: trackingId,
+        revenue: 51.2,
+        currency: "BRL",
+        external_order_id: invalidSourceOrderId,
+        outcome_source: "source_token_invalid",
+      },
+      { "x-origem-source-token": "invalid-source-token" }
+    );
+    const invalidSourceTrackingAfter = await countRows(admin, "tracking_events", { tenant_id: seed.tenantId, event_type: "sale", unique_external_id: invalidSourceOrderId });
+    const invalidSourceOrdersAfter = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: invalidSourceOrderId });
+    const invalidSourceBlocked =
+      (invalidSourceResponse.status === 401 || invalidSourceResponse.status === 403) &&
+      invalidSourceTrackingAfter === invalidSourceTrackingBefore &&
+      invalidSourceOrdersAfter === invalidSourceOrdersBefore;
+    checks.push(
+      invalidSourceBlocked
+        ? makeCheck("source_token_invalid_no_writes", "PASS", "INFO", "source token inválido rejeitado sem writes", {
+            status: invalidSourceResponse.status,
+          })
+        : makeCheck("source_token_invalid_no_writes", "FAIL", "BLOQUEADOR_CRITICO", "source token inválido gerou write ou não foi rejeitado", {
+            status: invalidSourceResponse.status,
+            tracking_before: invalidSourceTrackingBefore,
+            tracking_after: invalidSourceTrackingAfter,
+            orders_before: invalidSourceOrdersBefore,
+            orders_after: invalidSourceOrdersAfter,
+            payload_preview: getPayloadPreview(invalidSourceResponse.payload),
+          })
+    );
+
+    const activeSource = await createSalesSource(actor.bearer, `Webhook Source Active ${Date.now()}`);
+    sourceTokenShapes.push(getTokenShape(activeSource.token));
+    const sourceOrderId = `source-valid-${trackingId}`;
+    const sourceTrackingBefore = await countRows(admin, "tracking_events", { tenant_id: seed.tenantId, event_type: "sale", unique_external_id: sourceOrderId });
+    const sourceOrdersBefore = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: sourceOrderId });
+    const sourceValidResponse = await postWebhookSaleLegacy(
+      {
+        tracking_id: trackingId,
+        revenue: 321.45,
+        currency: "BRL",
+        external_order_id: sourceOrderId,
+        outcome_source: "source_token_valid",
+      },
+      { "x-origem-source-token": activeSource.token }
+    );
+    const sourceTrackingAfter = await countRows(admin, "tracking_events", { tenant_id: seed.tenantId, event_type: "sale", unique_external_id: sourceOrderId });
+    const sourceOrdersAfter = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: sourceOrderId });
+    const sourceValidOk =
+      sourceValidResponse.status >= 200 &&
+      sourceValidResponse.status < 300 &&
+      sourceTrackingAfter > sourceTrackingBefore &&
+      sourceOrdersAfter > sourceOrdersBefore;
+    checks.push(
+      sourceValidOk
+        ? makeCheck("source_token_valid_same_tenant", "PASS", "INFO", "source token válido criou tracking_event e order no mesmo tenant", {
+            status: sourceValidResponse.status,
+            tracking_delta: sourceTrackingAfter - sourceTrackingBefore,
+            order_delta: sourceOrdersAfter - sourceOrdersBefore,
+            sales_source_id: activeSource.sourceId,
+          })
+        : makeCheck("source_token_valid_same_tenant", "FAIL", "BLOQUEADOR_CRITICO", "source token válido não persistiu cadeia mínima", {
+            status: sourceValidResponse.status,
+            tracking_before: sourceTrackingBefore,
+            tracking_after: sourceTrackingAfter,
+            orders_before: sourceOrdersBefore,
+            orders_after: sourceOrdersAfter,
+            payload_preview: getPayloadPreview(sourceValidResponse.payload),
+          })
+    );
+
+    const inactiveSource = await createSalesSource(actor.bearer, `Webhook Source Inactive ${Date.now()}`);
+    sourceTokenShapes.push(getTokenShape(inactiveSource.token));
+    await updateSalesSourceStatus(admin, { sourceId: inactiveSource.sourceId, status: "inactive" });
+    const inactiveOrderId = `source-inactive-${trackingId}`;
+    const inactiveTrackingBefore = await countRows(admin, "tracking_events", { tenant_id: seed.tenantId, event_type: "sale", unique_external_id: inactiveOrderId });
+    const inactiveOrdersBefore = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: inactiveOrderId });
+    const inactiveResponse = await postWebhookSaleLegacy(
+      {
+        tracking_id: trackingId,
+        revenue: 88.1,
+        currency: "BRL",
+        external_order_id: inactiveOrderId,
+      },
+      { "x-origem-source-token": inactiveSource.token }
+    );
+    const inactiveTrackingAfter = await countRows(admin, "tracking_events", { tenant_id: seed.tenantId, event_type: "sale", unique_external_id: inactiveOrderId });
+    const inactiveOrdersAfter = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: inactiveOrderId });
+    const inactiveOk =
+      (inactiveResponse.status === 401 || inactiveResponse.status === 403 || inactiveResponse.status === 409) &&
+      inactiveTrackingAfter === inactiveTrackingBefore &&
+      inactiveOrdersAfter === inactiveOrdersBefore;
+    checks.push(
+      inactiveOk
+        ? makeCheck("source_token_inactive_no_writes", "PASS", "INFO", "source inactive rejeitada sem writes", { status: inactiveResponse.status })
+        : makeCheck("source_token_inactive_no_writes", "FAIL", "BLOQUEADOR_CRITICO", "source inactive gerou write ou não foi rejeitada", {
+            status: inactiveResponse.status,
+            tracking_before: inactiveTrackingBefore,
+            tracking_after: inactiveTrackingAfter,
+            orders_before: inactiveOrdersBefore,
+            orders_after: inactiveOrdersAfter,
+            payload_preview: getPayloadPreview(inactiveResponse.payload),
+          })
+    );
+
+    const revokedSource = await createSalesSource(actor.bearer, `Webhook Source Revoked ${Date.now()}`);
+    sourceTokenShapes.push(getTokenShape(revokedSource.token));
+    await updateSalesSourceStatus(admin, { sourceId: revokedSource.sourceId, status: "revoked" });
+    const revokedOrderId = `source-revoked-${trackingId}`;
+    const revokedTrackingBefore = await countRows(admin, "tracking_events", { tenant_id: seed.tenantId, event_type: "sale", unique_external_id: revokedOrderId });
+    const revokedOrdersBefore = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: revokedOrderId });
+    const revokedResponse = await postWebhookSaleLegacy(
+      {
+        tracking_id: trackingId,
+        revenue: 89.1,
+        currency: "BRL",
+        external_order_id: revokedOrderId,
+      },
+      { "x-origem-source-token": revokedSource.token }
+    );
+    const revokedTrackingAfter = await countRows(admin, "tracking_events", { tenant_id: seed.tenantId, event_type: "sale", unique_external_id: revokedOrderId });
+    const revokedOrdersAfter = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: revokedOrderId });
+    const revokedOk =
+      (revokedResponse.status === 401 || revokedResponse.status === 403 || revokedResponse.status === 409) &&
+      revokedTrackingAfter === revokedTrackingBefore &&
+      revokedOrdersAfter === revokedOrdersBefore;
+    checks.push(
+      revokedOk
+        ? makeCheck("source_token_revoked_no_writes", "PASS", "INFO", "source revoked rejeitada sem writes", { status: revokedResponse.status })
+        : makeCheck("source_token_revoked_no_writes", "FAIL", "BLOQUEADOR_CRITICO", "source revoked gerou write ou não foi rejeitada", {
+            status: revokedResponse.status,
+            tracking_before: revokedTrackingBefore,
+            tracking_after: revokedTrackingAfter,
+            orders_before: revokedOrdersBefore,
+            orders_after: revokedOrdersAfter,
+            payload_preview: getPayloadPreview(revokedResponse.payload),
+          })
+    );
+
+    const mismatchSource = await createSalesSource(actor.bearer, `Webhook Source Mismatch ${Date.now()}`);
+    sourceTokenShapes.push(getTokenShape(mismatchSource.token));
+    const mismatchActor = await createSmokeActor(admin, anon);
+    const mismatchSeed = await seedBaseData(admin, mismatchActor.tenantId);
+    const mismatchTrackingId = await createRealTrackingId(mismatchSeed);
+    const mismatchOrderId = `source-mismatch-${mismatchTrackingId}`;
+    const mismatchTrackingBefore = await countRows(admin, "tracking_events", { tenant_id: mismatchSeed.tenantId, event_type: "sale", unique_external_id: mismatchOrderId });
+    const mismatchOrdersBefore = await countRows(admin, "orders", { tenant_id: mismatchSeed.tenantId, order_id: mismatchOrderId });
+    const mismatchAttributionBefore = await countRows(admin, "attribution_results", { tenant_id: mismatchSeed.tenantId });
+    const mismatchResponse = await postWebhookSaleLegacy(
+      {
+        tracking_id: mismatchTrackingId,
+        revenue: 91.1,
+        currency: "BRL",
+        external_order_id: mismatchOrderId,
+      },
+      { "x-origem-source-token": mismatchSource.token }
+    );
+    const mismatchTrackingAfter = await countRows(admin, "tracking_events", { tenant_id: mismatchSeed.tenantId, event_type: "sale", unique_external_id: mismatchOrderId });
+    const mismatchOrdersAfter = await countRows(admin, "orders", { tenant_id: mismatchSeed.tenantId, order_id: mismatchOrderId });
+    const mismatchAttributionAfter = await countRows(admin, "attribution_results", { tenant_id: mismatchSeed.tenantId });
+    const mismatchOk =
+      mismatchResponse.status === 403 &&
+      mismatchTrackingAfter === mismatchTrackingBefore &&
+      mismatchOrdersAfter === mismatchOrdersBefore &&
+      mismatchAttributionAfter === mismatchAttributionBefore;
+    checks.push(
+      mismatchOk
+        ? makeCheck("source_token_tenant_mismatch_no_writes", "PASS", "INFO", "tenant mismatch bloqueado sem writes", { status: mismatchResponse.status })
+        : makeCheck("source_token_tenant_mismatch_no_writes", "FAIL", "BLOQUEADOR_CRITICO", "tenant mismatch gerou write ou não retornou 403", {
+            status: mismatchResponse.status,
+            tracking_before: mismatchTrackingBefore,
+            tracking_after: mismatchTrackingAfter,
+            orders_before: mismatchOrdersBefore,
+            orders_after: mismatchOrdersAfter,
+            attribution_before: mismatchAttributionBefore,
+            attribution_after: mismatchAttributionAfter,
+            payload_preview: getPayloadPreview(mismatchResponse.payload),
+          })
+    );
+
+    const missingTrackingSource = await createSalesSource(actor.bearer, `Webhook Source Missing Tracking ${Date.now()}`);
+    sourceTokenShapes.push(getTokenShape(missingTrackingSource.token));
+    const missingSourceOrderId = `source-missing-tracking-${Date.now()}`;
+    const missingSourceOrdersBefore = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: missingSourceOrderId });
+    const missingSourceResponse = await postWebhookSaleLegacy(
+      {
+        revenue: 77.7,
+        currency: "BRL",
+        external_order_id: missingSourceOrderId,
+      },
+      { "x-origem-source-token": missingTrackingSource.token }
+    );
+    const missingSourceOrdersAfter = await countRows(admin, "orders", { tenant_id: seed.tenantId, order_id: missingSourceOrderId });
+    checks.push(
+      missingSourceResponse.status === 400 && missingSourceOrdersAfter === missingSourceOrdersBefore
+        ? makeCheck("source_token_valid_missing_tracking_id_no_order", "PASS", "INFO", "source token válido sem tracking_id rejeitado sem order", {
+            status: missingSourceResponse.status,
+          })
+        : makeCheck("source_token_valid_missing_tracking_id_no_order", "FAIL", "BLOQUEADOR_CRITICO", "source token válido sem tracking_id criou order ou não foi rejeitado", {
+            status: missingSourceResponse.status,
+            orders_before: missingSourceOrdersBefore,
+            orders_after: missingSourceOrdersAfter,
+            payload_preview: getPayloadPreview(missingSourceResponse.payload),
+          })
+    );
+
+    const sourceTokenReportText = JSON.stringify(sourceTokenShapes);
+    const redacted =
+      !sourceTokenShapes.some((shape) => shape.includes("_") && shape.length > 24) &&
+      !sourceTokenReportText.includes(activeSource.token) &&
+      !sourceTokenReportText.includes(inactiveSource.token) &&
+      !sourceTokenReportText.includes(revokedSource.token) &&
+      !sourceTokenReportText.includes(mismatchSource.token) &&
+      !sourceTokenReportText.includes(missingTrackingSource.token);
+    checks.push(
+      redacted
+        ? makeCheck("source_token_report_redacted", "PASS", "INFO", "relatório usa apenas shape mascarado", {
+            token_shapes: sourceTokenShapes,
+          })
+        : makeCheck("source_token_report_redacted", "FAIL", "BLOQUEADOR_CRITICO", "relatório contém valor sensível completo", {
+            token_shapes_count: sourceTokenShapes.length,
+          })
+    );
+  }
 
   if (!env.hasShopifyEnv) {
     const shopifyKeys: SmokeCheckKey[] = ["shopify_valid_hmac_with_tracking_id", "shopify_duplicate_idempotent", "shopify_missing_tracking_id_no_order", "shopify_invalid_hmac_no_writes", "shopify_invalid_money_detected"];

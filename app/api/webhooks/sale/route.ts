@@ -13,6 +13,7 @@ import {
 } from "@/lib/integrations/core";
 import type { IntegrationProvider, JsonObject } from "@/lib/integrations/core/types";
 import { getShopifyShopDomain, verifyShopifyHmac } from "@/lib/integrations/shopify";
+import { verifySalesSourceToken } from "@/lib/sales-sources/verifySalesSourceToken";
 
 type TenantRow = {
   id: string;
@@ -247,6 +248,27 @@ async function enqueueDecisionJob(
   return error;
 }
 
+function getSourceTokenFailureStatus(code: string): number {
+  if (
+    code === "missing_token" ||
+    code === "invalid_format" ||
+    code === "source_not_found" ||
+    code === "token_invalid"
+  ) {
+    return 401;
+  }
+
+  if (code === "source_inactive" || code === "source_revoked") {
+    return 403;
+  }
+
+  if (code === "lookup_failed") {
+    return 503;
+  }
+
+  return 500;
+}
+
 export async function POST(req: NextRequest) {
   const supabase = getSupabaseAdminClient();
 
@@ -261,6 +283,7 @@ export async function POST(req: NextRequest) {
   const providerParam = (url.searchParams.get("provider") || "shopify").toLowerCase();
   const token = url.searchParams.get("token");
   const ipAddress = extractClientIp(req);
+  const sourceToken = req.headers.get("x-origem-source-token");
 
   const rateLimit = await checkApiRateLimit({
     supabase,
@@ -439,6 +462,30 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const verifiedSource = sourceToken
+    ? await verifySalesSourceToken({
+        supabase,
+        token: sourceToken,
+      })
+    : null;
+
+  if (verifiedSource && !verifiedSource.ok) {
+    await logIntegration(supabase, {
+      provider: "legacy",
+      level: "warn",
+      message: "source_token_auth_failed",
+      payload: {
+        code: verifiedSource.code,
+        ip_address: ipAddress,
+      },
+    });
+
+    return NextResponse.json(
+      { error: "Unauthorized sales source." },
+      { status: getSourceTokenFailureStatus(verifiedSource.code) }
+    );
+  }
+
   const trackingId = toTrackingId(body.tracking_id);
   const revenue = toNumber(body.revenue);
   const currency = resolveCurrency(body);
@@ -480,12 +527,37 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const source = verifiedSource?.ok ? verifiedSource.source : null;
+
+  if (source && source.tenant_id !== session.tenant_id) {
+    await logIntegration(supabase, {
+      provider: "legacy",
+      level: "warn",
+      message: "source_tenant_mismatch",
+      payload: {
+        sales_source_id: source.id,
+        sales_source_tenant_id: source.tenant_id,
+        session_tenant_id: session.tenant_id,
+        tracking_id: trackingId,
+      },
+    });
+
+    return NextResponse.json({ error: "Unauthorized sales source." }, { status: 403 });
+  }
+
   const legacyOutcomeContext = extractOutcomeContext(body);
   const legacyMetadata = {
     ...asObject(body.metadata),
     ...legacyOutcomeContext,
     currency,
     ...(externalOrderId ? { external_order_id: externalOrderId } : {}),
+    ...(source
+      ? {
+          sales_source_id: source.id,
+          sales_source_type: source.source_type,
+          sales_source_provider: source.provider,
+        }
+      : {}),
   };
 
   const { error: insertError } = await supabase.from("tracking_events").insert({
