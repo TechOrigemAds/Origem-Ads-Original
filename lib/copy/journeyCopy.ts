@@ -13,45 +13,72 @@ export const journeyCopy = {
     secondaryCtaLabel: "Ver Tracking Links",
   },
   connectAds: {
-    title: "Conecte suas fontes de anuncio",
+    title: "Traga suas vendas reais para o Origem Ads.",
     subtitle:
-      "Meta e Google ajudam a enriquecer sua leitura com sinais de midia paga. Voce pode conectar uma fonte agora ou continuar criando suas origens rastreaveis.",
+      "Receba vendas do CRM, gateway, ERP, PDV, checkout ou loja online.",
+    salesSetup: {
+      title: "Vendas via Webhook/API",
+      description:
+        "Crie uma fonte de venda para receber pedidos e pagamentos confirmados no Origem Ads.",
+      steps: [
+        "Gere sua fonte.",
+        "Copie endpoint e token.",
+        "Cole no CRM, gateway, ERP, checkout ou automação.",
+        "Envie uma venda teste com tracking_id.",
+      ],
+      createLabel: "Criar fonte de venda",
+      endpointLabel: "Endpoint",
+      headerLabel: "Header",
+      tokenLabel: "Token",
+      tokenWarning: "Copie agora. Este token não será mostrado novamente.",
+      payloadLabel: "Payload mínimo",
+      existingTitle: "Fontes existentes",
+      savedTokenUnavailable: "Token salvo não pode ser exibido novamente.",
+      emptyState: "Nenhuma fonte de venda criada ainda.",
+      loadingLabel: "Carregando fontes...",
+      creatingLabel: "Criando fonte...",
+      errorMessage: "Não foi possível carregar as fontes agora.",
+      createErrorMessage: "Não foi possível criar a fonte agora.",
+      copyLabel: "Copiar",
+      copiedLabel: "Copiado",
+    },
+    mediaSectionTitle: "Conexões de mídia e loja",
     providers: {
       meta: {
-        title: "Conectar Meta",
+        title: "Meta",
         description:
-          "Use quando suas campanhas principais rodam no Instagram, Facebook ou WhatsApp.",
+          "Use para enriquecer a leitura de campanhas no Instagram, Facebook e WhatsApp.",
       },
       google: {
-        title: "Conectar Google",
+        title: "Google",
         description:
-          "Use quando parte da sua verba tambem passa por campanhas do Google.",
+          "Use para enriquecer a leitura de campanhas de busca, YouTube e rede de pesquisa.",
       },
       shopify: {
-        title: "Guia Shopify",
+        title: "Shopify",
         description:
-          "Abra a configuracao guiada para ligar pedidos da loja ao webhook de vendas sem depender de OAuth.",
+          "Use quando sua loja envia pedidos por webhook assinado.",
       },
     },
     readyEyebrow: "Fonte conectada",
     readyTitle: "Conexao pronta para enriquecer suas leituras",
     readyBody:
       "A fonte conectada ajuda o Origem Ads a complementar sua analise com sinais das plataformas de anuncio.",
-    pendingEyebrow: "Conexoes de apoio",
-    pendingTitle: "Conecte quando fizer sentido",
+    pendingEyebrow: "Apoio ao Radar",
+    pendingTitle: "Comece pelo que prova resultado",
     pendingBody:
-      "As conexoes ajudam a complementar sua leitura com sinais das plataformas de anuncio. A leitura principal continua vindo das origens rastreaveis que voce cria no Origem Ads.",
+      "Quando suas vendas entram, o Radar fica mais útil. As conexões de mídia ajudam a dar contexto.",
     pendingSteps: [
-      "Conecte Meta ou Google para enriquecer a analise quando suas campanhas estiverem nessas plataformas.",
-      "Use o Guia Shopify se quiser ligar pedidos da loja ao webhook de vendas.",
-      "Voce tambem pode continuar pelos Tracking Links para criar suas origens rastreaveis.",
+      "Use vendas reais para mostrar o que gerou receita.",
+      "Use Meta ou Google quando quiser trazer contexto de mídia.",
+      "Use Shopify quando sua loja envia pedidos por webhook assinado.",
     ],
     connectedProvidersLabel: "Fontes ja confirmadas",
     currentStatusEyebrow: "Estado atual",
     successMessage:
       "Conexao confirmada. Seus sinais de midia paga agora podem complementar as leituras do Origem Ads.",
     primaryCtaLabel: "Continuar para a leitura",
-    secondaryCtaLabel: "Abrir ajuda",
+    secondaryCtaLabel: "Ver ajuda",
     nextActionLabels: {
       open_preview: "Abrir primeira leitura",
       review_bindings: "Revisar meus links",
@@ -76,7 +103,7 @@ export const journeyCopy = {
     },
     shopifySetup: {
       href: "/connect-ads/shopify",
-      ctaLabel: "Abrir guia Shopify",
+      ctaLabel: "Shopify",
     },
     errors: {
       tenant_not_found:

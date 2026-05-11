@@ -2,6 +2,7 @@ import Link from "next/link";
 import ProductNav from "@/components/layout/ProductNav";
 import { journeyCopy } from "@/lib/copy/journeyCopy";
 import { loadPostConnectContext } from "@/lib/connect/load-post-connect-context";
+import SalesSourceSetup from "./SalesSourceSetup";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -169,75 +170,85 @@ export default async function ConnectAdsPage({
           </div>
 
           <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,0.9fr)]">
-            <div className="space-y-3">
-              <form action="/api/connect/meta/auth" method="get">
-                <button
-                  type="submit"
-                  className="block w-full rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/80 px-4 py-4 text-left transition-colors hover:border-[#6B5B43] hover:bg-[#23211F]"
-                >
-                  <span className="block text-base font-semibold text-[#E5E2E1]">
-                    {copy.providers.meta.title}
-                  </span>
-                  <span className="mt-1 block text-sm text-[#D5C4AB]/80">
-                    {copy.providers.meta.description}
-                  </span>
-                </button>
-              </form>
-              {hasRealMetaConnection ? (
-                <form action="/api/connect/meta/disconnect" method="post">
-                  <button
-                    type="submit"
-                    className="text-xs text-[#D5C4AB]/80 underline underline-offset-4 transition-colors hover:text-[#E5E2E1]"
+            <div className="space-y-6">
+              <SalesSourceSetup />
+
+              <section>
+                <h2 className="text-lg font-semibold text-[#E5E2E1]">
+                  {copy.mediaSectionTitle}
+                </h2>
+
+                <div className="mt-3 space-y-3">
+                  <form action="/api/connect/meta/auth" method="get">
+                    <button
+                      type="submit"
+                      className="block w-full rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/80 px-4 py-4 text-left transition-colors hover:border-[#6B5B43] hover:bg-[#23211F]"
+                    >
+                      <span className="block text-base font-semibold text-[#E5E2E1]">
+                        {copy.providers.meta.title}
+                      </span>
+                      <span className="mt-1 block text-sm text-[#D5C4AB]/80">
+                        {copy.providers.meta.description}
+                      </span>
+                    </button>
+                  </form>
+                  {hasRealMetaConnection ? (
+                    <form action="/api/connect/meta/disconnect" method="post">
+                      <button
+                        type="submit"
+                        className="text-xs text-[#D5C4AB]/80 underline underline-offset-4 transition-colors hover:text-[#E5E2E1]"
+                      >
+                        Desconectar Meta
+                      </button>
+                    </form>
+                  ) : null}
+
+                  <form action="/api/connect/google/auth" method="get">
+                    <button
+                      type="submit"
+                      className="block w-full rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/80 px-4 py-4 text-left transition-colors hover:border-[#6B5B43] hover:bg-[#23211F]"
+                    >
+                      <span className="block text-base font-semibold text-[#E5E2E1]">
+                        {copy.providers.google.title}
+                      </span>
+                      <span className="mt-1 block text-sm text-[#D5C4AB]/80">
+                        {copy.providers.google.description}
+                      </span>
+                    </button>
+                  </form>
+                  {hasRealGoogleConnection ? (
+                    <form action="/api/connect/google/disconnect" method="post">
+                      <button
+                        type="submit"
+                        className="text-xs text-[#D5C4AB]/80 underline underline-offset-4 transition-colors hover:text-[#E5E2E1]"
+                      >
+                        Desconectar Google
+                      </button>
+                    </form>
+                  ) : null}
+
+                  {hasRealMetaConnection || hasRealGoogleConnection ? (
+                    <p className="text-xs text-[#D5C4AB]/70">
+                      Desconectar remove o acesso à conta de anúncios, mas mantém seus links, leituras e histórico no Origem Ads.
+                    </p>
+                  ) : null}
+
+                  <Link
+                    href={copy.shopifySetup.href}
+                    className="block w-full rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/80 px-4 py-4 text-left transition-colors hover:border-[#6B5B43] hover:bg-[#23211F]"
                   >
-                    Desconectar Meta
-                  </button>
-                </form>
-              ) : null}
-
-              <form action="/api/connect/google/auth" method="get">
-                <button
-                  type="submit"
-                  className="block w-full rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/80 px-4 py-4 text-left transition-colors hover:border-[#6B5B43] hover:bg-[#23211F]"
-                >
-                  <span className="block text-base font-semibold text-[#E5E2E1]">
-                    {copy.providers.google.title}
-                  </span>
-                  <span className="mt-1 block text-sm text-[#D5C4AB]/80">
-                    {copy.providers.google.description}
-                  </span>
-                </button>
-              </form>
-              {hasRealGoogleConnection ? (
-                <form action="/api/connect/google/disconnect" method="post">
-                  <button
-                    type="submit"
-                    className="text-xs text-[#D5C4AB]/80 underline underline-offset-4 transition-colors hover:text-[#E5E2E1]"
-                  >
-                    Desconectar Google
-                  </button>
-                </form>
-              ) : null}
-
-              {hasRealMetaConnection || hasRealGoogleConnection ? (
-                <p className="text-xs text-[#D5C4AB]/70">
-                  Desconectar remove o acesso à conta de anúncios, mas mantém seus links, leituras e histórico no Origem Ads.
-                </p>
-              ) : null}
-
-              <Link
-                href={copy.shopifySetup.href}
-                className="block w-full rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/80 px-4 py-4 text-left transition-colors hover:border-[#6B5B43] hover:bg-[#23211F]"
-              >
-                <span className="block text-base font-semibold text-[#E5E2E1]">
-                  {copy.providers.shopify.title}
-                </span>
-                <span className="mt-1 block text-sm text-[#D5C4AB]/80">
-                  {copy.providers.shopify.description}
-                </span>
-                <span className="mt-3 inline-flex rounded-full border border-[#FFB800]/20 bg-[#FFB800]/10 px-3 py-1 text-xs font-semibold text-[#FFDCA1]">
-                  {copy.shopifySetup.ctaLabel}
-                </span>
-              </Link>
+                    <span className="block text-base font-semibold text-[#E5E2E1]">
+                      {copy.providers.shopify.title}
+                    </span>
+                    <span className="mt-1 block text-sm text-[#D5C4AB]/80">
+                      {copy.providers.shopify.description}
+                    </span>
+                    <span className="mt-3 inline-flex rounded-full border border-[#FFB800]/20 bg-[#FFB800]/10 px-3 py-1 text-xs font-semibold text-[#FFDCA1]">
+                      {copy.shopifySetup.ctaLabel}
+                    </span>
+                  </Link>
+                </div>
+              </section>
 
               {errorMessage ? (
                 <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
