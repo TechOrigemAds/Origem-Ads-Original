@@ -15,63 +15,115 @@ export const journeyCopy = {
   connectAds: {
     title: "Traga suas vendas reais para o Origem Ads.",
     subtitle:
-      "Receba vendas do CRM, gateway, ERP, PDV, checkout ou loja online.",
+      "Escolha onde suas vendas acontecem. O Origem Ads mostra o caminho mais simples para receber pedidos confirmados.",
     salesSetup: {
-      title: "Vendas via Webhook/API",
+      eyebrow: "Vendas reais",
+      title: "De onde vêm suas vendas?",
       description:
-        "Crie uma fonte de venda para receber pedidos e pagamentos confirmados no Origem Ads.",
-      steps: [
-        "Gere sua fonte.",
-        "Copie endpoint e token.",
-        "Cole no CRM, gateway, ERP, checkout ou automação.",
-        "Envie uma venda teste com tracking_id.",
+        "Você não precisa entender API. Escolha seu tipo de venda e siga pelo caminho mais simples.",
+      paths: [
+        {
+          id: "store",
+          title: "Loja ou checkout",
+          description:
+            "Para lojas virtuais, checkouts e gateways de pagamento.",
+          examples:
+            "Shopify, Nuvemshop, WooCommerce, Yampi, Cartpanda, Mercado Pago e outros.",
+          actionTitle: "Crie um canal para sua loja ou checkout",
+          actionDescription:
+            "Use este canal para receber pedidos confirmados do seu checkout, gateway ou loja online.",
+        },
+        {
+          id: "business_system",
+          title: "CRM, ERP ou gestão",
+          description:
+            "Para vendas registradas em sistemas comerciais, pedidos ou PDV.",
+          examples:
+            "HubSpot, Pipedrive, Bling, Tiny, Omie, Conta Azul e sistemas de pedido.",
+          actionTitle: "Crie um canal para seu sistema de vendas",
+          actionDescription:
+            "Use este canal para que seu CRM, ERP ou sistema de pedidos envie vendas confirmadas ao Origem Ads.",
+        },
+        {
+          id: "automation",
+          title: "Automação",
+          description:
+            "Para quem usa automações prontas ou próprias entre sistemas.",
+          examples:
+            "n8n, Make, Zapier, Pluga ou automação própria.",
+          actionTitle: "Crie um canal para sua automação",
+          actionDescription:
+            "Use este canal para conectar uma automação que envie vendas confirmadas ao Origem Ads.",
+        },
       ],
-      createLabel: "Criar fonte de venda",
+      technicalLinkLabel: "Tenho alguém técnico para configurar",
+      technicalTitle: "Canal para configuração assistida",
+      technicalDescription:
+        "Gere as informações para enviar ao suporte do seu sistema, agência ou pessoa técnica.",
+      actionTitle: "Crie seu canal de vendas",
+      actionDescription:
+        "Esse canal permite que seu sistema envie pedidos confirmados ao Origem Ads.",
+      steps: [
+        "Escolha onde suas vendas acontecem.",
+        "Crie um canal seguro no Origem Ads.",
+        "Copie as instruções para quem sistema ou suporte.",
+        "Faça uma venda teste para confirmar que chegou ao Radar.",
+      ],
+      createLabel: "Criar canal de vendas",
+      createdTitle: "Canal criado com sucesso",
+      copyInstructionsLabel: "Copiar instruções para enviar",
+      showTechnicalDetailsLabel: "Mostrar informações técnicas",
+      hideTechnicalDetailsLabel: "Ocultar informações técnicas",
       endpointLabel: "Endpoint",
       headerLabel: "Header",
       tokenLabel: "Token",
-      tokenWarning: "Copie agora. Este token não será mostrado novamente.",
+      tokenWarning:
+        "Copie agora. O token completo não será mostrado novamente.",
       payloadLabel: "Payload mínimo",
-      existingTitle: "Fontes existentes",
-      savedTokenUnavailable: "Token salvo não pode ser exibido novamente.",
-      emptyState: "Nenhuma fonte de venda criada ainda.",
-      loadingLabel: "Carregando fontes...",
-      creatingLabel: "Criando fonte...",
-      errorMessage: "Não foi possível carregar as fontes agora.",
-      createErrorMessage: "Não foi possível criar a fonte agora.",
+      existingTitle: "Canais criados",
+      savedTokenUnavailable:
+        "Token salvo com segurança. O token completo não pode ser exibido novamente.",
+      emptyState: "Você ainda não criou um canal de vendas.",
+      loadingLabel: "Conferindo seus canais...",
+      creatingLabel: "Criando canal...",
+      errorMessage: "Não foi possível atualizar seus canais agora.",
+      createErrorMessage: "Não foi possível criar o canal agora.",
+      retryLabel: "Tentar novamente",
       copyLabel: "Copiar",
       copiedLabel: "Copiado",
     },
-    mediaSectionTitle: "Conexões de mídia e loja",
+    mediaSectionTitle: "Conexões complementares",
+    mediaSectionDescription:
+      "Use essas conexões para complementar a leitura depois que as vendas estiverem chegando.",
     providers: {
       meta: {
         title: "Meta",
         description:
-          "Use para enriquecer a leitura de campanhas no Instagram, Facebook e WhatsApp.",
+          "Traga contexto das campanhas no Instagram, Facebook e WhatsApp.",
       },
       google: {
         title: "Google",
         description:
-          "Use para enriquecer a leitura de campanhas de busca, YouTube e rede de pesquisa.",
+          "Traga contexto das campanhas de busca, YouTube e rede de pesquisa.",
       },
       shopify: {
         title: "Shopify",
         description:
-          "Use quando sua loja envia pedidos por webhook assinado.",
+          "Use o guia da Shopify quando sua loja vende por lá.",
       },
     },
     readyEyebrow: "Fonte conectada",
     readyTitle: "Conexao pronta para enriquecer suas leituras",
     readyBody:
       "A fonte conectada ajuda o Origem Ads a complementar sua analise com sinais das plataformas de anuncio.",
-    pendingEyebrow: "Apoio ao Radar",
-    pendingTitle: "Comece pelo que prova resultado",
+    pendingEyebrow: "Por que conectar vendas?",
+    pendingTitle: "O Radar precisa das vendas",
     pendingBody:
-      "Quando suas vendas entram, o Radar fica mais útil. As conexões de mídia ajudam a dar contexto.",
+      "Quando uma venda chega com tracking_id, o Origem Ads consegue mostrar quais anúncios trouxeram receita.",
     pendingSteps: [
-      "Use vendas reais para mostrar o que gerou receita.",
-      "Use Meta ou Google quando quiser trazer contexto de mídia.",
-      "Use Shopify quando sua loja envia pedidos por webhook assinado.",
+      "Crie um canal para receber vendas confirmadas.",
+      "Use Meta ou Google para complementar a leitura de mídia.",
+      "Use Shopify quando sua loja vende por lá.",
     ],
     connectedProvidersLabel: "Fontes ja confirmadas",
     currentStatusEyebrow: "Estado atual",
@@ -240,3 +292,4 @@ export const journeyCopy = {
     secondaryCtaLabel: "Voltar para conexoes",
   },
 } as const;
+

@@ -177,6 +177,9 @@ export default async function ConnectAdsPage({
                 <h2 className="text-lg font-semibold text-[#E5E2E1]">
                   {copy.mediaSectionTitle}
                 </h2>
+                <p className="mt-1 text-sm leading-6 text-[#D5C4AB]/75">
+                  {copy.mediaSectionDescription}
+                </p>
 
                 <div className="mt-3 space-y-3">
                   <form action="/api/connect/meta/auth" method="get">
