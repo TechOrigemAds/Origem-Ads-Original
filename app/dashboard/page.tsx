@@ -24,14 +24,13 @@ export default async function DashboardPage() {
   const flowGate = await evaluateOfficialFlowGateForCurrentTenant();
   const destination = flowGate.decision?.destination ?? null;
 
-  if (destination?.startsWith("/paywall")) {
-    redirect("/dashboard/tracking-links");
-  }
-
+  // Sem plano ativo, gate aponta para /paywall (entry=preview_blocked) ou /preview.
+  // /dashboard nao deve absorver esses casos: respeitar o destino canonico do gate.
   if (destination && destination !== "/dashboard") {
     redirect(destination);
   }
 
+  // A partir daqui: tenant autenticado + plano ativo (hasActiveSubscription === true).
   const [handoff, activation, trackingLinksResult] = await Promise.all([
     getDashboardHandoffContext(),
     getActivationContext(),
@@ -40,14 +39,25 @@ export default async function DashboardPage() {
 
   let totalTrackingLinksCount: number | null = null;
   let activeTrackingLinksCount: number | null = null;
+  let serverWarning: string | null = null;
 
-  if (!trackingLinksResult.error) {
+  if (trackingLinksResult.error) {
+    // Conservador: nao desviar tenant pagante por falha de leitura.
+    // Sinaliza ausencia de verdade explicitamente e renderiza o dashboard.
+    serverWarning =
+      "Nao foi possivel verificar suas origens agora. Tente recarregar em instantes.";
+  } else {
     const trackingLinks = (trackingLinksResult.data ??
       []) as TrackingLinkCollectionRow[];
     totalTrackingLinksCount = trackingLinks.length;
     activeTrackingLinksCount = trackingLinks.filter(
       (item) => item.active !== false && item.archived_at == null
     ).length;
+
+    // Plano ativo + sem ativacao minima => criar primeira origem.
+    if (activeTrackingLinksCount === 0) {
+      redirect("/dashboard/tracking-links/new");
+    }
   }
 
   return (
@@ -56,7 +66,7 @@ export default async function DashboardPage() {
       activation={activation}
       totalTrackingLinksCount={totalTrackingLinksCount}
       activeTrackingLinksCount={activeTrackingLinksCount}
-      serverWarning={null}
+      serverWarning={serverWarning}
     />
   );
 }

@@ -196,7 +196,7 @@ export default function ProductNavClient({
   }, [account]);
 
   const brandHref =
-    mode === "activation" ? "/dashboard/tracking-links/new" : "/dashboard/radar";
+    mode === "activation" ? "/dashboard/tracking-links/new" : "/dashboard";
 
   async function handleSignOut() {
     try {

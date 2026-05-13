@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { journeyCopy } from "@/lib/copy/journeyCopy";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 const setupCopy = journeyCopy.connectAds.salesSetup;
 
@@ -65,6 +66,8 @@ export default function SalesSourceSetup() {
   const [error, setError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
+  const supabase = useMemo(() => getSupabaseBrowserClient(), []);
+
   const endpoint = useMemo(
     () => `${origin || "https://origemads.com.br"}/api/webhooks/sale?provider=custom`,
     [origin]
@@ -101,14 +104,38 @@ Importante:
 a venda precisa enviar o tracking_id recebido pelo link do Origem Ads para que a venda seja atribuída ao anúncio correto.`;
   }, [createdSecret, endpoint]);
 
+  const getAuthHeaders = useCallback(async (): Promise<Record<string, string> | null> => {
+    const {
+      data: { session },
+      error: sessionError,
+    } = await supabase.auth.getSession();
+
+    if (sessionError || !session?.access_token) {
+      return null;
+    }
+
+    return {
+      Authorization: `Bearer ${session.access_token}`,
+    };
+  }, [supabase]);
+
   const loadSources = useCallback(async () => {
     setLoading(true);
     setError(null);
 
     try {
+      const authHeaders = await getAuthHeaders();
+
+      if (!authHeaders) {
+        setSources([]);
+        setError("Sessão expirada. Entre novamente.");
+        return;
+      }
+
       const response = await fetch("/api/sales-sources", {
         method: "GET",
-        credentials: "same-origin",
+        cache: "no-store",
+        headers: authHeaders,
       });
       const payload = (await response.json().catch(() => ({}))) as SalesSourcesResponse;
 
@@ -122,7 +149,7 @@ a venda precisa enviar o tracking_id recebido pelo link do Origem Ads para que a
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [getAuthHeaders]);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -143,11 +170,18 @@ a venda precisa enviar o tracking_id recebido pelo link do Origem Ads para que a
     setError(null);
 
     try {
+      const authHeaders = await getAuthHeaders();
+
+      if (!authHeaders) {
+        setError("Sessão expirada. Entre novamente.");
+        return;
+      }
+
       const response = await fetch("/api/sales-sources", {
         method: "POST",
-        credentials: "same-origin",
         headers: {
           "content-type": "application/json",
+          ...authHeaders,
         },
         body: JSON.stringify({
           source_type: "custom",
@@ -413,3 +447,6 @@ function CopyField({
     </div>
   );
 }
+
+
+
