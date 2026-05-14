@@ -296,7 +296,7 @@ export default function NewTrackingLinkPage() {
           phone_number: destinationType === "whatsapp" ? phoneNumber : null,
           destination_url: destinationType === "url" ? destinationUrl : null,
           prefill_message:
-            destinationType === "whatsapp" ? resolvedPrefillMessage : null,
+            destinationType === "whatsapp" ? prefillMessage : null,
           utm_source: "meta",
           utm_medium: "paid-social",
           utm_campaign: null,
@@ -570,7 +570,7 @@ export default function NewTrackingLinkPage() {
                                 className="mt-2 w-full rounded-[21px] border border-white/8 bg-white/[0.03] px-5 py-4 text-sm leading-6 text-[#E5E2E1] outline-none transition-colors placeholder:text-[#D5C4AB]/30 focus:border-[#C49B39]"
                               />
                               <p className="mt-2 text-xs leading-6 text-[#C9BBA2]/58">
-                                Use {"{ref}"} quando quiser inserir a referência curta automaticamente.
+                                Use {"{ref}"} para inserir uma referência única gerada em cada clique.
                               </p>
                             </label>
 
@@ -581,7 +581,7 @@ export default function NewTrackingLinkPage() {
                                     Personalização opcional
                                   </p>
                                   <p className="mt-2 text-sm text-[#D5C4AB]/78">
-                                    Edite só se quiser controlar a referência que vai entrar na mensagem.
+                                    A prévia usa este exemplo. No clique real, {"{ref}"} vira uma referência única.
                                   </p>
                                 </div>
 
@@ -598,7 +598,7 @@ export default function NewTrackingLinkPage() {
                                 <div className="mt-5">
                                   <label className="block">
                                     <span className="text-sm font-medium text-[#E5E2E1]">
-                                      Referência curta
+                                      Referência da prévia
                                     </span>
                                     <input
                                       value={messageReference}

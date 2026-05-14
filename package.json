@@ -12,6 +12,7 @@
     "smoke:sales-sources-api": "npx tsx scripts/run-sales-sources-api-smoke.ts",
     "smoke:webhook-sale": "npx tsx scripts/run-webhook-sale-smoke.ts",
     "smoke:attribution-explanation-read": "npx tsx scripts/run-attribution-explanation-read-smoke.ts",
+    "smoke:whatsapp-ref-per-click": "npx tsx scripts/run-whatsapp-ref-per-click-smoke.ts",
     "gate:tracking-attribution-canonical": "node scripts/run_gate_tracking_attribution_canonical.cjs",
     "gate:tracking-spine:local": "node scripts/run_smoke_tracking_spine_gate.cjs --mode=local",
     "gate:tracking-spine:homolog": "node scripts/run_smoke_tracking_spine_gate.cjs --mode=homolog",
