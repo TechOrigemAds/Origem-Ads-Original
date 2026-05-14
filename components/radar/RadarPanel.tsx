@@ -152,6 +152,35 @@ export default function RadarPanel({
   const isInteractive = Boolean(onSelectZone);
   const compact = density === "compact";
 
+  const handleZoneKeyboard = (e: React.KeyboardEvent, zone: RadarZoneItem) => {
+    if (!isInteractive) return;
+
+    const zoneIndex = zones.findIndex((z) => z.key === zone.key);
+    let nextZone = null;
+
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const prevIndex = (zoneIndex - 1 + zones.length) % zones.length;
+      nextZone = zones[prevIndex];
+    } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const nextIndex = (zoneIndex + 1) % zones.length;
+      nextZone = zones[nextIndex];
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      const selected = selectedZone === zone.key;
+      onSelectZone?.(selected ? null : zone.key);
+      return;
+    }
+
+    if (nextZone) {
+      const nextButton = document.querySelector<HTMLButtonElement>(
+        `[data-zone-key="${nextZone.key}"]`
+      );
+      nextButton?.focus();
+    }
+  };
+
   return (
     <div
       className="relative overflow-hidden rounded-[20px] border"
@@ -268,22 +297,27 @@ export default function RadarPanel({
                 <button
                   key={zone.key}
                   type="button"
+                  data-zone-key={zone.key}
                   disabled={!isInteractive}
+                  aria-pressed={selected}
+                  aria-label={`${zone.label}: ${zone.count} items. ${zone.actionLabel ? `Action: ${zone.actionLabel}` : ""}`}
                   className={`rounded-[12px] border ${
                     compact ? "p-3.5" : "p-4"
                   } text-left transition motion-reduce:transition-none hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 active:translate-y-0 active:scale-[0.995] ${
                     selected ? "ring-2" : ""
-                  } ${isInteractive ? "cursor-pointer" : "cursor-default"}`}
+                  } ${isInteractive ? "cursor-pointer" : "cursor-default"} focus:outline-none focus-visible:ring-2`}
                   style={zoneButtonStyle}
                   onClick={() =>
                     isInteractive
                       ? onSelectZone?.(selected ? null : zone.key)
                       : undefined
                   }
+                  onKeyDown={(e) => handleZoneKeyboard(e, zone)}
                 >
                   <div className="mb-3 flex items-center gap-2">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
+                      aria-hidden="true"
                       style={{ background: tone.dot }}
                     />
                     <span
@@ -306,6 +340,7 @@ export default function RadarPanel({
                       className={`${
                         compact ? "mt-3 rounded-[9px] px-2.5 py-1.5 text-[11px]" : "mt-4 rounded-[10px] px-3 py-2 text-xs"
                       } text-center font-bold uppercase tracking-[0.08em]`}
+                      aria-hidden="true"
                       style={{
                         background: tone.actionBackground,
                         color: tone.actionColor,

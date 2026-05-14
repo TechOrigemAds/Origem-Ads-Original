@@ -456,7 +456,7 @@ export default function DashboardClient({
               </p>
             </div>
 
-            <div className="grid w-full max-w-xl gap-3 sm:grid-cols-3">
+            <div className="grid w-full max-w-xl gap-3 grid-cols-2 md:grid-cols-3">
               <SummaryChip
                 label="Coletando agora"
                 value={collection.collectingRowsCount}
@@ -564,7 +564,21 @@ export default function DashboardClient({
                       aria-selected={isActive}
                       aria-controls={`dashboard-panel-${tab.key}`}
                       onClick={() => setActiveTab(tab.key)}
-                      className="cursor-pointer rounded-lg border px-3 py-1.5 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                          e.preventDefault();
+                          const currentIndex = dashboardTabs.findIndex(
+                            (t) => t.key === activeTab
+                          );
+                          const nextIndex =
+                            e.key === "ArrowLeft"
+                              ? (currentIndex - 1 + dashboardTabs.length) %
+                                dashboardTabs.length
+                              : (currentIndex + 1) % dashboardTabs.length;
+                          setActiveTab(dashboardTabs[nextIndex].key);
+                        }
+                      }}
+                      className="cursor-pointer rounded-lg border px-3 py-3 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                       style={
                         isActive
                           ? primaryButtonStyle
@@ -625,14 +639,14 @@ export default function DashboardClient({
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <Link
                       href={collection.primaryActionHref}
-                      className="cursor-pointer rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-150 hover:-translate-y-0.5 hover:brightness-[1.03] active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                      className="cursor-pointer rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-150 hover:-translate-y-0.5 hover:brightness-[1.03] active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                       style={primaryButtonStyle}
                     >
                       {collection.primaryActionLabel}
                     </Link>
                     <Link
                       href="/dashboard/tracking-links/new"
-                      className="cursor-pointer rounded-xl border px-4 py-2 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                      className="cursor-pointer rounded-xl border px-4 py-2.5 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                       style={quietButtonStyle}
                     >
                       Criar nova origem
@@ -654,7 +668,9 @@ export default function DashboardClient({
                       {dashboardCopy.sections.kpis.title}
                     </h2>
                   </div>
-                  <KpiStrip kpis={viewModel.kpis} />
+                  <div className="overflow-x-auto">
+                    <KpiStrip kpis={viewModel.kpis} />
+                  </div>
                 </section>
 
                 <DecisionBanner decisionBanner={viewModel.decisionBanner} />
