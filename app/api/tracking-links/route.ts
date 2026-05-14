@@ -579,6 +579,7 @@ export async function POST(request: NextRequest) {
   const destinationType = body.destination_type === "url" ? "url" : "whatsapp";
   const phoneNumber = normalizePhone(body.phone_number);
   const destinationUrl = sanitizeNullable(body.destination_url);
+  const prefillMessage = sanitizeNullable(body.prefill_message);
 
   if (!name) {
     return NextResponse.json(
@@ -597,6 +598,16 @@ export async function POST(request: NextRequest) {
   if (destinationType === "url" && !destinationUrl) {
     return NextResponse.json(
       { error: "URL de destino é obrigatória para destino URL." },
+      { status: 400 }
+    );
+  }
+
+  if (destinationType === "whatsapp" && (!prefillMessage || !prefillMessage.includes("{ref}"))) {
+    return NextResponse.json(
+      {
+        error: "A mensagem do WhatsApp precisa conter {ref} para identificar cada clique.",
+        code: "WHATSAPP_PREFILL_REF_REQUIRED",
+      },
       { status: 400 }
     );
   }
@@ -632,7 +643,7 @@ export async function POST(request: NextRequest) {
     destination_type: destinationType,
     phone_number: destinationType === "whatsapp" ? phoneNumber : null,
     destination_url: destinationType === "url" ? destinationUrl : null,
-    prefill_message: sanitizeNullable(body.prefill_message),
+    prefill_message: destinationType === "whatsapp" ? prefillMessage : sanitizeNullable(body.prefill_message),
     utm_source: sanitizeNullable(body.utm_source),
     utm_medium: sanitizeNullable(body.utm_medium),
     utm_campaign: sanitizeNullable(body.utm_campaign),

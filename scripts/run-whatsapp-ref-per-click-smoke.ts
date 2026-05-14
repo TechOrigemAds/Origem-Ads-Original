@@ -14,7 +14,10 @@ type CheckKey =
   | "whatsapp_ref_per_click_refs_exist"
   | "whatsapp_ref_per_click_refs_different"
   | "whatsapp_ref_per_click_sessions_persisted"
-  | "whatsapp_ref_per_click_click_events_persisted";
+  | "whatsapp_ref_per_click_click_events_persisted"
+  | "whatsapp_prefill_ref_required_rejects_missing_ref"
+  | "whatsapp_prefill_ref_required_accepts_with_ref"
+  | "whatsapp_prefill_ref_required_does_not_block_url";
 
 type SmokeCheck = {
   key: CheckKey;
@@ -28,6 +31,9 @@ const APP_ORIGIN =
   readEnv("APP_ORIGIN") || readEnv("SMOKE_APP_URL") || "http://localhost:3000";
 const SUPABASE_URL = readEnv("NEXT_PUBLIC_SUPABASE_URL") || readEnv("SUPABASE_URL");
 const SERVICE_ROLE_KEY = readEnv("SUPABASE_SERVICE_ROLE_KEY");
+const ANON_KEY =
+  readEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY") ||
+  readEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
 const VERCEL_BYPASS = readEnv("VERCEL_AUTOMATION_BYPASS_SECRET");
 
 function readEnv(name: string): string {
@@ -94,9 +100,38 @@ async function fetchNoRedirect(
   }
 }
 
+async function callTrackingLinksApi(
+  bearer: string,
+  body: Record<string, unknown>
+): Promise<{ status: number; payload: Record<string, unknown> | null }> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${bearer}`,
+  };
+  if (VERCEL_BYPASS) headers["x-vercel-protection-bypass"] = VERCEL_BYPASS;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const res = await fetch(`${APP_ORIGIN}/api/tracking-links`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    const payload = (await res.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null;
+    return { status: res.status, payload };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function createSmokeUser(
   admin: SupabaseClient
-): Promise<{ userId: string; email: string }> {
+): Promise<{ userId: string; email: string; password: string }> {
   const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const email = `smoke.wapp.ref.${suffix}@origemads.local`;
   const password = `Tmp!${Date.now()}Aa`;
@@ -110,7 +145,7 @@ async function createSmokeUser(
       `create smoke user failed: ${created.error?.message ?? "missing user id"}`
     );
   }
-  return { userId: created.data.user.id, email };
+  return { userId: created.data.user.id, email, password };
 }
 
 async function createSmokeTenant(
@@ -144,6 +179,40 @@ async function createSmokeTenant(
   });
   if (error) throw new Error(`create tenant failed: ${error.message}`);
   return tenantId;
+}
+
+async function bindUserToTenant(
+  admin: SupabaseClient,
+  userId: string,
+  tenantId: string,
+  email: string
+): Promise<void> {
+  const timestamp = nowIso();
+  const profile = await admin.from("users_profile").upsert(
+    {
+      user_id: userId,
+      email,
+      full_name: "Smoke WhatsApp Ref User",
+      tenant_id: tenantId,
+      created_at: timestamp,
+      updated_at: timestamp,
+    },
+    { onConflict: "user_id" }
+  );
+  if (profile.error)
+    throw new Error(`users_profile upsert failed: ${profile.error.message}`);
+
+  const member = await admin.from("tenant_members").upsert(
+    {
+      tenant_id: tenantId,
+      user_id: userId,
+      role: "owner",
+      is_default: true,
+    },
+    { onConflict: "tenant_id,user_id" }
+  );
+  if (member.error)
+    throw new Error(`tenant_members upsert failed: ${member.error.message}`);
 }
 
 async function createSmokeAd(
@@ -196,7 +265,7 @@ async function createSmokeTrackingLink(
 
 async function main() {
   const checks: SmokeCheck[] = [];
-  const allKeys: CheckKey[] = [
+  const coreKeys: CheckKey[] = [
     "whatsapp_ref_template_preserved_in_seed",
     "whatsapp_ref_per_click_redirects_to_wa",
     "whatsapp_ref_per_click_refs_exist",
@@ -204,10 +273,15 @@ async function main() {
     "whatsapp_ref_per_click_sessions_persisted",
     "whatsapp_ref_per_click_click_events_persisted",
   ];
+  const guardKeys: CheckKey[] = [
+    "whatsapp_prefill_ref_required_rejects_missing_ref",
+    "whatsapp_prefill_ref_required_accepts_with_ref",
+    "whatsapp_prefill_ref_required_does_not_block_url",
+  ];
 
   const missingEnv = parseRequiredEnv();
   if (missingEnv.length > 0) {
-    for (const key of allKeys) {
+    for (const key of [...coreKeys, ...guardKeys]) {
       checks.push(
         makeCheck(key, "NOT_EXECUTED", "WARNING", "env crítica ausente", {
           missing_env: missingEnv,
@@ -224,8 +298,9 @@ async function main() {
     auth: { persistSession: false },
   });
 
-  const { userId, email } = await createSmokeUser(admin);
+  const { userId, email, password } = await createSmokeUser(admin);
   const tenantId = await createSmokeTenant(admin, userId, email);
+  await bindUserToTenant(admin, userId, tenantId, email);
   const adId = await createSmokeAd(admin, tenantId);
   const link = await createSmokeTrackingLink(admin, tenantId, adId);
 
@@ -463,6 +538,164 @@ async function main() {
     );
   }
 
+  // --- Backend guard checks (POST /api/tracking-links) ---
+  let bearer: string | null = null;
+  if (ANON_KEY) {
+    const anon = createClient(SUPABASE_URL, ANON_KEY, {
+      auth: { persistSession: false },
+    });
+    const login = await anon.auth.signInWithPassword({ email, password });
+    bearer = login.data.session?.access_token ?? null;
+  }
+
+  if (!ANON_KEY || !bearer) {
+    for (const key of guardKeys) {
+      checks.push(
+        makeCheck(
+          key,
+          "SKIPPED_ENV",
+          "BLOQUEADOR_CRITICO",
+          "ANON_KEY ausente ou login falhou; guard checks ignorados",
+          {
+            anon_key_present: Boolean(ANON_KEY),
+            bearer_obtained: Boolean(bearer),
+          }
+        )
+      );
+    }
+  } else {
+    // 8. Guard rejects WhatsApp without {ref}
+    const rejectResult = await callTrackingLinksApi(bearer, {
+      name: "Smoke Guard No Ref",
+      destination_type: "whatsapp",
+      phone_number: "5511999990000",
+      prefill_message: "Olá! Vim pelo anúncio mas sem chave de rastreio.",
+      utm_source: "meta",
+      utm_medium: "paid-social",
+    });
+    const rejectOk =
+      rejectResult.status === 400 &&
+      rejectResult.payload?.code === "WHATSAPP_PREFILL_REF_REQUIRED";
+    checks.push(
+      rejectOk
+        ? makeCheck(
+            "whatsapp_prefill_ref_required_rejects_missing_ref",
+            "PASS",
+            "BLOQUEADOR_CRITICO",
+            "POST sem {ref} rejeitado com 400 + WHATSAPP_PREFILL_REF_REQUIRED",
+            {
+              status: rejectResult.status,
+              code: rejectResult.payload?.code ?? null,
+              error: rejectResult.payload?.error ?? null,
+            }
+          )
+        : makeCheck(
+            "whatsapp_prefill_ref_required_rejects_missing_ref",
+            "FAIL",
+            "BLOQUEADOR_CRITICO",
+            "POST sem {ref} não foi rejeitado corretamente",
+            {
+              status: rejectResult.status,
+              code: rejectResult.payload?.code ?? null,
+              error: rejectResult.payload?.error ?? null,
+              payload_keys: Object.keys(rejectResult.payload ?? {}),
+            }
+          )
+    );
+
+    // 9. Guard accepts WhatsApp with {ref}
+    const acceptResult = await callTrackingLinksApi(bearer, {
+      name: "Smoke Guard With Ref",
+      destination_type: "whatsapp",
+      phone_number: "5511999990000",
+      prefill_message: "Olá! Vim pelo anúncio e quero saber sobre {ref}.",
+      utm_source: "meta",
+      utm_medium: "paid-social",
+    });
+    const acceptedItem =
+      acceptResult.payload &&
+      typeof acceptResult.payload.item === "object" &&
+      acceptResult.payload.item !== null
+        ? (acceptResult.payload.item as Record<string, unknown>)
+        : null;
+    const itemPrefill =
+      typeof acceptedItem?.prefill_message === "string"
+        ? acceptedItem.prefill_message
+        : null;
+    const acceptOk =
+      acceptResult.status === 200 &&
+      acceptedItem !== null &&
+      typeof itemPrefill === "string" &&
+      itemPrefill.includes("{ref}");
+    checks.push(
+      acceptOk
+        ? makeCheck(
+            "whatsapp_prefill_ref_required_accepts_with_ref",
+            "PASS",
+            "BLOQUEADOR_CRITICO",
+            "POST com {ref} aceito; item.prefill_message contém {ref}",
+            {
+              status: acceptResult.status,
+              item_prefill_message: itemPrefill,
+            }
+          )
+        : makeCheck(
+            "whatsapp_prefill_ref_required_accepts_with_ref",
+            "FAIL",
+            "BLOQUEADOR_CRITICO",
+            "POST com {ref} não foi aceito ou item não contém {ref}",
+            {
+              status: acceptResult.status,
+              item_prefill_message: itemPrefill,
+              payload_keys: Object.keys(acceptResult.payload ?? {}),
+            }
+          )
+    );
+
+    // 10. Guard does not block URL destination
+    const urlResult = await callTrackingLinksApi(bearer, {
+      name: "Smoke Guard URL Dest",
+      destination_type: "url",
+      destination_url: "https://example.com/smoke-guard",
+      utm_source: "meta",
+      utm_medium: "paid-social",
+    });
+    const urlItem =
+      urlResult.payload &&
+      typeof urlResult.payload.item === "object" &&
+      urlResult.payload.item !== null
+        ? (urlResult.payload.item as Record<string, unknown>)
+        : null;
+    const urlOk =
+      urlResult.status === 200 &&
+      urlItem !== null &&
+      urlItem.destination_type === "url";
+    checks.push(
+      urlOk
+        ? makeCheck(
+            "whatsapp_prefill_ref_required_does_not_block_url",
+            "PASS",
+            "BLOQUEADOR_CRITICO",
+            "POST URL sem {ref} aceito; destination_type = url",
+            {
+              status: urlResult.status,
+              destination_type: urlItem?.destination_type ?? null,
+            }
+          )
+        : makeCheck(
+            "whatsapp_prefill_ref_required_does_not_block_url",
+            "FAIL",
+            "BLOQUEADOR_CRITICO",
+            "POST URL foi bloqueado indevidamente ou item ausente",
+            {
+              status: urlResult.status,
+              payload_keys: Object.keys(urlResult.payload ?? {}),
+              destination_type: urlItem?.destination_type ?? null,
+            }
+          )
+    );
+  }
+
   printReport(checks, {
     app_origin: APP_ORIGIN,
     actor_email: email,
@@ -471,6 +704,8 @@ async function main() {
     slug: link.slug,
     ref1,
     ref2,
+    anon_key_present: Boolean(ANON_KEY),
+    bearer_obtained: Boolean(bearer),
   });
 }
 
