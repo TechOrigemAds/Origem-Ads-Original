@@ -34,7 +34,8 @@ type SmokeCheckKey =
   | "shopify_duplicate_idempotent"
   | "shopify_missing_tracking_id_no_order"
   | "shopify_invalid_hmac_no_writes"
-  | "shopify_invalid_money_detected";
+  | "shopify_invalid_money_detected"
+  | "legacy_trk_tracking_id_normalized";
 
 type SmokeCheck = {
   key: SmokeCheckKey;
@@ -585,6 +586,84 @@ async function run() {
           order_error: gatewayOrderLookup.error?.message ?? null,
           payload_preview: getPayloadPreview(gatewaySale.payload),
         })
+  );
+
+  // legacy_trk_tracking_id_normalized: verifica que trk:<uuid> é aceito e persistido como UUID puro
+  const trkOrderId = `provider-order-trk-${trackingId}`;
+  const trkSale = await postWebhookSaleLegacy({
+    tracking_id: `trk:${trackingId}`,
+    revenue: 99.9,
+    currency: "BRL",
+    external_order_id: trkOrderId,
+    outcome_source: "trk_normalization_smoke",
+  });
+  const trkTrackingEventLookup = await admin
+    .from("tracking_events")
+    .select("id, tracking_id")
+    .eq("tenant_id", seed.tenantId)
+    .eq("event_type", "sale")
+    .eq("tracking_id", trackingId)
+    .eq("unique_external_id", trkOrderId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const trkOrderLookup = await admin
+    .from("orders")
+    .select("id, order_id, tracking_id")
+    .eq("tenant_id", seed.tenantId)
+    .eq("order_id", trkOrderId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const trkWithPrefixLookup = await admin
+    .from("tracking_events")
+    .select("id")
+    .eq("tenant_id", seed.tenantId)
+    .eq("tracking_id", `trk:${trackingId}`)
+    .limit(1)
+    .maybeSingle();
+  const trkNormalizedOk =
+    trkSale.status >= 200 &&
+    trkSale.status < 300 &&
+    !!trkTrackingEventLookup.data &&
+    !!trkOrderLookup.data &&
+    trkOrderLookup.data.tracking_id === trackingId &&
+    !trkWithPrefixLookup.data;
+  checks.push(
+    trkNormalizedOk
+      ? makeCheck(
+          "legacy_trk_tracking_id_normalized",
+          "PASS",
+          "BLOQUEADOR_CRITICO",
+          "trk:<uuid> aceito, normalizado e persistido como UUID puro",
+          {
+            status: trkSale.status,
+            sent_tracking_id: `trk:${trackingId}`,
+            tracking_event_id: trkTrackingEventLookup.data?.id ?? null,
+            tracking_event_tracking_id: trkTrackingEventLookup.data?.tracking_id ?? null,
+            order_tracking_id: trkOrderLookup.data?.tracking_id ?? null,
+            trk_prefix_record_found: !!trkWithPrefixLookup.data,
+          }
+        )
+      : makeCheck(
+          "legacy_trk_tracking_id_normalized",
+          "FAIL",
+          "BLOQUEADOR_CRITICO",
+          "trk:<uuid> não foi normalizado corretamente",
+          {
+            status: trkSale.status,
+            sent_tracking_id: `trk:${trackingId}`,
+            http_ok: trkSale.status >= 200 && trkSale.status < 300,
+            tracking_event_found: !!trkTrackingEventLookup.data,
+            tracking_event_tracking_id: trkTrackingEventLookup.data?.tracking_id ?? null,
+            order_found: !!trkOrderLookup.data,
+            order_tracking_id: trkOrderLookup.data?.tracking_id ?? null,
+            trk_prefix_record_found: !!trkWithPrefixLookup.data,
+            payload_preview: trkSale.payload
+              ? JSON.stringify(trkSale.payload).slice(0, 200)
+              : null,
+          }
+        )
   );
 
   const crmMissingTrackingOrderId = `crm-missing-tracking-${Date.now()}`;

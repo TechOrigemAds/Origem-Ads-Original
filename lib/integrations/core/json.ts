@@ -29,5 +29,7 @@ export function toExternalId(value: unknown): string | null {
 }
 
 export function toTrackingId(value: unknown): string | null {
-  return toText(value);
+  const text = toText(value);
+  if (!text) return null;
+  return text.startsWith("trk:") ? text.slice(4) : text;
 }
