@@ -48,6 +48,10 @@ function buildTrackingRef(trackingId: string): string {
   return `trk:${trackingId}`;
 }
 
+function buildConversationRef(trackingId: string, shortRef: string | null): string {
+  return shortRef ?? buildTrackingRef(trackingId);
+}
+
 const SHORT_REF_ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789";
 const SHORT_REF_SIZE = 5;
 
@@ -72,9 +76,16 @@ function isShortRefUniqueViolation(error: { code?: string; message?: string; det
   );
 }
 
-function interpolateRef(message: string | null, trackingId: string): string | null {
+function interpolateRef(
+  message: string | null,
+  trackingId: string,
+  shortRef: string | null
+): string | null {
   if (!message) return null;
-  return message.replace(/\{ref\}/g, buildTrackingRef(trackingId));
+  return message.replace(
+    /\{ref\}/g,
+    buildConversationRef(trackingId, shortRef)
+  );
 }
 
 function addParamIfMissing(url: URL, key: string, value: string | null) {
@@ -345,7 +356,7 @@ export async function GET(
       );
     }
 
-    const prefillMessage = interpolateRef(prefillTemplate, trackingId);
+    const prefillMessage = interpolateRef(prefillTemplate, trackingId, shortRef);
 
     console.info("tracking_session_persisted", {
       tracking_id: trackingId,

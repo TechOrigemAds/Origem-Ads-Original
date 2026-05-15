@@ -9,7 +9,7 @@ type CheckStatus = "PASS" | "FAIL" | "SKIPPED_ENV" | "NOT_EXECUTED";
 type CheckSeverity = "INFO" | "WARNING" | "BLOQUEADOR_CRITICO";
 
 type CheckKey =
-  | "receipt_radar_e2e_whatsapp_redirect_contains_trk"
+  | "receipt_radar_e2e_whatsapp_redirect_contains_short_ref"
   | "receipt_radar_e2e_tracking_session_persisted"
   | "receipt_radar_e2e_click_event_persisted"
   | "receipt_radar_e2e_receipt_created_event_and_order"
@@ -68,7 +68,7 @@ function parseRequiredEnv(): string[] {
   return missing;
 }
 
-function extractTrkRef(locationUrl: string): string | null {
+function extractShortRef(locationUrl: string): string | null {
   const decoded = (() => {
     try {
       return decodeURIComponent(locationUrl);
@@ -76,15 +76,8 @@ function extractTrkRef(locationUrl: string): string | null {
       return locationUrl;
     }
   })();
-  const match =
-    /trk:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(
-      decoded
-    );
+  const match = /OA-[A-Z2-9]{5}/i.exec(decoded);
   return match ? match[0] : null;
-}
-
-function extractTrackingId(trkRef: string): string {
-  return trkRef.replace(/^trk:/, "");
 }
 
 async function fetchWithHeaders(
@@ -248,7 +241,7 @@ async function createSmokeWhatsappLink(
 async function main() {
   const checks: SmokeCheck[] = [];
   const allKeys: CheckKey[] = [
-    "receipt_radar_e2e_whatsapp_redirect_contains_trk",
+    "receipt_radar_e2e_whatsapp_redirect_contains_short_ref",
     "receipt_radar_e2e_tracking_session_persisted",
     "receipt_radar_e2e_click_event_persisted",
     "receipt_radar_e2e_receipt_created_event_and_order",
@@ -293,42 +286,57 @@ async function main() {
     );
   }
 
-  // 1. WhatsApp redirect contains trk
+  // 1. WhatsApp redirect contains short_ref
   const clickRes = await fetchWithHeaders(`${APP_ORIGIN}/r/${link.slug}`, {
     method: "GET",
     redirect: "manual",
   });
   const location = clickRes.headers.get("location") ?? "";
-  const trkRef = extractTrkRef(location);
-  const trackingId = trkRef ? extractTrackingId(trkRef) : null;
+  const shortRef = extractShortRef(location)?.toUpperCase() ?? null;
+  const sessionByShortRef = shortRef
+    ? await admin
+        .from("tracking_sessions")
+        .select("tracking_id, short_ref")
+        .eq("tenant_id", tenantId)
+        .eq("short_ref", shortRef)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : { data: null, error: null };
+  const trackingId =
+    typeof sessionByShortRef.data?.tracking_id === "string"
+      ? sessionByShortRef.data.tracking_id
+      : null;
 
   const redirectOk =
     clickRes.status === 302 &&
     location.startsWith("https://wa.me/") &&
-    trkRef !== null;
+    shortRef !== null &&
+    sessionByShortRef.data?.short_ref === shortRef;
   checks.push(
     redirectOk
       ? makeCheck(
-          "receipt_radar_e2e_whatsapp_redirect_contains_trk",
+          "receipt_radar_e2e_whatsapp_redirect_contains_short_ref",
           "PASS",
           "BLOQUEADOR_CRITICO",
-          "clique WhatsApp retornou 302 + wa.me + trk:<uuid>",
+          "clique WhatsApp retornou 302 + wa.me + OA-XXXXX",
           {
             status: clickRes.status,
             location_prefix: location.slice(0, 60),
-            trk_ref: trkRef,
+            short_ref: shortRef,
             tracking_id: trackingId,
           }
         )
       : makeCheck(
-          "receipt_radar_e2e_whatsapp_redirect_contains_trk",
+          "receipt_radar_e2e_whatsapp_redirect_contains_short_ref",
           "FAIL",
           "BLOQUEADOR_CRITICO",
-          "clique WhatsApp não retornou wa.me com trk válido",
+          "clique WhatsApp não retornou wa.me com OA válido",
           {
             status: clickRes.status,
             location_prefix: location.slice(0, 60),
-            trk_ref: trkRef,
+            short_ref: shortRef,
+            session_lookup_error: sessionByShortRef.error?.message ?? null,
           }
         )
   );
@@ -418,7 +426,7 @@ async function main() {
       Authorization: `Bearer ${bearer}`,
     },
     body: JSON.stringify({
-      tracking_id: trkRef,
+      tracking_id: shortRef,
       revenue: 197,
       currency: "BRL",
       external_order_id: receiptOrderId,
@@ -503,7 +511,9 @@ async function main() {
     teRow.data?.tracking_id === trackingId &&
     orderRow.data?.tracking_id === trackingId &&
     !trkPrefixEvent.data &&
-    !trkPrefixOrder.data;
+    !trkPrefixOrder.data &&
+    teRow.data?.tracking_id !== shortRef &&
+    orderRow.data?.tracking_id !== shortRef;
   checks.push(
     normalizedOk
       ? makeCheck(
@@ -516,6 +526,9 @@ async function main() {
             order_tracking_id: orderRow.data?.tracking_id,
             trk_prefix_in_event: !!trkPrefixEvent.data,
             trk_prefix_in_order: !!trkPrefixOrder.data,
+            short_ref_persisted_as_tracking_id:
+              teRow.data?.tracking_id === shortRef ||
+              orderRow.data?.tracking_id === shortRef,
           }
         )
       : makeCheck(
@@ -528,6 +541,9 @@ async function main() {
             order_tracking_id: orderRow.data?.tracking_id ?? null,
             trk_prefix_in_event: !!trkPrefixEvent.data,
             trk_prefix_in_order: !!trkPrefixOrder.data,
+            short_ref_persisted_as_tracking_id:
+              teRow.data?.tracking_id === shortRef ||
+              orderRow.data?.tracking_id === shortRef,
           }
         )
   );
@@ -677,7 +693,7 @@ async function main() {
     tenant_id: tenantId,
     ad_id: adId,
     slug: link.slug,
-    trk_ref: trkRef,
+    short_ref: shortRef,
     tracking_id: trackingId,
     receipt_order_id: receiptOrderId,
     cron_secret_present: Boolean(CRON_SECRET),
@@ -728,7 +744,7 @@ main().catch((error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
   const checks: SmokeCheck[] = [
     makeCheck(
-      "receipt_radar_e2e_whatsapp_redirect_contains_trk",
+      "receipt_radar_e2e_whatsapp_redirect_contains_short_ref",
       "NOT_EXECUTED",
       "BLOQUEADOR_CRITICO",
       "falha inesperada antes da execução completa do smoke",

@@ -63,7 +63,7 @@ function parseRequiredEnv(): string[] {
   return missing;
 }
 
-function extractTrkRef(locationUrl: string): string | null {
+function extractShortRef(locationUrl: string): string | null {
   const decoded = (() => {
     try {
       return decodeURIComponent(locationUrl);
@@ -71,13 +71,8 @@ function extractTrkRef(locationUrl: string): string | null {
       return locationUrl;
     }
   })();
-  const match =
-    /trk:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(decoded);
+  const match = /OA-[A-Z2-9]{5}/i.exec(decoded);
   return match ? match[0] : null;
-}
-
-function extractTrackingId(trkRef: string): string {
-  return trkRef.replace(/^trk:/, "");
 }
 
 async function fetchNoRedirect(
@@ -375,8 +370,8 @@ async function main() {
   );
 
   // 4. Extract refs
-  const ref1 = loc1 ? extractTrkRef(loc1) : null;
-  const ref2 = loc2 ? extractTrkRef(loc2) : null;
+  const ref1 = loc1 ? extractShortRef(loc1) : null;
+  const ref2 = loc2 ? extractShortRef(loc2) : null;
   const refsExist = Boolean(ref1) && Boolean(ref2);
   checks.push(
     refsExist
@@ -422,20 +417,22 @@ async function main() {
   );
 
   if (refsExist) {
-    const trackingId1 = extractTrackingId(ref1!);
-    const trackingId2 = extractTrackingId(ref2!);
+    const shortRef1 = ref1!.toUpperCase();
+    const shortRef2 = ref2!.toUpperCase();
 
     // 6. Sessions persisted
     const [sess1, sess2] = await Promise.all([
       admin
         .from("tracking_sessions")
-        .select("id, tenant_id, short_ref")
-        .eq("tracking_id", trackingId1)
+        .select("id, tenant_id, short_ref, tracking_id")
+        .eq("tenant_id", tenantId)
+        .eq("short_ref", shortRef1)
         .maybeSingle(),
       admin
         .from("tracking_sessions")
-        .select("id, tenant_id, short_ref")
-        .eq("tracking_id", trackingId2)
+        .select("id, tenant_id, short_ref, tracking_id")
+        .eq("tenant_id", tenantId)
+        .eq("short_ref", shortRef2)
         .maybeSingle(),
     ]);
     const session1Found = Boolean(sess1.data?.id);
@@ -448,9 +445,11 @@ async function main() {
             "BLOQUEADOR_CRITICO",
             "tracking_sessions persistidas para ref1 e ref2",
             {
-              tracking_id_1: trackingId1,
+              short_ref_1: shortRef1,
+              tracking_id_1: sess1.data?.tracking_id ?? null,
               session_1_id: sess1.data?.id ?? null,
-              tracking_id_2: trackingId2,
+              short_ref_2: shortRef2,
+              tracking_id_2: sess2.data?.tracking_id ?? null,
               session_2_id: sess2.data?.id ?? null,
             }
           )
@@ -460,10 +459,10 @@ async function main() {
             "BLOQUEADOR_CRITICO",
             "tracking_session ausente para um ou ambos os cliques",
             {
-              tracking_id_1: trackingId1,
+              short_ref_1: shortRef1,
               session_1_found: session1Found,
               session_1_error: sess1.error?.message ?? null,
-              tracking_id_2: trackingId2,
+              short_ref_2: shortRef2,
               session_2_found: session2Found,
               session_2_error: sess2.error?.message ?? null,
             }
@@ -471,28 +470,55 @@ async function main() {
     );
 
     const shortRefRegex = /^OA-[A-Z2-9]{5}$/;
-    const shortRef1 =
+    const persistedShortRef1 =
       typeof sess1.data?.short_ref === "string" ? sess1.data.short_ref : null;
-    const shortRef2 =
+    const persistedShortRef2 =
       typeof sess2.data?.short_ref === "string" ? sess2.data.short_ref : null;
-    const shortRef1Valid = Boolean(shortRef1 && shortRefRegex.test(shortRef1));
-    const shortRef2Valid = Boolean(shortRef2 && shortRefRegex.test(shortRef2));
+    const trackingId1 =
+      typeof sess1.data?.tracking_id === "string" ? sess1.data.tracking_id : null;
+    const trackingId2 =
+      typeof sess2.data?.tracking_id === "string" ? sess2.data.tracking_id : null;
+    const trackingIdRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const shortRef1Valid = Boolean(
+      persistedShortRef1 && shortRefRegex.test(persistedShortRef1)
+    );
+    const shortRef2Valid = Boolean(
+      persistedShortRef2 && shortRefRegex.test(persistedShortRef2)
+    );
+    const shortRef1Matches = persistedShortRef1 === shortRef1;
+    const shortRef2Matches = persistedShortRef2 === shortRef2;
+    const trackingId1Valid = Boolean(trackingId1 && trackingIdRegex.test(trackingId1));
+    const trackingId2Valid = Boolean(trackingId2 && trackingIdRegex.test(trackingId2));
     const tenant1Ok = sess1.data?.tenant_id === tenantId;
     const tenant2Ok = sess2.data?.tenant_id === tenantId;
-    const shortRefsDifferent = shortRef1 !== null && shortRef2 !== null && shortRef1 !== shortRef2;
+    const shortRefsDifferent =
+      persistedShortRef1 !== null &&
+      persistedShortRef2 !== null &&
+      persistedShortRef1 !== persistedShortRef2;
 
     checks.push(
-      shortRef1Valid && shortRef2Valid && tenant1Ok && tenant2Ok && shortRefsDifferent
+      shortRef1Valid &&
+        shortRef2Valid &&
+        shortRef1Matches &&
+        shortRef2Matches &&
+        tenant1Ok &&
+        tenant2Ok &&
+        shortRefsDifferent &&
+        trackingId1Valid &&
+        trackingId2Valid
         ? makeCheck(
             "whatsapp_ref_per_click_short_refs_persisted",
             "PASS",
             "BLOQUEADOR_CRITICO",
-            "short_ref persistido por clique com formato OA-XXXXX",
+            "short_ref exibido no wa.me e persistido por clique com formato OA-XXXXX",
             {
-              tracking_id_1: trackingId1,
               short_ref_1: shortRef1,
-              tracking_id_2: trackingId2,
+              persisted_short_ref_1: persistedShortRef1,
+              tracking_id_1: trackingId1,
               short_ref_2: shortRef2,
+              persisted_short_ref_2: persistedShortRef2,
+              tracking_id_2: trackingId2,
               regex: "^OA-[A-Z2-9]{5}$",
               tenant_1_ok: tenant1Ok,
               tenant_2_ok: tenant2Ok,
@@ -505,13 +531,19 @@ async function main() {
             "BLOQUEADOR_CRITICO",
             "short_ref ausente/inválido ou não distinto por clique",
             {
-              tracking_id_1: trackingId1,
               short_ref_1: shortRef1,
+              persisted_short_ref_1: persistedShortRef1,
               short_ref_1_valid: shortRef1Valid,
+              short_ref_1_matches: shortRef1Matches,
+              tracking_id_1: trackingId1,
+              tracking_id_1_valid_uuid: trackingId1Valid,
               tenant_1_ok: tenant1Ok,
-              tracking_id_2: trackingId2,
               short_ref_2: shortRef2,
+              persisted_short_ref_2: persistedShortRef2,
               short_ref_2_valid: shortRef2Valid,
+              short_ref_2_matches: shortRef2Matches,
+              tracking_id_2: trackingId2,
+              tracking_id_2_valid_uuid: trackingId2Valid,
               tenant_2_ok: tenant2Ok,
               short_refs_different: shortRefsDifferent,
               regex: "^OA-[A-Z2-9]{5}$",
@@ -539,8 +571,18 @@ async function main() {
         row.metadata !== null &&
         (row.metadata as Record<string, unknown>).tracking_id === trackingId2
     );
+    const clickEventHasShortRefAsTrackingId = rows.some((row) => {
+      if (!row || typeof row.metadata !== "object" || row.metadata === null) return false;
+      const metadataTrackingId = (row.metadata as Record<string, unknown>).tracking_id;
+      return (
+        metadataTrackingId === shortRef1 ||
+        metadataTrackingId === shortRef2 ||
+        metadataTrackingId === `trk:${trackingId1}` ||
+        metadataTrackingId === `trk:${trackingId2}`
+      );
+    });
     checks.push(
-      ce1Found && ce2Found
+      ce1Found && ce2Found && !clickEventHasShortRefAsTrackingId
         ? makeCheck(
             "whatsapp_ref_per_click_click_events_persisted",
             "PASS",
@@ -551,6 +593,7 @@ async function main() {
               click_event_1_found: ce1Found,
               tracking_id_2: trackingId2,
               click_event_2_found: ce2Found,
+              click_event_has_short_ref_as_tracking_id: clickEventHasShortRefAsTrackingId,
               total_click_events_for_link: rows.length,
             }
           )
@@ -564,6 +607,7 @@ async function main() {
               click_event_1_found: ce1Found,
               tracking_id_2: trackingId2,
               click_event_2_found: ce2Found,
+              click_event_has_short_ref_as_tracking_id: clickEventHasShortRefAsTrackingId,
               total_click_events_for_link: rows.length,
             }
           )
