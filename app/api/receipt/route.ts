@@ -15,6 +15,12 @@ type ReceiptBody = {
   notes?: unknown;
 };
 
+function normalizeShortRef(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().toUpperCase();
+  return /^OA-[A-Z2-9]{5}$/.test(normalized) ? normalized : null;
+}
+
 export async function POST(request: NextRequest) {
   const auth = await requireTenantContext(request);
   if (!auth.ok) return auth.response;
@@ -28,7 +34,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Body JSON inválido." }, { status: 400 });
   }
 
-  const trackingId = toTrackingId(body.tracking_id);
+  const referenceRaw = toText(body.tracking_id);
+  const shortRef = normalizeShortRef(referenceRaw);
+  const trackingIdInput = shortRef ? null : toTrackingId(referenceRaw);
   const revenueRaw =
     typeof body.revenue === "string"
       ? Number(body.revenue)
@@ -43,7 +51,7 @@ export async function POST(request: NextRequest) {
   const productName = toText(body.product_name);
   const notes = toText(body.notes);
 
-  if (!trackingId) {
+  if (!referenceRaw || (!shortRef && !trackingIdInput)) {
     return NextResponse.json(
       { error: "tracking_id é obrigatório.", field: "tracking_id" },
       { status: 400 }
@@ -61,17 +69,18 @@ export async function POST(request: NextRequest) {
   }
 
   // Generate unique idempotency key; if external_order_id supplied, caller controls idempotency
-  const uniqueExternalId =
-    externalOrderIdRaw ?? `receipt:${trackingId}:${uuidv4()}`;
-
-  const { data: session, error: sessionError } = await supabase
+  const sessionLookupQuery = supabase
     .from("tracking_sessions")
-    .select("tenant_id, ad_id, expires_at")
-    .eq("tracking_id", trackingId)
+    .select("tenant_id, ad_id, expires_at, tracking_id, short_ref")
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(1);
+
+  const { data: session, error: sessionError } = shortRef
+    ? await sessionLookupQuery.eq("short_ref", shortRef).maybeSingle()
+    : await sessionLookupQuery
+        .eq("tracking_id", trackingIdInput as string)
+        .maybeSingle();
 
   if (sessionError) {
     return NextResponse.json({ error: sessionError.message }, { status: 500 });
@@ -88,10 +97,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const trackingId = session.tracking_id;
+
+  const uniqueExternalId =
+    externalOrderIdRaw ?? `receipt:${trackingId}:${uuidv4()}`;
+
   const metadata: Record<string, unknown> = {
     currency,
     external_order_id: externalOrderIdRaw ?? uniqueExternalId,
     outcome_source: "manual_receipt",
+    input_reference: referenceRaw,
+    ...(shortRef ? { short_ref: shortRef } : {}),
     ...(productName ? { product_name: productName } : {}),
     ...(notes ? { notes } : {}),
   };

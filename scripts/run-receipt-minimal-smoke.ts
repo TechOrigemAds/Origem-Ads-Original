@@ -11,6 +11,7 @@ type CheckSeverity = "INFO" | "WARNING" | "BLOQUEADOR_CRITICO";
 type CheckKey =
   | "receipt_unauth_rejected"
   | "receipt_valid_trk_creates_canonical_order"
+  | "receipt_valid_short_ref_creates_canonical_order"
   | "receipt_valid_uuid_creates_canonical_order"
   | "receipt_duplicate_external_order_id_idempotent"
   | "receipt_invalid_tracking_id_rejected"
@@ -250,6 +251,7 @@ async function main() {
   const allKeys: CheckKey[] = [
     "receipt_unauth_rejected",
     "receipt_valid_trk_creates_canonical_order",
+    "receipt_valid_short_ref_creates_canonical_order",
     "receipt_valid_uuid_creates_canonical_order",
     "receipt_duplicate_external_order_id_idempotent",
     "receipt_invalid_tracking_id_rejected",
@@ -411,7 +413,127 @@ async function main() {
         )
   );
 
-  // 3. Valid with pure UUID
+  // 3. Valid with OA short_ref
+  const sessionForShortRef = await admin
+    .from("tracking_sessions")
+    .select("short_ref, tracking_id, tenant_id")
+    .eq("tenant_id", tenantId)
+    .eq("tracking_id", trackingId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const shortRefValue =
+    typeof sessionForShortRef.data?.short_ref === "string"
+      ? sessionForShortRef.data.short_ref
+      : null;
+  const shortRefRegexOk =
+    typeof shortRefValue === "string" && /^OA-[A-Z2-9]{5}$/.test(shortRefValue);
+
+  const shortRefExternalId = `receipt-short-ref-${randomUUID()}`;
+  const shortRefResult =
+    shortRefRegexOk && shortRefValue
+      ? await callReceiptApi(bearer, {
+          tracking_id: shortRefValue,
+          revenue: 217,
+          currency: "BRL",
+          external_order_id: shortRefExternalId,
+          notes: "Smoke receipt short_ref",
+        })
+      : { status: 0, payload: null as Record<string, unknown> | null };
+
+  const shortRefPayload = shortRefResult.payload;
+  const shortRefHttpOk =
+    shortRefResult.status === 200 &&
+    shortRefPayload?.ok === true &&
+    shortRefPayload?.receipt === true &&
+    typeof shortRefPayload?.order_key === "string";
+
+  const shortRefEvent = shortRefHttpOk
+    ? await admin
+        .from("tracking_events")
+        .select("id, tracking_id, provider")
+        .eq("tenant_id", tenantId)
+        .eq("unique_external_id", shortRefExternalId)
+        .maybeSingle()
+    : { data: null, error: null };
+
+  const shortRefOrder = shortRefHttpOk
+    ? await admin
+        .from("orders")
+        .select("id, tracking_id, order_id")
+        .eq("tenant_id", tenantId)
+        .eq("order_id", shortRefExternalId)
+        .maybeSingle()
+    : { data: null, error: null };
+
+  const shortRefTrackingId = shortRefEvent.data?.tracking_id ?? null;
+  const shortRefOrderTrackingId = shortRefOrder.data?.tracking_id ?? null;
+  const shortRefTrackingIdPureUuid = Boolean(
+    shortRefTrackingId &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        shortRefTrackingId
+      )
+  );
+  const shortRefOrderTrackingIdPureUuid = Boolean(
+    shortRefOrderTrackingId &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        shortRefOrderTrackingId
+      )
+  );
+  const shortRefNotPersistedAsTrackingId =
+    !(shortRefTrackingId && shortRefTrackingId.startsWith("OA-")) &&
+    !(shortRefOrderTrackingId && shortRefOrderTrackingId.startsWith("OA-"));
+
+  const shortRefOk =
+    shortRefRegexOk &&
+    shortRefHttpOk &&
+    !!shortRefEvent.data &&
+    !!shortRefOrder.data &&
+    shortRefTrackingIdPureUuid &&
+    shortRefOrderTrackingIdPureUuid &&
+    shortRefNotPersistedAsTrackingId;
+
+  checks.push(
+    shortRefOk
+      ? makeCheck(
+          "receipt_valid_short_ref_creates_canonical_order",
+          "PASS",
+          "BLOQUEADOR_CRITICO",
+          "OA-XXXXX aceito; tracking_event e order criados com UUID puro",
+          {
+            status: shortRefResult.status,
+            short_ref: shortRefValue,
+            resolved_tracking_id: shortRefTrackingId,
+            tracking_event_id: shortRefEvent.data?.id ?? null,
+            order_id: shortRefOrder.data?.id ?? null,
+            order_key: shortRefPayload?.order_key ?? null,
+            tracking_id_saved_uuid_pure:
+              shortRefTrackingIdPureUuid && shortRefOrderTrackingIdPureUuid,
+            oa_persisted_as_tracking_id: !shortRefNotPersistedAsTrackingId,
+          }
+        )
+      : makeCheck(
+          "receipt_valid_short_ref_creates_canonical_order",
+          "FAIL",
+          "BLOQUEADOR_CRITICO",
+          "OA-XXXXX falhou na criação canônica",
+          {
+            status: shortRefResult.status,
+            short_ref: shortRefValue,
+            short_ref_regex_ok: shortRefRegexOk,
+            http_ok: shortRefHttpOk,
+            event_found: !!shortRefEvent.data,
+            order_found: !!shortRefOrder.data,
+            event_tracking_id: shortRefTrackingId,
+            order_tracking_id: shortRefOrderTrackingId,
+            oa_persisted_as_tracking_id: !shortRefNotPersistedAsTrackingId,
+            payload_error: shortRefPayload?.error ?? null,
+          }
+        )
+  );
+
+  // 4. Valid with pure UUID
   const uuidExternalId = `receipt-uuid-${randomUUID()}`;
   const uuidResult = await callReceiptApi(bearer, {
     tracking_id: trackingId,
@@ -472,7 +594,7 @@ async function main() {
         )
   );
 
-  // 4. Duplicate external_order_id is idempotent
+  // 5. Duplicate external_order_id is idempotent
   const dupEventsBefore = await admin
     .from("tracking_events")
     .select("id", { count: "exact", head: true })
@@ -525,7 +647,7 @@ async function main() {
         )
   );
 
-  // 5. Invalid tracking_id rejected
+  // 6. Invalid tracking_id rejected
   const invalidResult = await callReceiptApi(bearer, {
     tracking_id: randomUUID(), // valid UUID format but not in DB for this tenant
     revenue: 100,
@@ -558,7 +680,7 @@ async function main() {
         )
   );
 
-  // 6. Missing revenue rejected
+  // 7. Missing revenue rejected
   const missingRevResult = await callReceiptApi(bearer, {
     tracking_id: trackingId,
     currency: "BRL",
@@ -588,7 +710,7 @@ async function main() {
         )
   );
 
-  // 7. Zero revenue rejected
+  // 8. Zero revenue rejected
   const zeroRevResult = await callReceiptApi(bearer, {
     tracking_id: trackingId,
     revenue: 0,
@@ -620,7 +742,7 @@ async function main() {
         )
   );
 
-  // 8. Without external_order_id generates unique idempotency_key each call
+  // 9. Without external_order_id generates unique idempotency_key each call
   const noExtResult1 = await callReceiptApi(bearer, {
     tracking_id: trackingId,
     revenue: 50,

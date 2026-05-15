@@ -14,6 +14,7 @@ type CheckKey =
   | "whatsapp_ref_per_click_refs_exist"
   | "whatsapp_ref_per_click_refs_different"
   | "whatsapp_ref_per_click_sessions_persisted"
+  | "whatsapp_ref_per_click_short_refs_persisted"
   | "whatsapp_ref_per_click_click_events_persisted"
   | "whatsapp_prefill_ref_required_rejects_missing_ref"
   | "whatsapp_prefill_ref_required_accepts_with_ref"
@@ -271,6 +272,7 @@ async function main() {
     "whatsapp_ref_per_click_refs_exist",
     "whatsapp_ref_per_click_refs_different",
     "whatsapp_ref_per_click_sessions_persisted",
+    "whatsapp_ref_per_click_short_refs_persisted",
     "whatsapp_ref_per_click_click_events_persisted",
   ];
   const guardKeys: CheckKey[] = [
@@ -427,12 +429,12 @@ async function main() {
     const [sess1, sess2] = await Promise.all([
       admin
         .from("tracking_sessions")
-        .select("id")
+        .select("id, tenant_id, short_ref")
         .eq("tracking_id", trackingId1)
         .maybeSingle(),
       admin
         .from("tracking_sessions")
-        .select("id")
+        .select("id, tenant_id, short_ref")
         .eq("tracking_id", trackingId2)
         .maybeSingle(),
     ]);
@@ -464,6 +466,55 @@ async function main() {
               tracking_id_2: trackingId2,
               session_2_found: session2Found,
               session_2_error: sess2.error?.message ?? null,
+            }
+          )
+    );
+
+    const shortRefRegex = /^OA-[A-Z2-9]{5}$/;
+    const shortRef1 =
+      typeof sess1.data?.short_ref === "string" ? sess1.data.short_ref : null;
+    const shortRef2 =
+      typeof sess2.data?.short_ref === "string" ? sess2.data.short_ref : null;
+    const shortRef1Valid = Boolean(shortRef1 && shortRefRegex.test(shortRef1));
+    const shortRef2Valid = Boolean(shortRef2 && shortRefRegex.test(shortRef2));
+    const tenant1Ok = sess1.data?.tenant_id === tenantId;
+    const tenant2Ok = sess2.data?.tenant_id === tenantId;
+    const shortRefsDifferent = shortRef1 !== null && shortRef2 !== null && shortRef1 !== shortRef2;
+
+    checks.push(
+      shortRef1Valid && shortRef2Valid && tenant1Ok && tenant2Ok && shortRefsDifferent
+        ? makeCheck(
+            "whatsapp_ref_per_click_short_refs_persisted",
+            "PASS",
+            "BLOQUEADOR_CRITICO",
+            "short_ref persistido por clique com formato OA-XXXXX",
+            {
+              tracking_id_1: trackingId1,
+              short_ref_1: shortRef1,
+              tracking_id_2: trackingId2,
+              short_ref_2: shortRef2,
+              regex: "^OA-[A-Z2-9]{5}$",
+              tenant_1_ok: tenant1Ok,
+              tenant_2_ok: tenant2Ok,
+              short_refs_different: shortRefsDifferent,
+            }
+          )
+        : makeCheck(
+            "whatsapp_ref_per_click_short_refs_persisted",
+            "FAIL",
+            "BLOQUEADOR_CRITICO",
+            "short_ref ausente/inválido ou não distinto por clique",
+            {
+              tracking_id_1: trackingId1,
+              short_ref_1: shortRef1,
+              short_ref_1_valid: shortRef1Valid,
+              tenant_1_ok: tenant1Ok,
+              tracking_id_2: trackingId2,
+              short_ref_2: shortRef2,
+              short_ref_2_valid: shortRef2Valid,
+              tenant_2_ok: tenant2Ok,
+              short_refs_different: shortRefsDifferent,
+              regex: "^OA-[A-Z2-9]{5}$",
             }
           )
     );
@@ -521,6 +572,15 @@ async function main() {
     checks.push(
       makeCheck(
         "whatsapp_ref_per_click_sessions_persisted",
+        "NOT_EXECUTED",
+        "BLOQUEADOR_CRITICO",
+        "não executado: refs vazias no passo anterior",
+        {}
+      )
+    );
+    checks.push(
+      makeCheck(
+        "whatsapp_ref_per_click_short_refs_persisted",
         "NOT_EXECUTED",
         "BLOQUEADOR_CRITICO",
         "não executado: refs vazias no passo anterior",

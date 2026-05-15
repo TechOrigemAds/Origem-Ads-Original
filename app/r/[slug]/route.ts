@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomBytes } from "node:crypto";
 import { v4 as uuidv4 } from "uuid";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { registerClickEvent } from "@/lib/registerClickEvent";
@@ -45,6 +46,30 @@ function normalizePhone(value: unknown): string | null {
 
 function buildTrackingRef(trackingId: string): string {
   return `trk:${trackingId}`;
+}
+
+const SHORT_REF_ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789";
+const SHORT_REF_SIZE = 5;
+
+function generateShortRef(): string {
+  const bytes = randomBytes(SHORT_REF_SIZE);
+  let token = "";
+
+  for (let index = 0; index < SHORT_REF_SIZE; index += 1) {
+    token += SHORT_REF_ALPHABET[bytes[index] % SHORT_REF_ALPHABET.length];
+  }
+
+  return `OA-${token}`;
+}
+
+function isShortRefUniqueViolation(error: { code?: string; message?: string; details?: string } | null): boolean {
+  if (!error || error.code !== "23505") return false;
+
+  const haystack = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+  return (
+    haystack.includes("idx_tracking_sessions_tenant_short_ref_unique") ||
+    haystack.includes("short_ref")
+  );
 }
 
 function interpolateRef(message: string | null, trackingId: string): string | null {
@@ -185,7 +210,6 @@ export async function GET(
       return NextResponse.json({ error: "Tracking link inativo." }, { status: 403 });
     }
 
-    const trackingId = uuidv4();
     const tenantId = toNullableString(link.tenant_id);
     const rawAdId = toNullableString(link.ad_id);
     const adId = sanitizeUuidNullable(link.ad_id);
@@ -193,10 +217,7 @@ export async function GET(
     const destinationType = toNullableString(link.destination_type) || "whatsapp";
     const phoneNumber = normalizePhone(link.phone_number);
     const destinationUrl = toNullableString(link.destination_url);
-    const prefillMessage = interpolateRef(
-      toNullableString(link.prefill_message),
-      trackingId
-    );
+    const prefillTemplate = toNullableString(link.prefill_message);
 
     const forwardedFor = request.headers.get("x-forwarded-for");
     const ip =
@@ -248,11 +269,9 @@ export async function GET(
       );
     }
 
-    const sessionData = {
-      id: uuidv4(),
+    const sessionBaseData = {
       tenant_id: tenantId,
       ad_id: resolvedAd.adId,
-      tracking_id: trackingId,
       utm_source:
         request.nextUrl.searchParams.get("utm_source") ||
         toNullableString(link.utm_source),
@@ -266,18 +285,50 @@ export async function GET(
       referrer,
     };
 
-    const { error: trackingSessionError, data: persistedSession } =
-      await supabase
+    const MAX_SHORT_REF_RETRIES = 5;
+    let trackingId: string | null = null;
+    let shortRef: string | null = null;
+    let persistedSession: { id: string; created_at: string | null } | null = null;
+    let trackingSessionError: { code?: string; message?: string; details?: string } | null = null;
+
+    for (let attempt = 1; attempt <= MAX_SHORT_REF_RETRIES; attempt += 1) {
+      const candidateTrackingId = uuidv4();
+      const candidateShortRef = generateShortRef();
+
+      const { error: insertError, data: insertedSession } = await supabase
         .from("tracking_sessions")
-        .insert(sessionData)
+        .insert({
+          id: uuidv4(),
+          ...sessionBaseData,
+          tracking_id: candidateTrackingId,
+          short_ref: candidateShortRef,
+        })
         .select("id, created_at")
         .maybeSingle();
+
+      if (!insertError) {
+        trackingId = candidateTrackingId;
+        shortRef = candidateShortRef;
+        persistedSession = insertedSession;
+        trackingSessionError = null;
+        break;
+      }
+
+      trackingSessionError = insertError;
+
+      if (isShortRefUniqueViolation(insertError) && attempt < MAX_SHORT_REF_RETRIES) {
+        continue;
+      }
+
+      break;
+    }
 
     if (trackingSessionError) {
       console.error("tracking_session_not_persisted", {
         tenant_id: tenantId,
         ad_id: resolvedAd.adId,
         tracking_id: trackingId,
+        short_ref: shortRef,
         error: trackingSessionError.message,
       });
 
@@ -287,21 +338,18 @@ export async function GET(
       );
     }
 
-    if (!persistedSession) {
-      console.warn("tracking_session_blocked", {
-        tenant_id: tenantId,
-        ad_id: resolvedAd.adId,
-        tracking_id: trackingId,
-      });
-
+    if (!trackingId || !persistedSession) {
       return NextResponse.json(
-        { error: "Sessao bloqueada por politica de seguranca." },
-        { status: 403 }
+        { error: "Falha ao registrar sessao de tracking." },
+        { status: 500 }
       );
     }
 
+    const prefillMessage = interpolateRef(prefillTemplate, trackingId);
+
     console.info("tracking_session_persisted", {
       tracking_id: trackingId,
+      short_ref: shortRef,
       session_id: persistedSession.id,
     });
 
@@ -353,10 +401,10 @@ export async function GET(
     }
 
     addParamIfMissing(redirectUrl, "tracking_id", trackingId);
-    addParamIfMissing(redirectUrl, "utm_source", sessionData.utm_source);
-    addParamIfMissing(redirectUrl, "utm_campaign", sessionData.utm_campaign);
-    addParamIfMissing(redirectUrl, "gclid", sessionData.gclid);
-    addParamIfMissing(redirectUrl, "fbclid", sessionData.fbclid);
+    addParamIfMissing(redirectUrl, "utm_source", sessionBaseData.utm_source);
+    addParamIfMissing(redirectUrl, "utm_campaign", sessionBaseData.utm_campaign);
+    addParamIfMissing(redirectUrl, "gclid", sessionBaseData.gclid);
+    addParamIfMissing(redirectUrl, "fbclid", sessionBaseData.fbclid);
     addParamIfMissing(redirectUrl, "utm_medium", toNullableString(link.utm_medium));
     addParamIfMissing(redirectUrl, "utm_content", toNullableString(link.utm_content));
     addParamIfMissing(redirectUrl, "utm_term", toNullableString(link.utm_term));
