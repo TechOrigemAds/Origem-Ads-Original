@@ -481,7 +481,7 @@ export default function TrackingLinkDetailPage() {
     const revenue = Number(normalized);
 
     if (!referenceRaw) {
-      setSaleErrorMessage("Informe a referência da conversa.");
+      setSaleErrorMessage("Informe o código da conversa.");
       return;
     }
 
@@ -531,7 +531,7 @@ export default function TrackingLinkDetailPage() {
         if (response.status === 401) {
           setSaleErrorMessage("Sessão expirada. Faça login novamente.");
         } else if (response.status === 404) {
-          setSaleErrorMessage("Referência não encontrada ou expirada.");
+          setSaleErrorMessage("Código não encontrado ou expirado.");
         } else {
           setSaleErrorMessage(
             typeof payload?.error === "string"
@@ -545,7 +545,7 @@ export default function TrackingLinkDetailPage() {
       if (payload?.duplicate) {
         setSaleSuccessMessage("Venda já registrada para este pedido.");
       } else {
-        setSaleSuccessMessage("Venda registrada.");
+        setSaleSuccessMessage("Venda registrada no Radar.");
       }
 
       setSaleValueInput("");
@@ -695,7 +695,7 @@ export default function TrackingLinkDetailPage() {
                           inputMode="decimal"
                           value={investmentValueInput}
                           onChange={(event) => setInvestmentValueInput(event.target.value)}
-                          placeholder="0,00"
+                          placeholder="Ex.: 197,00"
                           className="mt-2 min-h-12 w-full rounded-[13px] border border-white/10 bg-white/[0.03] px-5 text-base text-[#F7F3EE] outline-none transition focus:border-[#F7D77A]/45"
                         />
                       </div>
@@ -730,18 +730,18 @@ export default function TrackingLinkDetailPage() {
                 <section className="rounded-[20px] border border-emerald-300/16 bg-[linear-gradient(180deg,rgba(13,26,23,0.95),rgba(10,16,15,0.99))] p-5 shadow-[0_14px_42px_rgba(0,0,0,0.18)]">
                   <p className="text-[11px] uppercase tracking-[0.18em] text-emerald-100/62">Registrar venda</p>
                   <p className="mt-2 text-[22px] font-semibold leading-tight tracking-tight text-[#F7F3EE]">
-                    Use a referência da conversa para marcar uma venda confirmada.
+                    Cole o código da conversa que apareceu no WhatsApp e informe o valor vendido.
                   </p>
 
                   <div className="mt-4 space-y-3">
                     <label className="block">
-                      <span className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Referência da conversa</span>
+                      <span className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Código da conversa</span>
                       <input
                         type="text"
                         value={saleReferenceInput}
                         onChange={(event) => setSaleReferenceInput(event.target.value)}
                         disabled={saleSubmitting}
-                        placeholder="trk:xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                        placeholder="OA-8F3KQ"
                         className="mt-2 min-h-12 w-full rounded-[13px] border border-white/10 bg-white/[0.03] px-5 font-mono text-sm text-[#F7F3EE] outline-none transition placeholder:text-[#D5C4AB]/30 focus:border-emerald-300/34 disabled:opacity-60"
                       />
                     </label>
@@ -757,7 +757,7 @@ export default function TrackingLinkDetailPage() {
                           value={saleValueInput}
                           onChange={(event) => setSaleValueInput(event.target.value)}
                           disabled={saleSubmitting}
-                          placeholder="0,00"
+                          placeholder="Ex.: 197,00"
                           className="mt-2 min-h-12 w-full rounded-[13px] border border-white/10 bg-white/[0.03] px-5 text-base text-[#F7F3EE] outline-none transition focus:border-emerald-300/34 disabled:opacity-60"
                         />
                       </label>
@@ -791,13 +791,13 @@ export default function TrackingLinkDetailPage() {
                         value={saleNotesInput}
                         onChange={(event) => setSaleNotesInput(event.target.value)}
                         disabled={saleSubmitting}
-                        placeholder="Ex.: Pago no Pix"
+                        placeholder="Ex.: produto vendido, condição ou detalhe interno"
                         className="mt-2 min-h-11 w-full rounded-[13px] border border-white/10 bg-white/[0.03] px-5 text-sm text-[#F7F3EE] outline-none transition placeholder:text-[#D5C4AB]/30 focus:border-emerald-300/34 disabled:opacity-60"
                       />
                     </label>
 
                     <p className="text-xs text-[#D5C4AB]/50">
-                      A referência aparece na mensagem do WhatsApp como trk:...
+                      O código aparece na mensagem do cliente, no formato OA-XXXXX. Também aceitamos códigos antigos trk:... ou UUID, quando necessário.
                     </p>
                   </div>
 
