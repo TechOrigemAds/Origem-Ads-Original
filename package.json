@@ -14,6 +14,7 @@
     "smoke:attribution-explanation-read": "npx tsx scripts/run-attribution-explanation-read-smoke.ts",
     "smoke:whatsapp-ref-per-click": "npx tsx scripts/run-whatsapp-ref-per-click-smoke.ts",
     "smoke:receipt-minimal": "npx tsx scripts/run-receipt-minimal-smoke.ts",
+    "smoke:receipt-radar-e2e": "npx tsx scripts/run-receipt-radar-e2e-smoke.ts",
     "gate:tracking-attribution-canonical": "node scripts/run_gate_tracking_attribution_canonical.cjs",
     "gate:tracking-spine:local": "node scripts/run_smoke_tracking_spine_gate.cjs --mode=local",
     "gate:tracking-spine:homolog": "node scripts/run_smoke_tracking_spine_gate.cjs --mode=homolog",
