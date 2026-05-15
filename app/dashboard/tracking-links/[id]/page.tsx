@@ -72,7 +72,15 @@ type TrackingLinkPatchResponse = {
   error?: string;
 };
 
-type SaleApiResponse = { error?: string };
+type ReceiptApiResponse = {
+  ok?: boolean;
+  receipt?: boolean;
+  tracking_id?: string;
+  order_key?: string;
+  idempotency_key?: string;
+  duplicate?: boolean;
+  error?: string;
+};
 
 function isOperationalTrackingLink(item: TrackingLinkItem): boolean {
   return item.active !== false && item.archived_at == null;
@@ -196,7 +204,10 @@ export default function TrackingLinkDetailPage() {
   const [savingInvestment, setSavingInvestment] = useState(false);
   const [investmentError, setInvestmentError] = useState<string | null>(null);
 
+  const [saleReferenceInput, setSaleReferenceInput] = useState("");
   const [saleValueInput, setSaleValueInput] = useState("");
+  const [saleExternalOrderInput, setSaleExternalOrderInput] = useState("");
+  const [saleNotesInput, setSaleNotesInput] = useState("");
   const [saleSubmitting, setSaleSubmitting] = useState(false);
   const [saleErrorMessage, setSaleErrorMessage] = useState<string | null>(null);
   const [saleSuccessMessage, setSaleSuccessMessage] = useState<string | null>(null);
@@ -274,9 +285,6 @@ export default function TrackingLinkDetailPage() {
     setInvestmentValueInput(typeof investment.value === "number" ? String(investment.value) : "");
   }, [investment]);
 
-  const saleTrackingId = latestSession?.tracking_id?.trim() || null;
-  const saleAdId = latestSession?.ad_id?.trim() || null;
-
   const saleSessionExpired = useMemo(() => {
     const expiresAt = latestSession?.expires_at;
     if (!expiresAt) return false;
@@ -284,11 +292,6 @@ export default function TrackingLinkDetailPage() {
     if (Number.isNaN(time)) return true;
     return time <= Date.now();
   }, [latestSession?.expires_at]);
-
-  const saleContextReady = Boolean(saleTrackingId && saleAdId && !saleSessionExpired);
-  const saleBlockedReason = !saleContextReady
-    ? "Ainda não há conversa recente pronta para registrar venda."
-    : null;
 
   const lastSignalAt =
     latestAttribution?.created_at ||
@@ -473,13 +476,14 @@ export default function TrackingLinkDetailPage() {
   }
 
   async function handleSaleSubmit() {
-    if (!item || !saleContextReady || !saleTrackingId || !saleAdId) {
-      setSaleErrorMessage("Ainda não há conversa recente pronta para registrar venda.");
-      return;
-    }
-
+    const referenceRaw = saleReferenceInput.trim();
     const normalized = saleValueInput.replace(",", ".").trim();
     const revenue = Number(normalized);
+
+    if (!referenceRaw) {
+      setSaleErrorMessage("Informe a referência da conversa.");
+      return;
+    }
 
     if (!normalized || !Number.isFinite(revenue) || revenue <= 0) {
       setSaleErrorMessage("Informe um valor de venda válido e maior que zero.");
@@ -501,29 +505,53 @@ export default function TrackingLinkDetailPage() {
         return;
       }
 
-      const response = await fetch("/api/sale", {
+      const body: Record<string, unknown> = {
+        tracking_id: referenceRaw,
+        revenue,
+        currency: "BRL",
+      };
+
+      const externalOrder = saleExternalOrderInput.trim();
+      const notes = saleNotesInput.trim();
+      if (externalOrder) body.external_order_id = externalOrder;
+      if (notes) body.notes = notes;
+
+      const response = await fetch("/api/receipt", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({
-          tracking_id: saleTrackingId,
-          ad_id: saleAdId,
-          revenue,
-        }),
+        body: JSON.stringify(body),
       });
 
-      const payload = (await response.json().catch(() => null)) as SaleApiResponse | null;
+      const payload = (await response.json().catch(() => null)) as ReceiptApiResponse | null;
 
       if (!response.ok) {
-        setSaleErrorMessage(payload?.error || "Não foi possível confirmar esta venda.");
+        if (response.status === 401) {
+          setSaleErrorMessage("Sessão expirada. Faça login novamente.");
+        } else if (response.status === 404) {
+          setSaleErrorMessage("Referência não encontrada ou expirada.");
+        } else {
+          setSaleErrorMessage(
+            typeof payload?.error === "string"
+              ? payload.error
+              : "Não foi possível registrar esta venda."
+          );
+        }
         return;
       }
 
-      await reloadDetail(session.access_token);
-      setSaleSuccessMessage("Venda registrada.");
+      if (payload?.duplicate) {
+        setSaleSuccessMessage("Venda já registrada para este pedido.");
+      } else {
+        setSaleSuccessMessage("Venda registrada.");
+      }
+
       setSaleValueInput("");
+      setSaleExternalOrderInput("");
+      setSaleNotesInput("");
+      await reloadDetail(session.access_token);
     } catch {
       setSaleErrorMessage("Erro de conexão ao confirmar venda.");
     } finally {
@@ -700,32 +728,27 @@ export default function TrackingLinkDetailPage() {
                 </section>
 
                 <section className="rounded-[20px] border border-emerald-300/16 bg-[linear-gradient(180deg,rgba(13,26,23,0.95),rgba(10,16,15,0.99))] p-5 shadow-[0_14px_42px_rgba(0,0,0,0.18)]">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <p className="text-[11px] uppercase tracking-[0.18em] text-emerald-100/62">Registrar venda</p>
-                      <p className="mt-2 text-[30px] font-semibold leading-none tracking-tight text-[#F7F3EE]">
-                        {saleContextReady ? "Contexto pronto" : "Aguardando conversa"}
-                      </p>
-                      <p className="mt-3 text-sm text-[#D5F2E8]/72">
-                        {saleBlockedReason || `Sessão válida até ${formatDateTime(latestSession?.expires_at || null)}.`}
-                      </p>
-                    </div>
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-emerald-100/62">Registrar venda</p>
+                  <p className="mt-2 text-[22px] font-semibold leading-tight tracking-tight text-[#F7F3EE]">
+                    Use a referência da conversa para marcar uma venda confirmada.
+                  </p>
 
-                    <span
-                      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
-                        saleContextReady
-                          ? "border border-emerald-400/16 bg-emerald-400/10 text-emerald-200"
-                          : "border border-white/10 bg-white/[0.04] text-[#D8D1C7]"
-                      }`}
-                    >
-                      {saleContextReady ? "Pronto" : "Pendente"}
-                    </span>
-                  </div>
+                  <div className="mt-4 space-y-3">
+                    <label className="block">
+                      <span className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Referência da conversa</span>
+                      <input
+                        type="text"
+                        value={saleReferenceInput}
+                        onChange={(event) => setSaleReferenceInput(event.target.value)}
+                        disabled={saleSubmitting}
+                        placeholder="trk:xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                        className="mt-2 min-h-12 w-full rounded-[13px] border border-white/10 bg-white/[0.03] px-5 font-mono text-sm text-[#F7F3EE] outline-none transition placeholder:text-[#D5C4AB]/30 focus:border-emerald-300/34 disabled:opacity-60"
+                      />
+                    </label>
 
-                  <div className={`mt-4 transition-opacity ${saleContextReady ? "opacity-100" : "opacity-55"}`}>
                     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-                      <div>
-                        <label className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Valor da venda</label>
+                      <label className="block">
+                        <span className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Valor da venda</span>
                         <input
                           type="number"
                           min="0.01"
@@ -733,24 +756,50 @@ export default function TrackingLinkDetailPage() {
                           inputMode="decimal"
                           value={saleValueInput}
                           onChange={(event) => setSaleValueInput(event.target.value)}
-                          disabled={!saleContextReady || saleSubmitting}
+                          disabled={saleSubmitting}
                           placeholder="0,00"
                           className="mt-2 min-h-12 w-full rounded-[13px] border border-white/10 bg-white/[0.03] px-5 text-base text-[#F7F3EE] outline-none transition focus:border-emerald-300/34 disabled:opacity-60"
                         />
-                      </div>
+                      </label>
 
                       <button
                         type="button"
                         onClick={handleSaleSubmit}
-                        disabled={!saleContextReady || saleSubmitting}
+                        disabled={saleSubmitting}
                         className="inline-flex min-h-12 items-center justify-center rounded-[13px] bg-[#E8BF63] px-5 text-sm font-semibold text-[#221606] disabled:opacity-60"
                       >
                         {saleSubmitting ? "Registrando..." : "Registrar"}
                       </button>
                     </div>
+
+                    <label className="block">
+                      <span className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Pedido ou recibo, opcional</span>
+                      <input
+                        type="text"
+                        value={saleExternalOrderInput}
+                        onChange={(event) => setSaleExternalOrderInput(event.target.value)}
+                        disabled={saleSubmitting}
+                        placeholder="Ex.: pedido-123"
+                        className="mt-2 min-h-11 w-full rounded-[13px] border border-white/10 bg-white/[0.03] px-5 text-sm text-[#F7F3EE] outline-none transition placeholder:text-[#D5C4AB]/30 focus:border-emerald-300/34 disabled:opacity-60"
+                      />
+                    </label>
+
+                    <label className="block">
+                      <span className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Observação, opcional</span>
+                      <input
+                        type="text"
+                        value={saleNotesInput}
+                        onChange={(event) => setSaleNotesInput(event.target.value)}
+                        disabled={saleSubmitting}
+                        placeholder="Ex.: Pago no Pix"
+                        className="mt-2 min-h-11 w-full rounded-[13px] border border-white/10 bg-white/[0.03] px-5 text-sm text-[#F7F3EE] outline-none transition placeholder:text-[#D5C4AB]/30 focus:border-emerald-300/34 disabled:opacity-60"
+                      />
+                    </label>
+
+                    <p className="text-xs text-[#D5C4AB]/50">
+                      A referência aparece na mensagem do WhatsApp como trk:...
+                    </p>
                   </div>
-
-
 
                   {saleErrorMessage ? (
                     <div className="mt-3 rounded-[13px] border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-200">
@@ -809,7 +858,7 @@ export default function TrackingLinkDetailPage() {
                     <div className="mt-2">
                       <ContextLine label="Último sinal" value={latestSignalLabel} />
                       <ContextLine label="Investimento" value={formatMoney(investment?.value ?? null)} />
-                      <ContextLine label="Sessão" value={saleContextReady ? "Sessão ativa" : "Sem sessão válida"} />
+                      <ContextLine label="Sessão" value={latestSession?.tracking_id && !saleSessionExpired ? "Sessão ativa" : "Sem sessão válida"} />
                     </div>
                   </div>
                 </div>
