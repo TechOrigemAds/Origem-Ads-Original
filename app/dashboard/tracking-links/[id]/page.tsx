@@ -543,9 +543,9 @@ export default function TrackingLinkDetailPage() {
       }
 
       if (payload?.duplicate) {
-        setSaleSuccessMessage("Venda já registrada para este pedido.");
+        setSaleSuccessMessage("Venda já registrada para este pedido. A leitura do Radar pode levar alguns instantes.");
       } else {
-        setSaleSuccessMessage("Venda registrada no Radar.");
+        setSaleSuccessMessage("Venda registrada. A leitura do Radar pode levar alguns instantes.");
       }
 
       setSaleValueInput("");
