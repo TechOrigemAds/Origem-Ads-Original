@@ -25,7 +25,7 @@ type SalesSourcesResponse = {
 type SalesPathId = (typeof setupCopy.paths)[number]["id"] | "technical";
 
 const payloadExample = `{
-  "tracking_id": "TRACKING_ID_DA_VENDA",
+  "tracking_id": "trk:UUID_DA_CONVERSA",
   "external_order_id": "pedido-123",
   "revenue": 197,
   "currency": "BRL"
@@ -101,7 +101,10 @@ Payload mínimo:
 ${payloadExample}
 
 Importante:
-a venda precisa enviar o tracking_id recebido pelo link do Origem Ads para que a venda seja atribuída ao anúncio correto.`;
+- tracking_id aceita UUID puro ou trk:<uuid> — gerados pelo link do Origem Ads após um clique real.
+- O código OA-XXXXX (código da conversa) não é aceito neste webhook. Use o tracking_id técnico.
+- Para testar, clique no seu link, copie o tracking_id da URL e use neste payload.
+- Não use código inventado.`;
   }, [createdSecret, endpoint]);
 
   const getAuthHeaders = useCallback(async (): Promise<Record<string, string> | null> => {
@@ -383,6 +386,12 @@ a venda precisa enviar o tracking_id recebido pelo link do Origem Ads para que a
             <pre className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#050505] p-3 text-xs leading-5 text-[#EDE7DA]">
               {payloadExample}
             </pre>
+            <p className="mt-3 text-xs leading-5 text-[#D5C4AB]/60">
+              <strong className="text-[#D5C4AB]/80">tracking_id</strong> aceita UUID puro ou{" "}
+              <code className="text-[#FFDCA1]">trk:&lt;uuid&gt;</code>. O código{" "}
+              <code className="text-[#D5C4AB]/80">OA-XXXXX</code> não é aceito aqui — use o
+              tracking_id técnico gerado pelo link após um clique real. Não use código inventado.
+            </p>
           </div>
         </div>
       ) : null}

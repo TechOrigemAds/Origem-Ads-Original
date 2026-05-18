@@ -543,7 +543,7 @@ export default function TrackingLinkDetailPage() {
       }
 
       if (payload?.duplicate) {
-        setSaleSuccessMessage("Venda já registrada para este pedido. A leitura do Radar pode levar alguns instantes.");
+        setSaleSuccessMessage("Venda registrada. A leitura do Radar pode levar alguns instantes.");
       } else {
         setSaleSuccessMessage("Venda registrada. A leitura do Radar pode levar alguns instantes.");
       }
@@ -836,11 +836,31 @@ export default function TrackingLinkDetailPage() {
                 </summary>
                 <div className="mt-5 grid gap-6 xl:grid-cols-2">
                   <div className="space-y-4 rounded-[18px] border border-white/6 bg-black/18 p-5">
-                    <TimelineItem
-                      label="Última sessão"
-                      value={formatDateTime(latestSession?.created_at || null)}
-                      meta={`tracking_id: ${latestSession?.tracking_id || "-"}`}
-                    />
+                    <div className="border-b border-white/6 pb-4 last:border-b-0 last:pb-0">
+                      <p className="text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">Última sessão</p>
+                      <p className="mt-2 text-sm font-medium text-[#F7F3EE] tabular-nums">
+                        {formatDateTime(latestSession?.created_at || null)}
+                      </p>
+                      <p className="mt-2 text-[11px] uppercase tracking-[0.18em] text-[#CFC5B1]/42">
+                        tracking_id técnico
+                      </p>
+                      <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="break-all font-mono text-xs leading-5 text-[#D5C4AB]/62">
+                          {latestSession?.tracking_id || "-"}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(latestSession?.tracking_id || null, "latest-session-tracking-id")}
+                          disabled={!latestSession?.tracking_id}
+                          className="w-fit rounded-full border border-white/10 px-3 py-1 text-[11px] font-medium text-[#F7F3EE] transition hover:border-[#FFDCA1]/35 hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          {copiedKey === "latest-session-tracking-id" ? "Copiado" : "Copiar tracking_id"}
+                        </button>
+                      </div>
+                      <p className="mt-2 text-xs leading-5 text-[#D5C4AB]/58">
+                        Use este tracking_id em integrações automáticas. Para código OA, use o registro manual.
+                      </p>
+                    </div>
                     <TimelineItem
                       label="Última venda"
                       value={latestSaleValue}
