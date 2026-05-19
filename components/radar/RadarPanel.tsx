@@ -281,7 +281,7 @@ export default function RadarPanel({
             </div>
           ) : null}
 
-          <div className={compact ? "mt-4 grid gap-2.5 xl:grid-cols-3" : "mt-5 grid gap-3 xl:grid-cols-3"}>
+          <div className={compact ? "mt-4 grid grid-cols-2 gap-2.5 xl:grid-cols-3" : "mt-5 grid grid-cols-2 gap-3 xl:grid-cols-3"}>
             {zones.map((zone) => {
               const tone = zoneTone[zone.key];
               const selected = selectedZone === zone.key;

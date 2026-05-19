@@ -14,7 +14,7 @@ export default function KpiStrip({ kpis }: Props) {
   const labels = dashboardCopy.sections.kpis.labels;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
         <div className="mb-1 text-xs uppercase tracking-[0.14em] text-slate-400">
           {labels.spend}
