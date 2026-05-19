@@ -20,3 +20,5 @@ yarn-error.log*
 .env*.local
 audit-*.json
 test-results/
+next-env.d.ts
+.claude/
