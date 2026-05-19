@@ -131,8 +131,8 @@ export const dashboardCopy = {
   },
   sections: {
     radar: {
-      eyebrow: sharedCopy.actions.whatNow,
-      title: "Comece pelo que pede atenção",
+      eyebrow: "",
+      title: "",
       hint: "",
       clearFilterLabel: "Limpar filtro",
     },
@@ -152,6 +152,20 @@ export const dashboardCopy = {
       title: "O que cada anúncio pede agora",
       activeFilterPrefix: "Filtro ativo:",
       emptyLabel: "Nenhum anúncio encontrado para este filtro.",
+      zoneTitles: {
+        money_leak: "Origens que pedem atenção",
+        losing_money: "Origens para ajustar",
+        keep_watching: "Origens em observação",
+        scale_opportunity: "Origens com melhor sinal",
+        all: "Todas as origens",
+      },
+      filteredFromRadarLabel: "Esta lista foi filtrada a partir do Radar.",
+      clearFilterLabel: "Limpar filtro",
+      emptyFiltered: {
+        title: "Nenhuma origem nesta categoria agora.",
+        description:
+          "Isso significa que o Radar não encontrou esse tipo de sinal com os dados atuais.",
+      },
       headers: {
         ad: "Anúncio",
         campaign: "Campanha",
