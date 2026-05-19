@@ -27,14 +27,16 @@ export default function DecisionRadar({
     "scale_opportunity",
   ];
 
-  const zoneItems = orderedZones.map((zoneKey) => ({
-    key: zoneKey,
-    label:
-      dashboardCopy.radarZoneLabels[
-        zoneKey as keyof typeof dashboardCopy.radarZoneLabels
-      ] ?? zoneKey,
-    count: zones[zoneKey] ?? 0,
-  }));
+  const zoneItems = orderedZones
+    .map((zoneKey) => ({
+      key: zoneKey,
+      label:
+        dashboardCopy.radarZoneLabels[
+          zoneKey as keyof typeof dashboardCopy.radarZoneLabels
+        ] ?? zoneKey,
+      count: zones[zoneKey] ?? 0,
+    }))
+    .filter((z) => z.count > 0);
 
   return (
     <RadarPanel
@@ -46,7 +48,7 @@ export default function DecisionRadar({
       showShellHeader={density !== "compact"}
       selectedZone={selectedZone as RadarZoneKey | null}
       onSelectZone={onSelect as ((zone: RadarZoneKey | null) => void) | undefined}
-      clearFilterLabel={dashboardCopy.sections.radar.clearFilterLabel}
+      clearFilterLabel={selectedZone ? dashboardCopy.sections.radar.clearFilterLabel : undefined}
     />
   );
 }
