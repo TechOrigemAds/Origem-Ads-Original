@@ -22,7 +22,7 @@ export const dashboardCopy = {
   header: {
     eyebrow: "Leitura completa",
     normal: {
-      title: "Veja o que merece atenção agora",
+      title: "Seu Radar hoje",
       subtitle:
         "O radar já separa melhor o que pede revisão, o que vale acompanhar e o que mostra sinal mais forte.",
     },
@@ -159,8 +159,8 @@ export const dashboardCopy = {
         scale_opportunity: "Origens com melhor sinal",
         all: "Todas as origens",
       },
-      filteredFromRadarLabel: "Esta lista foi filtrada a partir do Radar.",
-      clearFilterLabel: "Limpar filtro",
+      filteredFromRadarLabel: "Filtro ativo:",
+      clearFilterLabel: "Limpar",
       emptyFiltered: {
         title: "Nenhuma origem nesta categoria agora.",
         description:

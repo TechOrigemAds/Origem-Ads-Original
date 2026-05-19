@@ -23,13 +23,6 @@ type DashboardClientProps = {
   serverWarning?: string | null;
 };
 
-type DashboardTab = "agora" | "origens";
-
-const dashboardTabs: Array<{ key: DashboardTab; label: string }> = [
-  { key: "agora", label: "Agora" },
-  { key: "origens", label: "Origens" },
-];
-
 const pageShellClass =
   "landing-theme landing-selection relative min-h-screen overflow-hidden px-4 py-8 sm:px-6 lg:px-8";
 
@@ -51,12 +44,6 @@ const panelCardStyle = {
   borderColor:
     "color-mix(in srgb, var(--oa-outline-variant) 75%, transparent 25%)",
   boxShadow: "0 26px 80px rgba(0, 0, 0, 0.34)",
-} as const;
-
-const infoChipStyle = {
-  background: "color-mix(in srgb, var(--oa-surface) 82%, black 18%)",
-  borderColor:
-    "color-mix(in srgb, var(--oa-outline-variant) 70%, transparent 30%)",
 } as const;
 
 const primaryButtonStyle = {
@@ -90,7 +77,6 @@ function getApiErrorMessage(payload: unknown, fallback: string): string {
   ) {
     return (payload as { error: string }).error;
   }
-
   return fallback;
 }
 
@@ -105,7 +91,6 @@ function readOptionalString(value: unknown): string | null {
   if (typeof value !== "string") {
     return null;
   }
-
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
 }
@@ -140,7 +125,6 @@ function enrichOverviewAdsWithOriginFields(params: {
     ...normalizedOverview,
     ads: normalizedOverview.ads.map((ad) => {
       const raw = rawByAdId.get(ad.ad_id);
-
       return {
         ...ad,
         tracking_link_id: readOptionalString(raw?.tracking_link_id),
@@ -151,34 +135,9 @@ function enrichOverviewAdsWithOriginFields(params: {
   };
 }
 
-function SummaryChip({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | number;
-}) {
-  return (
-    <div className="rounded-[14px] border px-3 py-2.5" style={infoChipStyle}>
-      <p
-        className="text-[11px] uppercase tracking-[0.16em]"
-        style={{ color: "var(--oa-text-muted)" }}
-      >
-        {label}
-      </p>
-      <p
-        className="mt-1 text-base font-semibold sm:text-lg"
-        style={{ color: "var(--oa-text-primary)" }}
-      >
-        {value}
-      </p>
-    </div>
-  );
-}
-
 export default function DashboardClient({
   handoff,
-  activation,
+  activation: _activation,
   totalTrackingLinksCount = null,
   activeTrackingLinksCount = null,
   serverWarning,
@@ -189,13 +148,11 @@ export default function DashboardClient({
   const [error, setError] = useState<string | null>(null);
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
-  const [activeTab, setActiveTab] = useState<DashboardTab>("agora");
   const origensRef = useRef<HTMLElement>(null);
 
   function handleZoneSelect(zone: string | null) {
     setSelectedZone(zone);
     if (zone !== null) {
-      setActiveTab("origens");
       setTimeout(() => {
         origensRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 50);
@@ -325,8 +282,7 @@ export default function DashboardClient({
             <p
               className="text-xs uppercase tracking-[0.22em]"
               style={{
-                color:
-                  "color-mix(in srgb, var(--oa-red) 72%, white 28%)",
+                color: "color-mix(in srgb, var(--oa-red) 72%, white 28%)",
               }}
             >
               {dashboardCopy.error.eyebrow}
@@ -340,8 +296,7 @@ export default function DashboardClient({
             <p
               className="mt-4 text-sm leading-7"
               style={{
-                color:
-                  "color-mix(in srgb, var(--oa-red) 72%, white 28%)",
+                color: "color-mix(in srgb, var(--oa-red) 72%, white 28%)",
               }}
             >
               {error || dashboardCopy.error.fallbackMessage}
@@ -420,6 +375,13 @@ export default function DashboardClient({
         }
       : null;
 
+  const origensTitle =
+    viewModel.table.isFiltered && viewModel.table.selectedZone
+      ? (dashboardCopy.sections.table.zoneTitles as Record<string, string>)[
+          viewModel.table.selectedZone
+        ] ?? dashboardCopy.sections.table.zoneTitles.all
+      : dashboardCopy.sections.table.zoneTitles.all;
+
   return (
     <main className={pageShellClass}>
       <div
@@ -442,43 +404,22 @@ export default function DashboardClient({
                 "linear-gradient(90deg, transparent, color-mix(in srgb, var(--oa-primary) 28%, transparent 72%), transparent)",
             }}
           />
-
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-3xl">
-              <h1
-                className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl"
-                style={{ color: "var(--oa-text-primary)" }}
-              >
-                {hasData
-                  ? "Leitura operacional da conta"
-                  : dashboardCopy.header.empty.title}
-              </h1>
-              <p
-                className="mt-3 max-w-2xl text-sm leading-6 sm:text-base"
-                style={{ color: "var(--oa-text-secondary)" }}
-              >
-                {hasData
-                  ? collection.summaryLabel
-                  : dashboardCopy.header.empty.subtitle}
-              </p>
-            </div>
-
-            <div className="grid w-full max-w-xl gap-3 grid-cols-2 md:grid-cols-3">
-              <SummaryChip
-                label="Coletando agora"
-                value={collection.collectingRowsCount}
-              />
-              <SummaryChip
-                label="Histórico"
-                value={collection.historicalRowsCount}
-              />
-              <SummaryChip
-                label="Não classificado"
-                value={collection.unknownRowsCount}
-              />
-            </div>
-          </div>
-
+          <h1
+            className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl"
+            style={{ color: "var(--oa-text-primary)" }}
+          >
+            {hasData
+              ? dashboardCopy.header.normal.title
+              : dashboardCopy.header.empty.title}
+          </h1>
+          <p
+            className="mt-3 max-w-2xl text-sm leading-6 sm:text-base"
+            style={{ color: "var(--oa-text-secondary)" }}
+          >
+            {hasData
+              ? collection.summaryLabel
+              : dashboardCopy.header.empty.subtitle}
+          </p>
         </section>
 
         {viewModel.emptyState.isEmpty ? (
@@ -543,229 +484,152 @@ export default function DashboardClient({
             </section>
           </>
         ) : (
-          <>
+          <div className="mt-4 space-y-4">
             {hasCollectionContextWithoutActiveRead ? (
               <p
-                className="mt-6 text-sm leading-6"
+                className="text-sm leading-6"
                 style={{ color: "var(--oa-text-muted)" }}
               >
-                Sem leitura ativa suficiente agora. O resumo acima mostra o que
+                Sem leitura ativa suficiente agora. O resumo abaixo mostra o que
                 ainda está coletando e o que já é histórico.
               </p>
             ) : null}
 
-            <section className="mt-4 rounded-[22px] border p-2" style={panelCardStyle}>
-              <div
-                role="tablist"
-                aria-label="Seções do dashboard"
-                className="mx-auto flex w-fit flex-wrap justify-center gap-2"
+            {/* 1. Radar — diagnóstico */}
+            <DecisionRadar
+              radar={viewModel.radar}
+              onSelect={handleZoneSelect}
+              density="compact"
+            />
+
+            {/* 2. Sinal de atenção — ponte entre Radar e origens */}
+            <div className="flex flex-col gap-3 rounded-2xl border border-[var(--oa-card-border)] bg-[color-mix(in_srgb,var(--oa-surface)_82%,black_18%)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p
+                  className="text-sm leading-6"
+                  style={{ color: "var(--oa-text-primary)" }}
+                >
+                  {collection.attentionLabel}
+                </p>
+                {isCollectionPaused ? (
+                  <p
+                    className="mt-1 text-sm leading-6"
+                    style={{ color: "var(--oa-primary-light)" }}
+                  >
+                    {dashboardCopy.collectionPaused.description}
+                  </p>
+                ) : null}
+                {viewModel.hero.serverWarning ? (
+                  <p
+                    className="mt-1 text-sm leading-6"
+                    style={{ color: "var(--oa-primary-light)" }}
+                  >
+                    {viewModel.hero.serverWarning}
+                  </p>
+                ) : null}
+              </div>
+              <Link
+                href={collection.primaryActionHref}
+                className="cursor-pointer rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-150 hover:-translate-y-0.5 hover:brightness-[1.03] active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 shrink-0"
+                style={primaryButtonStyle}
               >
-                {dashboardTabs.map((tab) => {
-                  const isActive = activeTab === tab.key;
-                  return (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      role="tab"
-                      id={`dashboard-tab-${tab.key}`}
-                      aria-selected={isActive}
-                      aria-controls={`dashboard-panel-${tab.key}`}
-                      onClick={() => setActiveTab(tab.key)}
-                      onKeyDown={(e) => {
-                        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-                          e.preventDefault();
-                          const currentIndex = dashboardTabs.findIndex(
-                            (t) => t.key === activeTab
-                          );
-                          const nextIndex =
-                            e.key === "ArrowLeft"
-                              ? (currentIndex - 1 + dashboardTabs.length) %
-                                dashboardTabs.length
-                              : (currentIndex + 1) % dashboardTabs.length;
-                          setActiveTab(dashboardTabs[nextIndex].key);
-                        }
-                      }}
-                      className="cursor-pointer rounded-lg border px-3 py-3 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-                      style={
-                        isActive
-                          ? primaryButtonStyle
-                          : {
-                              ...quietButtonStyle,
-                              background: "transparent",
-                            }
-                      }
+                {collection.primaryActionLabel}
+              </Link>
+            </div>
+
+            {/* 3. Origens — sempre visível, filtrada pelo Radar */}
+            <section
+              ref={origensRef}
+              className="rounded-[24px] border p-4"
+              style={panelCardStyle}
+            >
+              <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2
+                    className="text-lg font-semibold"
+                    style={{ color: "var(--oa-text-primary)" }}
+                  >
+                    {origensTitle}
+                  </h2>
+                  {viewModel.table.isFiltered && viewModel.table.selectedZone ? (
+                    <p
+                      className="mt-1 text-sm"
+                      style={{ color: "var(--oa-text-muted)" }}
                     >
-                      {tab.label}
-                    </button>
-                  );
-                })}
+                      {dashboardCopy.sections.table.filteredFromRadarLabel}{" "}
+                      {dashboardCopy.radarZoneLabels[
+                        viewModel.table
+                          .selectedZone as keyof typeof dashboardCopy.radarZoneLabels
+                      ] || viewModel.table.selectedZone}
+                    </p>
+                  ) : null}
+                </div>
+
+                {viewModel.table.isFiltered ? (
+                  <button
+                    type="button"
+                    onClick={() => handleZoneSelect(null)}
+                    className="cursor-pointer rounded-xl border px-4 py-2 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                    style={quietButtonStyle}
+                  >
+                    {dashboardCopy.sections.table.clearFilterLabel}
+                  </button>
+                ) : null}
+              </div>
+
+              {viewModel.table.isFiltered && viewModel.table.rows.length === 0 ? (
+                <div
+                  className="rounded-2xl border border-dashed px-4 py-8 text-center"
+                  style={{
+                    borderColor:
+                      "color-mix(in srgb, var(--oa-outline-variant) 64%, transparent 36%)",
+                    background:
+                      "color-mix(in srgb, var(--oa-card) 62%, transparent 38%)",
+                  }}
+                >
+                  <p
+                    className="text-sm font-medium"
+                    style={{ color: "var(--oa-text-primary)" }}
+                  >
+                    {dashboardCopy.sections.table.emptyFiltered.title}
+                  </p>
+                  <p
+                    className="mt-2 text-sm"
+                    style={{ color: "var(--oa-text-muted)" }}
+                  >
+                    {dashboardCopy.sections.table.emptyFiltered.description}
+                  </p>
+                </div>
+              ) : (
+                <DecisionTable table={viewModel.table} />
+              )}
+
+              <div className="mt-4">
+                <Link
+                  href="/dashboard/tracking-links/new"
+                  className="cursor-pointer rounded-xl border px-4 py-2 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                  style={quietButtonStyle}
+                >
+                  Criar nova origem
+                </Link>
               </div>
             </section>
 
-            {activeTab === "agora" ? (
-              <section
-                id="dashboard-panel-agora"
-                role="tabpanel"
-                aria-labelledby="dashboard-tab-agora"
-                className="mt-4 space-y-4"
-              >
-
-
-                <DecisionRadar
-                  radar={viewModel.radar}
-                  onSelect={handleZoneSelect}
-                  density="compact"
-                />
-
-                <div className="flex flex-col gap-3 rounded-2xl border border-[var(--oa-card-border)] bg-[color-mix(in_srgb,var(--oa-surface)_82%,black_18%)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p
-                      className="text-sm leading-6"
-                      style={{ color: "var(--oa-text-primary)" }}
-                    >
-                      {collection.attentionLabel}
-                    </p>
-                    {isCollectionPaused ? (
-                      <p
-                        className="mt-1 text-sm leading-6"
-                        style={{ color: "var(--oa-primary-light)" }}
-                      >
-                        {dashboardCopy.collectionPaused.description}
-                      </p>
-                    ) : null}
-                    {viewModel.hero.serverWarning ? (
-                      <p
-                        className="mt-1 text-sm leading-6"
-                        style={{ color: "var(--oa-primary-light)" }}
-                      >
-                        {viewModel.hero.serverWarning}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <Link
-                      href={collection.primaryActionHref}
-                      className="cursor-pointer rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-150 hover:-translate-y-0.5 hover:brightness-[1.03] active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-                      style={primaryButtonStyle}
-                    >
-                      {collection.primaryActionLabel}
-                    </Link>
-                    <Link
-                      href="/dashboard/tracking-links/new"
-                      className="cursor-pointer rounded-xl border px-4 py-2.5 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-                      style={quietButtonStyle}
-                    >
-                      Criar nova origem
-                    </Link>
-                  </div>
-                </div>
-<section className="rounded-[24px] border p-4" style={panelCardStyle}>
-                  <div className="mb-4">
-                    <p
-                      className="text-xs uppercase tracking-[0.14em]"
-                      style={{ color: "var(--oa-text-muted)" }}
-                    >
-                      {dashboardCopy.sections.kpis.eyebrow}
-                    </p>
-                    <h2
-                      className="mt-1 text-lg font-semibold"
-                      style={{ color: "var(--oa-text-primary)" }}
-                    >
-                      {dashboardCopy.sections.kpis.title}
-                    </h2>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <KpiStrip kpis={viewModel.kpis} />
-                  </div>
-                </section>
-
-              </section>
-            ) : null}
-
-            {activeTab === "origens" ? (
-              <section
-                ref={origensRef}
-                id="dashboard-panel-origens"
-                role="tabpanel"
-                aria-labelledby="dashboard-tab-origens"
-                className="mt-4 space-y-4"
-              >
-                <section className="rounded-[24px] border p-4" style={panelCardStyle}>
-                  <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                      <h2
-                        className="text-lg font-semibold"
-                        style={{ color: "var(--oa-text-primary)" }}
-                      >
-                        {viewModel.table.isFiltered && viewModel.table.selectedZone
-                          ? (dashboardCopy.sections.table.zoneTitles as Record<string, string>)[viewModel.table.selectedZone]
-                            ?? dashboardCopy.sections.table.zoneTitles.all
-                          : dashboardCopy.sections.table.zoneTitles.all}
-                      </h2>
-                      {viewModel.table.isFiltered ? (
-                        <p
-                          className="mt-1 text-sm"
-                          style={{ color: "var(--oa-text-muted)" }}
-                        >
-                          {dashboardCopy.sections.table.filteredFromRadarLabel}
-                        </p>
-                      ) : null}
-                    </div>
-
-                    {viewModel.table.isFiltered ? (
-                      <button
-                        type="button"
-                        onClick={() => handleZoneSelect(null)}
-                        className="cursor-pointer rounded-xl border px-4 py-2 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-                        style={quietButtonStyle}
-                      >
-                        {dashboardCopy.sections.table.clearFilterLabel}
-                      </button>
-                    ) : null}
-                  </div>
-
-                  {viewModel.table.isFiltered && viewModel.table.rows.length === 0 ? (
-                    <div
-                      className="rounded-2xl border border-dashed px-4 py-8 text-center"
-                      style={{
-                        borderColor:
-                          "color-mix(in srgb, var(--oa-outline-variant) 64%, transparent 36%)",
-                        background:
-                          "color-mix(in srgb, var(--oa-card) 62%, transparent 38%)",
-                      }}
-                    >
-                      <p
-                        className="text-sm font-medium"
-                        style={{ color: "var(--oa-text-primary)" }}
-                      >
-                        {dashboardCopy.sections.table.emptyFiltered.title}
-                      </p>
-                      <p
-                        className="mt-2 text-sm"
-                        style={{ color: "var(--oa-text-muted)" }}
-                      >
-                        {dashboardCopy.sections.table.emptyFiltered.description}
-                      </p>
-                    </div>
-                  ) : (
-                    <DecisionTable table={viewModel.table} />
-                  )}
-
-                  <div className="mt-4">
-                    <Link
-                      href="/dashboard/tracking-links/new"
-                      className="cursor-pointer rounded-xl border px-4 py-2 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-                      style={quietButtonStyle}
-                    >
-                      Criar nova origem
-                    </Link>
-                  </div>
-                </section>
-              </section>
-            ) : null}
-
-          </>
+            {/* 4. KPIs — contexto de apoio */}
+            <section className="rounded-[24px] border p-4" style={panelCardStyle}>
+              <div className="mb-4">
+                <h2
+                  className="text-lg font-semibold"
+                  style={{ color: "var(--oa-text-primary)" }}
+                >
+                  {dashboardCopy.sections.kpis.title}
+                </h2>
+              </div>
+              <div className="overflow-x-auto">
+                <KpiStrip kpis={viewModel.kpis} />
+              </div>
+            </section>
+          </div>
         )}
       </div>
     </main>
