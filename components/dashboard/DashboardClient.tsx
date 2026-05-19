@@ -137,7 +137,6 @@ function enrichOverviewAdsWithOriginFields(params: {
 
 export default function DashboardClient({
   handoff,
-  activation: _activation,
   totalTrackingLinksCount = null,
   activeTrackingLinksCount = null,
   serverWarning,
