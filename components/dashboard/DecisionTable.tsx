@@ -124,25 +124,7 @@ export default function DecisionTable({ table }: Props) {
               className="p-3 text-right"
               style={{ color: "var(--oa-text-secondary)" }}
             >
-              {labels.headers.spend}
-            </th>
-            <th
-              className="p-3 text-right"
-              style={{ color: "var(--oa-text-secondary)" }}
-            >
-              {labels.headers.revenue}
-            </th>
-            <th
-              className="p-3 text-right"
-              style={{ color: "var(--oa-text-secondary)" }}
-            >
               {labels.headers.profit}
-            </th>
-            <th
-              className="p-3 text-right"
-              style={{ color: "var(--oa-text-secondary)" }}
-            >
-              {labels.headers.result}
             </th>
             <th
               className="p-3 text-center"
@@ -214,14 +196,7 @@ export default function DecisionTable({ table }: Props) {
                     {hasCampaign ? campaignLabel : "Sem campanha informada"}
                   </td>
                 ) : null}
-                <td className="p-3 text-right">{formatCurrency(row.spend)}</td>
-                <td className="p-3 text-right">{formatCurrency(row.revenue)}</td>
                 <td className="p-3 text-right">{formatCurrency(row.profit)}</td>
-                <td className="p-3 text-right">
-                  {row.returnSignal.toLocaleString("pt-BR", {
-                    minimumFractionDigits: 2,
-                  })}
-                </td>
                 <td className="p-3 text-center">
                   <span
                     className="inline-flex rounded-full border px-2.5 py-1 text-xs font-bold"
