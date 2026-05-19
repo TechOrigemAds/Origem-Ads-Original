@@ -134,7 +134,7 @@ export const dashboardCopy = {
       eyebrow: "",
       title: "",
       hint: "",
-      clearFilterLabel: "Limpar filtro",
+      clearFilterLabel: "Limpar",
     },
     kpis: {
       eyebrow: "",
