@@ -3,10 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dismissDashboardHandoffAction } from "@/app/dashboard/actions";
-import { ActivationCard } from "@/components/dashboard/ActivationCard";
 import DecisionRadar from "@/components/dashboard/DecisionRadar";
 import DecisionTable from "@/components/dashboard/DecisionTable";
-import InsightFeed from "@/components/dashboard/InsightFeed";
 import KpiStrip from "@/components/dashboard/KpiStrip";
 import ProductNav from "@/components/layout/ProductNav";
 import { OnboardingHandoffBanner } from "@/components/dashboard/OnboardingHandoffBanner";
@@ -25,12 +23,11 @@ type DashboardClientProps = {
   serverWarning?: string | null;
 };
 
-type DashboardTab = "agora" | "origens" | "leituras";
+type DashboardTab = "agora" | "origens";
 
 const dashboardTabs: Array<{ key: DashboardTab; label: string }> = [
   { key: "agora", label: "Agora" },
   { key: "origens", label: "Origens" },
-  { key: "leituras", label: "Leituras" },
 ];
 
 const pageShellClass =
@@ -768,49 +765,6 @@ export default function DashboardClient({
               </section>
             ) : null}
 
-            {activeTab === "leituras" ? (
-              <section
-                id="dashboard-panel-leituras"
-                role="tabpanel"
-                aria-labelledby="dashboard-tab-leituras"
-                className="mt-4 space-y-4"
-              >
-                <div className="px-1">
-                  <h2
-                    className="text-lg font-semibold"
-                    style={{ color: "var(--oa-text-primary)" }}
-                  >
-                    {dashboardCopy.sections.insights.title}
-                  </h2>
-                </div>
-
-                <InsightFeed insights={viewModel.insights.items} />
-
-                {handoffBannerProps ? (
-                  <OnboardingHandoffBanner
-                    headline={handoffBannerProps.headline}
-                    summary={handoffBannerProps.summary}
-                    nextAction={handoffBannerProps.nextAction}
-                    confidenceLevel={handoff.confidenceLevel}
-                    onDismiss={handleDismissHandoff}
-                  />
-                ) : null}
-
-                {activation.bestAd && activation.recommendation ? (
-                  <ActivationCard
-                    adId={activation.bestAd.ad_id}
-                    campaignId={activation.bestAd.campaign_id}
-                    roas={activation.bestAd.roas}
-                    profit={activation.bestAd.profit}
-                    revenueSnapshot={activation.bestAd.revenue}
-                    spendSnapshot={activation.bestAd.spend}
-                    recommendation={activation.recommendation}
-                    goal={activation.goal}
-                    confidence={handoff.confidenceLevel}
-                  />
-                ) : null}
-              </section>
-            ) : null}
           </>
         )}
       </div>
