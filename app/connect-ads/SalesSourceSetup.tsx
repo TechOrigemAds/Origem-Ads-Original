@@ -321,32 +321,23 @@ Importante:
         </div>
       ) : null}
 
-      <div className="mt-5 rounded-2xl border border-[#514532]/45 bg-[#10100F]/80 p-4">
-        <p className="text-sm font-semibold text-[#E5E2E1]">Teste manual do webhook</p>
-        <div className="mt-2 space-y-2 text-xs leading-5 text-[#D5C4AB]/72">
-          <p>Este teste envia uma venda real para o pipeline canônico (orders, attribution_results, Radar e dashboard).</p>
-          <p>Use preferencialmente tenant e link de teste para reduzir impacto em métricas reais.</p>
-          <p>O tracking_id precisa nascer de um clique real em link rastreável e deve ser UUID ou trk:&lt;uuid&gt;.</p>
-          <p>O token da sales source aparece apenas na criação. Se perdeu o token, crie/rotacione a fonte para gerar novo token.</p>
-          <p>O código OA-XXXXX não serve para webhook custom.</p>
-          <p>Não existe isolamento forte de métricas neste teste manual.</p>
-          <p>Se o webhook responder ok/queued, a venda foi aceita para processamento. A leitura no Radar pode levar alguns instantes e depende do pipeline.</p>
+      <div className="mt-5 rounded-lg border border-[#514532]/40 bg-[#0B0B0B]/60 p-3">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/45">Testar via curl</p>
+          <button
+            type="button"
+            onClick={() => void copyValue("manual-curl", manualWebhookCurlExample)}
+            className="rounded-lg border border-[#514532]/60 px-3 py-1 text-xs text-[#E5E2E1]"
+          >
+            {copiedKey === "manual-curl" ? setupCopy.copiedLabel : setupCopy.copyLabel}
+          </button>
         </div>
-        <div className="mt-3 rounded-lg border border-[#514532]/50 bg-[#080808] p-3">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/50">curl manual (copiável)</p>
-            <button
-              type="button"
-              onClick={() => void copyValue("manual-curl", manualWebhookCurlExample)}
-              className="rounded-lg border border-[#514532]/60 px-3 py-1 text-xs text-[#E5E2E1]"
-            >
-              {copiedKey === "manual-curl" ? setupCopy.copiedLabel : setupCopy.copyLabel}
-            </button>
-          </div>
-          <pre className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#050505] p-3 text-xs leading-5 text-[#EDE7DA]">
-            {manualWebhookCurlExample}
-          </pre>
-        </div>
+        <pre className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#050505] p-3 text-xs leading-5 text-[#EDE7DA]">
+          {manualWebhookCurlExample}
+        </pre>
+        <p className="mt-2 text-xs text-[#D5C4AB]/40">
+          Use um <code className="text-[#D5C4AB]/60">tracking_id</code> de um clique real no seu link. O token aparece só na criação da fonte.
+        </p>
       </div>
 
       {/* Lista de fontes */}
