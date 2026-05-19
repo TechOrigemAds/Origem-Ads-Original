@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { dismissDashboardHandoffAction } from "@/app/dashboard/actions";
 import { ActivationCard } from "@/components/dashboard/ActivationCard";
 import DecisionBanner from "@/components/dashboard/DecisionBanner";
@@ -194,6 +194,17 @@ export default function DashboardClient({
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [activeTab, setActiveTab] = useState<DashboardTab>("agora");
+  const origensRef = useRef<HTMLElement>(null);
+
+  function handleZoneSelect(zone: string | null) {
+    setSelectedZone(zone);
+    if (zone !== null) {
+      setActiveTab("origens");
+      setTimeout(() => {
+        origensRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 50);
+    }
+  }
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -606,7 +617,7 @@ export default function DashboardClient({
 
                 <DecisionRadar
                   radar={viewModel.radar}
-                  onSelect={setSelectedZone}
+                  onSelect={handleZoneSelect}
                   density="compact"
                 />
 
@@ -679,6 +690,7 @@ export default function DashboardClient({
 
             {activeTab === "origens" ? (
               <section
+                ref={origensRef}
                 id="dashboard-panel-origens"
                 role="tabpanel"
                 aria-labelledby="dashboard-tab-origens"
@@ -691,25 +703,59 @@ export default function DashboardClient({
                         className="text-lg font-semibold"
                         style={{ color: "var(--oa-text-primary)" }}
                       >
-                        {dashboardCopy.sections.table.title}
+                        {viewModel.table.isFiltered && viewModel.table.selectedZone
+                          ? (dashboardCopy.sections.table.zoneTitles as Record<string, string>)[viewModel.table.selectedZone]
+                            ?? dashboardCopy.sections.table.zoneTitles.all
+                          : dashboardCopy.sections.table.zoneTitles.all}
                       </h2>
+                      {viewModel.table.isFiltered ? (
+                        <p
+                          className="mt-1 text-sm"
+                          style={{ color: "var(--oa-text-muted)" }}
+                        >
+                          {dashboardCopy.sections.table.filteredFromRadarLabel}
+                        </p>
+                      ) : null}
                     </div>
 
                     {viewModel.table.isFiltered ? (
-                      <p
-                        className="text-sm"
-                        style={{ color: "var(--oa-text-muted)" }}
+                      <button
+                        type="button"
+                        onClick={() => handleZoneSelect(null)}
+                        className="cursor-pointer rounded-xl border px-4 py-2 text-sm transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                        style={quietButtonStyle}
                       >
-                        {dashboardCopy.sections.table.activeFilterPrefix}{" "}
-                        {dashboardCopy.radarZoneLabels[
-                          viewModel.table
-                            .selectedZone as keyof typeof dashboardCopy.radarZoneLabels
-                        ] || viewModel.table.selectedZone}
-                      </p>
+                        {dashboardCopy.sections.table.clearFilterLabel}
+                      </button>
                     ) : null}
                   </div>
 
-                  <DecisionTable table={viewModel.table} />
+                  {viewModel.table.isFiltered && viewModel.table.rows.length === 0 ? (
+                    <div
+                      className="rounded-2xl border border-dashed px-4 py-8 text-center"
+                      style={{
+                        borderColor:
+                          "color-mix(in srgb, var(--oa-outline-variant) 64%, transparent 36%)",
+                        background:
+                          "color-mix(in srgb, var(--oa-card) 62%, transparent 38%)",
+                      }}
+                    >
+                      <p
+                        className="text-sm font-medium"
+                        style={{ color: "var(--oa-text-primary)" }}
+                      >
+                        {dashboardCopy.sections.table.emptyFiltered.title}
+                      </p>
+                      <p
+                        className="mt-2 text-sm"
+                        style={{ color: "var(--oa-text-muted)" }}
+                      >
+                        {dashboardCopy.sections.table.emptyFiltered.description}
+                      </p>
+                    </div>
+                  ) : (
+                    <DecisionTable table={viewModel.table} />
+                  )}
 
                   <div className="mt-4">
                     <Link
