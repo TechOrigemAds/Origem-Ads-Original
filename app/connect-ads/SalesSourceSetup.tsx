@@ -14,6 +14,7 @@ type SalesSource = {
   status: string;
   health_status: string;
   secret_preview: string | null;
+  created_at: string;
 };
 
 type SalesSourcesResponse = {
@@ -21,8 +22,6 @@ type SalesSourcesResponse = {
   item?: SalesSource;
   secret?: string;
 };
-
-type SalesPathId = (typeof setupCopy.paths)[number]["id"] | "technical";
 
 const payloadExample = `{
   "tracking_id": "trk:UUID_DA_CONVERSA",
@@ -33,38 +32,29 @@ const payloadExample = `{
 
 function getErrorText(response: Response): string {
   if (response.status === 401 || response.status === 403) {
-    return "Entre na sua conta para criar o canal.";
+    return "Entre na sua conta para criar a fonte.";
   }
-
   return setupCopy.createErrorMessage;
 }
 
 function formatStatus(status: string): string {
-  if (status === "active") {
-    return "Ativo";
-  }
-
-  if (status === "inactive") {
-    return "Pausado";
-  }
-
-  if (status === "revoked") {
-    return "Revogado";
-  }
-
+  if (status === "active") return "Ativo";
+  if (status === "inactive") return "Pausado";
+  if (status === "revoked") return "Revogado";
   return status;
 }
 
 export default function SalesSourceSetup() {
   const [origin, setOrigin] = useState("");
   const [sources, setSources] = useState<SalesSource[]>([]);
-  const [selectedPath, setSelectedPath] = useState<SalesPathId | null>(null);
   const [createdSecret, setCreatedSecret] = useState<string | null>(null);
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [revokingIds, setRevokingIds] = useState<Set<string>>(new Set());
+  const [expandedEndpointIds, setExpandedEndpointIds] = useState<Set<string>>(new Set());
 
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
 
@@ -73,19 +63,8 @@ export default function SalesSourceSetup() {
     [origin]
   );
 
-  const selectedSalesPath = useMemo(
-    () =>
-      selectedPath === "technical" || selectedPath === null
-        ? null
-        : setupCopy.paths.find((path) => path.id === selectedPath) ?? null,
-    [selectedPath]
-  );
-
   const instructionsText = useMemo(() => {
-    if (!createdSecret) {
-      return "";
-    }
-
+    if (!createdSecret) return "";
     return `Olá! Preciso configurar o envio de vendas confirmadas para o Origem Ads.
 
 Endpoint:
@@ -113,13 +92,9 @@ Importante:
       error: sessionError,
     } = await supabase.auth.getSession();
 
-    if (sessionError || !session?.access_token) {
-      return null;
-    }
+    if (sessionError || !session?.access_token) return null;
 
-    return {
-      Authorization: `Bearer ${session.access_token}`,
-    };
+    return { Authorization: `Bearer ${session.access_token}` };
   }, [supabase]);
 
   const loadSources = useCallback(async () => {
@@ -142,9 +117,7 @@ Importante:
       });
       const payload = (await response.json().catch(() => ({}))) as SalesSourcesResponse;
 
-      if (!response.ok) {
-        throw new Error(setupCopy.errorMessage);
-      }
+      if (!response.ok) throw new Error(setupCopy.errorMessage);
 
       setSources(Array.isArray(payload.items) ? payload.items : []);
     } catch {
@@ -168,6 +141,51 @@ Importante:
     window.setTimeout(() => setCopiedKey(null), 1800);
   }
 
+  function toggleEndpoint(id: string) {
+    setExpandedEndpointIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function revokeSource(id: string) {
+    setRevokingIds((current) => new Set(current).add(id));
+
+    try {
+      const authHeaders = await getAuthHeaders();
+
+      if (!authHeaders) {
+        setError("Sessão expirada. Entre novamente.");
+        return;
+      }
+
+      const response = await fetch("/api/sales-sources", {
+        method: "PATCH",
+        headers: { "content-type": "application/json", ...authHeaders },
+        body: JSON.stringify({ id, status: "revoked" }),
+      });
+
+      if (!response.ok) throw new Error("Não foi possível revogar a fonte.");
+
+      setSources((current) => current.filter((s) => s.id !== id));
+      setExpandedEndpointIds((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível revogar a fonte.");
+    } finally {
+      setRevokingIds((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
+    }
+  }
+
   async function createSource() {
     setCreating(true);
     setError(null);
@@ -182,10 +200,7 @@ Importante:
 
       const response = await fetch("/api/sales-sources", {
         method: "POST",
-        headers: {
-          "content-type": "application/json",
-          ...authHeaders,
-        },
+        headers: { "content-type": "application/json", ...authHeaders },
         body: JSON.stringify({
           source_type: "custom",
           provider: "custom",
@@ -210,175 +225,76 @@ Importante:
 
   return (
     <section className="rounded-2xl border border-[#514532]/70 bg-[#171615]/80 p-5">
-      <div>
-        <p className="text-xs uppercase tracking-[0.16em] text-[#D5C4AB]/60">
-          {setupCopy.eyebrow}
-        </p>
-        <h2 className="mt-2 text-xl font-semibold text-[#E5E2E1]">
-          {setupCopy.title}
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#D5C4AB]/80">
-          {setupCopy.description}
-        </p>
-      </div>
 
-      <div className="mt-5 grid gap-3 md:grid-cols-3">
-        {setupCopy.paths.map((path) => {
-          const isSelected = selectedPath === path.id;
-
-          return (
-            <button
-              key={path.id}
-              type="button"
-              onClick={() => setSelectedPath(path.id)}
-              className={`rounded-2xl border p-4 text-left transition-colors ${
-                isSelected
-                  ? "border-[#FFB800]/70 bg-[#FFB800]/10"
-                  : "border-[#514532]/60 bg-[#111]/70 hover:border-[#6B5B43]"
-              }`}
-            >
-              <span className="block text-base font-semibold text-[#E5E2E1]">
-                {path.title}
-              </span>
-              <span className="mt-2 block text-sm leading-5 text-[#D5C4AB]/75">
-                {path.description}
-              </span>
-              <span className="mt-3 block text-xs text-[#D5C4AB]/60">
-                {path.examples}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <button
-        type="button"
-        onClick={() => setSelectedPath("technical")}
-        className="mt-4 text-sm text-[#D5C4AB]/75 underline underline-offset-4 transition-colors hover:text-[#E5E2E1]"
-      >
-        {setupCopy.technicalLinkLabel}
-      </button>
-
-      {selectedPath ? (
-        <div className="mt-5 rounded-2xl border border-[#514532]/60 bg-[#111]/70 p-4">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <h3 className="text-base font-semibold text-[#E5E2E1]">
-                {selectedPath === "technical"
-                  ? setupCopy.technicalTitle
-                  : selectedSalesPath?.actionTitle ?? setupCopy.actionTitle}
-              </h3>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-[#D5C4AB]/75">
-                {selectedPath === "technical"
-                  ? setupCopy.technicalDescription
-                  : selectedSalesPath?.actionDescription ?? setupCopy.actionDescription}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={createSource}
-              disabled={creating}
-              className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#271900] transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {creating ? setupCopy.creatingLabel : setupCopy.createLabel}
-            </button>
-          </div>
-
-          <ol className="mt-5 grid gap-3 text-sm text-[#EDE7DA] sm:grid-cols-2">
-            {setupCopy.steps.map((step, index) => (
-              <li key={step} className="flex items-start gap-3 rounded-xl bg-[#0B0B0B]/70 p-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#FFB800]/30 text-xs font-semibold text-[#FFDCA1]">
-                  {index + 1}
-                </span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
+      {/* Header + CTA */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 className="text-lg font-semibold text-[#E5E2E1]">Fonte de vendas</h2>
+          <p className="mt-1 text-sm leading-6 text-[#D5C4AB]/65">
+            Envie pedidos confirmados ao Origem Ads via webhook.
+          </p>
         </div>
-      ) : null}
+        <button
+          type="button"
+          onClick={createSource}
+          disabled={creating}
+          className="shrink-0 self-start rounded-xl bg-[#FFB800] px-5 py-2.5 text-sm font-semibold text-[#271900] transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {creating ? setupCopy.creatingLabel : setupCopy.createLabel}
+        </button>
+      </div>
 
+      {/* Erro */}
       {error ? (
-        <div className="mt-4 rounded-xl border border-amber-400/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => void loadSources()}
-              className="rounded-lg border border-amber-300/30 px-3 py-1 text-xs font-semibold text-amber-100"
-            >
-              {setupCopy.retryLabel}
-            </button>
-          </div>
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-amber-400/15 bg-amber-500/8 px-4 py-3 text-sm text-amber-200">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void loadSources()}
+            className="shrink-0 rounded-lg border border-amber-300/25 px-3 py-1 text-xs font-semibold"
+          >
+            {setupCopy.retryLabel}
+          </button>
         </div>
       ) : null}
 
+      {/* Token recém-criado */}
       {createdSecret ? (
-        <div className="mt-5 rounded-2xl border border-[#FFB800]/25 bg-[#FFB800]/10 p-4">
-          <p className="text-sm font-semibold text-[#FFDCA1]">
-            {setupCopy.createdTitle}
-          </p>
-          <p className="mt-2 text-sm leading-6 text-[#EDE7DA]">
-            {setupCopy.tokenWarning}
-          </p>
-
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-5 rounded-2xl border border-[#FFB800]/20 bg-[#FFB800]/8 p-4">
+          <p className="text-sm font-semibold text-[#FFDCA1]">{setupCopy.createdTitle}</p>
+          <p className="mt-1 text-sm text-[#EDE7DA]/75">{setupCopy.tokenWarning}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => void copyValue("instructions", instructionsText)}
               className="rounded-xl bg-[#FFB800] px-4 py-2 text-sm font-semibold text-[#271900]"
             >
-              {copiedKey === "instructions"
-                ? setupCopy.copiedLabel
-                : setupCopy.copyInstructionsLabel}
+              {copiedKey === "instructions" ? setupCopy.copiedLabel : setupCopy.copyInstructionsLabel}
             </button>
-
             <button
               type="button"
-              onClick={() => setShowTechnicalDetails((current) => !current)}
+              onClick={() => setShowTechnicalDetails((c) => !c)}
               className="rounded-xl border border-[#514532]/70 px-4 py-2 text-sm text-[#E5E2E1]"
             >
-              {showTechnicalDetails
-                ? setupCopy.hideTechnicalDetailsLabel
-                : setupCopy.showTechnicalDetailsLabel}
+              {showTechnicalDetails ? setupCopy.hideTechnicalDetailsLabel : setupCopy.showTechnicalDetailsLabel}
             </button>
           </div>
         </div>
       ) : null}
 
+      {/* Detalhes técnicos */}
       {createdSecret && showTechnicalDetails ? (
-        <div className="mt-5 grid gap-3 rounded-xl border border-[#514532]/60 bg-[#111]/70 p-4">
-          <CopyField
-            label={setupCopy.endpointLabel}
-            value={endpoint}
-            copyKey="endpoint"
-            copiedKey={copiedKey}
-            onCopy={copyValue}
-          />
-          <CopyField
-            label={setupCopy.headerLabel}
-            value="X-Origem-Source-Token"
-            copyKey="header"
-            copiedKey={copiedKey}
-            onCopy={copyValue}
-          />
-          <CopyField
-            label={setupCopy.tokenLabel}
-            value={createdSecret}
-            copyKey="token"
-            copiedKey={copiedKey}
-            onCopy={copyValue}
-          />
-
-          <div className="rounded-lg border border-[#514532]/60 bg-[#080808] p-3">
+        <div className="mt-4 grid gap-2 rounded-xl border border-[#514532]/50 bg-[#111]/70 p-4">
+          <CopyField label={setupCopy.endpointLabel} value={endpoint} copyKey="endpoint" copiedKey={copiedKey} onCopy={copyValue} />
+          <CopyField label={setupCopy.headerLabel} value="X-Origem-Source-Token" copyKey="header" copiedKey={copiedKey} onCopy={copyValue} />
+          <CopyField label={setupCopy.tokenLabel} value={createdSecret} copyKey="token" copiedKey={copiedKey} onCopy={copyValue} />
+          <div className="rounded-lg border border-[#514532]/50 bg-[#080808] p-3">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-xs uppercase tracking-[0.16em] text-[#D5C4AB]/60">
-                {setupCopy.payloadLabel}
-              </p>
+              <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/50">{setupCopy.payloadLabel}</p>
               <button
                 type="button"
                 onClick={() => void copyValue("payload", payloadExample)}
-                className="rounded-lg border border-[#514532]/70 px-3 py-1 text-xs text-[#E5E2E1]"
+                className="rounded-lg border border-[#514532]/60 px-3 py-1 text-xs text-[#E5E2E1]"
               >
                 {copiedKey === "payload" ? setupCopy.copiedLabel : setupCopy.copyLabel}
               </button>
@@ -386,40 +302,116 @@ Importante:
             <pre className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#050505] p-3 text-xs leading-5 text-[#EDE7DA]">
               {payloadExample}
             </pre>
-            <p className="mt-3 text-xs leading-5 text-[#D5C4AB]/60">
-              <strong className="text-[#D5C4AB]/80">tracking_id</strong> aceita UUID puro ou{" "}
-              <code className="text-[#FFDCA1]">trk:&lt;uuid&gt;</code>. O código{" "}
-              <code className="text-[#D5C4AB]/80">OA-XXXXX</code> não é aceito aqui — use o
-              tracking_id técnico gerado pelo link após um clique real. Não use código inventado.
+            <p className="mt-2 text-xs leading-5 text-[#D5C4AB]/50">
+              <strong className="text-[#D5C4AB]/70">tracking_id</strong> aceita UUID puro ou{" "}
+              <code className="text-[#FFDCA1]">trk:&lt;uuid&gt;</code>. Não use o código{" "}
+              <code className="text-[#D5C4AB]/65">OA-XXXXX</code> — use o tracking_id do link após um clique real.
             </p>
           </div>
         </div>
       ) : null}
 
-      <div className="mt-5 rounded-2xl border border-[#514532]/60 bg-[#111]/70 p-4">
-        <p className="text-sm font-semibold text-[#E5E2E1]">
+      {/* Lista de fontes */}
+      <div className="mt-6 border-t border-[#514532]/25 pt-5">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#D5C4AB]/40">
           {setupCopy.existingTitle}
         </p>
 
         {loading ? (
-          <p className="mt-3 text-sm text-[#D5C4AB]/70">{setupCopy.loadingLabel}</p>
+          <p className="mt-3 text-sm text-[#D5C4AB]/45">{setupCopy.loadingLabel}</p>
         ) : sources.length === 0 ? (
-          <p className="mt-3 text-sm text-[#D5C4AB]/70">{setupCopy.emptyState}</p>
+          <p className="mt-3 text-sm text-[#D5C4AB]/45">{setupCopy.emptyState}</p>
         ) : (
-          <div className="mt-3 space-y-3">
-            {sources.map((source) => (
-              <div key={source.id} className="rounded-xl border border-[#514532]/50 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-[#E5E2E1]">{source.name}</p>
-                  <span className="rounded-full border border-[#FFB800]/20 px-2 py-1 text-xs text-[#FFDCA1]">
-                    {formatStatus(source.status)}
-                  </span>
+          <div className="mt-2 divide-y divide-[#514532]/20">
+            {sources.map((source) => {
+              const isExpanded = expandedEndpointIds.has(source.id);
+              const isRevoking = revokingIds.has(source.id);
+              const createdAt = source.created_at
+                ? new Date(source.created_at).toLocaleDateString("pt-BR", {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                  })
+                : null;
+
+              return (
+                <div key={source.id} className="py-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-[#E5E2E1]">{source.name}</p>
+                      {createdAt ? (
+                        <p className="mt-0.5 text-xs text-[#D5C4AB]/40">Criado em {createdAt}</p>
+                      ) : null}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-xs ${
+                          source.status === "active"
+                            ? "border-emerald-400/20 text-emerald-400"
+                            : "border-[#514532]/40 text-[#D5C4AB]/45"
+                        }`}
+                      >
+                        {formatStatus(source.status)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleEndpoint(source.id)}
+                        className="rounded-lg border border-[#514532]/55 px-2.5 py-1 text-xs text-[#D5C4AB]/60 transition-colors hover:border-[#6B5B43] hover:text-[#E5E2E1]"
+                      >
+                        {isExpanded ? "Ocultar" : "Endpoint"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void revokeSource(source.id)}
+                        disabled={isRevoking}
+                        className="rounded-lg border border-red-400/15 px-2.5 py-1 text-xs text-red-400/60 transition-colors hover:border-red-400/30 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {isRevoking ? "..." : "Revogar"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {isExpanded ? (
+                    <div className="mt-3 space-y-2 rounded-lg border border-[#514532]/35 bg-[#0A0A0A]/80 p-3">
+                      <div>
+                        <p className="text-xs uppercase tracking-[0.12em] text-[#D5C4AB]/40">Endpoint</p>
+                        <div className="mt-1 flex items-center gap-2">
+                          <code className="flex-1 break-all text-xs text-[#EDE7DA]/85">
+                            {`${origin || "https://origemads.com.br"}/api/webhooks/sale?provider=custom`}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void copyValue(
+                                `ep-${source.id}`,
+                                `${origin || "https://origemads.com.br"}/api/webhooks/sale?provider=custom`
+                              )
+                            }
+                            className="shrink-0 rounded-lg border border-[#514532]/60 px-2 py-1 text-xs text-[#E5E2E1]"
+                          >
+                            {copiedKey === `ep-${source.id}` ? "Copiado" : "Copiar"}
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase tracking-[0.12em] text-[#D5C4AB]/40">Header</p>
+                        <div className="mt-1 flex items-center gap-2">
+                          <code className="flex-1 text-xs text-[#EDE7DA]/85">X-Origem-Source-Token</code>
+                          <button
+                            type="button"
+                            onClick={() => void copyValue(`hd-${source.id}`, "X-Origem-Source-Token")}
+                            className="shrink-0 rounded-lg border border-[#514532]/60 px-2 py-1 text-xs text-[#E5E2E1]"
+                          >
+                            {copiedKey === `hd-${source.id}` ? "Copiado" : "Copiar"}
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-xs text-[#D5C4AB]/40">{setupCopy.savedTokenUnavailable}</p>
+                    </div>
+                  ) : null}
                 </div>
-                <p className="mt-2 text-xs leading-5 text-[#D5C4AB]/65">
-                  {setupCopy.savedTokenUnavailable}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -443,7 +435,7 @@ function CopyField({
   return (
     <div className="rounded-lg border border-[#514532]/60 bg-[#0B0B0B]/70 p-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs uppercase tracking-[0.16em] text-[#D5C4AB]/60">{label}</p>
+        <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/50">{label}</p>
         <button
           type="button"
           onClick={() => void onCopy(copyKey, value)}
@@ -456,6 +448,3 @@ function CopyField({
     </div>
   );
 }
-
-
-

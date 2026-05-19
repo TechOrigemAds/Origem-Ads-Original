@@ -160,28 +160,21 @@ export default async function ConnectAdsPage({
         <ProductNav />
 
         <section className="rounded-3xl border border-[#514532]/70 bg-[linear-gradient(180deg,#131313_0%,#0E0E0E_100%)] p-8 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
-          <div className="max-w-3xl">
-            <h1 className="mt-3 text-3xl font-semibold text-[#E5E2E1] sm:text-4xl">
-              {copy.title}
+          <div className="max-w-xl">
+            <h1 className="mt-2 text-2xl font-semibold text-[#E5E2E1]">
+              Conecte suas vendas reais
             </h1>
-            <p className="mt-3 text-sm leading-7 text-[#D5C4AB]/80">
-              {copy.subtitle}
+            <p className="mt-1.5 text-sm leading-6 text-[#D5C4AB]/60">
+              Crie uma fonte, copie os dados e envie pedidos confirmados ao Origem Ads.
             </p>
           </div>
 
-          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,0.9fr)]">
+          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
             <div className="space-y-6">
               <SalesSourceSetup />
 
               <section>
-                <h2 className="text-lg font-semibold text-[#E5E2E1]">
-                  {copy.mediaSectionTitle}
-                </h2>
-                <p className="mt-1 text-sm leading-6 text-[#D5C4AB]/75">
-                  {copy.mediaSectionDescription}
-                </p>
-
-                <div className="mt-3 space-y-3">
+                <div className="space-y-3">
                   <form action="/api/connect/meta/auth" method="get">
                     <button
                       type="submit"
@@ -278,119 +271,76 @@ export default async function ConnectAdsPage({
               ) : null}
             </div>
 
-            <aside className="rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/70 p-5">
-              <p className="text-xs uppercase tracking-[0.16em] text-[#D5C4AB]/60">
-                {statusContent.eyebrow}
-              </p>
-              <h2 className="mt-2 text-xl font-semibold text-[#E5E2E1]">
-                {statusContent.title}
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-[#D5C4AB]/80">
-                {statusContent.body}
-              </p>
-
+            <aside className="self-start rounded-2xl border border-[#514532]/70 bg-[#1C1B1B]/70 p-4">
               {hasConnectedProvider ? (
-                <div className="mt-5 space-y-4">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.16em] text-[#D5C4AB]/60">
-                      {copy.connectedProvidersLabel}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {connectedProviders.map((provider) => (
-                        <span
-                          key={provider}
-                          className="rounded-full border border-[#FFB800]/20 bg-[#FFB800]/10 px-3 py-1 text-xs font-semibold text-[#FFDCA1]"
-                        >
-                          {copy.providers[provider].title}
-                        </span>
-                      ))}
-                    </div>
+                <div className="space-y-3">
+                  <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/45">
+                    {copy.connectedProvidersLabel}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {connectedProviders.map((provider) => (
+                      <span
+                        key={provider}
+                        className="rounded-full border border-[#FFB800]/20 bg-[#FFB800]/10 px-2.5 py-0.5 text-xs font-medium text-[#FFDCA1]"
+                      >
+                        {copy.providers[provider].title}
+                      </span>
+                    ))}
                   </div>
 
                   {summary ? (
-                    <div className="grid gap-3 rounded-xl border border-[#514532]/60 bg-[#151515] p-4 text-sm text-[#EDE7DA]">
-                      <div className="flex items-center justify-between gap-4">
-                        <span>{copy.summaryLabels.connectedProvidersCount}</span>
-                        <strong className="text-[#F7F3EE]">
-                          {connectedProviders.length}
-                        </strong>
-                      </div>
+                    <div className="grid gap-2 rounded-xl border border-[#514532]/45 bg-[#151515] p-3 text-xs text-[#EDE7DA]">
                       {summary.inventory.campaignsFound > 0 ? (
-                        <div className="flex items-center justify-between gap-4">
-                          <span>{copy.summaryLabels.campaignsFound}</span>
-                          <strong className="text-[#F7F3EE]">
-                            {summary.inventory.campaignsFound}
-                          </strong>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-[#D5C4AB]/65">{copy.summaryLabels.campaignsFound}</span>
+                          <strong>{summary.inventory.campaignsFound}</strong>
                         </div>
                       ) : null}
                       {summary.inventory.adsFound > 0 ? (
-                        <div className="flex items-center justify-between gap-4">
-                          <span>{copy.summaryLabels.adsFound}</span>
-                          <strong className="text-[#F7F3EE]">
-                            {summary.inventory.adsFound}
-                          </strong>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-[#D5C4AB]/65">{copy.summaryLabels.adsFound}</span>
+                          <strong>{summary.inventory.adsFound}</strong>
                         </div>
                       ) : null}
                       {summary.binding.matchedOrigins > 0 ? (
-                        <div className="flex items-center justify-between gap-4">
-                          <span>{copy.summaryLabels.matchedOrigins}</span>
-                          <strong className="text-[#F7F3EE]">
-                            {summary.binding.matchedOrigins}
-                          </strong>
-                        </div>
-                      ) : null}
-                      {summary.binding.unmatchedCampaigns > 0 ? (
-                        <div className="flex items-center justify-between gap-4">
-                          <span>{copy.summaryLabels.unmatchedCampaigns}</span>
-                          <strong className="text-[#F7F3EE]">
-                            {summary.binding.unmatchedCampaigns}
-                          </strong>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-[#D5C4AB]/65">{copy.summaryLabels.matchedOrigins}</span>
+                          <strong>{summary.binding.matchedOrigins}</strong>
                         </div>
                       ) : null}
                     </div>
                   ) : null}
 
                   {summary?.warnings?.length ? (
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       {summary.warnings.map((warning) => (
                         <p
                           key={warning}
-                          className="rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-100"
+                          className="rounded-lg border border-amber-400/15 bg-amber-400/8 px-3 py-2 text-xs text-amber-200"
                         >
                           {copy.warnings[warning]}
                         </p>
                       ))}
                     </div>
                   ) : null}
+
+                  {primaryCta?.label ? (
+                    <Link
+                      href={primaryCta.href}
+                      className="block rounded-xl bg-[#FFB800] px-4 py-2 text-center text-sm font-semibold text-[#271900]"
+                    >
+                      {primaryCta.label}
+                    </Link>
+                  ) : null}
                 </div>
-              ) : (
-                <ul className="mt-5 space-y-3 text-sm text-[#EDE7DA]">
-                  {copy.pendingSteps.map((step) => (
-                    <li key={step} className="flex items-start gap-3">
-                      <span className="mt-2 h-1.5 w-1.5 rounded-full bg-[#FFB800]" />
-                      <span>{step}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              ) : null}
 
-              <div className="mt-5 flex flex-col gap-3">
-                {primaryCta?.label ? (
-                  <Link
-                    href={primaryCta.href}
-                    className="rounded-xl bg-[#FFB800] px-4 py-2 text-center text-sm font-semibold text-[#271900]"
-                  >
-                    {primaryCta.label}
-                  </Link>
-                ) : null}
-
-                <Link
-                  href="/help"
-                  className="rounded-xl border border-[#514532]/70 px-4 py-2 text-center text-sm text-[#E5E2E1]"
-                >
-                  {copy.secondaryCtaLabel}
-                </Link>
-              </div>
+              <Link
+                href="/help"
+                className={`block rounded-xl border border-[#514532]/60 px-4 py-2 text-center text-sm text-[#D5C4AB]/75 transition-colors hover:border-[#6B5B43] hover:text-[#E5E2E1] ${hasConnectedProvider ? "mt-3" : ""}`}
+              >
+                {copy.secondaryCtaLabel}
+              </Link>
             </aside>
           </div>
         </section>
