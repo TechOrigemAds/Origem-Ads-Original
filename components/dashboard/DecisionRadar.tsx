@@ -34,16 +34,6 @@ export default function DecisionRadar({
         zoneKey as keyof typeof dashboardCopy.radarZoneLabels
       ] ?? zoneKey,
     count: zones[zoneKey] ?? 0,
-    actionLabel:
-      dashboardCopy.decisionLabels[
-        zoneKey === "money_leak"
-          ? "PAUSE"
-          : zoneKey === "losing_money"
-            ? "ADJUST"
-            : zoneKey === "keep_watching"
-              ? "OBSERVE"
-              : "SCALE"
-      ] ?? "",
   }));
 
   return (

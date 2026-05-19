@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dismissDashboardHandoffAction } from "@/app/dashboard/actions";
 import { ActivationCard } from "@/components/dashboard/ActivationCard";
-import DecisionBanner from "@/components/dashboard/DecisionBanner";
 import DecisionRadar from "@/components/dashboard/DecisionRadar";
 import DecisionTable from "@/components/dashboard/DecisionTable";
 import InsightFeed from "@/components/dashboard/InsightFeed";
@@ -684,7 +683,6 @@ export default function DashboardClient({
                   </div>
                 </section>
 
-                <DecisionBanner decisionBanner={viewModel.decisionBanner} />
               </section>
             ) : null}
 

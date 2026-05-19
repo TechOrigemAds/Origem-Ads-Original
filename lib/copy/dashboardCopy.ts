@@ -131,8 +131,8 @@ export const dashboardCopy = {
   },
   sections: {
     radar: {
-      eyebrow: sharedCopy.actions.whatNow,
-      title: "Comece pelo que pede atenção",
+      eyebrow: "",
+      title: "",
       hint: "",
       clearFilterLabel: "Limpar filtro",
     },
