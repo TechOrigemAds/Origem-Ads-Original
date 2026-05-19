@@ -30,6 +30,16 @@ const payloadExample = `{
   "currency": "BRL"
 }`;
 
+const manualWebhookCurlExample = `curl -X POST "$APP_URL/api/webhooks/sale?provider=custom" \\
+  -H "Content-Type: application/json" \\
+  -H "X-Origem-Source-Token: <oa_src_...>" \\
+  -d '{
+    "tracking_id": "<uuid-real-ou-trk:uuid-real>",
+    "external_order_id": "test-<referencia-unica>",
+    "revenue": 1.00,
+    "currency": "BRL"
+  }'`;
+
 function getErrorText(response: Response): string {
   if (response.status === 401 || response.status === 403) {
     return "Entre na sua conta para criar a fonte.";
@@ -310,6 +320,34 @@ Importante:
           </div>
         </div>
       ) : null}
+
+      <div className="mt-5 rounded-2xl border border-[#514532]/45 bg-[#10100F]/80 p-4">
+        <p className="text-sm font-semibold text-[#E5E2E1]">Teste manual do webhook</p>
+        <div className="mt-2 space-y-2 text-xs leading-5 text-[#D5C4AB]/72">
+          <p>Este teste envia uma venda real para o pipeline canônico (orders, attribution_results, Radar e dashboard).</p>
+          <p>Use preferencialmente tenant e link de teste para reduzir impacto em métricas reais.</p>
+          <p>O tracking_id precisa nascer de um clique real em link rastreável e deve ser UUID ou trk:&lt;uuid&gt;.</p>
+          <p>O token da sales source aparece apenas na criação. Se perdeu o token, crie/rotacione a fonte para gerar novo token.</p>
+          <p>O código OA-XXXXX não serve para webhook custom.</p>
+          <p>Não existe isolamento forte de métricas neste teste manual.</p>
+          <p>Se o webhook responder ok/queued, a venda foi aceita para processamento. A leitura no Radar pode levar alguns instantes e depende do pipeline.</p>
+        </div>
+        <div className="mt-3 rounded-lg border border-[#514532]/50 bg-[#080808] p-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/50">curl manual (copiável)</p>
+            <button
+              type="button"
+              onClick={() => void copyValue("manual-curl", manualWebhookCurlExample)}
+              className="rounded-lg border border-[#514532]/60 px-3 py-1 text-xs text-[#E5E2E1]"
+            >
+              {copiedKey === "manual-curl" ? setupCopy.copiedLabel : setupCopy.copyLabel}
+            </button>
+          </div>
+          <pre className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#050505] p-3 text-xs leading-5 text-[#EDE7DA]">
+            {manualWebhookCurlExample}
+          </pre>
+        </div>
+      </div>
 
       {/* Lista de fontes */}
       <div className="mt-6 border-t border-[#514532]/25 pt-5">

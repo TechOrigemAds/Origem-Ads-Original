@@ -858,7 +858,7 @@ export default function TrackingLinkDetailPage() {
                         </button>
                       </div>
                       <p className="mt-2 text-xs leading-5 text-[#D5C4AB]/58">
-                        Use este tracking_id em integrações automáticas. Para código OA, use o registro manual.
+                        Use este tracking_id apenas para integrações e webhook custom. Ele nasce depois de um clique real no link rastreável. Para código OA, use o registro manual.
                       </p>
                     </div>
                     <TimelineItem
@@ -890,4 +890,3 @@ export default function TrackingLinkDetailPage() {
     </main>
   );
 }
-
