@@ -322,22 +322,37 @@ Importante:
       ) : null}
 
       <div className="mt-5 rounded-lg border border-[#514532]/40 bg-[#0B0B0B]/60 p-3">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/45">Testar via curl</p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/45">Teste manual</p>
+            <p className="mt-1 text-xs leading-5 text-[#D5C4AB]/55">
+              Use um <code className="text-[#D5C4AB]/70">tracking_id</code> real e o token criado no canal.
+            </p>
+          </div>
           <button
             type="button"
             onClick={() => void copyValue("manual-curl", manualWebhookCurlExample)}
-            className="rounded-lg border border-[#514532]/60 px-3 py-1 text-xs text-[#E5E2E1]"
+            className="shrink-0 rounded-lg border border-[#514532]/60 px-3 py-1 text-xs text-[#E5E2E1]"
           >
-            {copiedKey === "manual-curl" ? setupCopy.copiedLabel : setupCopy.copyLabel}
+            {copiedKey === "manual-curl" ? setupCopy.copiedLabel : "Copiar exemplo curl"}
           </button>
         </div>
-        <pre className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#050505] p-3 text-xs leading-5 text-[#EDE7DA]">
-          {manualWebhookCurlExample}
-        </pre>
+
         <p className="mt-2 text-xs text-[#D5C4AB]/40">
-          Use um <code className="text-[#D5C4AB]/60">tracking_id</code> de um clique real no seu link. O token aparece só na criação da fonte.
+          Este teste cria venda real no pipeline.
         </p>
+
+        <details className="mt-3 rounded-lg border border-[#514532]/35 bg-[#080808]/70 p-3">
+          <summary className="cursor-pointer text-xs font-semibold text-[#FFB800] transition hover:text-[#FFD36A]">
+            Ver exemplo curl
+          </summary>
+          <pre className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#050505] p-3 text-xs leading-5 text-[#EDE7DA]">
+            {manualWebhookCurlExample}
+          </pre>
+          <p className="mt-2 text-xs leading-5 text-[#D5C4AB]/45">
+            <code className="text-[#D5C4AB]/65">OA-XXXXX</code> não serve para webhook custom. O Radar pode demorar alguns instantes para refletir.
+          </p>
+        </details>
       </div>
 
       {/* Lista de fontes */}
