@@ -1,5 +1,5 @@
 {
-  "name": "Origem Ads - Venda confirmada via webhook custom",
+  "name": "Origem Ads - Validar conexão e enviar venda confirmada",
   "nodes": [
     {
       "parameters": {},
@@ -51,7 +51,8 @@
       "position": [
         240,
         0
-      ]
+      ],
+      "notes": "Substitua os placeholders por campos reais do sistema externo. tracking_id deve vir de clique real. external_order_id deve ser estável e único. Nunca envie tenant_id."
     },
     {
       "parameters": {
@@ -80,10 +81,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        480,
-        -120
+        520,
+        0
       ],
-      "notes": "Use este node para testar token + tracking_id sem criar venda. Não grava orders nem tracking_events."
+      "notes": "Este é o único node conectado por padrão. Use para testar token + tracking_id sem criar venda. Não grava orders nem tracking_events."
     },
     {
       "parameters": {
@@ -108,14 +109,15 @@
         "options": {}
       },
       "id": "send-confirmed-sale",
-      "name": "Enviar venda confirmada Origem Ads",
+      "name": "Enviar venda confirmada Origem Ads — CONECTAR SÓ APÓS VALIDAR",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        480,
-        120
+        520,
+        220
       ],
-      "notes": "Use este node apenas para venda confirmada. Ele grava no pipeline real do Origem Ads. external_order_id deve ser estável e único; não use Date.now em produção."
+      "disabled": true,
+      "notes": "Desconectado e desativado por padrão. Ative e conecte este node somente depois que 'Validar conexão Origem Ads' retornar sucesso. Este endpoint grava no pipeline real do Origem Ads. external_order_id deve ser estável e único; não use Date.now em produção."
     }
   ],
   "connections": {
@@ -137,11 +139,6 @@
             "node": "Validar conexão Origem Ads",
             "type": "main",
             "index": 0
-          },
-          {
-            "node": "Enviar venda confirmada Origem Ads",
-            "type": "main",
-            "index": 0
           }
         ]
       ]
@@ -160,9 +157,9 @@
       "name": "webhook-sale"
     }
   ],
-  "versionId": "template-safe-sale-webhook-v1",
+  "versionId": "template-safe-sale-webhook-v2",
   "meta": {
     "templateCredsSetupCompleted": false,
-    "description": "Template seguro: valida conexão e envia venda confirmada para o webhook custom do Origem Ads. Substitua placeholders por campos reais. Nunca envie tenant_id, OA-XXXXX ou tracking_id inventado."
+    "description": "Template seguro: por padrão só valida conexão no endpoint validate-only. O node de venda real fica desativado e desconectado até revisão humana. Substitua placeholders por campos reais. Nunca envie tenant_id, OA-XXXXX ou tracking_id inventado."
   }
 }
