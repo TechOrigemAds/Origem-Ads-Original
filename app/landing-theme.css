@@ -1,3 +1,8 @@
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 72px;
+}
+
 :root {
   --oa-surface-lowest: #0e0e0e;
   --oa-surface: #131313;

@@ -55,12 +55,10 @@ export default function HowItWorksSection() {
   return (
     <section id="como-funciona" className="relative px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <div
-        className="mx-auto max-w-[1120px] overflow-hidden rounded-[30px] border px-5 py-7 sm:px-8 lg:px-10"
+        className="mx-auto max-w-[1120px] overflow-hidden px-5 py-7 sm:px-8 lg:px-10"
         style={{
-          borderColor: "rgba(255,255,255,0.08)",
           background:
-            "linear-gradient(180deg, rgba(24,24,27,0.94) 0%, rgba(9,9,11,0.98) 100%)",
-          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.03)",
+            "linear-gradient(180deg, rgba(24,24,27,0.52) 0%, rgba(9,9,11,0.28) 100%)",
         }}
       >
         <Reveal>
