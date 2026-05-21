@@ -1,0 +1,168 @@
+{
+  "name": "Origem Ads - Venda confirmada via webhook custom",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "tracking-id",
+              "name": "tracking_id",
+              "value": "={{ $json.tracking_id || '<TRACKING_ID_REAL_DO_CLIQUE>' }}",
+              "type": "string"
+            },
+            {
+              "id": "external-order-id",
+              "name": "external_order_id",
+              "value": "={{ $json.external_order_id || '<ID_ESTAVEL_DO_PEDIDO>' }}",
+              "type": "string"
+            },
+            {
+              "id": "revenue",
+              "name": "revenue",
+              "value": "={{ Number($json.revenue || 197) }}",
+              "type": "number"
+            },
+            {
+              "id": "currency",
+              "name": "currency",
+              "value": "={{ $json.currency || 'BRL' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "prepare-payload",
+      "name": "Preparar payload Origem Ads",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://origemads.com.br/api/webhooks/sale/validate?provider=custom",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Origem-Source-Token",
+              "value": "<ORIGEM_ADS_SOURCE_TOKEN>"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"tracking_id\": $json.tracking_id,\n  \"external_order_id\": $json.external_order_id,\n  \"revenue\": $json.revenue,\n  \"currency\": $json.currency\n}",
+        "options": {}
+      },
+      "id": "validate-connection",
+      "name": "Validar conexão Origem Ads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        -120
+      ],
+      "notes": "Use este node para testar token + tracking_id sem criar venda. Não grava orders nem tracking_events."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://origemads.com.br/api/webhooks/sale?provider=custom",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Origem-Source-Token",
+              "value": "<ORIGEM_ADS_SOURCE_TOKEN>"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"tracking_id\": $json.tracking_id,\n  \"external_order_id\": $json.external_order_id,\n  \"revenue\": $json.revenue,\n  \"currency\": $json.currency\n}",
+        "options": {}
+      },
+      "id": "send-confirmed-sale",
+      "name": "Enviar venda confirmada Origem Ads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        120
+      ],
+      "notes": "Use este node apenas para venda confirmada. Ele grava no pipeline real do Origem Ads. external_order_id deve ser estável e único; não use Date.now em produção."
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Preparar payload Origem Ads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar payload Origem Ads": {
+      "main": [
+        [
+          {
+            "node": "Validar conexão Origem Ads",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Enviar venda confirmada Origem Ads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "origem-ads"
+    },
+    {
+      "name": "webhook-sale"
+    }
+  ],
+  "versionId": "template-safe-sale-webhook-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Template seguro: valida conexão e envia venda confirmada para o webhook custom do Origem Ads. Substitua placeholders por campos reais. Nunca envie tenant_id, OA-XXXXX ou tracking_id inventado."
+  }
+}
