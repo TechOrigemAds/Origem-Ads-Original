@@ -161,6 +161,53 @@ Formato recomendado para Q&A read-only:
 - ou prompt mínimo para Codex, se precisar implementar
 ---
 
+
+<!-- CODEGRAPH_MCP_DISCIPLINE -->
+
+## CodeGraph / MCP discipline
+
+Este projeto usa **CodeGraph via MCP** como mapa semântico local da codebase.
+
+Quando estiver operando dentro do VS Code, Claude Code, Copilot Agent, Codex CLI ou qualquer agente com acesso ao MCP, use CodeGraph antes de investigação manual ampla.
+
+CodeGraph deve ser tratado como ferramenta de diagnóstico, não como fonte absoluta de verdade.
+
+A ordem correta é:
+
+1. consultar CodeGraph para localizar símbolos, arquivos, dependências e relações
+2. identificar arquivos provavelmente relevantes
+3. abrir somente os arquivos necessários
+4. confirmar comportamento real no código
+5. só então propor ou aplicar mudanças
+
+Use CodeGraph especialmente para:
+- localizar funções, componentes, hooks, rotas e serviços
+- mapear callers/callees antes de alterar código crítico
+- entender impacto de mudanças em tracking, attribution, radar, tenant, billing, auth, preview/paywall e dashboard gates
+- detectar dependências indiretas antes de refatorar
+- evitar leitura aleatória e excessiva de arquivos
+- reduzir suposição sobre onde a lógica realmente vive
+
+Regras:
+1. Não use busca manual ampla antes de consultar o grafo quando a tarefa envolver arquitetura, fluxo ou impacto.
+2. Não assuma que uma relação existe só porque CodeGraph sugeriu; confirme no arquivo real.
+3. Não edite código crítico sem antes verificar impacto.
+4. Se CodeGraph e o código aberto entrarem em conflito, o código real prevalece.
+5. Se o índice parecer desatualizado, rode `codegraph status` antes de continuar.
+6. Se a mudança tocar tracking spine, tenant, attribution, `/api/radar`, billing ou preview/paywall, trate como área sensível.
+7. Use CodeGraph para restringir escopo, não para justificar refactor amplo.
+8. Não declare sucesso com base apenas no grafo; sucesso exige validação executável.
+
+Comandos locais úteis:
+
+- `codegraph status`
+- `codegraph init -i`
+- `codegraph serve --mcp`
+
+O índice local fica em `.codegraph/` e não deve ser versionado.
+
+<!-- /CODEGRAPH_MCP_DISCIPLINE -->
+
 ## Primary objective right now
 A prioridade máxima atual é fazer o tracking funcionar de forma comprovável.
 
