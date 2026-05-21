@@ -25,6 +25,14 @@ export default function LandingNavbar() {
             Planos
           </a>
 
+          <a
+            href="#faq"
+            className="text-sm transition-colors hover:text-[var(--oa-text-primary)]"
+            style={{ color: "var(--oa-text-secondary)" }}
+          >
+            FAQ
+          </a>
+
           <Link
             href="/?auth=login"
             data-auth-open="login"
@@ -94,6 +102,15 @@ export default function LandingNavbar() {
               onClick={() => setOpen(false)}
             >
               Planos
+            </a>
+
+            <a
+              href="#faq"
+              className="text-sm transition-colors hover:text-[var(--oa-text-primary)]"
+              style={{ color: "var(--oa-text-secondary)" }}
+              onClick={() => setOpen(false)}
+            >
+              FAQ
             </a>
 
             <Link

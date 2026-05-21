@@ -184,7 +184,7 @@ export default function PricingSection() {
           </div>
         </Reveal>
 
-        <div className="mt-10 grid items-stretch gap-5 lg:grid-cols-[1.34fr_1fr]">
+        <div className="mt-10 grid items-stretch gap-5 lg:grid-cols-[1.2fr_1fr]">
           <Reveal className="h-full">
             <article
               className="relative flex h-full flex-col overflow-visible rounded-[24px] border p-7 sm:p-8 lg:p-[34px]"
@@ -197,17 +197,6 @@ export default function PricingSection() {
                   "0 22px 60px rgba(0,0,0,0.34), inset 0 1px 0 color-mix(in srgb, var(--oa-spotlight) 36%, transparent)",
               }}
             >
-              <div
-                className="absolute left-7 top-0 -translate-y-1/2 rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] sm:left-8 lg:left-[34px]"
-                style={{
-                  background: "var(--oa-amber)",
-                  color: "var(--oa-on-primary)",
-                  boxShadow: "0 8px 20px rgba(0,0,0,0.24)",
-                }}
-              >
-                Mais escolhido
-              </div>
-
               <h3
                 className="font-[var(--font-landing-display)] text-[2.35rem] font-extrabold leading-[0.94] tracking-[-0.05em] lg:text-[3rem]"
                 style={{ color: "var(--oa-amber)" }}
@@ -260,9 +249,10 @@ export default function PricingSection() {
               <ul className="mt-7 space-y-4">
                 {[
                   "7 dias grátis",
-                  "Até 10 links ativos",
-                  "Veja cedo o que está queimando dinheiro",
-                  "Saiba o que pausar, ajustar ou escalar",
+                  "Até 10 anúncios ativos",
+                  "Radar de desempenho",
+                  "Veja quais anúncios geram vendas",
+                  "Identifique desperdícios rapidamente",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
                     <span
@@ -272,7 +262,7 @@ export default function PricingSection() {
                           "color-mix(in srgb, var(--oa-primary) 36%, transparent)",
                         background:
                           "color-mix(in srgb, var(--oa-primary) 8%, transparent)",
-                        color: "var(--oa-amber)",
+                        color: "var(--oa-primary)",
                       }}
                     >
                       <CheckIcon />
@@ -317,26 +307,25 @@ export default function PricingSection() {
             <article
               className="flex h-full flex-col rounded-[21px] border p-7 sm:p-8 lg:p-[34px]"
               style={{
-                borderColor:
-                  "color-mix(in srgb, var(--oa-outline-variant) 62%, transparent)",
+                borderColor: "rgba(255,255,255,0.16)",
                 background:
-                  "linear-gradient(180deg, var(--oa-surface) 0%, var(--oa-surface-lowest) 100%)",
+                  "linear-gradient(180deg, var(--oa-surface-high) 0%, var(--oa-surface) 100%)",
                 boxShadow:
-                  "0 18px 46px rgba(0,0,0,0.30), inset 0 1px 0 color-mix(in srgb, var(--oa-spotlight) 34%, transparent)",
+                  "0 18px 46px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.07)",
               }}
             >
               <h3
-                className="font-[var(--font-landing-display)] text-[1.9rem] font-extrabold leading-[0.96] tracking-[-0.045em] lg:text-[2.65rem]"
-                style={{ color: "var(--oa-text-primary)" }}
+                className="font-[var(--font-landing-display)] text-[2.1rem] font-extrabold leading-[0.96] tracking-[-0.05em] lg:text-[2.9rem]"
+                style={{ color: "var(--oa-primary)" }}
               >
                 Plano Lucro
               </h3>
 
               <p
                 className="mt-2 text-base"
-                style={{ color: "var(--oa-text-secondary)" }}
+                style={{ color: "var(--oa-text-primary)" }}
               >
-                Pra quem quer escalar com mais controle
+                Para escalar com mais controle
               </p>
 
               <div className="mt-8 flex items-end gap-2">
@@ -356,17 +345,18 @@ export default function PricingSection() {
 
               <ul className="mt-9 space-y-5">
                 {[
-                  "Tudo do plano Proteção, mais:",
-                  "Até 30 links ativos",
-                  "Encontre perdas escondidas",
+                  "Tudo do Plano Proteção, mais:",
+                  "Até 30 anúncios ativos",
+                  "Decida com mais segurança",
                   "Suporte prioritário",
-                  "Leituras mais profundas de decisão",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
                     <span
-                      className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
+                      className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
                       style={{
-                        color: "var(--oa-on-surface-variant)",
+                        borderColor: "rgba(255,255,255,0.18)",
+                        background: "rgba(255,255,255,0.05)",
+                        color: "rgba(255,255,255,0.75)",
                       }}
                     >
                       <CheckIcon />
@@ -390,10 +380,11 @@ export default function PricingSection() {
                   onClick={() =>
                     handleSelectPlan("lucro", "Plano Lucro", lucroValue)
                   }
-                  className="inline-flex w-full cursor-pointer items-center justify-center rounded-xl px-6 py-4 text-base font-bold transition-colors transition-transform duration-150 hover:bg-[var(--oa-spotlight)] active:scale-[0.99]"
+                  className="inline-flex w-full cursor-pointer items-center justify-center rounded-xl border px-6 py-4 text-base font-bold transition-colors transition-transform duration-150 active:scale-[0.99]"
                   style={{
-                    background: "var(--oa-surface-high)",
+                    background: "rgba(255,255,255,0.10)",
                     color: "var(--oa-text-primary)",
+                    borderColor: "rgba(255,255,255,0.22)",
                   }}
                 >
                   Escolher Lucro
@@ -404,11 +395,10 @@ export default function PricingSection() {
         </div>
 
         <div
-          className="mx-auto mt-7 flex w-full max-w-[840px] flex-wrap justify-center gap-x-7 gap-y-3 rounded-[20px] px-7 py-4 text-center lg:flex-nowrap"
+          className="mx-auto mt-7 flex w-full max-w-[840px] flex-wrap justify-center gap-x-8 gap-y-3 border-t px-2 py-3 text-center lg:flex-nowrap"
           style={{
-            background:
-              "color-mix(in srgb, var(--oa-surface-high) 56%, transparent)",
-            border: "1px solid color-mix(in srgb, var(--oa-outline-variant) 42%, transparent)",
+            borderColor:
+              "color-mix(in srgb, var(--oa-outline-variant) 34%, transparent)",
           }}
         >
           {[
@@ -419,22 +409,19 @@ export default function PricingSection() {
             <div
               key={item.label}
               className="flex items-center gap-2.5"
-              style={{ color: "var(--oa-text-secondary)" }}
+              style={{ color: "color-mix(in srgb, var(--oa-text-primary) 72%, var(--oa-text-secondary) 28%)" }}
             >
               <span
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border [&>svg]:h-[17px] [&>svg]:w-[17px]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full [&>svg]:h-[18px] [&>svg]:w-[18px]"
                 style={{
-                  borderColor:
-                    "color-mix(in srgb, var(--oa-outline-variant) 54%, transparent)",
-                  background:
-                    "color-mix(in srgb, var(--oa-surface-high) 64%, transparent)",
+                  background: "rgba(255,255,255,0.04)",
                   color:
-                    "color-mix(in srgb, var(--oa-on-surface-variant) 70%, transparent)",
+                    "color-mix(in srgb, var(--oa-text-primary) 74%, var(--oa-on-surface-variant) 26%)",
                 }}
               >
                 {item.icon}
               </span>
-              <span className="text-[12px] font-semibold uppercase tracking-[0.1em]">
+              <span className="text-xs font-semibold uppercase tracking-[0.06em] sm:text-sm">
                 {item.label}
               </span>
             </div>
@@ -444,4 +431,3 @@ export default function PricingSection() {
     </section>
   );
 }
-

@@ -14,6 +14,7 @@ import LandingFooter from "@/components/landing/LandingFooter";
 import LandingNavbar from "@/components/landing/LandingNavbar";
 import LandingAuthModal from "@/components/landing/LandingAuthModal";
 import LandingRadarMock from "@/components/landing/LandingRadarMock";
+import StickyMobileCTA from "@/components/landing/StickyMobileCTA";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -53,23 +54,33 @@ export default async function Home() {
       <div className="relative z-10">
         <HeroSection />
 
-        <section className="relative px-4 pb-6 sm:px-6 lg:px-8 lg:pb-8">
+        <section
+          id="radar"
+          className="relative px-4 pb-6 pt-2 sm:px-6 sm:pt-3 lg:px-8 lg:pb-8 lg:pt-4"
+        >
           <div className="mx-auto max-w-[1200px]">
-            <div className="-mt-2 sm:-mt-3">
+            <div>
               <LandingRadarMock />
             </div>
           </div>
         </section>
 
-        <HowItWorksSection />
-        <PainSection />
+        <div id="como-funciona">
+          <HowItWorksSection />
+        </div>
+        <div id="por-que">
+          <PainSection />
+        </div>
         <PricingSection />
         <FinalCtaSection />
-        <FAQSection />
+        <div id="faq">
+          <FAQSection />
+        </div>
         <LandingFooter />
       </div>
 
       <LandingAuthModal />
+      <StickyMobileCTA />
     </main>
   );
 }
