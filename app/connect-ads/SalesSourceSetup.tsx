@@ -459,23 +459,6 @@ Importante:
           </button>
         </div>
 
-        <div className="rounded-lg border border-[#514532]/35 bg-[#080808]/55 p-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#D5C4AB]/55">
-            Usar com n8n
-          </p>
-          <p className="mt-2 text-xs leading-5 text-[#D5C4AB]/60">
-            Use o n8n só para encaminhar a venda confirmada. Envie{" "}
-            <code className="text-[#D5C4AB]/75">tracking_id</code> real do clique,{" "}
-            <code className="text-[#D5C4AB]/75">external_order_id</code> único,
-            valor e moeda para o webhook custom com o token da fonte. Não use{" "}
-            <code className="text-[#D5C4AB]/75">OA-XXXXX</code> e não invente tracking.
-          </p>
-          <ul className="mt-3 space-y-1.5 text-xs leading-5 text-[#D5C4AB]/50">
-            <li>• Não envie tenant_id no payload.</li>
-            <li>• external_order_id é obrigatório para evitar duplicidade.</li>
-            <li>• O n8n não calcula atribuição e não alimenta o Radar diretamente.</li>
-          </ul>
-        </div>
         <p className="mt-2 text-xs text-[#D5C4AB]/40">
           Este teste cria venda real no pipeline.
         </p>
