@@ -63,6 +63,11 @@ export default function SalesSourceSetup() {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [validateTrackingId, setValidateTrackingId] = useState("");
+  const [validateTokenInput, setValidateTokenInput] = useState("");
+  const [validatingConnection, setValidatingConnection] = useState(false);
+  const [validateSuccessMessage, setValidateSuccessMessage] = useState<string | null>(null);
+  const [validateErrorMessage, setValidateErrorMessage] = useState<string | null>(null);
   const [revokingIds, setRevokingIds] = useState<Set<string>>(new Set());
   const [expandedEndpointIds, setExpandedEndpointIds] = useState<Set<string>>(new Set());
 
@@ -233,6 +238,79 @@ Importante:
     }
   }
 
+  async function handleValidateConnection() {
+    const trackingId = validateTrackingId.trim();
+    const sourceToken = (createdSecret || validateTokenInput).trim();
+
+    setValidateSuccessMessage(null);
+    setValidateErrorMessage(null);
+
+    if (!trackingId) {
+      setValidateErrorMessage("tracking_id não informado.");
+      return;
+    }
+
+    if (!sourceToken) {
+      setValidateErrorMessage("O token só aparece ao criar ou rotacionar o canal.");
+      return;
+    }
+
+    setValidatingConnection(true);
+
+    try {
+      const response = await fetch("/api/webhooks/sale/validate?provider=custom", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-origem-source-token": sourceToken,
+        },
+        body: JSON.stringify({
+          tracking_id: trackingId,
+          external_order_id: `validate-ui-${Date.now()}`,
+          revenue: 1,
+          currency: "BRL",
+        }),
+      });
+
+      if (response.ok) {
+        setValidateSuccessMessage(
+          "Token válido. tracking_id reconhecido. Pronto para receber vendas reais."
+        );
+        return;
+      }
+
+      if (response.status === 400) {
+        setValidateErrorMessage("Confira tracking_id, valor, moeda ou referência do pedido.");
+        return;
+      }
+
+      if (response.status === 401) {
+        setValidateErrorMessage("Token inválido ou ausente.");
+        return;
+      }
+
+      if (response.status === 403) {
+        setValidateErrorMessage(
+          "Este token não pertence ao mesmo tenant do tracking_id ou está inativo."
+        );
+        return;
+      }
+
+      if (response.status === 404) {
+        setValidateErrorMessage(
+          "tracking_id não encontrado. Clique em um link rastreável antes de validar."
+        );
+        return;
+      }
+
+      setValidateErrorMessage("Não foi possível validar agora. Tente novamente.");
+    } catch {
+      setValidateErrorMessage("Não foi possível validar agora. Tente novamente.");
+    } finally {
+      setValidatingConnection(false);
+    }
+  }
+
   return (
     <section className="rounded-2xl border border-[#514532]/70 bg-[#171615]/80 p-5">
 
@@ -322,6 +400,49 @@ Importante:
       ) : null}
 
       <div className="mt-5 rounded-lg border border-[#514532]/40 bg-[#0B0B0B]/60 p-3">
+        <div className="mb-3 rounded-lg border border-[#514532]/40 bg-[#111]/70 p-3">
+          <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/45">Validar conexão</p>
+          <div className="mt-2 grid gap-2">
+            <input
+              type="text"
+              value={validateTrackingId}
+              onChange={(event) => setValidateTrackingId(event.target.value)}
+              placeholder="tracking_id real (uuid ou trk:uuid)"
+              className="min-h-10 w-full rounded-lg border border-[#514532]/60 bg-[#080808] px-3 text-xs text-[#EDE7DA] outline-none focus:border-[#FFB800]/60"
+            />
+            {!createdSecret ? (
+              <input
+                type="text"
+                value={validateTokenInput}
+                onChange={(event) => setValidateTokenInput(event.target.value)}
+                placeholder="Cole o token oa_src_..."
+                className="min-h-10 w-full rounded-lg border border-[#514532]/60 bg-[#080808] px-3 text-xs text-[#EDE7DA] outline-none focus:border-[#FFB800]/60"
+              />
+            ) : null}
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-[#D5C4AB]/45">
+                {createdSecret
+                  ? "Usando token recém-criado desta sessão."
+                  : "O token só aparece ao criar ou rotacionar o canal."}
+              </p>
+              <button
+                type="button"
+                onClick={() => void handleValidateConnection()}
+                disabled={validatingConnection}
+                className="shrink-0 rounded-lg bg-[#FFB800] px-3 py-2 text-xs font-semibold text-[#271900] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {validatingConnection ? "Validando..." : "Validar conexão"}
+              </button>
+            </div>
+          </div>
+          {validateSuccessMessage ? (
+            <p className="mt-2 text-xs text-emerald-300">{validateSuccessMessage}</p>
+          ) : null}
+          {validateErrorMessage ? (
+            <p className="mt-2 text-xs text-amber-200">{validateErrorMessage}</p>
+          ) : null}
+        </div>
+
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs uppercase tracking-[0.14em] text-[#D5C4AB]/45">Teste manual</p>
