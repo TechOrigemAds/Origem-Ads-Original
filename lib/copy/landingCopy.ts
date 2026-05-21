@@ -93,9 +93,9 @@ export const landingCopy: LandingCopy = {
     signupLabel: "Ver primeira leitura",
   },
 product: {
-  statement: "Origem Ads não cria anúncios.",
+  statement: "Nem todo anúncio merece investimento.",
   statementSupport:
-    "Inteligência que antes era cara e complexa — agora em uma leitura simples para decidir melhor.",
+    "A inteligência que antes era cara e complexa, agora em uma leitura simples com decisões claras.",
   cards: [],
 },
   hero: {
@@ -131,7 +131,7 @@ product: {
         id: "step3",
         num: "03",
         title: "Decida",
-        desc: "Pause o desperdício, ajuste o que precisa e escale com mais segurança.",
+        desc: "Ajuste o que precisa: pare o desperdício e escale com mais segurança.",
       },
     ],
   },
@@ -153,9 +153,7 @@ product: {
     lucroDescription: "Recomendado para escala profissional",
     lucroBullets: [
       "até 30 links ativos",
-      "encontre perdas escondidas",
       "suporte prioritário",
-      "leituras mais profundas de decisão",
     ],
     lucroCtaLabel: "Escolher Lucro",
     lucroFinePrint: "",
@@ -177,10 +175,10 @@ product: {
       { key: "scale_opportunity", count: 2 },
     ],
     kpis: [
-      { id: "investido", label: "Investido", value: "R$ 12.480", note: "Últimos 30 dias" },
-      { id: "vendas", label: "Vendas encontradas", value: "84", note: "Conversas qualificadas" },
-      { id: "lucro", label: "Lucro estimado", value: "R$ 8.940", note: "Após custos de mídia" },
-      { id: "retorno", label: "Retorno médio", value: "3,4x", note: "ROAS médio atual" },
+      { id: "investido", label: "Sinais organizados", value: "—", note: "" },
+      { id: "vendas", label: "Vendas encontradas", value: "—", note: "" },
+      { id: "lucro", label: "Leitura clara", value: "—", note: "" },
+      { id: "retorno", label: "Decisão sugerida", value: "—", note: "" },
     ],
     alertsTitle: "Alertas do Radar",
     alerts: [

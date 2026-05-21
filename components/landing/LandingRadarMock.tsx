@@ -1,28 +1,29 @@
 type RadarCard = {
-  action: "PAUSAR" | "AJUSTAR" | "ESCALAR";
-  diagnosis: string;
-  proof: string;
+  title: string;
+  text: string;
   color: string;
 };
 
 const radarCards: RadarCard[] = [
   {
-    action: "PAUSAR",
-    diagnosis: "Gasto alto, retorno fraco",
-    proof: "R$ 890 sem retorno",
+    title: "Anúncio Fraco",
+    text: "Este anúncio não está convertendo em vendas. Reduza o investimento ou pause para evitar desperdício.",
     color: "#FF5A6E",
   },
   {
-    action: "AJUSTAR",
-    diagnosis: "Muito clique, pouca conversa",
-    proof: "458 cliques x poucos leads",
+    title: "Sinal de Atenção",
+    text: "Muitos cliques, poucas vendas. Aguarde mais alguns sinais antes de decidir ou ajuste a comunicação.",
     color: "#C9972B",
   },
   {
-    action: "ESCALAR",
-    diagnosis: "Conversa qualificada subindo",
-    proof: "R$ 12,40 por venda",
+    title: "Anúncio Forte",
+    text: "Este anúncio está trazendo conversas e vendas de forma consistente. Mantenha e considere aumentar o investimento.",
     color: "#00D7FE",
+  },
+  {
+    title: "Insight do Sistema",
+    text: "Nos últimos dias, anúncios com chamadas diretas para WhatsApp performaram melhor no seu segmento.",
+    color: "#927236",
   },
 ];
 
@@ -54,13 +55,7 @@ export default function LandingRadarMock() {
               className="text-[10px] font-semibold uppercase tracking-[0.18em]"
               style={{ color: "#927236" }}
             >
-              Radar de lucro
-            </p>
-            <p
-              className="mt-1 text-xs"
-              style={{ color: "rgba(229,226,225,0.72)" }}
-            >
-              Últimos 7 dias
+              Exemplo de leitura do Radar
             </p>
           </div>
 
@@ -76,10 +71,10 @@ export default function LandingRadarMock() {
           </span>
         </div>
 
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {radarCards.map((card) => (
             <article
-              key={card.action}
+              key={card.title}
               className="relative overflow-hidden rounded-[22px] border p-4 sm:p-5"
               style={{
                 borderColor: `${card.color}44`,
@@ -100,29 +95,26 @@ export default function LandingRadarMock() {
                 className="text-[11px] font-black uppercase tracking-[0.16em]"
                 style={{ color: card.color }}
               >
-                {card.action}
+                {card.title}
               </p>
 
               <p
-                className="mt-3 text-[15px] font-medium leading-snug sm:text-base"
-                style={{ color: "rgba(229,226,225,0.92)" }}
+                className="mt-3 text-[14px] leading-relaxed"
+                style={{ color: "rgba(229,226,225,0.80)" }}
               >
-                {card.diagnosis}
-              </p>
-
-              <p
-                className="mt-4 text-lg font-bold sm:text-[1.25rem]"
-                style={{ color: card.color }}
-              >
-                {card.proof}
+                {card.text}
               </p>
             </article>
           ))}
         </div>
 
-        
+        <p
+          className="mt-4 text-center text-[11px]"
+          style={{ color: "rgba(229,226,225,0.38)" }}
+        >
+          Exemplo ilustrativo. Seus anúncios reais aparecem após criar sua conta.
+        </p>
       </div>
     </div>
   );
 }
-

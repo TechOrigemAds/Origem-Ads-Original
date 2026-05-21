@@ -197,17 +197,6 @@ export default function PricingSection() {
                   "0 22px 60px rgba(0,0,0,0.34), inset 0 1px 0 color-mix(in srgb, var(--oa-spotlight) 36%, transparent)",
               }}
             >
-              <div
-                className="absolute left-7 top-0 -translate-y-1/2 rounded-full px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] sm:left-8 lg:left-[34px]"
-                style={{
-                  background: "var(--oa-amber)",
-                  color: "var(--oa-on-primary)",
-                  boxShadow: "0 8px 20px rgba(0,0,0,0.24)",
-                }}
-              >
-                Mais escolhido
-              </div>
-
               <h3
                 className="font-[var(--font-landing-display)] text-[2.35rem] font-extrabold leading-[0.94] tracking-[-0.05em] lg:text-[3rem]"
                 style={{ color: "var(--oa-amber)" }}
@@ -260,9 +249,10 @@ export default function PricingSection() {
               <ul className="mt-7 space-y-4">
                 {[
                   "7 dias grátis",
-                  "Até 10 links ativos",
-                  "Veja cedo o que está queimando dinheiro",
-                  "Saiba o que pausar, ajustar ou escalar",
+                  "Até 10 anúncios ativos",
+                  "Radar de desempenho",
+                  "Veja quais anúncios geram vendas",
+                  "Identifique desperdícios rapidamente",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
                     <span
@@ -336,7 +326,7 @@ export default function PricingSection() {
                 className="mt-2 text-base"
                 style={{ color: "var(--oa-text-secondary)" }}
               >
-                Pra quem quer escalar com mais controle
+                Para escalar com mais controle
               </p>
 
               <div className="mt-8 flex items-end gap-2">
@@ -356,11 +346,10 @@ export default function PricingSection() {
 
               <ul className="mt-9 space-y-5">
                 {[
-                  "Tudo do plano Proteção, mais:",
-                  "Até 30 links ativos",
-                  "Encontre perdas escondidas",
+                  "Tudo do Plano Proteção, mais:",
+                  "Até 30 anúncios ativos",
+                  "Decida com mais segurança",
                   "Suporte prioritário",
-                  "Leituras mais profundas de decisão",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
                     <span
