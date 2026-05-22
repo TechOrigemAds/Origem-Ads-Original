@@ -73,7 +73,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"tracking_id\": $json.tracking_id,\n  \"external_order_id\": $json.external_order_id,\n  \"revenue\": $json.revenue,\n  \"currency\": $json.currency\n}",
+        "jsonBody": "{\n  \"tracking_id\": \"{{ $json.tracking_id }}\",\n  \"external_order_id\": \"{{ $json.external_order_id }}\",\n  \"revenue\": 197,\n  \"currency\": \"{{ $json.currency }}\"\n}",
         "options": {}
       },
       "id": "validate-connection",
@@ -105,7 +105,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"tracking_id\": $json.tracking_id,\n  \"external_order_id\": $json.external_order_id,\n  \"revenue\": $json.revenue,\n  \"currency\": $json.currency\n}",
+        "jsonBody": "{\n  \"tracking_id\": \"{{ $json.tracking_id }}\",\n  \"external_order_id\": \"{{ $json.external_order_id }}\",\n  \"revenue\": {{ $json.revenue }},\n  \"currency\": \"{{ $json.currency }}\"\n}",
         "options": {}
       },
       "id": "send-confirmed-sale",
