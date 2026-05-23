@@ -19,6 +19,7 @@ type SmokeCheckKey =
   | "gateway_missing_idempotency_rejected"
   | "crm_gateway_duplicate_idempotent"
   | "tracking_event_persisted"
+  | "legacy_metadata_sale_value_fallback"
   | "canonical_order_persisted"
   | "webhook_sale_idempotent"
   | "attribution_result_persisted"
@@ -468,7 +469,7 @@ async function run() {
 
   if (env.missingCritical.length > 0) {
     const allKeys: SmokeCheckKey[] = [
-      "invalid_missing_tracking_id","invalid_missing_currency","invalid_missing_provider_order_id","valid_webhook_sale_accepted","crm_deal_won_valid","gateway_payment_approved_valid","crm_missing_tracking_id_rejected","gateway_missing_idempotency_rejected","crm_gateway_duplicate_idempotent","tracking_event_persisted","canonical_order_persisted","webhook_sale_idempotent","attribution_result_persisted","radar_not_silent","source_token_valid_same_tenant","source_token_invalid_no_writes","source_token_inactive_no_writes","source_token_revoked_no_writes","source_token_tenant_mismatch_no_writes","source_token_valid_missing_tracking_id_no_order","source_token_report_redacted","shopify_valid_hmac_with_tracking_id","shopify_duplicate_idempotent","shopify_missing_tracking_id_no_order","shopify_invalid_hmac_no_writes","shopify_invalid_money_detected",
+      "invalid_missing_tracking_id","invalid_missing_currency","invalid_missing_provider_order_id","valid_webhook_sale_accepted","crm_deal_won_valid","gateway_payment_approved_valid","crm_missing_tracking_id_rejected","gateway_missing_idempotency_rejected","crm_gateway_duplicate_idempotent","tracking_event_persisted","legacy_metadata_sale_value_fallback","canonical_order_persisted","webhook_sale_idempotent","attribution_result_persisted","radar_not_silent","source_token_valid_same_tenant","source_token_invalid_no_writes","source_token_inactive_no_writes","source_token_revoked_no_writes","source_token_tenant_mismatch_no_writes","source_token_valid_missing_tracking_id_no_order","source_token_report_redacted","shopify_valid_hmac_with_tracking_id","shopify_duplicate_idempotent","shopify_missing_tracking_id_no_order","shopify_invalid_hmac_no_writes","shopify_invalid_money_detected",
     ];
     for (const key of allKeys) {
       checks.push(makeCheck(key, "NOT_EXECUTED", "WARNING", "env crítica ausente; smoke não executado", { missing_env: env.missingCritical }));
@@ -773,8 +774,36 @@ async function run() {
         })
   );
 
-  const trackingEventLookup = await admin.from("tracking_events").select("id, unique_external_id").eq("tenant_id", seed.tenantId).eq("tracking_id", trackingId).eq("event_type", "sale").eq("unique_external_id", providerOrderId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const trackingEventLookup = await admin.from("tracking_events").select("id, unique_external_id, metadata").eq("tenant_id", seed.tenantId).eq("tracking_id", trackingId).eq("event_type", "sale").eq("unique_external_id", providerOrderId).order("created_at", { ascending: false }).limit(1).maybeSingle();
   checks.push(!trackingEventLookup.error && trackingEventLookup.data ? makeCheck("tracking_event_persisted", "PASS", "INFO", "tracking_event de sale persistido", { tracking_event_id: trackingEventLookup.data.id }) : makeCheck("tracking_event_persisted", "FAIL", "INFO", "tracking_event de sale ausente", { error: trackingEventLookup.error?.message || "not_found" }));
+  const metadataSaleValueRaw =
+    trackingEventLookup.data && trackingEventLookup.data.metadata && typeof trackingEventLookup.data.metadata === "object"
+      ? (trackingEventLookup.data.metadata as Record<string, unknown>).sale_value
+      : null;
+  const metadataSaleValue =
+    typeof metadataSaleValueRaw === "number"
+      ? metadataSaleValueRaw
+      : typeof metadataSaleValueRaw === "string" && metadataSaleValueRaw.trim().length > 0
+        ? Number(metadataSaleValueRaw)
+        : null;
+  checks.push(
+    !trackingEventLookup.error &&
+      trackingEventLookup.data &&
+      Number.isFinite(metadataSaleValue) &&
+      metadataSaleValue === validPayload.revenue
+      ? makeCheck("legacy_metadata_sale_value_fallback", "PASS", "INFO", "metadata.sale_value herdou revenue no payload legacy sem sale_value", {
+          tracking_event_id: trackingEventLookup.data.id,
+          expected_sale_value: validPayload.revenue,
+          metadata_sale_value: metadataSaleValue,
+        })
+      : makeCheck("legacy_metadata_sale_value_fallback", "FAIL", "BLOQUEADOR_CRITICO", "metadata.sale_value nao refletiu revenue no payload legacy sem sale_value", {
+          tracking_event_found: !!trackingEventLookup.data,
+          expected_sale_value: validPayload.revenue,
+          metadata_sale_value_raw: metadataSaleValueRaw,
+          metadata_sale_value: metadataSaleValue,
+          tracking_event_error: trackingEventLookup.error?.message ?? null,
+        })
+  );
 
   const orderLookup = await admin.from("orders").select("id, order_id, revenue").eq("tenant_id", seed.tenantId).eq("order_id", providerOrderId).order("created_at", { ascending: false }).limit(1).maybeSingle();
   checks.push(!orderLookup.error && orderLookup.data ? makeCheck("canonical_order_persisted", "PASS", "INFO", "order canônica persistida", { order_id: orderLookup.data.id, revenue: orderLookup.data.revenue }) : makeCheck("canonical_order_persisted", "FAIL", "INFO", "order canônica ausente", { error: orderLookup.error?.message || "not_found" }));
