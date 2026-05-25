@@ -341,7 +341,7 @@ export default function ProductNavClient({
                   >
 
                     <Link
-                      href="/pricing"
+                      href="/paywall?entry=product_nav_upgrade"
                       role="menuitem"
                       onClick={closeAccountMenu}
                       className="flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10"
@@ -403,7 +403,7 @@ export default function ProductNavClient({
               ) : null}
 
               <Link
-                href="/pricing"
+                href="/#planos"
                 className="rounded-full border border-[#514532]/70 bg-[#1C1B1B]/70 px-3.5 py-2 text-sm font-medium text-[#D5C4AB]/85 transition-colors hover:border-[#6B5B43] hover:bg-[#1E1D1C] hover:text-[#EDE7DA]"
               >
                 Planos

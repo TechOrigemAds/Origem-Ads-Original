@@ -739,7 +739,7 @@ export default function NewTrackingLinkPage() {
                   currentUsage={activeTrackedLinksCount}
                   currentLimit={maxTrackedLinksActive}
                   description={`Seu plano atual chegou ao limite de ${maxTrackedLinksActive} links rastreáveis ativos. Faça upgrade para continuar expandindo o que a leitura consegue acompanhar.`}
-                  ctaHref="/pricing"
+                  ctaHref="/paywall?entry=tracking_link_limit"
                   ctaLabel="Desbloquear mais links"
                 />
               ) : null}

@@ -65,7 +65,7 @@ export const helpQuickLinks: SiteQuickLink[] = [
       "Veja o que merece atenção, o que revisar e o que pode virar decisão.",
   },
   {
-    href: "/pricing",
+    href: "/#planos",
     label: "Ver planos",
     description:
       "Compare o que cada plano libera e escolha como continuar com mais contexto.",

@@ -55,7 +55,7 @@ export default function LegalPageShell({
                 Início
               </Link>
               <Link
-                href="/pricing"
+                href="/#planos"
                 className="rounded-full border border-[var(--oa-card-border)] bg-[var(--oa-card)] px-3.5 py-2 text-sm font-medium text-[var(--oa-text-secondary)] transition-colors hover:text-[var(--oa-text-primary)]"
               >
                 Planos

@@ -20,7 +20,7 @@ export default function UpgradeCard({
   targetPlanLabel = "Lucro",
   currentUsage,
   currentLimit,
-  ctaHref = "/pricing",
+  ctaHref = "/paywall?entry=upgrade_card",
   ctaLabel = "Fazer upgrade",
 }: UpgradeCardProps) {
   const showUsage =
