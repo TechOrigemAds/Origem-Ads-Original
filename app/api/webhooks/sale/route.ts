@@ -55,7 +55,18 @@ function extractOutcomeContext(body: JsonObject): Record<string, unknown> {
   const customerEmail = toText(body.customer_email) ?? toText(body.email);
   const customerPhone = toText(body.customer_phone) ?? toText(body.phone);
   const convertedRaw = body.converted;
-  const saleValue = toNumber(body.sale_value);
+  const saleValueRaw = body.sale_value;
+  const saleValue =
+    (typeof saleValueRaw === "number" || typeof saleValueRaw === "string") &&
+    Number.isFinite(toNumber(saleValueRaw))
+      ? toNumber(saleValueRaw)
+      : null;
+  const revenueRaw = body.revenue;
+  const revenueFallback =
+    (typeof revenueRaw === "number" || typeof revenueRaw === "string") &&
+    Number.isFinite(toNumber(revenueRaw))
+      ? toNumber(revenueRaw)
+      : null;
 
   if (conversationId) context.conversation_id = conversationId;
   if (leadId) context.lead_id = leadId;
@@ -74,7 +85,11 @@ function extractOutcomeContext(body: JsonObject): Record<string, unknown> {
     context.phone = customerPhone;
   }
   if (typeof convertedRaw === "boolean") context.converted = convertedRaw;
-  if (Number.isFinite(saleValue) && saleValue >= 0) context.sale_value = saleValue;
+  if (saleValue !== null && saleValue >= 0) {
+    context.sale_value = saleValue;
+  } else if (revenueFallback !== null && revenueFallback >= 0) {
+    context.sale_value = revenueFallback;
+  }
 
   return context;
 }
