@@ -433,3 +433,27 @@ Regras:
 - não mandar usuário novo direto para dashboard completo
 - não permitir que preview limitado seja confundido com produto liberado
 - qualquer exceção de fluxo deve ser explicitamente justificada
+
+---
+
+## Agent skills
+Agent skills são auxiliares de workflow e não estabelecem autoridade paralela.
+
+Ordem de autoridade operacional deste repo:
+1. Regras do projeto Origem Ads
+2. `AGENTS.md`
+3. `CLAUDE.md`
+4. `CONTEXT.md`
+5. ADRs em `docs/adr/`
+6. Contratos de produto e comportamento já validados
+
+Skills não podem sobrescrever nenhuma fonte acima.
+
+### Issue tracker
+Issues são gerenciadas no GitHub via `gh`. Ver `docs/agents/issue-tracker.md`.
+
+### Triage labels
+A triagem usa labels canônicas (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) sem duplicação de vocabulário. Ver `docs/agents/triage-labels.md`.
+
+### Domain docs
+Contexto de domínio em layout `single-context`: `CONTEXT.md` na raiz e ADRs em `docs/adr/`. Ver `docs/agents/domain.md`.

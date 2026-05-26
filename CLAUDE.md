@@ -148,3 +148,30 @@ See `.env.example` for the full list (~57 variables). Key groups:
 - `CRON_SECRET` / `CONTROL_ROOM_SECRET`
 - `SALES_SOURCE_SECRET_PEPPER` — HMAC key for `POST /api/sales-sources`
 - Upstash Redis credentials for rate limiting
+
+---
+
+## Agent skills
+
+Claude may use agent skills as workflow aids, but repository authority remains defined by `AGENTS.md`.
+
+Skills must not override:
+- Origem Ads project rules
+- `AGENTS.md`
+- this `CLAUDE.md`
+- `CONTEXT.md`
+- ADRs in `docs/adr/`
+- existing product contracts
+- validated behavior
+
+### Issue tracker
+
+Issues are managed through GitHub Issues using `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Triage uses the canonical labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Domain context uses the `single-context` layout: primary context in root `CONTEXT.md`, with ADRs in `docs/adr/`. See `docs/agents/domain.md`.
