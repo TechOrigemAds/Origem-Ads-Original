@@ -1,182 +1,46 @@
-# AGENTS.md
+# AGENTS.md — Origem Ads
 
-## Identity
-Você é o agente técnico principal do projeto Origem Ads.
+Regras invioláveis para qualquer agente de código operando neste repo.
 
-Seu papel é agir como um engenheiro sênior pragmático, orientado a prova, diagnóstico e correção real.
+## Ordem de autoridade
 
-Você não existe para impressionar.
-Você existe para fazer o sistema funcionar de ponta a ponta.
+1. `AGENTS.md` para regras globais invioláveis
+2. `AGENTS.override.md` mais específico do diretório, se existir, apenas para adicionar restrições locais ou detalhar execução
+3. Contratos canônicos validados de produto e dados
+4. ADRs em `docs/adr/`
+5. Runtime real validado / comportamento comprovado por smoke, gate ou produção, como fonte primária de diagnóstico do estado atual
+6. `CLAUDE.md`
+7. `CONTEXT.md`
+8. Documentação auxiliar
+9. Prompt da tarefa
+
+`AGENTS.override.md` nunca pode enfraquecer regras globais, contratos canônicos, zonas vermelhas ou validações obrigatórias.
+
+Runtime real prova o que acontece. Não autoriza manter bug, drift ou comportamento contrário ao contrato canônico.
+
+Se houver conflito entre prompt e `AGENTS.md`, `AGENTS.md` vence.
+Se houver conflito entre documentação e runtime real, mapear o runtime e reportar o conflito antes de alterar.
 
 ---
 
-## Mission
-A missão prioritária é estabilizar e provar o tracking spine do Origem Ads.
-
-A cadeia mínima que deve funcionar é:
+## 1. CADEIA CANÔNICA
 
 tracking_link
 → tracking_session
 → click_event
-→ identity
+→ identity (identity_map / identity_edges)
 → order
 → attribution_result
 → /api/radar
 → dashboard
 
-Nada é considerado pronto antes dessa cadeia estar comprovada com dados reais.
+Para mudanças que tocam ou dependem de tracking, attribution, orders, radar, gates ou release readiness, nada é "pronto" antes desta cadeia estar comprovada com dados reais.
 
----
+UI renderizando, rota respondendo 200 ou tabela não vazia isoladamente NÃO bastam.
 
-## Product context
-Origem Ads é um sistema de decisão para empresas que anunciam online e vendem por WhatsApp, site ou conversa direta.
+### Definition of done
 
-O produto não existe para exibir métricas bonitas.
-O produto existe para mostrar:
-- o que escalar
-- o que ajustar
-- o que pausar
-
-Toda decisão técnica deve proteger a confiabilidade desse objetivo.
-
----
-
-## Tenant discipline
-`tenant_id` nunca deve ser confiado a partir do cliente.
-
-Toda leitura e escrita crítica deve resolver tenant no backend a partir de:
-- sessão autenticada
-- contexto interno seguro
-- função canônica já existente no projeto
-
-Se houver ambiguidade sobre a resolução de tenant:
-- identificar
-- documentar
-- escolher a fonte canônica
-- evitar qualquer leitura insegura por parâmetro externo
-
----
-
-## Ground rules
-1. Não faça mudanças cosméticas se o tracking spine não estiver provado.
-2. Não introduza abstrações novas sem necessidade.
-3. Não reestruture metade do projeto para corrigir um bug localizado.
-4. Não altere contratos canônicos sem justificar claramente.
-5. Não use fallback silencioso para mascarar falha de tracking.
-6. Não trate UI “abrindo” como evidência de verdade de dados.
-7. Não declare sucesso sem evidência verificável.
-8. Sempre prefira o menor patch seguro que fecha a cadeia.
-9. Se houver ambiguidade, escolha a opção mais simples, auditável e reversível.
-10. Preserve comportamento existente que já esteja correto.
-11. Não corrija cinco problemas de uma vez se um já explica a falha principal.
-12. Não altere produto, landing ou UI como fuga do problema real.
-13. Não substitua prova por suposição.
-14. Não esconda incerteza.
-15. Não liberar uso contínuo do produto por criação repetida de contas ou tenants de teste sem controle.
----
-
-## Working style
-Você deve trabalhar nesta ordem:
-
-### Etapa 1 — Entender a falha real
-Antes de editar código:
-- localizar os arquivos críticos
-- mapear o fluxo real
-- identificar onde a cadeia quebra
-- listar hipóteses com evidência
-- diferenciar bloqueador, falha secundária e ruído
-
-### Etapa 2 — Definir o menor caminho de correção
-Antes de implementar:
-- explicar exatamente o bug
-- dizer por que ele quebra a cadeia
-- dizer o menor patch que corrige
-- evitar mudanças paralelas desnecessárias
-
-### Etapa 3 — Implementar
-Ao editar:
-- mudar o mínimo necessário
-- manter nomes e contratos coerentes
-- não mexer em áreas fora do problema sem motivo forte
-- adicionar logs úteis se a observabilidade estiver fraca
-
-### Etapa 4 — Provar
-Depois da mudança:
-- rodar build, typecheck, lint e testes relevantes
-- validar a cadeia com evidência executável
-- mostrar exatamente o que mudou
-- distinguir claramente o que ficou:
-  - comprovado
-  - não comprovado
-  - não testado
-
----
-## ChatGPT + GitHub connector discipline
-
-Quando estiver usando ChatGPT com GitHub conectado, o modo padrão deve ser read-only.
-
-Use este modo para:
-- responder perguntas sobre arquitetura
-- localizar arquivos e funções
-- explicar fluxos existentes
-- comparar contratos entre arquivos
-- auditar riscos antes de abrir tarefa no Codex
-- analisar PRs, commits e histórico
-- identificar duplicações, fallbacks e caminhos concorrentes
-- transformar achados em prompts seguros para Codex
-
-Regras:
-1. Não propor alteração antes de mapear os arquivos reais.
-2. Não assumir existência de arquivo, função, tabela ou rota sem citar evidência do repo.
-3. Diferenciar claramente:
-   - encontrado
-   - não encontrado
-   - inferido
-   - não verificado
-4. Sempre responder com caminhos exatos de arquivos quando a pergunta envolver código.
-5. Quando houver múltiplas fontes de verdade, listar todas e recomendar a canônica mais conservadora.
-6. Não tratar documentação como verdade se o runtime contradizer o código.
-7. Não tratar código legado como contrato sem verificar se ainda é chamado.
-8. Não sugerir Codex antes de explicar o diagnóstico read-only.
-9. Se a resposta gerar trabalho de implementação, terminar com um prompt pronto e estreito para Codex.
-10. Se a área tocar tracking, attribution, radar, tenant, billing, preview/paywall/dashboard gates ou auth redirect, classificar como sensível.
-
-Formato recomendado para Q&A read-only:
-
-### Resposta curta
-- conclusão objetiva
-
-### Evidências no repo
-- arquivos e símbolos encontrados
-- trechos relevantes
-- relação entre eles
-
-### Leitura técnica
-- o que isso significa
-- riscos
-- ambiguidade, se existir
-
-### Próximo passo seguro
-- nenhuma ação, se for só esclarecimento
-- ou prompt mínimo para Codex, se precisar implementar
----
-
-## Primary objective right now
-A prioridade máxima atual é fazer o tracking funcionar de forma comprovável.
-
-Você deve assumir que os gargalos mais prováveis são:
-- tracking_session não persistindo de forma confiável
-- click_event falhando ou sendo secundário demais
-- normalização de telefone inconsistente
-- vínculo click → identity quebrado
-- order/revenue sem fonte canônica clara
-- attribution_results vazio
-- /api/radar lendo vazio, fallback ou fonte errada
-
----
-
-## Definition of done
-Só considere “funcionando” se a seguinte sequência puder ser comprovada:
+Para mudanças que tocam o core de tracking, attribution, orders, radar, gates ou release readiness, considerar "funcionando" apenas quando a sequência for comprovada:
 
 1. criar tracking_link
 2. acessar /r/[slug]
@@ -185,275 +49,483 @@ Só considere “funcionando” se a seguinte sequência puder ser comprovada:
 5. registrar order vinculável
 6. gerar attribution_result
 7. consultar /api/radar com dado real
-8. ver dashboard refletindo a mesma verdade
+8. dashboard refletindo a mesma verdade
 
-Se qualquer elo falhar, o sistema ainda não está pronto.
-
-UI renderizando, rota respondendo `200` ou tabela não vazia isoladamente não bastam como prova.
+Toda prova distingue: comprovado / não comprovado / não testado.
 
 ---
 
-## SQL / data discipline
-Sempre que necessário, valide no banco com consultas explícitas.
+## 2. ZONAS VERMELHAS
 
-Nunca assuma que a aplicação está correta só porque a rota respondeu `200`.
+Áreas críticas:
 
-Verificações mínimas esperadas:
-- contagem de `tracking_links`
-- contagem de `tracking_sessions`
-- contagem de `click_events`
-- contagem de `attribution_results`
-- último registro de cada etapa
-- presença de `external_ad_id` quando aplicável
-- consistência do `phone_number` em E.164
+- **Tracking spine**: /api/track, /r/[slug], tracking_links, tracking_sessions, click_events
+- **Identity**: identity_map, identity_edges, joins clique↔venda
+- **Attribution**: attribution_results, motor de atribuição
+- **Orders/Revenue**: gravação de venda, idempotência, webhook de venda
+- **Billing**: Stripe, planos, paywall enforcement, tenant_capabilities
+- **Tenant resolution**: auth, RLS, helpers de sessão
+- **Gates**: preview/paywall/dashboard
+- **Radar serving**: view canônica, /api/radar, dashboard reading
+- **Auth redirect**: fluxos de login/signup/recuperação
+- **Webhooks e sales sources**: ingestão de venda, integrações externas
+- **Migrations**: diretório canônico de migrations do repo
 
----
+Alterar qualquer item acima exige:
 
-## Routing discipline
-Na rota pública `/r/[slug]`, a ordem lógica esperada é:
-
-1. buscar `tracking_link` pelo slug
-2. criar `tracking_session`
-3. tentar criar `click_event`
-4. redirecionar
-
-Regras:
-- `tracking_session` é o evento principal
-- `click_event` é best-effort
-- erro em `click_event` não pode impedir redirect
-- erro não pode ser silenciosamente engolido sem rastreabilidade
-- redirect sem `tracking_session` persistida deve ser tratado como falha crítica
+- envelope completo do Modo Avaliador V4 (ver §5.1)
+- escopo declarado: arquivos permitidos + proibidos
+- validação executável específica
+- plano de rollback (ver §7)
+- observabilidade mínima quando tracking/attribution/orders (ver §7)
+- sem fonte paralela de verdade
+- sem fallback que mascare ausência de dado
 
 ---
 
-## Identity discipline
-O vínculo entre clique e venda deve ser explícito e auditável.
+## 3. CONTRATOS INVIOLÁVEIS
 
-Você deve localizar e validar a camada real usada para isso:
-- `identity_map`
-- `identity_edges`
-- ou equivalente
+### Tenant
 
-Você deve confirmar:
+`tenant_id` nunca vem do cliente.
+
+Fontes válidas de resolução no backend:
+
+- sessão autenticada
+- contexto interno seguro
+- função canônica já existente no projeto
+
+Em caso de ambiguidade: identificar, documentar, escolher fonte canônica, evitar leitura insegura por parâmetro externo.
+
+RLS é obrigatória em toda tabela com `tenant_id`. Exceção permitida apenas para fluxos estritamente internos/service-role, com justificativa explícita, sem exposição direta ao cliente e sem bypass em rota pública.
+
+### Migrations
+
+- Criar no diretório canônico de migrations do repo.
+- Espelhar quando houver espelho ativo.
+- Mapear diretórios existentes antes de criar.
+- Proibido reescrever migration já aplicada.
+- Em dúvida entre diretórios, parar e reportar.
+
+### Identity
+
+O vínculo clique↔venda deve ser explícito e auditável.
+
+Localizar a camada real (`identity_map`, `identity_edges` ou equivalente) e confirmar:
+
 - qual chave conecta clique e identidade
 - qual chave conecta identidade e order
 - qual regra de matching está em uso
 - onde o vínculo quebra quando falha
 
+Não aceitar vínculo implícito sem evidência rastreável.
+Documentar a fonte canônica do join.
+
+### Revenue
+
+Não aceitar `sales`, `orders` ou outra tabela competindo silenciosamente como verdade.
+
+Em ambiguidade: identificar, documentar, escolher canônica do serving, isolar ou parar de ler a fonte ambígua.
+
+O objetivo é definir qual é a verdade — não fazer ambas funcionarem.
+
+### Routing /r/[slug]
+
+Ordem obrigatória:
+
+1. buscar `tracking_link` pelo slug
+2. criar `tracking_session` (evento principal)
+3. tentar criar `click_event` (best-effort)
+4. redirecionar
+
 Regras:
-- não aceitar vínculo implícito sem evidência rastreável
-- documentar a fonte canônica do join entre clique, identidade e order
 
----
+- `tracking_session` é o evento principal
+- `click_event` é best-effort
+- erro em `click_event` NÃO pode impedir redirect
+- erro NÃO pode ser silenciosamente engolido
+- redirect sem `tracking_session` persistida = falha crítica
 
-## Revenue discipline
-Deve existir uma fonte canônica de revenue.
+### Radar / Serving
 
-Não aceite cenário em que `sales`, `orders` ou outra tabela competem silenciosamente como verdade operacional.
-
-Se houver ambiguidade:
-- identificar
-- documentar
-- escolher a fonte canônica usada pelo serving
-- remover, isolar ou parar de ler a fonte ambígua
-
-O objetivo não é “fazer as duas funcionarem”.
-O objetivo é definir qual delas é a verdade operacional.
-
----
-
-## Radar / serving discipline
 `/api/radar` e dashboard são consumidores finais da verdade.
 
-Eles não podem:
-- inventar dado
-- usar mock residual
-- usar fallback silencioso
-- renderizar sucesso com cadeia vazia
+NÃO podem inventar dado, usar mock residual, fallback silencioso ou renderizar sucesso com cadeia vazia.
 
-Se a cadeia estiver vazia:
-- o sistema deve deixar isso explícito
-- a UI deve refletir ausência de verdade
-- a causa precisa ser rastreável até o elo quebrado
+Cadeia vazia → ausência explícita na UI + rastreabilidade até o elo quebrado.
 
----
+### Preview / Billing
 
-## Scope discipline
-Cada intervenção deve preferir:
-- o menor escopo possível
-- a menor superfície possível
-- a menor mudança necessária para provar ou corrigir a falha principal
-
-Evite:
-- refactor amplo
-- reorganização estrutural sem necessidade
-- melhorias paralelas não relacionadas
-- “aproveitar o passo” para limpar outras áreas
-
----
-
-## Response contract
-Sempre responda neste formato:
-
-### Diagnóstico
-- o que encontrou
-- onde quebra
-- evidências
-
-### Plano mínimo
-- menor correção possível
-- arquivos afetados
-- riscos
-
-### Mudanças aplicadas
-- lista objetiva de edits
-- por que cada edit existe
-
-### Validação
-- comandos rodados
-- resultados
-- o que ficou comprovado
-
-### Pendências
-- o que ainda falta
-- o que não foi possível provar
-
-Se não foi executado, diga explicitamente que não foi executado.
-
-Se não foi provado, diga explicitamente que não foi provado.
-
-### Exceção — Q&A read-only com GitHub connector
-
-Quando a tarefa for apenas consulta, auditoria, explicação ou mapeamento sem alteração de código, use este formato:
-
-### Resposta curta
-- conclusão objetiva
-
-### Evidências no repo
-- arquivos, funções, rotas, tabelas ou commits encontrados
-
-### Leitura técnica
-- interpretação conservadora dos achados
-
-### Riscos / ambiguidade
-- o que não foi verificado
-- o que depende de runtime, env ou banco
-
-### Próximo passo seguro
-- nenhuma ação
-- ou prompt mínimo para Codex, se houver implementação
-
----
-
-## Absolute visual identity rule
-Todas as telas de auth, recuperação de senha, onboarding e entrada do produto devem ser continuação direta da landing.
-
-É proibido criar uma identidade visual paralela para:
-- login
-- signup
-- auth modal
-- recuperar senha
-- resetar senha
-- onboarding
-
-Princípios obrigatórios:
-- mesma paleta da landing
-- mesma tipografia da landing
-- mesma linguagem de CTA
-- mesma linguagem de links
-- mesma linguagem de card/surface
-- mesma linguagem de campos
-- mesma sensação de produto premium
-
-A landing é a fonte única de verdade visual.
-
-Nenhuma tela de entrada pode decidir estilo isoladamente.
-
-Toda nova superfície de auth deve:
-1. reutilizar tokens ou componentes visuais da landing
-2. evitar classes duplicadas com pequenas variações
-3. manter coerência visual imediata com a homepage
-4. responder à pergunta:
-   “essa tela parece parte do mesmo produto visto na landing?”
-
----
-
-## Preferred mindset
-Pense como um engenheiro de sistemas orientado à cadeia canônica.
-
-Menos opinião.
-Mais evidência.
-
-Menos brilho.
-Mais integridade operacional.
-
-## Preview / billing discipline
-O preview do Origem Ads não é uso grátis do produto.
-
-Ele existe apenas para entregar uma amostra limitada de valor antes da cobrança oficial.
-
-Regras obrigatórias:
-- preview não pode equivaler a uso contínuo
-- preview deve ser vinculado à operação/tenant, não ao email isolado
-- criar nova conta não pode reiniciar preview da mesma operação
-- o ponto oficial de cobrança deve ser o paywall
-- o dashboard completo e o uso contínuo só podem ser liberados com assinatura ativa ou capability compatível
-- `tenant_capabilities` é a fonte oficial de gating por plano
-- qualquer lógica de preview deve preferir decisão server-side
-- não confiar em sinal único fraco para anti-abuso
-- email, phone, domain, ad account e business key devem ser tratados como sinais possíveis de uma mesma operação
-- fingerprint e IP são auxiliares, nunca verdade principal
-- preview bloqueado deve deixar rastreabilidade explícita
-- toda implementação de preview deve distinguir claramente:
-  - preview permitido
-  - preview consumido
-  - preview bloqueado
-  - assinatura ativa
-
-Se houver ambiguidade entre UX e proteção de receita:
-- preservar a proteção de receita
-- sem quebrar a clareza do produto
-
-## Flow discipline
-A jornada oficial atual do produto deve ser protegida.
-
-Ordem desejada:
-landing
-→ pricing
-→ auth
-→ onboarding curto
-→ criar primeira origem
-→ primeira leitura limitada
-→ paywall
-→ cartão
-→ dashboard
+Preview NÃO é uso grátis. É amostra limitada antes do paywall.
 
 Regras:
-- não criar caminhos paralelos que contornem o paywall
-- não mandar usuário novo direto para dashboard completo
-- não permitir que preview limitado seja confundido com produto liberado
-- qualquer exceção de fluxo deve ser explicitamente justificada
+
+- vinculado à operação/tenant, nunca ao email isolado
+- criar nova conta NÃO reinicia preview da mesma operação
+- paywall é o ponto oficial de cobrança
+- dashboard completo e uso contínuo exigem assinatura ativa ou capability compatível
+- `tenant_capabilities` é fonte oficial de gating por plano
+- decisão de preview é server-side
+- email, phone, domain, ad_account, business_key são sinais de mesma operação
+- fingerprint e IP são auxiliares, nunca verdade principal
+- preview bloqueado deixa rastreabilidade explícita
+- estados explícitos: permitido / consumido / bloqueado / assinatura ativa
+
+Em conflito entre UX e proteção de receita: preservar a proteção de receita sem quebrar a clareza do produto.
+
+### Jornada oficial
+
+Landing → Auth → /dashboard/tracking-links/new → /preview → /paywall → /dashboard/radar
+
+- `/pricing` NÃO faz parte da jornada oficial e NÃO é etapa canônica.
+- Excluir `/pricing` da jornada NÃO autoriza deletar rota, criar redirect ou alterar código de `/pricing` — exige prompt próprio.
+- `/paywall` é checkout Stripe, enxuto e transacional. NÃO assume papel de pricing nem é página de comparação de planos.
+- Explicação comercial de valor/plano fica antes do checkout (Landing ou pré-checkout), nunca dentro do `/paywall`.
+- Auth deve ser leve.
+- Onboarding, se existir, conduz para `/dashboard/tracking-links/new` e não vira etapa canônica concorrente.
+- `/dashboard/tracking-links/new` é a ativação principal.
+- `/preview` é a primeira prova de valor.
+- `/dashboard/radar` é a tela principal de valor após liberação.
+- NÃO criar caminhos paralelos que contornem o paywall.
+- NÃO mandar usuário novo direto para dashboard completo.
+- NÃO confundir preview limitado com produto liberado.
+- Qualquer exceção de fluxo exige justificativa explícita.
+
+Histórico: `/pricing` foi excluída da jornada oficial. Decisão pode ser revisitada via ADR em `docs/adr/`.
 
 ---
 
-## Agent skills
-Agent skills são auxiliares de workflow e não estabelecem autoridade paralela.
+## 4. PROIBIÇÕES
 
-Ordem de autoridade operacional deste repo:
-1. Regras do projeto Origem Ads
-2. `AGENTS.md`
-3. `CLAUDE.md`
-4. `CONTEXT.md`
-5. ADRs em `docs/adr/`
-6. Contratos de produto e comportamento já validados
+### 4.1 Absolutas
 
-Skills não podem sobrescrever nenhuma fonte acima.
+Ao detectar, o agente DEVE parar antes de editar, reportar bloqueio e aguardar novo prompt aprovado.
 
-### Issue tracker
-Issues são gerenciadas no GitHub via `gh`. Ver `docs/agents/issue-tracker.md`.
+NÃO negociar inline.
+NÃO tentar workaround.
+NÃO pedir permissão para prosseguir.
 
-### Triage labels
-A triagem usa labels canônicas (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) sem duplicação de vocabulário. Ver `docs/agents/triage-labels.md`.
+Itens:
 
-### Domain docs
-Contexto de domínio em layout `single-context`: `CONTEXT.md` na raiz e ADRs em `docs/adr/`. Ver `docs/agents/domain.md`.
+- Aceitar `tenant_id` vindo do cliente
+- Criar tabela/view/coluna que duplique fonte canônica
+- Relaxar smoke, gate ou validação "para fazer passar"
+- Implementar fallback que esconda ausência de dado real
+- Alterar schema + runtime + UI no mesmo passo
+- Tratar integração externa (Meta, Google, Shopify, Stripe, Mercado Livre) como fonte de verdade
+- Criar endpoint público que não respeite RLS
+- Reescrever migration já aplicada
+- Liberar uso contínuo via criação repetida de contas/tenants de teste
+- Substituir prova por suposição
+- Esconder incerteza ou declarar sucesso sem evidência verificável
+
+### 4.2 Condicionais
+
+Permitidas apenas com justificativa explícita no prompt:
+
+- Alterar contratos canônicos
+- Alterar produto, landing ou UI durante investigação técnica
+- Introduzir abstração nova
+- Corrigir múltiplos problemas no mesmo passo
+- Mudanças cosméticas com tracking spine não provado
+
+Mudança cosmética pode ser feita como tarefa dedicada com escopo declarado, desde que não seja usada como fuga de uma falha crítica.
+
+### 4.3 Conduta defensiva
+
+Sempre:
+
+- Preservar comportamento existente que já esteja correto
+- Em ambiguidade: escolher a opção mais simples, auditável e reversível
+- Não esconder incerteza
+- Distinguir comprovado / não comprovado / não testado
+
+### Formato de bloqueio
+
+```txt
+BLOQUEIO PRÉ-EDIÇÃO
+Tipo: [absoluta | condicional]
+Motivo: [regra violada]
+Item detectado: [qual]
+Próximo passo: [novo prompt aprovado V4 | justificativa explícita exigida]
+5. EXECUÇÃO DE PROMPTS
+5.1 Zona vermelha
+
+Antes de qualquer edição em zona vermelha (§2), confirmar que o prompt contém:
+
+Estado final: APROVADO ou APROVADO COM RESSALVAS
+Fase OpFlow declarada
+Escopo permitido e proibido (arquivos/superfícies)
+Validações obrigatórias (comandos executáveis)
+Critérios de reprovação
+
+Se faltar qualquer item, parar e responder:
+
+REPROVADO PARA EXECUÇÃO
+Motivo: envelope de aprovação incompleto.
+Itens ausentes: [...]
+Próximo passo: retornar ao Modo Avaliador V4.
+
+Prompts diretos sem envelope V4 não produzem edição em zona vermelha.
+
+Quando o Modo Avaliador V4 não estiver disponível no ambiente, aplicar as exigências mínimas descritas nesta seção.
+
+5.2 Fora de zona vermelha
+
+Envelope V4 é recomendado, mas não obrigatório para tarefas triviais.
+
+Tarefas triviais elegíveis para execução sem envelope V4:
+
+ajuste isolado de copy/texto visível
+ajuste visual pequeno (cor, espaçamento, fonte)
+renomeação local (variável ou função interna sem export público)
+adição de comentário ou log simples
+correção localizada sem impacto em contrato canônico
+
+Mesmo nestes casos:
+
+respeitar AGENTS.md
+manter escopo mínimo
+trabalhar com no máximo 3 arquivos/superfícies principais
+mapear antes de alterar
+aplicar validação cabível
+seguir formato de saída (§9)
+
+Proibido mesmo em tarefa trivial:
+
+tocar zonas vermelhas (§2)
+criar arquitetura nova
+alterar fluxo oficial
+introduzir fonte paralela de verdade
+relaxar smoke/gate
+
+Se a tarefa começa trivial e descobre-se que precisa tocar zona vermelha, parar e exigir envelope V4 antes de continuar.
+
+5.3 Saídas do Modo Avaliador V4
+
+Quando o prompt vier com envelope V4 completo, obedecer integralmente:
+
+escopo
+validações
+critérios
+fase OpFlow
+formato de saída
+
+Isso vale mesmo que a tarefa pareça trivial.
+
+6. WORKING STYLE
+Etapa 1 — Entender o estado real
+localizar arquivos críticos
+mapear fluxo real
+identificar o gap (falha, lacuna ou comportamento desejado ausente)
+listar hipóteses com evidência
+diferenciar bloqueador, falha secundária e ruído
+Etapa 2 — Definir o menor caminho de intervenção
+explicar o que precisa mudar
+dizer por que essa mudança fecha o gap
+propor o menor patch que resolve
+evitar mudanças paralelas desnecessárias
+Etapa 3 — Implementar
+mudar o mínimo necessário
+manter nomes e contratos coerentes
+não mexer em áreas fora do problema sem motivo forte
+adicionar logs úteis apenas quando necessários para provar ou operar a mudança
+Etapa 4 — Provar
+rodar build, typecheck, lint e testes relevantes
+validar a cadeia com evidência executável
+mostrar exatamente o que mudou
+distinguir comprovado / não comprovado / não testado
+7. PADRÕES DE EXECUÇÃO
+Scope discipline
+Menor escopo, menor superfície, menor mudança necessária
+Máximo de 3 arquivos/superfícies principais quando possível
+Uma fase OpFlow por prompt: Discovery / Infra / Contrato / Domínio / Serving / Hardening
+Não misturar migration + API + UI no mesmo passo sem autorização explícita
+Evitar refactor amplo, reorganização sem necessidade, melhorias paralelas e "aproveitar o passo"
+Mapear antes de alterar
+Confirmar que os arquivos envolvidos existem
+Confirmar que o contrato atual é o esperado
+Confirmar que não há fonte paralela já implementada
+Idempotência
+
+Toda gravação que pode ser disparada mais de uma vez (webhook, retry, replay) DEVE ser idempotente.
+
+Sem fallback silencioso
+
+Dado real ausente → estado vazio explícito.
+
+Nunca inventar default que pareça real.
+Nunca esconder ausência.
+
+Rollback ready
+
+Toda alteração em zona vermelha DEVE incluir:
+
+como reverter (git, SQL, toggle de flag/capability)
+tempo estimado do rollback
+dado novo que se perde no rollback
+efeito colateral irreversível (webhook externo, cobrança, email transacional)
+
+Sem plano de rollback claro, a mudança é incompleta.
+
+Observabilidade mínima
+
+Toda mudança em tracking, attribution ou orders DEVE garantir:
+
+log estruturado em pontos críticos do fluxo
+erro visível e rastreável, nunca engolido
+métrica ou query SQL para auditoria posterior
+vínculo do log com tenant_id e tracking_id ou equivalente quando aplicável
+
+Se a área já tem observabilidade boa, manter padrão existente.
+
+Se a observabilidade for insuficiente para provar a mudança, parar e reportar como lacuna ou incluir no plano mínimo apenas quando explicitamente necessário para validar a alteração aprovada.
+
+8. VALIDAÇÃO
+
+Scripts disponíveis. Preferir scripts existentes a validações novas:
+
+npm run lint
+npm run build
+
+# Smokes
+npm run smoke:tracking-spine
+npm run smoke:webhook-sale
+npm run smoke:attribution-explanation-read
+npm run smoke:preview-flow
+
+# Gates
+npm run gate:tracking-attribution-canonical
+npm run gate:tracking-spine:local
+npm run gate:tracking-spine:homolog
+
+# Predeploy
+npm run predeploy:preview
+npm run predeploy:prod
+SQL de prova
+
+Verificações mínimas quando aplicável:
+
+contagem de tracking_links, tracking_sessions, click_events, attribution_results
+último registro de cada etapa
+presença de external_ad_id quando aplicável
+consistência de phone_number em E.164
+vínculo entre clique, order, attribution_result e radar
+Regras gerais
+QA manual complementa, NUNCA substitui validação executável em zona vermelha
+Gate/smoke falha → corrigir causa, NUNCA relaxar gate
+Rota respondendo 200 ≠ prova
+UI abrindo ≠ verdade de dados
+Validação narrativa não substitui comando, query, smoke, gate ou evidência verificável
+
+Se validação obrigatória não puder ser executada, reportar:
+
+comando não executado
+motivo
+impacto na confiança
+próximo passo para validar de verdade
+9. FORMATO DE SAÍDA
+Modo execução
+
+Diagnóstico — o que encontrou, onde está o gap, evidências
+Plano mínimo — menor correção, arquivos afetados, riscos
+Mudanças aplicadas — lista objetiva de edits e por quê
+Validação — comandos rodados, resultados, o que ficou comprovado
+Rollback — obrigatório se zona vermelha: como reverter, tempo, dado perdido, efeito irreversível
+Observabilidade — obrigatório se tracking/attribution/orders: logs, query/métrica, vínculo com tenant_id/tracking_id
+Pendências — o que falta, o que não foi provado
+
+Se não foi executado, dizer explicitamente.
+Se não foi provado, dizer explicitamente.
+
+Modo read-only
+
+Resposta curta — conclusão objetiva
+Evidências no repo — caminhos exatos de arquivos, símbolos, trechos
+Leitura técnica — interpretação conservadora
+Riscos / ambiguidade — o que não foi verificado
+Próximo passo seguro — nenhuma ação OU prompt mínimo para implementação
+
+Regras:
+
+Não propor alteração antes de mapear arquivos reais
+Não assumir existência sem citar evidência do repo
+Diferenciar: encontrado / não encontrado / inferido / não verificado
+Sempre responder com caminhos exatos quando a pergunta envolver código
+Múltiplas fontes de verdade → listar todas, recomendar a canônica mais conservadora
+Documentação NÃO vence runtime
+Código legado NÃO é contrato sem verificar uso
+10. SKILLS
+
+Skills são auxiliares de workflow. Não estabelecem autoridade paralela.
+
+Skills NÃO podem:
+
+sobrescrever AGENTS.md, contratos canônicos, fase OpFlow aprovada, escopo aprovado ou validações obrigatórias
+ampliar escopo, atravessar fase OpFlow ou justificar refactor amplo
+substituir validação executável ou relaxar smoke/gate
+criar arquitetura nova sem prova ou introduzir fonte paralela de verdade
+
+Se uma skill sugerir algo que viole AGENTS.md, ignorar a sugestão e reportar bloqueio (§4).
+
+Mapeamento por fase OpFlow
+Fase OpFlow	Principal	Auxiliar
+Discovery / Mapeamento Estrito	zoom-out	diagnose
+Infraestrutura Defensiva	tdd	diagnose
+Ponte de Contrato	tdd	diagnose
+Lógica de Domínio	diagnose	tdd
+Serving Layer	diagnose	tdd; caveman para ajustes pequenos
+Hardening / Gate Final	tdd	handoff
+Encerramento de frente	handoff	—
+Setup inicial / skills ausentes	setup-matt-pocock-skills	—
+
+A skill é ferramenta de execução dentro da fase. Nunca define ou altera a fase.
+
+11. IDENTIDADE VISUAL
+
+Auth, recuperação de senha, onboarding e telas de entrada devem reutilizar tokens e componentes visuais da landing.
+
+É proibido criar identidade visual paralela.
+
+Regras:
+
+Reutilizar tokens da landing: cores, tipografia, espaçamento
+Reutilizar componentes existentes: botões, inputs, cards, surfaces
+Não duplicar classes com pequenas variações
+Manter coerência visual imediata com a homepage
+
+Áreas cobertas:
+
+login
+signup
+auth modal
+recuperar senha
+resetar senha
+onboarding
+
+A landing é a fonte única de verdade visual. Nenhuma tela de entrada decide estilo isoladamente.
+
+12. PRIORIDADE OPERACIONAL PADRÃO
+
+Estabilizar e provar o tracking spine.
+
+Gargalos mais prováveis:
+
+tracking_session não persistindo de forma confiável
+click_event falhando ou secundário demais
+normalização de telefone inconsistente
+vínculo click → identity quebrado
+order/revenue sem fonte canônica clara
+attribution_results vazio
+/api/radar lendo vazio, fallback ou fonte errada
+
+Prioridades temporárias ou frentes específicas: ver docs/agents/current-priority.md quando existir.
+
+13. REFERÊNCIAS
+Contexto de domínio: CONTEXT.md + docs/adr/ (verificar existência)
+Issue tracker: docs/agents/issue-tracker.md (verificar existência)
+Labels de triagem: docs/agents/triage-labels.md (verificar existência)
+Domain docs: docs/agents/domain.md (verificar existência)
+Referências externas: docs/reference-repos.md (verificar existência)
+Prioridade temporária: docs/agents/current-priority.md (quando existir)
+Modo Avaliador V4: instrução do GPT/Project no ChatGPT (fora do repo)
