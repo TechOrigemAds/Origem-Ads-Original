@@ -37,13 +37,13 @@ Frente de Ads Platform Inventory (Meta/Google) está encerrada para pré-lançam
 ## 3. Jornada Oficial Consolidada
 
 ```
-Landing → Pricing → Auth → Tracking Links/New → Preview → Paywall → Radar/Dashboard
+Landing → Auth → /dashboard/tracking-links/new → /preview → /paywall → /dashboard/radar
 ```
 
 | Rota | Papel |
 |---|---|
 | `/` | Landing pública |
-| `/pricing` | Captura de intenção (não cobra) |
+| `/pricing` | Superfície pública/comercial de apoio e captura de intenção — **não é etapa canônica** |
 | `/login` / `/signup` | Auth (compromisso leve, não cobra) |
 | `/dashboard/tracking-links/new` | **Ativação principal** |
 | `/dashboard/tracking-links` | Biblioteca de links rastreados |
@@ -183,6 +183,7 @@ Aprovado:
 Ressalvas conhecidas (não bloquear tudo por isso):
 - `attribution_explanation` read smoke pode seguir em WARNING por 401 — se `tracking_spine=PASS`, não é bloqueador global
 - Shopify env ausente é ressalva somente quando smoke universal completo não foi rerodado com env
+- Auditoria de conexões/acessos permanece separada: tracking spine funcional/smoke aprovado não significa segurança de acessos/conexões sem ressalvas.
 
 ### 6.2 CONNECT_ADS_VALIDATE_CONNECTION
 
@@ -229,6 +230,7 @@ Estas são ações que ainda precisam de atenção quando relevante:
 5. **Ativação pós-dashboard** — fortalecer o caminho após o usuário pagar e entrar no radar
 6. **Investimento manual no Radar** — garantir que `ad_metrics_daily` de spend manual apareça corretamente em `/dashboard/radar`
 7. **sale_value no payload n8n** — corrigir mapeamento de `sale_value` em `tracking_events.metadata` para vendas via n8n
+8. **Auditoria de conexões e acessos aprovada com ressalvas** — C1, C2, C3, I2 e I6 exigem prompts separados antes de qualquer correção
 
 ---
 
