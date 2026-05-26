@@ -53,7 +53,7 @@ export const helpQuickLinks: SiteQuickLink[] = [
       "Crie um link para o seu anúncio, campanha ou canal e comece pelo concreto.",
   },
   {
-    href: "/dashboard/tracking-links",
+    href: "/preview",
     label: "Ver meus links",
     description:
       "Acompanhe seus links, veja status, copie, teste e organize o que já está em circulação.",
