@@ -14,7 +14,6 @@ type PixelEventBody = {
   event_type: string;
   tracking_id?: string;
   ad_id?: string;
-  tenant_id?: string;
   revenue?: number;
   metadata?: Record<string, JsonValue>;
 };
@@ -65,7 +64,6 @@ export async function POST(req: NextRequest) {
     event_type,
     tracking_id,
     ad_id,
-    tenant_id,
     revenue,
     metadata,
   } = body;
@@ -97,31 +95,37 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Resolver ad por tracking_id se não for explicitado (tenant já vem do pixel)
-  let resolvedTenantId = tenant_id ?? null;
-  let resolvedAdId = ad_id ?? null;
-
-  if (tracking_id && (!resolvedTenantId || !resolvedAdId)) {
-    const { data: sessionRow } = await supabase
-      .from("tracking_sessions")
-      .select("tenant_id, ad_id")
-      .eq("tracking_id", tracking_id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (sessionRow) {
-      resolvedTenantId = resolvedTenantId ?? sessionRow.tenant_id;
-      resolvedAdId = resolvedAdId ?? sessionRow.ad_id;
-    }
-  }
-
-  if (!resolvedTenantId) {
+  if (!tracking_id) {
     return NextResponse.json(
-      { error: "tenant_id é obrigatório ou deve ser resolvido por tracking_id." },
+      { error: "tracking_id é obrigatório para pixel." },
       { status: 400 }
     );
   }
+
+  const { data: sessionRow, error: sessionError } = await supabase
+    .from("tracking_sessions")
+    .select("tenant_id, ad_id")
+    .eq("tracking_id", tracking_id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (sessionError) {
+    return NextResponse.json(
+      { error: "Falha ao resolver tracking_id.", details: sessionError.message },
+      { status: 500 }
+    );
+  }
+
+  if (!sessionRow?.tenant_id) {
+    return NextResponse.json(
+      { error: "tracking_id não encontrado para pixel." },
+      { status: 404 }
+    );
+  }
+
+  const resolvedTenantId = sessionRow.tenant_id;
+  const resolvedAdId = ad_id ?? sessionRow.ad_id;
 
   const { error: insertError } = await supabase.from("tracking_events").insert({
     tenant_id: resolvedTenantId,
