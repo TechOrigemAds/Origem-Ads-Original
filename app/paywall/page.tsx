@@ -7,6 +7,7 @@ import "../landing-theme.css";
 import { paywallCopy } from "@/lib/copy/paywallCopy";
 import { resolveBillingSelection } from "@/lib/billingConfig";
 import { evaluateOfficialFlowGateForCurrentTenant } from "@/lib/preview/preview-eligibility";
+import { createClient } from "@/lib/supabase/server";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -127,16 +128,153 @@ function normalizePeriod(period?: string) {
   return (period ?? "/mês").replace(/\s+/g, "");
 }
 
-export default async function PaywallPage() {
+type CheckoutStatus = "success" | "cancelled" | null;
+
+type CheckoutModalState = {
+  title: string;
+  line1: string;
+  line2: string;
+  ctaLabel: string;
+  ctaHref: string;
+};
+
+type SubscriptionConfirmationRow = {
+  active?: boolean | null;
+  plan?: string | null;
+  plan_code?: string | null;
+  stripe_subscription_id?: string | null;
+  stripe_customer_id?: string | null;
+  stripe_price_id?: string | null;
+};
+
+function readSingleQueryParam(value: string | string[] | undefined): string | null {
+  if (Array.isArray(value)) {
+    const first = value[0];
+    return typeof first === "string" && first.trim() ? first.trim() : null;
+  }
+
+  if (typeof value === "string" && value.trim()) {
+    return value.trim();
+  }
+
+  return null;
+}
+
+function normalizePlanLabel(plan: string | null | undefined): string | null {
+  const normalized = (plan ?? "").trim().toLowerCase();
+
+  if (!normalized) return null;
+  if (normalized === "protecao" || normalized === "proteção" || normalized === "starter") {
+    return "Proteção";
+  }
+  if (normalized === "lucro" || normalized === "pro") {
+    return "Lucro";
+  }
+
+  return null;
+}
+
+function isRealStripeSubscriptionCandidate(row: SubscriptionConfirmationRow): boolean {
+  const stripeSubscriptionId = (row.stripe_subscription_id ?? "").trim();
+  const stripeCustomerId = (row.stripe_customer_id ?? "").trim();
+  const stripePriceId = (row.stripe_price_id ?? "").trim();
+
+  if (!stripeSubscriptionId.startsWith("sub_")) {
+    return false;
+  }
+
+  if (
+    stripeSubscriptionId.startsWith("sub_smoke_") ||
+    stripeSubscriptionId.startsWith("internal_override:")
+  ) {
+    return false;
+  }
+
+  return Boolean(stripeCustomerId) && Boolean(stripePriceId);
+}
+
+export default async function PaywallPage({
+  searchParams,
+}: {
+  searchParams?: Record<string, string | string[] | undefined>;
+}) {
+  const checkoutParam = readSingleQueryParam(searchParams?.checkout)?.toLowerCase() ?? null;
+  const checkoutStatus: CheckoutStatus =
+    checkoutParam === "success" ? "success" : checkoutParam === "cancelled" ? "cancelled" : null;
+
   const flowGate = await evaluateOfficialFlowGateForCurrentTenant();
 
   if (flowGate.status === "unauthorized") {
     redirect("/login?next=%2Fpaywall");
   }
 
-  if (flowGate.hasActiveSubscription) {
+  if (flowGate.hasActiveSubscription && checkoutStatus !== "success") {
     redirect("/dashboard");
   }
+
+  let hasConfirmedActiveSubscription = false;
+  let activePlanLabel: string | null = null;
+
+  if (checkoutStatus === "success" && flowGate.tenantId) {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("subscriptions")
+      .select(
+        "active,plan,plan_code,stripe_subscription_id,stripe_customer_id,stripe_price_id,updated_at"
+      )
+      .eq("tenant_id", flowGate.tenantId)
+      .eq("active", true)
+      .order("updated_at", { ascending: false })
+      .limit(5);
+
+    if (error) {
+      console.error("[paywall] checkout_success_subscription_lookup_failed", {
+        message: error.message,
+        tenantId: flowGate.tenantId,
+      });
+    } else {
+      const rows = (data ?? []) as SubscriptionConfirmationRow[];
+      const confirmedRow =
+        rows.find((row) => isRealStripeSubscriptionCandidate(row)) ?? null;
+
+      if (confirmedRow) {
+        hasConfirmedActiveSubscription = true;
+        activePlanLabel =
+          normalizePlanLabel(confirmedRow.plan_code) ??
+          normalizePlanLabel(confirmedRow.plan) ??
+          null;
+      }
+    }
+  }
+
+  const checkoutModal: CheckoutModalState | null =
+    checkoutStatus === "cancelled"
+      ? {
+          title: "Checkout cancelado",
+          line1: "Nenhuma cobrança foi concluída.",
+          line2: "Você pode escolher um plano quando quiser.",
+          ctaLabel: "Voltar aos planos",
+          ctaHref: "/paywall",
+        }
+      : checkoutStatus === "success" && hasConfirmedActiveSubscription
+        ? {
+            title: "Teste iniciado",
+            line1: activePlanLabel
+              ? `Seu plano ${activePlanLabel} está ativo.`
+              : "Seu plano está ativo.",
+            line2: "Agora você já pode acompanhar suas campanhas com mais clareza.",
+            ctaLabel: "Continuar",
+            ctaHref: "/dashboard/tracking-links/new",
+          }
+        : checkoutStatus === "success"
+          ? {
+              title: "Plano em ativação",
+              line1: "Seu acesso está sendo liberado com segurança.",
+              line2: "Você não precisa pagar novamente.",
+              ctaLabel: "Verificar acesso",
+              ctaHref: "/paywall?checkout=success",
+            }
+          : null;
 
   const requestHeaders = await headers();
   const billingContext = {
@@ -270,6 +408,65 @@ export default async function PaywallPage() {
               </div>
             </div>
           </section>
+
+          {checkoutModal ? (
+            <section
+              className="rounded-[21px] border"
+              style={{
+                marginTop: 12,
+                padding: 21,
+                borderColor:
+                  "color-mix(in srgb, var(--oa-outline-variant) 58%, transparent)",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--oa-surface-high) 18%, transparent) 0%, color-mix(in srgb, var(--oa-surface) 88%, transparent) 100%)",
+                boxShadow:
+                  "0 14px 34px rgba(0,0,0,0.2), inset 0 1px 0 color-mix(in srgb, var(--oa-spotlight) 18%, transparent)",
+              }}
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div className="max-w-2xl">
+                  <h2
+                    className="font-[var(--font-landing-display)] font-extrabold tracking-[-0.03em]"
+                    style={{ fontSize: "clamp(1.35rem, 2.5vw, 1.85rem)" }}
+                  >
+                    {checkoutModal.title}
+                  </h2>
+                  <p
+                    style={{
+                      marginTop: 8,
+                      fontSize: 15,
+                      lineHeight: 1.5,
+                      color: "var(--oa-text-secondary)",
+                    }}
+                  >
+                    {checkoutModal.line1}
+                  </p>
+                  <p
+                    style={{
+                      marginTop: 4,
+                      fontSize: 15,
+                      lineHeight: 1.5,
+                      color: "var(--oa-text-secondary)",
+                    }}
+                  >
+                    {checkoutModal.line2}
+                  </p>
+                </div>
+
+                <Link
+                  href={checkoutModal.ctaHref}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-[13px] px-5 text-sm font-bold transition-colors hover:brightness-[1.03]"
+                  style={{
+                    background: "var(--oa-amber)",
+                    color: "var(--oa-on-primary)",
+                    boxShadow: "0 10px 24px rgba(0,0,0,0.2)",
+                  }}
+                >
+                  {checkoutModal.ctaLabel}
+                </Link>
+              </div>
+            </section>
+          ) : null}
 
           <section
             className="pb-12 pt-0 lg:pb-14"

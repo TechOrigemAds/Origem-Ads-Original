@@ -164,6 +164,11 @@ async function resolveServerSideTenantContext(request: NextRequest): Promise<
   });
 
   if (tenantResolution.fatalError) {
+    console.error("[billing.checkout-session] tenant_resolution_fatal_error", {
+      message: tenantResolution.fatalError,
+      hasRequestedTenantId: Boolean(requestedTenantId),
+      path: request.nextUrl.pathname,
+    });
     return {
       ok: false,
       response: NextResponse.json({ error: tenantResolution.fatalError }, { status: 500 }),
@@ -215,61 +220,61 @@ async function readCheckoutRequest(
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await resolveServerSideTenantContext(request);
-  if (!auth.ok) {
-    return auth.response;
-  }
-
-  const payload = await readCheckoutRequest(request);
-  const plan = resolveCommercialPlan(payload.plan);
-
-  if (!plan) {
-    return NextResponse.json({ error: "Invalid plan." }, { status: 400 });
-  }
-
-  const countryCode =
-    request.headers.get("x-vercel-ip-country") ??
-    request.headers.get("cf-ipcountry") ??
-    request.headers.get("x-country-code");
-
-  const selection = (() => {
-    try {
-      return resolveStripePriceIdForSelection({
-        plan,
-        countryCode,
-        acceptLanguage: request.headers.get("accept-language"),
-        expectedBucket: payload.bucket,
-      });
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : "invalid_selection";
-      return { error: reason } as const;
+  try {
+    const auth = await resolveServerSideTenantContext(request);
+    if (!auth.ok) {
+      return auth.response;
     }
-  })();
 
-  if ("error" in selection) {
-    const status = selection.error === "bucket_mismatch" ? 400 : 422;
-    return NextResponse.json({ error: selection.error }, { status });
-  }
+    const payload = await readCheckoutRequest(request);
+    const plan = resolveCommercialPlan(payload.plan);
 
-  const stripe = getStripeServerClient();
-  const origin = request.nextUrl.origin;
-  const returnUrls = resolveStripeCheckoutReturnUrls(origin);
+    if (!plan) {
+      return NextResponse.json({ error: "Invalid plan." }, { status: 400 });
+    }
 
-  const checkoutSession = await stripe.checkout.sessions.create({
-    mode: "subscription",
-    line_items: [{ price: selection.realPriceId, quantity: 1 }],
-    success_url: returnUrls.successUrl,
-    cancel_url: returnUrls.cancelUrl,
-    client_reference_id: auth.tenantId,
-    customer_email: auth.userEmail ?? undefined,
-    metadata: {
-      tenant_id: auth.tenantId,
-      selected_plan: selection.plan,
-      selected_bucket: selection.bucket,
-      logical_price_id: selection.logicalPriceId ?? "",
-      entry_source: "paywall",
-    },
-    subscription_data: {
+    const countryCode =
+      request.headers.get("x-vercel-ip-country") ??
+      request.headers.get("cf-ipcountry") ??
+      request.headers.get("x-country-code");
+
+    const selection = (() => {
+      try {
+        return resolveStripePriceIdForSelection({
+          plan,
+          countryCode,
+          acceptLanguage: request.headers.get("accept-language"),
+          expectedBucket: payload.bucket,
+        });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : "invalid_selection";
+        return { error: reason } as const;
+      }
+    })();
+
+    if ("error" in selection) {
+      const status = selection.error === "bucket_mismatch" ? 400 : 422;
+      return NextResponse.json({ error: selection.error }, { status });
+    }
+
+    const stripe = getStripeServerClient();
+    const origin = request.nextUrl.origin;
+    const returnUrls = resolveStripeCheckoutReturnUrls(origin);
+    const successUrl = new URL(returnUrls.successUrl, origin);
+    successUrl.pathname = "/paywall";
+    successUrl.search = "checkout=success&session_id={CHECKOUT_SESSION_ID}";
+
+    const cancelUrl = new URL(returnUrls.cancelUrl, origin);
+    cancelUrl.pathname = "/paywall";
+    cancelUrl.search = "checkout=cancelled";
+
+    const checkoutSession = await stripe.checkout.sessions.create({
+      mode: "subscription",
+      line_items: [{ price: selection.realPriceId, quantity: 1 }],
+      success_url: successUrl.toString(),
+      cancel_url: cancelUrl.toString(),
+      client_reference_id: auth.tenantId,
+      customer_email: auth.userEmail ?? undefined,
       metadata: {
         tenant_id: auth.tenantId,
         selected_plan: selection.plan,
@@ -277,26 +282,45 @@ export async function POST(request: NextRequest) {
         logical_price_id: selection.logicalPriceId ?? "",
         entry_source: "paywall",
       },
-    },
-  });
+      subscription_data: {
+        metadata: {
+          tenant_id: auth.tenantId,
+          selected_plan: selection.plan,
+          selected_bucket: selection.bucket,
+          logical_price_id: selection.logicalPriceId ?? "",
+          entry_source: "paywall",
+        },
+      },
+    });
 
-  if (!checkoutSession.url) {
-    return NextResponse.json({ error: "checkout_url_unavailable" }, { status: 502 });
+    if (!checkoutSession.url) {
+      return NextResponse.json({ error: "checkout_url_unavailable" }, { status: 502 });
+    }
+
+    if (payload.isFormSubmission) {
+      return NextResponse.redirect(checkoutSession.url, { status: 303 });
+    }
+
+    return NextResponse.json(
+      {
+        checkoutUrl: checkoutSession.url,
+        sessionId: checkoutSession.id,
+        selectedPlan: selection.plan,
+        selectedBucket: selection.bucket,
+        logicalPriceId: selection.logicalPriceId,
+        entrySource: "paywall",
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    const err = error instanceof Error ? error : new Error("unknown_checkout_session_error");
+    console.error("[billing.checkout-session] unhandled_error", {
+      message: err.message,
+      name: err.name,
+      hasAuthorizationHeader: Boolean(request.headers.get("authorization")),
+      hasCookieHeader: Boolean(request.headers.get("cookie")),
+      path: request.nextUrl.pathname,
+    });
+    return NextResponse.json({ error: "checkout_session_internal_error" }, { status: 500 });
   }
-
-  if (payload.isFormSubmission) {
-    return NextResponse.redirect(checkoutSession.url, { status: 303 });
-  }
-
-  return NextResponse.json(
-    {
-      checkoutUrl: checkoutSession.url,
-      sessionId: checkoutSession.id,
-      selectedPlan: selection.plan,
-      selectedBucket: selection.bucket,
-      logicalPriceId: selection.logicalPriceId,
-      entrySource: "paywall",
-    },
-    { status: 200 }
-  );
 }
