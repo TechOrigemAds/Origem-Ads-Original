@@ -71,18 +71,27 @@ function getAuthorizationToken(request: Request): string | null {
 async function proxyToCanonical(params: {
   appBaseUrl: string;
   serviceRoleKey: string;
+  attributionRunSecret: string;
   tenantId: string | null;
 }): Promise<Response> {
-  const { appBaseUrl, serviceRoleKey, tenantId } = params;
+  const { appBaseUrl, serviceRoleKey, attributionRunSecret, tenantId } = params;
   const endpoint = `${trimTrailingSlash(appBaseUrl)}/api/attribution/run`;
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Authorization:
+      attributionRunSecret.length > 0
+        ? `Bearer ${attributionRunSecret}`
+        : `Bearer ${serviceRoleKey}`,
+  };
+
+  if (attributionRunSecret.length === 0) {
+    // Temporary legacy compatibility for Phase A. Remove service-role HTTP auth in Fase B.
+    headers["x-service-role-key"] = serviceRoleKey;
+  }
 
   const response = await fetch(endpoint, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-service-role-key": serviceRoleKey,
-      Authorization: `Bearer ${serviceRoleKey}`,
-    },
+    headers,
     body: JSON.stringify({ tenantId }),
   });
 
@@ -109,6 +118,8 @@ Deno.serve(async (request) => {
 
   const appBaseUrl = (Deno.env.get("NEXT_PUBLIC_URL") ?? "").trim();
   const serviceRoleKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
+  const attributionRunSecret =
+    (Deno.env.get("ATTRIBUTION_RUN_SECRET") ?? "").trim();
 
   if (!appBaseUrl || !serviceRoleKey) {
     return jsonResponse(
@@ -153,6 +164,7 @@ Deno.serve(async (request) => {
     return await proxyToCanonical({
       appBaseUrl,
       serviceRoleKey,
+      attributionRunSecret,
       tenantId,
     });
   } catch {

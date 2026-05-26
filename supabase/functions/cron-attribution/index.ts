@@ -78,23 +78,31 @@ async function triggerTenant(params: {
   tenantId: string;
   baseUrl: string;
   serviceRoleKey: string;
+  attributionRunSecret: string;
   attributionRunBasicAuth: string;
 }): Promise<{ ok: boolean; endpoint: string; status: number; body: string }> {
-  const { tenantId, baseUrl, serviceRoleKey, attributionRunBasicAuth } = params;
+  const { tenantId, baseUrl, serviceRoleKey, attributionRunSecret, attributionRunBasicAuth } = params;
   const endpoint = `${baseUrl}/api/attribution/run`;
   const authorizationHeader =
-    attributionRunBasicAuth.length > 0
+    attributionRunSecret.length > 0
+      ? `Bearer ${attributionRunSecret}`
+      : attributionRunBasicAuth.length > 0
       ? `Basic ${btoa(attributionRunBasicAuth)}`
       : `Bearer ${serviceRoleKey}`;
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Authorization: authorizationHeader,
+  };
+
+  if (attributionRunSecret.length === 0) {
+    // Temporary legacy compatibility for Phase A. Remove service-role HTTP auth in Fase B.
+    headers["x-service-role-key"] = serviceRoleKey;
+    headers.apikey = serviceRoleKey;
+  }
 
   const response = await fetch(endpoint, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-service-role-key": serviceRoleKey,
-      Authorization: authorizationHeader,
-      apikey: serviceRoleKey,
-    },
+    headers,
     body: JSON.stringify({ tenantId }),
   });
   const body = await response.text();
@@ -115,6 +123,8 @@ Deno.serve(async (request) => {
   const supabaseUrl = (Deno.env.get("SUPABASE_URL") ?? "").trim();
   const serviceRoleKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
   const nextPublicUrl = trimTrailingSlash((Deno.env.get("NEXT_PUBLIC_URL") ?? "").trim());
+  const attributionRunSecret =
+    (Deno.env.get("ATTRIBUTION_RUN_SECRET") ?? "").trim();
   const attributionRunBasicAuth =
     (Deno.env.get("ATTRIBUTION_RUN_BASIC_AUTH") ?? "").trim();
 
@@ -162,6 +172,7 @@ Deno.serve(async (request) => {
           tenantId,
           baseUrl: nextPublicUrl,
           serviceRoleKey,
+          attributionRunSecret,
           attributionRunBasicAuth,
         });
 
