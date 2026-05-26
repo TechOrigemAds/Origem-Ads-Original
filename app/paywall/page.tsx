@@ -141,7 +141,6 @@ type CheckoutModalState = {
 type SubscriptionConfirmationRow = {
   active?: boolean | null;
   plan?: string | null;
-  plan_code?: string | null;
   stripe_subscription_id?: string | null;
   stripe_customer_id?: string | null;
   stripe_price_id?: string | null;
@@ -196,9 +195,12 @@ function isRealStripeSubscriptionCandidate(row: SubscriptionConfirmationRow): bo
 export default async function PaywallPage({
   searchParams,
 }: {
-  searchParams?: Record<string, string | string[] | undefined>;
+  searchParams?:
+    | Record<string, string | string[] | undefined>
+    | Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const checkoutParam = readSingleQueryParam(searchParams?.checkout)?.toLowerCase() ?? null;
+  const resolvedSearchParams = await Promise.resolve(searchParams);
+  const checkoutParam = readSingleQueryParam(resolvedSearchParams?.checkout)?.toLowerCase() ?? null;
   const checkoutStatus: CheckoutStatus =
     checkoutParam === "success" ? "success" : checkoutParam === "cancelled" ? "cancelled" : null;
 
@@ -220,7 +222,7 @@ export default async function PaywallPage({
     const { data, error } = await supabase
       .from("subscriptions")
       .select(
-        "active,plan,plan_code,stripe_subscription_id,stripe_customer_id,stripe_price_id,updated_at"
+        "active,plan,stripe_subscription_id,stripe_customer_id,stripe_price_id,updated_at"
       )
       .eq("tenant_id", flowGate.tenantId)
       .eq("active", true)
@@ -230,7 +232,7 @@ export default async function PaywallPage({
     if (error) {
       console.error("[paywall] checkout_success_subscription_lookup_failed", {
         message: error.message,
-        tenantId: flowGate.tenantId,
+        hasTenantId: Boolean(flowGate.tenantId),
       });
     } else {
       const rows = (data ?? []) as SubscriptionConfirmationRow[];
@@ -239,10 +241,7 @@ export default async function PaywallPage({
 
       if (confirmedRow) {
         hasConfirmedActiveSubscription = true;
-        activePlanLabel =
-          normalizePlanLabel(confirmedRow.plan_code) ??
-          normalizePlanLabel(confirmedRow.plan) ??
-          null;
+        activePlanLabel = normalizePlanLabel(confirmedRow.plan) ?? null;
       }
     }
   }
@@ -411,20 +410,19 @@ export default async function PaywallPage({
 
           {checkoutModal ? (
             <section
-              className="rounded-[21px] border"
+              className="fixed left-1/2 top-4 z-[120] w-[calc(100%-1.5rem)] max-w-[30rem] -translate-x-1/2 rounded-[21px] border md:left-auto md:right-6 md:top-6 md:w-full md:translate-x-0"
               style={{
-                marginTop: 12,
                 padding: 21,
                 borderColor:
                   "color-mix(in srgb, var(--oa-outline-variant) 58%, transparent)",
                 background:
                   "linear-gradient(180deg, color-mix(in srgb, var(--oa-surface-high) 18%, transparent) 0%, color-mix(in srgb, var(--oa-surface) 88%, transparent) 100%)",
                 boxShadow:
-                  "0 14px 34px rgba(0,0,0,0.2), inset 0 1px 0 color-mix(in srgb, var(--oa-spotlight) 18%, transparent)",
+                  "0 22px 52px rgba(0,0,0,0.38), inset 0 1px 0 color-mix(in srgb, var(--oa-spotlight) 18%, transparent)",
               }}
             >
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div className="max-w-2xl">
+              <div className="flex items-start justify-between gap-3">
+                <div className="max-w-2xl pr-2">
                   <h2
                     className="font-[var(--font-landing-display)] font-extrabold tracking-[-0.03em]"
                     style={{ fontSize: "clamp(1.35rem, 2.5vw, 1.85rem)" }}
@@ -454,8 +452,23 @@ export default async function PaywallPage({
                 </div>
 
                 <Link
+                  href="/paywall"
+                  aria-label="Fechar aviso"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lg font-semibold leading-none transition-colors hover:brightness-[1.08]"
+                  style={{
+                    background:
+                      "color-mix(in srgb, var(--oa-surface-high) 22%, transparent)",
+                    color: "var(--oa-text-secondary)",
+                  }}
+                >
+                  ×
+                </Link>
+              </div>
+
+              <div className="mt-4">
+                <Link
                   href={checkoutModal.ctaHref}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-[13px] px-5 text-sm font-bold transition-colors hover:brightness-[1.03]"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[13px] px-5 text-sm font-bold transition-colors hover:brightness-[1.03] sm:w-auto"
                   style={{
                     background: "var(--oa-amber)",
                     color: "var(--oa-on-primary)",
