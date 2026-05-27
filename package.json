@@ -21,6 +21,7 @@
     "smoke:origem-assistant-payload": "npx tsx scripts/run-origem-assistant-receipt-payload-simulator.ts",
     "smoke:origem-assistant-payload-real": "npx tsx scripts/run-origem-assistant-receipt-payload-real-dry-run.ts",
     "smoke:origem-assistant-core": "npx tsx scripts/run-origem-assistant-receipt-e2e-smoke.ts",
+    "smoke:origem-assistant-attribution-radar": "npx tsx scripts/run-origem-assistant-attribution-radar-e2e-smoke.ts",
     "gate:tracking-attribution-canonical": "node scripts/run_gate_tracking_attribution_canonical.cjs",
     "gate:tracking-spine:local": "node scripts/run_smoke_tracking_spine_gate.cjs --mode=local",
     "gate:tracking-spine:homolog": "node scripts/run_smoke_tracking_spine_gate.cjs --mode=homolog",
