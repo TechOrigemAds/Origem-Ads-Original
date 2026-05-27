@@ -237,14 +237,14 @@ git diff --exit-code: EXIT_CODE:0
 | **Rota** | `app/api/attribution/run/route.ts` |
 | **Tipo** | Admin/interno |
 | **Método HTTP** | POST |
-| **Auth** | Bearer `SUPABASE_SERVICE_ROLE_KEY` OU `x-service-role-key` header OU Basic auth |
-| **Secret/env** | `SUPABASE_SERVICE_ROLE_KEY`, `ATTRIBUTION_RUN_BASIC_AUTH` |
+| **Auth** | Bearer `ATTRIBUTION_RUN_SECRET` preferencial; fallback legado temporário por Bearer `SUPABASE_SERVICE_ROLE_KEY` OU `x-service-role-key`; Basic auth preservado |
+| **Secret/env** | `ATTRIBUTION_RUN_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `ATTRIBUTION_RUN_BASIC_AUTH` |
 | **Aceita tenantId** | Sim — body `tenantId` (qualquer UUID fornecido na chamada) |
 | **Tabelas escritas** | `attribution_results` (via pipeline) |
 | **Pode afetar radar** | Sim |
 | **Risco** | `SUPABASE_SERVICE_ROLE_KEY` usado como token de auth de API. Conflação de credencial de DB com credencial de API. Quem sabe o service role key pode triggerar attribution para qualquer `tenantId` fornecido na chamada. |
 | **Validações existentes** | Gate tracking spine cobre output de attribution |
-| **Lacuna** | Credencial de API deveria ser secret dedicado, separado do service role key |
+| **Lacuna** | Fase B ainda não executada: remover fallback legado por service role só depois de `ATTRIBUTION_RUN_SECRET` estar configurado em Vercel e Supabase Edge Functions |
 | **Evidência** | `app/api/attribution/run/route.ts` `authorizeRequest()` linhas 70–100; `POST()` lê `body.tenantId` linhas 105–124 |
 
 #### Cron Attribution (`/api/cron/attribution`)
@@ -381,7 +381,9 @@ git diff --exit-code: EXIT_CODE:0
 - **Problema:** Rota aceita `SUPABASE_SERVICE_ROLE_KEY` como Bearer token de autenticação. Conflação de credencial de banco (service role) com credencial de API. Quem sabe o service role key pode triggerar attribution para qualquer `tenantId` fornecido na chamada.
 - **Impacto:** Possível re-attribution para qualquer tenant, potencialmente sobrescrevendo `attribution_results`.
 - **Classificação:** Comprovado no repo.
-- **Ação futura (prompt separado):** Criar `ATTRIBUTION_RUN_SECRET` dedicado. Só implementar quando houver falha real ou janela de manutenção planejada.
+- **Fase A:** executada com ressalvas; `ATTRIBUTION_RUN_SECRET` passou a ser o caminho preferido, mas o fallback legado ainda existe.
+- **Pré-condição Fase B:** configurar `ATTRIBUTION_RUN_SECRET` em Vercel e nas Supabase Edge Functions que chamam `/api/attribution/run`.
+- **Fase B pendente:** remover Bearer `SUPABASE_SERVICE_ROLE_KEY` e `x-service-role-key` como credenciais HTTP. Não concluída neste documento.
 
 ### C2 — `/api/pixel` aceita `tenant_id` do body sem autenticação
 
@@ -462,7 +464,7 @@ git diff --exit-code: EXIT_CODE:0
 
 | Frente | Prompt sugerido |
 |---|---|
-| Attribution auth | "MODO BIGODE — corrigir auth de `/api/attribution/run`: criar `ATTRIBUTION_RUN_SECRET` dedicado, remover aceitação de `SUPABASE_SERVICE_ROLE_KEY` como Bearer. Patch mínimo." |
+| Attribution auth Fase B | "MODO BIGODE — remover fallback legado de `/api/attribution/run`: manter Bearer `ATTRIBUTION_RUN_SECRET` e Basic Auth; remover Bearer `SUPABASE_SERVICE_ROLE_KEY` e `x-service-role-key` após env confirmada em Vercel e Supabase Edge Functions. Patch mínimo." |
 | Pixel tenant_id | "MODO BIGODE — corrigir `/api/pixel`: remover aceitação de `tenant_id` do body sem `tracking_id`. Se caller não tiver `tracking_id`, retornar 400. Patch mínimo." |
 | `.env.example` | "MODO BIGODE — adicionar `STRIPE_WEBHOOK_SECRET` ao `.env.example` com comentário. Apenas documentação." |
 | `refresh-v6` CORS | "MODO BIGODE — auditar CORS da edge function `refresh-v6`: avaliar se `Access-Control-Allow-Origin: *` é necessário. Read-only primeiro." |
@@ -476,7 +478,7 @@ git diff --exit-code: EXIT_CODE:0
 
 | Risco | Severidade | Status |
 |---|---|---|
-| `SUPABASE_SERVICE_ROLE_KEY` como auth token em `/api/attribution/run` | Média | Comprovado — não corrigir agora sem prompt próprio |
+| `SUPABASE_SERVICE_ROLE_KEY` como auth token em `/api/attribution/run` | Média | Fallback legado temporário após Fase A; remover na Fase B após `ATTRIBUTION_RUN_SECRET` em Vercel e Supabase Edge Functions |
 | `tenant_id` do body aceito em `/api/pixel` sem auth | Baixa (tabela LEGADO) | Comprovado |
 | CORS `*` em `refresh-v6` edge function | Baixa se invocação exigir token; não comprovado localmente | Inferido |
 | `STRIPE_WEBHOOK_SECRET` ausente do `.env.example` | Média para novos ambientes | Comprovado |
