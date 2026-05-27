@@ -77,28 +77,14 @@ async function fetchTenantsBatch(supabase: ReturnType<typeof createClient>): Pro
 async function triggerTenant(params: {
   tenantId: string;
   baseUrl: string;
-  serviceRoleKey: string;
   attributionRunSecret: string;
-  attributionRunBasicAuth: string;
 }): Promise<{ ok: boolean; endpoint: string; status: number; body: string }> {
-  const { tenantId, baseUrl, serviceRoleKey, attributionRunSecret, attributionRunBasicAuth } = params;
+  const { tenantId, baseUrl, attributionRunSecret } = params;
   const endpoint = `${baseUrl}/api/attribution/run`;
-  const authorizationHeader =
-    attributionRunSecret.length > 0
-      ? `Bearer ${attributionRunSecret}`
-      : attributionRunBasicAuth.length > 0
-      ? `Basic ${btoa(attributionRunBasicAuth)}`
-      : `Bearer ${serviceRoleKey}`;
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    Authorization: authorizationHeader,
+    Authorization: `Bearer ${attributionRunSecret}`,
   };
-
-  if (attributionRunSecret.length === 0) {
-    // Temporary legacy compatibility for Phase A. Remove service-role HTTP auth in Fase B.
-    headers["x-service-role-key"] = serviceRoleKey;
-    headers.apikey = serviceRoleKey;
-  }
 
   const response = await fetch(endpoint, {
     method: "POST",
@@ -125,11 +111,15 @@ Deno.serve(async (request) => {
   const nextPublicUrl = trimTrailingSlash((Deno.env.get("NEXT_PUBLIC_URL") ?? "").trim());
   const attributionRunSecret =
     (Deno.env.get("ATTRIBUTION_RUN_SECRET") ?? "").trim();
-  const attributionRunBasicAuth =
-    (Deno.env.get("ATTRIBUTION_RUN_BASIC_AUTH") ?? "").trim();
 
   if (!supabaseUrl || !serviceRoleKey || !nextPublicUrl) {
     return new Response("Missing SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, or NEXT_PUBLIC_URL", {
+      status: 500,
+    });
+  }
+
+  if (!attributionRunSecret) {
+    return new Response("Missing ATTRIBUTION_RUN_SECRET", {
       status: 500,
     });
   }
@@ -171,9 +161,7 @@ Deno.serve(async (request) => {
         const result = await triggerTenant({
           tenantId,
           baseUrl: nextPublicUrl,
-          serviceRoleKey,
           attributionRunSecret,
-          attributionRunBasicAuth,
         });
 
         if (result.ok) {

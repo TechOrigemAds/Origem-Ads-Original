@@ -8,7 +8,7 @@ type RunAttributionBody = {
 };
 
 type AuthCheck =
-  | { ok: true; method: "dedicated-secret" | "basic" | "service-role" }
+  | { ok: true; method: "dedicated-secret" | "basic" }
   | { ok: false; status: number; error: string };
 
 function getErrorMessage(error: unknown): string {
@@ -69,9 +69,7 @@ function resolveExpectedBasicCredential(): string | null {
 
 function authorizeRequest(request: NextRequest): AuthCheck {
   const attributionRunSecret = process.env.ATTRIBUTION_RUN_SECRET?.trim() ?? "";
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? "";
   const authHeader = request.headers.get("authorization");
-  const serviceRoleHeader = request.headers.get("x-service-role-key")?.trim() ?? "";
   const bearerToken = getBearerToken(authHeader) ?? "";
 
   if (attributionRunSecret.length > 0 && bearerToken === attributionRunSecret) {
@@ -85,19 +83,12 @@ function authorizeRequest(request: NextRequest): AuthCheck {
     return { ok: true, method: "basic" };
   }
 
-  // Temporary legacy compatibility for Phase A. Remove service-role HTTP auth in Fase B.
-  if (serviceRoleKey.length > 0) {
-    if (serviceRoleHeader === serviceRoleKey || bearerToken === serviceRoleKey) {
-      return { ok: true, method: "service-role" };
-    }
-  }
-
-  if (attributionRunSecret.length === 0 && serviceRoleKey.length === 0 && !expectedBasicCredential) {
+  if (attributionRunSecret.length === 0 && !expectedBasicCredential) {
     return {
       ok: false,
       status: 500,
       error:
-        "Route auth is not configured. Define ATTRIBUTION_RUN_SECRET, basic auth env vars, or legacy service-role auth.",
+        "Route auth is not configured. Define ATTRIBUTION_RUN_SECRET or basic auth env vars.",
     };
   }
 
