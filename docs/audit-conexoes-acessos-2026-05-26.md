@@ -30,7 +30,7 @@ git diff --exit-code: EXIT_CODE:0
 | 6 | Sale | `/api/sale` — Sale interno | Autenticado (Bearer JWT) |
 | 7 | Sale | `/api/webhooks/sale` — Webhook Universal | Protegido por token/HMAC |
 | 8 | Sale | `/api/webhooks/sale/validate` — Validate | Protegido por source token |
-| 9 | Attribution | `/api/attribution/run` | Protegido por service-role-key ou basic-auth |
+| 9 | Attribution | `/api/attribution/run` | Protegido por `ATTRIBUTION_RUN_SECRET` ou basic-auth |
 | 10 | Cron | `/api/cron/attribution` | Protegido por CRON_SECRET |
 | 11 | Radar | `/api/radar` | Autenticado (Bearer JWT) |
 | 12 | Connect | Meta OAuth (`/api/connect/meta/*`) | Autenticado (sessão cookie) |
@@ -230,21 +230,21 @@ git diff --exit-code: EXIT_CODE:0
 | **Validações existentes** | CONNECT_ADS_VALIDATE_CONNECTION: APROVADO |
 | **Evidência** | `app/api/webhooks/sale/validate/route.ts` |
 
-#### Attribution Run (`/api/attribution/run`) — ACHADO CRÍTICO
+#### Attribution Run (`/api/attribution/run`) — C1 ENCERRADO NA FASE B
 
 | Campo | Valor |
 |---|---|
 | **Rota** | `app/api/attribution/run/route.ts` |
 | **Tipo** | Admin/interno |
 | **Método HTTP** | POST |
-| **Auth** | Bearer `ATTRIBUTION_RUN_SECRET` preferencial; fallback legado temporário por Bearer `SUPABASE_SERVICE_ROLE_KEY` OU `x-service-role-key`; Basic auth preservado |
-| **Secret/env** | `ATTRIBUTION_RUN_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `ATTRIBUTION_RUN_BASIC_AUTH` |
+| **Auth** | Bearer `ATTRIBUTION_RUN_SECRET`; Basic auth preservado |
+| **Secret/env** | `ATTRIBUTION_RUN_SECRET`, `ATTRIBUTION_RUN_BASIC_AUTH`; `SUPABASE_SERVICE_ROLE_KEY` preservado apenas para uso interno/admin, não como credencial HTTP desta rota |
 | **Aceita tenantId** | Sim — body `tenantId` (qualquer UUID fornecido na chamada) |
 | **Tabelas escritas** | `attribution_results` (via pipeline) |
 | **Pode afetar radar** | Sim |
-| **Risco** | `SUPABASE_SERVICE_ROLE_KEY` usado como token de auth de API. Conflação de credencial de DB com credencial de API. Quem sabe o service role key pode triggerar attribution para qualquer `tenantId` fornecido na chamada. |
+| **Risco** | Resolvido na Fase B para o código do repo: `SUPABASE_SERVICE_ROLE_KEY` e `x-service-role-key` não são mais credenciais HTTP de `/api/attribution/run`. Callers externos fora do repo permanecem não comprováveis por grep local. |
 | **Validações existentes** | Gate tracking spine cobre output de attribution |
-| **Lacuna** | Fase B ainda não executada: remover fallback legado por service role só depois de `ATTRIBUTION_RUN_SECRET` estar configurado em Vercel e Supabase Edge Functions |
+| **Encerramento** | Commit `85ff85f2978198bf17e7c9aa347e44f9b29dc590` (`fix: remove attribution run service role fallback`); validação segura em produção `401 / 401 / 400` |
 | **Evidência** | `app/api/attribution/run/route.ts` `authorizeRequest()` linhas 70–100; `POST()` lê `body.tenantId` linhas 105–124 |
 
 #### Cron Attribution (`/api/cron/attribution`)
@@ -375,15 +375,14 @@ git diff --exit-code: EXIT_CODE:0
 
 ## Achados críticos
 
-### C1 — `SUPABASE_SERVICE_ROLE_KEY` usado como token de auth em `/api/attribution/run`
+### C1 — `SUPABASE_SERVICE_ROLE_KEY` usado como token de auth em `/api/attribution/run` — RESOLVIDO/ENCERRADO
 
 - **Arquivo:** `app/api/attribution/run/route.ts` — `authorizeRequest()` linhas 70–100; `POST()` lê `body.tenantId` linhas 105–124
-- **Problema:** Rota aceita `SUPABASE_SERVICE_ROLE_KEY` como Bearer token de autenticação. Conflação de credencial de banco (service role) com credencial de API. Quem sabe o service role key pode triggerar attribution para qualquer `tenantId` fornecido na chamada.
-- **Impacto:** Possível re-attribution para qualquer tenant, potencialmente sobrescrevendo `attribution_results`.
-- **Classificação:** Comprovado no repo.
-- **Fase A:** executada com ressalvas; `ATTRIBUTION_RUN_SECRET` passou a ser o caminho preferido, mas o fallback legado ainda existe.
-- **Pré-condição Fase B:** configurar `ATTRIBUTION_RUN_SECRET` em Vercel e nas Supabase Edge Functions que chamam `/api/attribution/run`.
-- **Fase B pendente:** remover Bearer `SUPABASE_SERVICE_ROLE_KEY` e `x-service-role-key` como credenciais HTTP. Não concluída neste documento.
+- **Problema original:** Rota aceitava `SUPABASE_SERVICE_ROLE_KEY` como Bearer token HTTP e `x-service-role-key`, confundindo credencial de banco com credencial de API.
+- **Fase B:** encerrada pelo commit `85ff85f2978198bf17e7c9aa347e44f9b29dc590` (`fix: remove attribution run service role fallback`).
+- **Resultado:** `/api/attribution/run` não aceita mais Bearer `SUPABASE_SERVICE_ROLE_KEY` nem `x-service-role-key`; `ATTRIBUTION_RUN_SECRET` permanece como Bearer dedicado; Basic Auth foi preservado; `tenantId` obrigatório foi preservado; `run_attribution_pipeline` não foi alterado.
+- **Validação segura em produção:** sem auth → `401`; Bearer inválido → `401`; Bearer `ATTRIBUTION_RUN_SECRET` sem `tenantId` → `400` (`401 / 401 / 400`). O `400` comprova auth dedicada aceita sem disparar pipeline por ausência de `tenantId`.
+- **Ressalva:** callers externos fora do repo não são comprováveis por grep local. C3, I2, I6, RLS e demais lacunas seguem não resolvidos por esta frente.
 
 ### C2 — `/api/pixel` aceita `tenant_id` do body sem autenticação
 
@@ -464,7 +463,7 @@ git diff --exit-code: EXIT_CODE:0
 
 | Frente | Prompt sugerido |
 |---|---|
-| Attribution auth Fase B | "MODO BIGODE — remover fallback legado de `/api/attribution/run`: manter Bearer `ATTRIBUTION_RUN_SECRET` e Basic Auth; remover Bearer `SUPABASE_SERVICE_ROLE_KEY` e `x-service-role-key` após env confirmada em Vercel e Supabase Edge Functions. Patch mínimo." |
+| Attribution auth Fase B | Encerrada no commit `85ff85f2978198bf17e7c9aa347e44f9b29dc590`; não reabrir sem nova falha real. Callers externos fora do repo seguem como ressalva não comprovável por grep local. |
 | Pixel tenant_id | "MODO BIGODE — corrigir `/api/pixel`: remover aceitação de `tenant_id` do body sem `tracking_id`. Se caller não tiver `tracking_id`, retornar 400. Patch mínimo." |
 | `.env.example` | "MODO BIGODE — adicionar `STRIPE_WEBHOOK_SECRET` ao `.env.example` com comentário. Apenas documentação." |
 | `refresh-v6` CORS | "MODO BIGODE — auditar CORS da edge function `refresh-v6`: avaliar se `Access-Control-Allow-Origin: *` é necessário. Read-only primeiro." |
@@ -478,7 +477,7 @@ git diff --exit-code: EXIT_CODE:0
 
 | Risco | Severidade | Status |
 |---|---|---|
-| `SUPABASE_SERVICE_ROLE_KEY` como auth token em `/api/attribution/run` | Média | Fallback legado temporário após Fase A; remover na Fase B após `ATTRIBUTION_RUN_SECRET` em Vercel e Supabase Edge Functions |
+| `SUPABASE_SERVICE_ROLE_KEY` como auth token em `/api/attribution/run` | Encerrado | Fase B removeu fallback legado e `x-service-role-key`; validação `401 / 401 / 400`; callers externos fora do repo não comprováveis por grep local |
 | `tenant_id` do body aceito em `/api/pixel` sem auth | Baixa (tabela LEGADO) | Comprovado |
 | CORS `*` em `refresh-v6` edge function | Baixa se invocação exigir token; não comprovado localmente | Inferido |
 | `STRIPE_WEBHOOK_SECRET` ausente do `.env.example` | Média para novos ambientes | Comprovado |

@@ -159,6 +159,15 @@ Fluxo canônico confirmado: `/api/webhooks/sale` → `tracking_events` → `orde
 - Hardening final + QA crítico (A–G) executado
 - Evidência: `docs/data_moat_v6_prompt5_report.md` + `docs/data_moat_v6_prompt5_final_result.json`
 
+### 5.6 ATTRIBUTION_RUN_AUTH_FASE_B: **ENCERRADA**
+- Commit: `85ff85f2978198bf17e7c9aa347e44f9b29dc590` (`fix: remove attribution run service role fallback`)
+- `/api/attribution/run` não aceita mais Bearer `SUPABASE_SERVICE_ROLE_KEY` nem `x-service-role-key` como auth HTTP
+- `ATTRIBUTION_RUN_SECRET` permanece como Bearer dedicado; Basic Auth e `tenantId` obrigatório foram preservados
+- Validação segura em produção: sem auth → `401`; Bearer inválido → `401`; Bearer `ATTRIBUTION_RUN_SECRET` sem `tenantId` → `400` (`401 / 401 / 400`)
+- `run_attribution_pipeline` não foi alterado; uso legítimo de `SUPABASE_SERVICE_ROLE_KEY` como admin interno foi preservado
+- Frente encerrada com validação segura em produção; não deve ser reaberta sem nova falha real
+- Este encerramento resolve C1 apenas; não resolve C3, I2, I6, RLS, callers externos fora do repo nem demais lacunas da auditoria de conexões
+
 ---
 
 ## 6. Aprovado com Ressalvas
@@ -230,7 +239,7 @@ Estas são ações que ainda precisam de atenção quando relevante:
 5. **Ativação pós-dashboard** — fortalecer o caminho após o usuário pagar e entrar no radar
 6. **Investimento manual no Radar** — garantir que `ad_metrics_daily` de spend manual apareça corretamente em `/dashboard/radar`
 7. **sale_value no payload n8n** — corrigir mapeamento de `sale_value` em `tracking_events.metadata` para vendas via n8n
-8. **Auditoria de conexões e acessos aprovada com ressalvas** — C1, C2, C3, I2 e I6 exigem prompts separados antes de qualquer correção
+8. **Auditoria de conexões e acessos aprovada com ressalvas** — C1 encerrado na Attribution Run Auth Fase B; C2, C3, I2 e I6 seguem exigindo prompts separados antes de qualquer correção
 
 ---
 
@@ -243,6 +252,7 @@ Estas são ações que ainda precisam de atenção quando relevante:
 | Core tracking spine | Regressão confirmada com dados reais |
 | Sales source token foundation | Falha real em autenticação ou persistência |
 | Validate connection | Mudança de contrato ou falha real |
+| Attribution Run Auth Fase B | Nova falha real em auth HTTP de `/api/attribution/run` |
 | Manual spend writer | Novo requisito de campo ou falha de escrita |
 | Ads dry-run read-only (Meta/Google) | Conta Meta com tráfego real + cliente beta conectado + necessidade explícita de spend no Radar |
 | Google Ads sync | Developer Token liberado + necessidade explícita |
