@@ -200,6 +200,36 @@ async function run() {
       `status=${invalidProduct.status}`
     );
 
+    const malformedSecondChangePayload = JSON.stringify({
+      ...buildValidPayload(),
+      entry: [
+        {
+          id: "waba_test",
+          changes: [
+            {
+              value: { messaging_product: "whatsapp", messages: [] },
+              field: "messages",
+            },
+            {
+              value: "not-an-object",
+              field: "messages",
+            },
+          ],
+        },
+      ],
+    });
+    const malformedSecondChange = await POST(
+      req("http://localhost/api/webhooks/whatsapp", {
+        headers: { "content-type": "application/json", "x-origem-whatsapp-dry-run": "1" },
+        body: malformedSecondChangePayload,
+      })
+    );
+    addCheck(
+      "post_second_change_malformed_returns_400",
+      malformedSecondChange.status === 400,
+      `status=${malformedSecondChange.status}`
+    );
+
     const tenantPayload = JSON.stringify({
       ...buildValidPayload(),
       nested: { tenant_id: "forbidden" },

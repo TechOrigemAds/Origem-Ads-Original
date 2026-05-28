@@ -94,27 +94,33 @@ function isValidStructure(payload: unknown): payload is {
     return false;
   }
 
-  const firstEntry = body.entry[0];
-  if (!firstEntry || typeof firstEntry !== "object") {
-    return false;
+  for (const entry of body.entry) {
+    if (!entry || typeof entry !== "object") {
+      return false;
+    }
+
+    const changes = (entry as Record<string, unknown>).changes;
+    if (!Array.isArray(changes) || changes.length === 0) {
+      return false;
+    }
+
+    for (const change of changes) {
+      if (!change || typeof change !== "object") {
+        return false;
+      }
+
+      const value = (change as Record<string, unknown>).value;
+      if (!value || typeof value !== "object") {
+        return false;
+      }
+
+      if ((value as Record<string, unknown>).messaging_product !== "whatsapp") {
+        return false;
+      }
+    }
   }
 
-  const changes = (firstEntry as Record<string, unknown>).changes;
-  if (!Array.isArray(changes) || changes.length === 0) {
-    return false;
-  }
-
-  const firstChange = changes[0];
-  if (!firstChange || typeof firstChange !== "object") {
-    return false;
-  }
-
-  const value = (firstChange as Record<string, unknown>).value;
-  if (!value || typeof value !== "object") {
-    return false;
-  }
-
-  return (value as Record<string, unknown>).messaging_product === "whatsapp";
+  return true;
 }
 
 function countNestedItems(
