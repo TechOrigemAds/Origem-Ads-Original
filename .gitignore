@@ -22,3 +22,5 @@ audit-*.json
 test-results/
 next-env.d.ts
 .claude/
+
+.gitnexus/
