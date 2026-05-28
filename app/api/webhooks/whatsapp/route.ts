@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest) {
 
 const DRY_RUN_HEADER = "x-origem-whatsapp-dry-run";
 const MAX_BODY_BYTES = 64 * 1024;
+const SIGNATURE_HEADER = "x-hub-signature-256";
 
 function hasTenantKey(input: unknown): boolean {
   const forbidden = new Set(["tenant_id", "tenantid", "x-tenant-id"]);
@@ -141,6 +143,28 @@ function countNestedItems(
   return total;
 }
 
+function isValidSignature(params: {
+  signatureHeader: string;
+  rawBody: string;
+  secret: string;
+}): boolean {
+  const { signatureHeader, rawBody, secret } = params;
+  if (!signatureHeader.startsWith("sha256=")) {
+    return false;
+  }
+
+  const provided = signatureHeader.trim();
+  const expected = `sha256=${createHmac("sha256", secret).update(rawBody, "utf8").digest("hex")}`;
+  const providedBuffer = Buffer.from(provided, "utf8");
+  const expectedBuffer = Buffer.from(expected, "utf8");
+
+  if (providedBuffer.length !== expectedBuffer.length) {
+    return false;
+  }
+
+  return timingSafeEqual(providedBuffer, expectedBuffer);
+}
+
 export async function POST(request?: NextRequest) {
   if (process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_POST_ENABLED !== "1") {
     return NextResponse.json(
@@ -168,9 +192,26 @@ export async function POST(request?: NextRequest) {
     return NextResponse.json({ error: "unsupported_content_type" }, { status: 415 });
   }
 
+  const appSecret = process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_APP_SECRET?.trim() ?? "";
+  if (!appSecret) {
+    return NextResponse.json(
+      { error: "whatsapp_dry_run_app_secret_not_configured" },
+      { status: 503 }
+    );
+  }
+
   const rawBody = await request.text();
   if (Buffer.byteLength(rawBody, "utf8") > MAX_BODY_BYTES) {
     return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
+  }
+
+  const signatureHeader = request.headers.get(SIGNATURE_HEADER)?.trim() ?? "";
+  if (!signatureHeader) {
+    return NextResponse.json({ error: "missing_signature" }, { status: 401 });
+  }
+
+  if (!isValidSignature({ signatureHeader, rawBody, secret: appSecret })) {
+    return NextResponse.json({ error: "invalid_signature" }, { status: 401 });
   }
 
   let payload: unknown;
@@ -197,6 +238,7 @@ export async function POST(request?: NextRequest) {
       entryCount: payload.entry.length,
       messageCount: countNestedItems(payload, "messages"),
       statusCount: countNestedItems(payload, "statuses"),
+      signatureValidated: true,
       warning: "no_writes_no_tenant_resolution_no_receipt",
     },
     { status: 200 }

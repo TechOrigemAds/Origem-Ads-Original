@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { NextRequest } from "next/server";
 import { GET, POST } from "../app/api/webhooks/whatsapp/route";
 
@@ -60,11 +61,14 @@ function hasLeak(text: string, token: string): string | null {
 
 async function run() {
   const originalDryRun = process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_POST_ENABLED;
+  const originalAppSecret = process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_APP_SECRET;
   const originalVerify = process.env.WHATSAPP_VERIFY_TOKEN;
   const dryRunSecret = "dry-run-secret-value";
+  const appSecret = "test-dry-run-app-secret";
 
   try {
     const payload = JSON.stringify(buildValidPayload());
+    const payloadSig = `sha256=${createHmac("sha256", appSecret).update(payload, "utf8").digest("hex")}`;
 
     delete process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_POST_ENABLED;
     const blocked = await POST(
@@ -82,11 +86,13 @@ async function run() {
     );
 
     process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_POST_ENABLED = "1";
+    process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_APP_SECRET = appSecret;
     const valid = await POST(
       req("http://localhost/api/webhooks/whatsapp", {
         headers: {
           "content-type": "application/json",
           "x-origem-whatsapp-dry-run": "1",
+          "x-hub-signature-256": payloadSig,
         },
         body: payload,
       })
@@ -98,6 +104,7 @@ async function run() {
     addCheck("post_dry_run_valid_entry_count", validJson.entryCount === 1, validText);
     addCheck("post_dry_run_valid_message_count", validJson.messageCount === 1, validText);
     addCheck("post_dry_run_warning", !!validJson.warning, validText);
+    addCheck("post_dry_run_signature_validated", validJson.signatureValidated === true, validText);
     addCheck("post_dry_run_no_message_leak", !validText.includes("OA-ABCDE"), validText);
     addCheck(
       "post_dry_run_no_phone_leak_1",
@@ -145,7 +152,11 @@ async function run() {
 
     const badJson = await POST(
       req("http://localhost/api/webhooks/whatsapp", {
-        headers: { "content-type": "application/json", "x-origem-whatsapp-dry-run": "1" },
+        headers: {
+          "content-type": "application/json",
+          "x-origem-whatsapp-dry-run": "1",
+          "x-hub-signature-256": `sha256=${createHmac("sha256", appSecret).update("{bad", "utf8").digest("hex")}`,
+        },
         body: "{bad",
       })
     );
@@ -159,7 +170,11 @@ async function run() {
     });
     const badObject = await POST(
       req("http://localhost/api/webhooks/whatsapp", {
-        headers: { "content-type": "application/json", "x-origem-whatsapp-dry-run": "1" },
+        headers: {
+          "content-type": "application/json",
+          "x-origem-whatsapp-dry-run": "1",
+          "x-hub-signature-256": `sha256=${createHmac("sha256", appSecret).update(badObjectPayload, "utf8").digest("hex")}`,
+        },
         body: badObjectPayload,
       })
     );
@@ -173,7 +188,11 @@ async function run() {
 
     const missingEntry = await POST(
       req("http://localhost/api/webhooks/whatsapp", {
-        headers: { "content-type": "application/json", "x-origem-whatsapp-dry-run": "1" },
+        headers: {
+          "content-type": "application/json",
+          "x-origem-whatsapp-dry-run": "1",
+          "x-hub-signature-256": `sha256=${createHmac("sha256", appSecret).update(JSON.stringify({ object: "whatsapp_business_account" }), "utf8").digest("hex")}`,
+        },
         body: JSON.stringify({ object: "whatsapp_business_account" }),
       })
     );
@@ -190,7 +209,11 @@ async function run() {
     });
     const invalidProduct = await POST(
       req("http://localhost/api/webhooks/whatsapp", {
-        headers: { "content-type": "application/json", "x-origem-whatsapp-dry-run": "1" },
+        headers: {
+          "content-type": "application/json",
+          "x-origem-whatsapp-dry-run": "1",
+          "x-hub-signature-256": `sha256=${createHmac("sha256", appSecret).update(invalidProductPayload, "utf8").digest("hex")}`,
+        },
         body: invalidProductPayload,
       })
     );
@@ -220,7 +243,11 @@ async function run() {
     });
     const malformedSecondChange = await POST(
       req("http://localhost/api/webhooks/whatsapp", {
-        headers: { "content-type": "application/json", "x-origem-whatsapp-dry-run": "1" },
+        headers: {
+          "content-type": "application/json",
+          "x-origem-whatsapp-dry-run": "1",
+          "x-hub-signature-256": `sha256=${createHmac("sha256", appSecret).update(malformedSecondChangePayload, "utf8").digest("hex")}`,
+        },
         body: malformedSecondChangePayload,
       })
     );
@@ -236,7 +263,11 @@ async function run() {
     });
     const tenantRes = await POST(
       req("http://localhost/api/webhooks/whatsapp", {
-        headers: { "content-type": "application/json", "x-origem-whatsapp-dry-run": "1" },
+        headers: {
+          "content-type": "application/json",
+          "x-origem-whatsapp-dry-run": "1",
+          "x-hub-signature-256": `sha256=${createHmac("sha256", appSecret).update(tenantPayload, "utf8").digest("hex")}`,
+        },
         body: tenantPayload,
       })
     );
@@ -266,7 +297,11 @@ async function run() {
     process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_POST_ENABLED = dryRunSecret;
     const leakProbe = await POST(
       req("http://localhost/api/webhooks/whatsapp", {
-        headers: { "content-type": "application/json", "x-origem-whatsapp-dry-run": "1" },
+        headers: {
+          "content-type": "application/json",
+          "x-origem-whatsapp-dry-run": "1",
+          "x-hub-signature-256": payloadSig,
+        },
         body: payload,
       })
     );
@@ -279,7 +314,11 @@ async function run() {
     process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_POST_ENABLED = "1";
     const noWritesRes = await POST(
       req("http://localhost/api/webhooks/whatsapp", {
-        headers: { "content-type": "application/json", "x-origem-whatsapp-dry-run": "1" },
+        headers: {
+          "content-type": "application/json",
+          "x-origem-whatsapp-dry-run": "1",
+          "x-hub-signature-256": payloadSig,
+        },
         body: payload,
       })
     );
@@ -309,6 +348,11 @@ async function run() {
       delete process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_POST_ENABLED;
     } else {
       process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_POST_ENABLED = originalDryRun;
+    }
+    if (originalAppSecret === undefined) {
+      delete process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_APP_SECRET;
+    } else {
+      process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_APP_SECRET = originalAppSecret;
     }
 
     if (originalVerify === undefined) {
