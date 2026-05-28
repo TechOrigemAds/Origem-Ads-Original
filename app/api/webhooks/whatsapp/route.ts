@@ -1,5 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { verifySalesSourceToken } from "@/lib/sales-sources/verifySalesSourceToken";
 
 export const runtime = "nodejs";
 
@@ -46,6 +48,7 @@ export async function GET(request: NextRequest) {
 const DRY_RUN_HEADER = "x-origem-whatsapp-dry-run";
 const MAX_BODY_BYTES = 64 * 1024;
 const SIGNATURE_HEADER = "x-hub-signature-256";
+const SOURCE_TOKEN_HEADER = "x-origem-whatsapp-source-token";
 
 function hasTenantKey(input: unknown): boolean {
   const forbidden = new Set(["tenant_id", "tenantid", "x-tenant-id"]);
@@ -214,6 +217,36 @@ export async function POST(request?: NextRequest) {
     return NextResponse.json({ error: "invalid_signature" }, { status: 401 });
   }
 
+  const sourceToken = request.headers.get(SOURCE_TOKEN_HEADER)?.trim() ?? "";
+  if (!sourceToken) {
+    return NextResponse.json({ error: "whatsapp_source_token_required" }, { status: 401 });
+  }
+
+  const supabaseUrl =
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || process.env.SUPABASE_URL?.trim() || "";
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
+  if (!supabaseUrl || !serviceRoleKey) {
+    return NextResponse.json(
+      { error: "whatsapp_source_token_server_not_configured" },
+      { status: 503 }
+    );
+  }
+
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false },
+  });
+  const verifiedSource = await verifySalesSourceToken({ supabase, token: sourceToken });
+  if (!verifiedSource.ok) {
+    return NextResponse.json({ error: "whatsapp_source_token_invalid" }, { status: 401 });
+  }
+
+  if (verifiedSource.source.provider !== "whatsapp_assistant") {
+    return NextResponse.json(
+      { error: "whatsapp_source_provider_not_allowed" },
+      { status: 403 }
+    );
+  }
+
   let payload: unknown;
   try {
     payload = JSON.parse(rawBody) as unknown;
@@ -239,7 +272,10 @@ export async function POST(request?: NextRequest) {
       messageCount: countNestedItems(payload, "messages"),
       statusCount: countNestedItems(payload, "statuses"),
       signatureValidated: true,
-      warning: "no_writes_no_tenant_resolution_no_receipt",
+      sourceTokenValidated: true,
+      tenantResolved: true,
+      sourceProvider: verifiedSource.source.provider,
+      warning: "no_writes_no_receipt_no_core",
     },
     { status: 200 }
   );

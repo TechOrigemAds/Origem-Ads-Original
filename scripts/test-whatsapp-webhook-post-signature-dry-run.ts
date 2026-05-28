@@ -66,15 +66,70 @@ function hasLeak(text: string, secret: string, signature: string) {
   );
 }
 
+function createSourceTokenFixture() {
+  const lookupKey = "walookupsignature";
+  const secret = "wa-source-signature-secret";
+  const pepper = "wa-source-signature-pepper";
+  const token = `oa_src_${lookupKey}_${secret}`;
+  const secretHash = createHmac("sha256", pepper).update(secret).digest("hex");
+  return { lookupKey, pepper, secretHash, token };
+}
+
+function installSalesSourceFetchMock(params: { lookupKey: string; secretHash: string }) {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (!url.includes("/rest/v1/sales_sources")) {
+      return new Response(JSON.stringify({ error: "unexpected_fetch" }), { status: 500 });
+    }
+
+    if (!url.includes(`token_lookup_key=eq.${params.lookupKey}`)) {
+      return new Response("null", {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+
+    return new Response(
+      JSON.stringify({
+        id: "00000000-0000-4000-8000-000000000011",
+        tenant_id: "00000000-0000-4000-8000-000000000012",
+        source_type: "custom",
+        provider: "whatsapp_assistant",
+        status: "active",
+        health_status: "pending",
+        secret_hash: params.secretHash,
+      }),
+      { status: 200, headers: { "content-type": "application/json" } }
+    );
+  }) as typeof fetch;
+
+  return () => {
+    globalThis.fetch = originalFetch;
+  };
+}
+
 async function run() {
   const originalDryRun = process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_POST_ENABLED;
   const originalSecret = process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_APP_SECRET;
+  const originalSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const originalSupabaseServiceRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const originalPepper = process.env.SALES_SOURCE_SECRET_PEPPER;
   const secret = "test-dry-run-app-secret";
   const body = validPayloadText();
   const goodSig = sign(secret, body);
+  const sourceFixture = createSourceTokenFixture();
+  const restoreFetch = installSalesSourceFetchMock({
+    lookupKey: sourceFixture.lookupKey,
+    secretHash: sourceFixture.secretHash,
+  });
+  const sourceHeader = { "x-origem-whatsapp-source-token": sourceFixture.token };
 
   try {
     process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_POST_ENABLED = "1";
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "http://localhost:54321";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+    process.env.SALES_SOURCE_SECRET_PEPPER = sourceFixture.pepper;
     delete process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_APP_SECRET;
 
     const noSecret = await POST(
@@ -120,11 +175,14 @@ async function run() {
         "content-type": "application/json",
         "x-origem-whatsapp-dry-run": "1",
         "x-hub-signature-256": goodSig,
+        ...sourceHeader,
       })
     );
     const validJson = (await valid.json()) as Record<string, unknown>;
     addCheck("signature_valid", valid.status === 200, `status=${valid.status}`);
     addCheck("signature_valid_flag", validJson.signatureValidated === true, JSON.stringify(validJson));
+    addCheck("signature_valid_source_token", validJson.sourceTokenValidated === true, JSON.stringify(validJson));
+    addCheck("signature_valid_tenant_resolved", validJson.tenantResolved === true, JSON.stringify(validJson));
 
     const bodyB = body.replace("waba_test", "waba_test_b");
     const mismatch = await POST(
@@ -145,6 +203,7 @@ async function run() {
         "content-type": "application/json",
         "x-origem-whatsapp-dry-run": "1",
         "x-hub-signature-256": invalidJsonSig,
+        ...sourceHeader,
       })
     );
     const invalidJsonText = await invalidJson.text();
@@ -152,7 +211,9 @@ async function run() {
     addCheck("signature_before_json_parse_error", invalidJsonText.includes("invalid_json"), invalidJsonText);
 
     const leakTexts = [noSecretText, missingSigText, invalidSigText, wrongPrefixText, mismatchText, invalidJsonText];
-    const leaked = leakTexts.some((text) => hasLeak(text, secret, goodSig));
+    const leaked =
+      leakTexts.some((text) => hasLeak(text, secret, goodSig)) ||
+      leakTexts.some((text) => text.includes(sourceFixture.token));
     addCheck("signature_no_leak", !leaked, leaked ? "sensitive content leaked" : "ok");
   } finally {
     if (originalDryRun === undefined) delete process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_POST_ENABLED;
@@ -160,6 +221,17 @@ async function run() {
 
     if (originalSecret === undefined) delete process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_APP_SECRET;
     else process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_APP_SECRET = originalSecret;
+
+    if (originalSupabaseUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = originalSupabaseUrl;
+
+    if (originalSupabaseServiceRole === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = originalSupabaseServiceRole;
+
+    if (originalPepper === undefined) delete process.env.SALES_SOURCE_SECRET_PEPPER;
+    else process.env.SALES_SOURCE_SECRET_PEPPER = originalPepper;
+
+    restoreFetch();
   }
 
   const passed = checks.filter((c) => c.ok).length;
