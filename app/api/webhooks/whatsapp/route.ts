@@ -42,9 +42,157 @@ export async function GET(request: NextRequest) {
   });
 }
 
-export async function POST() {
+const DRY_RUN_HEADER = "x-origem-whatsapp-dry-run";
+const MAX_BODY_BYTES = 64 * 1024;
+
+function hasTenantKey(input: unknown): boolean {
+  const forbidden = new Set(["tenant_id", "tenantid", "x-tenant-id"]);
+
+  if (Array.isArray(input)) {
+    return input.some((item) => hasTenantKey(item));
+  }
+
+  if (!input || typeof input !== "object") {
+    return false;
+  }
+
+  for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
+    const normalized = key.trim().toLowerCase();
+    if (forbidden.has(normalized)) {
+      return true;
+    }
+    if (hasTenantKey(value)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function isValidStructure(payload: unknown): payload is {
+  object: string;
+  entry: Array<{
+    changes: Array<{
+      value: {
+        messaging_product: string;
+        messages?: unknown[];
+        statuses?: unknown[];
+      };
+    }>;
+  }>;
+} {
+  if (!payload || typeof payload !== "object") {
+    return false;
+  }
+
+  const body = payload as Record<string, unknown>;
+  if (body.object !== "whatsapp_business_account") {
+    return false;
+  }
+
+  if (!Array.isArray(body.entry) || body.entry.length === 0) {
+    return false;
+  }
+
+  const firstEntry = body.entry[0];
+  if (!firstEntry || typeof firstEntry !== "object") {
+    return false;
+  }
+
+  const changes = (firstEntry as Record<string, unknown>).changes;
+  if (!Array.isArray(changes) || changes.length === 0) {
+    return false;
+  }
+
+  const firstChange = changes[0];
+  if (!firstChange || typeof firstChange !== "object") {
+    return false;
+  }
+
+  const value = (firstChange as Record<string, unknown>).value;
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
+  return (value as Record<string, unknown>).messaging_product === "whatsapp";
+}
+
+function countNestedItems(
+  payload: {
+    entry: Array<{ changes: Array<{ value: { messages?: unknown[]; statuses?: unknown[] } }> }>;
+  },
+  key: "messages" | "statuses"
+): number {
+  let total = 0;
+  for (const entry of payload.entry) {
+    for (const change of entry.changes) {
+      const candidate = change.value[key];
+      if (Array.isArray(candidate)) {
+        total += candidate.length;
+      }
+    }
+  }
+  return total;
+}
+
+export async function POST(request?: NextRequest) {
+  if (process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_POST_ENABLED !== "1") {
+    return NextResponse.json(
+      { error: "whatsapp_inbound_not_implemented" },
+      { status: 405 }
+    );
+  }
+
+  if (!request) {
+    return NextResponse.json(
+      { error: "whatsapp_dry_run_header_required" },
+      { status: 403 }
+    );
+  }
+
+  if (request.headers.get(DRY_RUN_HEADER)?.trim() !== "1") {
+    return NextResponse.json(
+      { error: "whatsapp_dry_run_header_required" },
+      { status: 403 }
+    );
+  }
+
+  const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
+  if (!contentType.includes("application/json")) {
+    return NextResponse.json({ error: "unsupported_content_type" }, { status: 415 });
+  }
+
+  const rawBody = await request.text();
+  if (Buffer.byteLength(rawBody, "utf8") > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
+  }
+
+  let payload: unknown;
+  try {
+    payload = JSON.parse(rawBody) as unknown;
+  } catch {
+    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
+  }
+
+  if (hasTenantKey(payload)) {
+    return NextResponse.json({ error: "tenant_key_not_allowed" }, { status: 400 });
+  }
+
+  if (!isValidStructure(payload)) {
+    return NextResponse.json({ error: "invalid_payload_structure" }, { status: 400 });
+  }
+
   return NextResponse.json(
-    { error: "whatsapp_inbound_not_implemented" },
-    { status: 405 }
+    {
+      status: "dry_run",
+      provider: "whatsapp",
+      mode: "structural_only",
+      accepted: true,
+      entryCount: payload.entry.length,
+      messageCount: countNestedItems(payload, "messages"),
+      statusCount: countNestedItems(payload, "statuses"),
+      warning: "no_writes_no_tenant_resolution_no_receipt",
+    },
+    { status: 200 }
   );
 }
