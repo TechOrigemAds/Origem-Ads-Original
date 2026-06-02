@@ -68,7 +68,7 @@ export type ResolveWhatsappTenantResult =
   | ResolveWhatsappTenantSuccess
   | ResolveWhatsappTenantFailure;
 
-function isMissingPhoneNumberId(value: string | null | undefined): boolean {
+function isMissingPhoneNumberId(value: string | null | undefined): value is null | undefined {
   return typeof value !== "string" || value.length === 0 || value !== value.trim();
 }
 

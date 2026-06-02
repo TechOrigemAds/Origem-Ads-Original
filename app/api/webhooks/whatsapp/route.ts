@@ -1,7 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { verifySalesSourceToken } from "@/lib/sales-sources/verifySalesSourceToken";
+import {
+  resolveWhatsappTenant,
+  type ResolveWhatsappTenantErrorCode,
+} from "@/lib/origem-assistant/resolveWhatsappTenant";
 
 export const runtime = "nodejs";
 
@@ -45,10 +48,88 @@ export async function GET(request: NextRequest) {
   });
 }
 
-const DRY_RUN_HEADER = "x-origem-whatsapp-dry-run";
-const MAX_BODY_BYTES = 64 * 1024;
+const MAX_BODY_BYTES = 512 * 1024;
 const SIGNATURE_HEADER = "x-hub-signature-256";
-const SOURCE_TOKEN_HEADER = "x-origem-whatsapp-source-token";
+
+type WhatsappPayload = {
+  object: string;
+  entry: Array<{
+    id?: unknown;
+    changes: Array<{
+      value: {
+        messaging_product: string;
+        metadata?: {
+          phone_number_id?: unknown;
+        };
+        messages?: unknown[];
+        statuses?: unknown[];
+      };
+    }>;
+  }>;
+};
+
+type QueryResult<T> = {
+  data: T | null;
+  error: { message?: string; code?: string } | null;
+};
+
+type SupabaseReadQuery = {
+  eq(column: string, value: string): SupabaseReadQuery;
+  limit(count: number): SupabaseReadQuery;
+  maybeSingle<T>(): PromiseLike<QueryResult<T>>;
+  then<TResult1 = QueryResult<unknown[]>, TResult2 = never>(
+    onfulfilled?: ((value: QueryResult<unknown[]>) => TResult1 | PromiseLike<TResult1>) | null,
+    onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
+  ): PromiseLike<TResult1 | TResult2>;
+};
+
+type ReadOnlySupabaseClient = {
+  from(table: string): {
+    select(columns: string): SupabaseReadQuery;
+  };
+};
+
+function createMappingResolverClient(supabase: ReadOnlySupabaseClient) {
+  return {
+    from(table: string) {
+      const filters: Array<{ column: string; value: string }> = [];
+      let selectedColumns = "*";
+      let rowLimit: number | null = null;
+
+      const applyFilters = () => {
+        let query = supabase.from(table).select(selectedColumns);
+        for (const filter of filters) {
+          query = query.eq(filter.column, filter.value);
+        }
+        return rowLimit === null ? query : query.limit(rowLimit);
+      };
+
+      return {
+        select(columns: string) {
+          selectedColumns = columns;
+          return this;
+        },
+        eq(column: string, value: string) {
+          filters.push({ column, value });
+          return this;
+        },
+        limit(count: number) {
+          rowLimit = count;
+          return this;
+        },
+        maybeSingle<T>() {
+          return applyFilters().maybeSingle<T>() as PromiseLike<QueryResult<T>>;
+        },
+        then<TResult1 = QueryResult<unknown[]>, TResult2 = never>(
+          onfulfilled?: ((value: QueryResult<unknown[]>) => TResult1 | PromiseLike<TResult1>) | null,
+          onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
+        ) {
+          return applyFilters().then(onfulfilled, onrejected);
+        },
+      };
+    },
+  };
+}
 
 function hasTenantKey(input: unknown): boolean {
   const forbidden = new Set(["tenant_id", "tenantid", "x-tenant-id"]);
@@ -74,18 +155,7 @@ function hasTenantKey(input: unknown): boolean {
   return false;
 }
 
-function isValidStructure(payload: unknown): payload is {
-  object: string;
-  entry: Array<{
-    changes: Array<{
-      value: {
-        messaging_product: string;
-        messages?: unknown[];
-        statuses?: unknown[];
-      };
-    }>;
-  }>;
-} {
+function isValidStructure(payload: unknown): payload is WhatsappPayload {
   if (!payload || typeof payload !== "object") {
     return false;
   }
@@ -129,9 +199,7 @@ function isValidStructure(payload: unknown): payload is {
 }
 
 function countNestedItems(
-  payload: {
-    entry: Array<{ changes: Array<{ value: { messages?: unknown[]; statuses?: unknown[] } }> }>;
-  },
+  payload: WhatsappPayload,
   key: "messages" | "statuses"
 ): number {
   let total = 0;
@@ -144,6 +212,44 @@ function countNestedItems(
     }
   }
   return total;
+}
+
+function getAppSecret(): string | null {
+  const secret = process.env.WHATSAPP_APP_SECRET?.trim();
+  return secret ? secret : null;
+}
+
+function getPhoneNumberId(payload: WhatsappPayload): string | null {
+  const phoneNumberId = payload.entry[0]?.changes[0]?.value.metadata?.phone_number_id;
+  return typeof phoneNumberId === "string" && phoneNumberId.trim() === phoneNumberId && phoneNumberId
+    ? phoneNumberId
+    : null;
+}
+
+function getBusinessAccountId(payload: WhatsappPayload): string | null {
+  const businessAccountId = payload.entry[0]?.id;
+  return typeof businessAccountId === "string" && businessAccountId.trim() === businessAccountId && businessAccountId
+    ? businessAccountId
+    : null;
+}
+
+function getMappingErrorStatus(code: ResolveWhatsappTenantErrorCode): number {
+  switch (code) {
+    case "whatsapp_mapping_phone_number_missing":
+      return 400;
+    case "whatsapp_mapping_source_not_found":
+      return 404;
+    case "whatsapp_mapping_multiple_sources":
+      return 409;
+    case "whatsapp_mapping_business_account_mismatch":
+    case "whatsapp_mapping_source_inactive":
+    case "whatsapp_mapping_source_provider_mismatch":
+    case "whatsapp_mapping_tenant_source_mismatch":
+      return 403;
+    case "whatsapp_mapping_storage_not_available":
+    case "whatsapp_mapping_server_error":
+      return 503;
+  }
 }
 
 function isValidSignature(params: {
@@ -169,38 +275,24 @@ function isValidSignature(params: {
 }
 
 export async function POST(request?: NextRequest) {
-  if (process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_POST_ENABLED !== "1") {
+  if (!request) {
     return NextResponse.json(
       { error: "whatsapp_inbound_not_implemented" },
       { status: 405 }
     );
   }
 
-  if (!request) {
+  const appSecret = getAppSecret();
+  if (!appSecret) {
     return NextResponse.json(
-      { error: "whatsapp_dry_run_header_required" },
-      { status: 403 }
-    );
-  }
-
-  if (request.headers.get(DRY_RUN_HEADER)?.trim() !== "1") {
-    return NextResponse.json(
-      { error: "whatsapp_dry_run_header_required" },
-      { status: 403 }
+      { error: "whatsapp_app_secret_not_configured" },
+      { status: 503 }
     );
   }
 
   const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
   if (!contentType.includes("application/json")) {
     return NextResponse.json({ error: "unsupported_content_type" }, { status: 415 });
-  }
-
-  const appSecret = process.env.ORIGEM_ASSISTANT_WHATSAPP_DRY_RUN_APP_SECRET?.trim() ?? "";
-  if (!appSecret) {
-    return NextResponse.json(
-      { error: "whatsapp_dry_run_app_secret_not_configured" },
-      { status: 503 }
-    );
   }
 
   const rawBody = await request.text();
@@ -215,36 +307,6 @@ export async function POST(request?: NextRequest) {
 
   if (!isValidSignature({ signatureHeader, rawBody, secret: appSecret })) {
     return NextResponse.json({ error: "invalid_signature" }, { status: 401 });
-  }
-
-  const sourceToken = request.headers.get(SOURCE_TOKEN_HEADER)?.trim() ?? "";
-  if (!sourceToken) {
-    return NextResponse.json({ error: "whatsapp_source_token_required" }, { status: 401 });
-  }
-
-  const supabaseUrl =
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || process.env.SUPABASE_URL?.trim() || "";
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
-  if (!supabaseUrl || !serviceRoleKey) {
-    return NextResponse.json(
-      { error: "whatsapp_source_token_server_not_configured" },
-      { status: 503 }
-    );
-  }
-
-  const supabase = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false },
-  });
-  const verifiedSource = await verifySalesSourceToken({ supabase, token: sourceToken });
-  if (!verifiedSource.ok) {
-    return NextResponse.json({ error: "whatsapp_source_token_invalid" }, { status: 401 });
-  }
-
-  if (verifiedSource.source.provider !== "whatsapp_assistant") {
-    return NextResponse.json(
-      { error: "whatsapp_source_provider_not_allowed" },
-      { status: 403 }
-    );
   }
 
   let payload: unknown;
@@ -262,19 +324,48 @@ export async function POST(request?: NextRequest) {
     return NextResponse.json({ error: "invalid_payload_structure" }, { status: 400 });
   }
 
+  const phoneNumberId = getPhoneNumberId(payload);
+  if (!phoneNumberId) {
+    return NextResponse.json({ error: "whatsapp_mapping_phone_number_missing" }, { status: 400 });
+  }
+
+  const supabaseUrl =
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || process.env.SUPABASE_URL?.trim() || "";
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
+  if (!supabaseUrl || !serviceRoleKey) {
+    return NextResponse.json(
+      { error: "whatsapp_mapping_server_not_configured" },
+      { status: 503 }
+    );
+  }
+
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false },
+    global: { fetch: globalThis.fetch },
+  }) as unknown as ReadOnlySupabaseClient;
+  const tenantResult = await resolveWhatsappTenant({
+    supabase: createMappingResolverClient(supabase),
+    phoneNumberId,
+    businessAccountId: getBusinessAccountId(payload),
+  });
+
+  if (!tenantResult.ok) {
+    return NextResponse.json(
+      { error: tenantResult.code },
+      { status: getMappingErrorStatus(tenantResult.code) }
+    );
+  }
+
   return NextResponse.json(
     {
-      status: "dry_run",
+      ok: true,
       provider: "whatsapp",
-      mode: "structural_only",
-      accepted: true,
+      tenantResolved: true,
+      tenantIdMasked: `${tenantResult.tenantId.slice(0, 8)}...`,
+      phoneNumberIdMasked: `${phoneNumberId.slice(0, 4)}****`,
       entryCount: payload.entry.length,
       messageCount: countNestedItems(payload, "messages"),
       statusCount: countNestedItems(payload, "statuses"),
-      signatureValidated: true,
-      sourceTokenValidated: true,
-      tenantResolved: true,
-      sourceProvider: verifiedSource.source.provider,
       warning: "no_writes_no_receipt_no_core",
     },
     { status: 200 }
