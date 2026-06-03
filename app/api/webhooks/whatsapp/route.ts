@@ -9,6 +9,7 @@ import {
   resolveWhatsappTenant,
   type ResolveWhatsappTenantErrorCode,
 } from "@/lib/origem-assistant/resolveWhatsappTenant";
+import { evaluateWhatsappReceiptWriteGate } from "@/lib/origem-assistant/whatsappReceiptWriteGate";
 
 export const runtime = "nodejs";
 
@@ -389,6 +390,7 @@ export async function POST(request?: NextRequest) {
 
   const receiptCandidateCode: WhatsappReceiptCandidateErrorCode | undefined =
     receiptCandidateResult.ok ? undefined : receiptCandidateResult.code;
+  const receiptWriteGate = evaluateWhatsappReceiptWriteGate();
 
   return NextResponse.json(
     {
@@ -399,6 +401,7 @@ export async function POST(request?: NextRequest) {
       phoneNumberIdMasked: `${phoneNumberId.slice(0, 4)}****`,
       receiptCandidate: receiptCandidateResult.ok,
       ...(receiptCandidateCode ? { receiptCandidateCode } : {}),
+      receiptWriteGateCode: receiptWriteGate.code,
       saleConfirmed: false,
       entryCount: payload.entry.length,
       messageCount: countNestedItems(payload, "messages"),
