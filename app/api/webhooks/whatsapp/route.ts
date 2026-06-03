@@ -2,6 +2,10 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import {
+  buildWhatsappReceiptCandidate,
+  type WhatsappReceiptCandidateErrorCode,
+} from "@/lib/origem-assistant/buildWhatsappReceiptCandidate";
+import {
   resolveWhatsappTenant,
   type ResolveWhatsappTenantErrorCode,
 } from "@/lib/origem-assistant/resolveWhatsappTenant";
@@ -61,7 +65,12 @@ type WhatsappPayload = {
         metadata?: {
           phone_number_id?: unknown;
         };
-        messages?: unknown[];
+        messages?: Array<{
+          id?: unknown;
+          text?: {
+            body?: unknown;
+          };
+        }>;
         statuses?: unknown[];
       };
     }>;
@@ -233,6 +242,18 @@ function getBusinessAccountId(payload: WhatsappPayload): string | null {
     : null;
 }
 
+function getFirstMessageId(payload: WhatsappPayload): string | null {
+  const messageId = payload.entry[0]?.changes[0]?.value.messages?.[0]?.id;
+  return typeof messageId === "string" && messageId.trim() === messageId && messageId
+    ? messageId
+    : null;
+}
+
+function getFirstMessageText(payload: WhatsappPayload): string | null {
+  const body = payload.entry[0]?.changes[0]?.value.messages?.[0]?.text?.body;
+  return typeof body === "string" && body.trim() === body && body ? body : null;
+}
+
 function getMappingErrorStatus(code: ResolveWhatsappTenantErrorCode): number {
   switch (code) {
     case "whatsapp_mapping_phone_number_missing":
@@ -356,6 +377,19 @@ export async function POST(request?: NextRequest) {
     );
   }
 
+  const receiptCandidateResult = buildWhatsappReceiptCandidate({
+    tenantId: tenantResult.tenantId,
+    mappingId: tenantResult.mappingId,
+    salesSourceId: tenantResult.salesSourceId,
+    phoneNumberId,
+    businessAccountId: getBusinessAccountId(payload),
+    messageId: getFirstMessageId(payload),
+    messageText: getFirstMessageText(payload),
+  });
+
+  const receiptCandidateCode: WhatsappReceiptCandidateErrorCode | undefined =
+    receiptCandidateResult.ok ? undefined : receiptCandidateResult.code;
+
   return NextResponse.json(
     {
       ok: true,
@@ -363,6 +397,9 @@ export async function POST(request?: NextRequest) {
       tenantResolved: true,
       tenantIdMasked: `${tenantResult.tenantId.slice(0, 8)}...`,
       phoneNumberIdMasked: `${phoneNumberId.slice(0, 4)}****`,
+      receiptCandidate: receiptCandidateResult.ok,
+      ...(receiptCandidateCode ? { receiptCandidateCode } : {}),
+      saleConfirmed: false,
       entryCount: payload.entry.length,
       messageCount: countNestedItems(payload, "messages"),
       statusCount: countNestedItems(payload, "statuses"),
