@@ -30,7 +30,90 @@ export type ControlledSmokeReasonCode =
   | "whatsapp_controlled_smoke_currency_unsupported"
   | "whatsapp_controlled_smoke_prefix_invalid"
   | "whatsapp_controlled_smoke_provider_invalid"
-  | "whatsapp_controlled_smoke_kill_switch_state_invalid";
+  | "whatsapp_controlled_smoke_kill_switch_state_invalid"
+  | "whatsapp_controlled_smoke_fake_kill_switch_invalid"
+  | "whatsapp_controlled_smoke_fake_cross_tenant_ok"
+  | "whatsapp_controlled_smoke_fake_cross_tenant_mapping_mismatch"
+  | "whatsapp_controlled_smoke_fake_cross_tenant_auth_mismatch"
+  | "whatsapp_controlled_smoke_fake_replay_new"
+  | "whatsapp_controlled_smoke_fake_replay_duplicate"
+  | "whatsapp_controlled_smoke_fake_replay_amount_mismatch"
+  | "whatsapp_controlled_smoke_fake_replay_tracking_mismatch"
+  | "whatsapp_controlled_smoke_fake_provider_invalid"
+  | "whatsapp_controlled_smoke_fake_mapping_status_invalid"
+  | "whatsapp_controlled_smoke_fake_tenant_auth_mismatch";
+
+export type FakeTenantAuth = {
+  tenantId: string;
+  userId: string;
+  authContextTenantId: string;
+  isTestTenant: true;
+};
+
+export type FakeWhatsappMapping = {
+  tenantId: string;
+  mappingId: string;
+  salesSourceId: string;
+  phoneNumberId: string;
+  businessAccountId: string | "none";
+  provider: typeof CONTROLLED_SMOKE_REQUIRED_PROVIDER;
+  status: "active";
+};
+
+export type FakeTrackingSession = {
+  tenantId: string;
+  trackingId: string;
+  shortRef: string;
+  trackingLinkId: string;
+  isTestSession: true;
+};
+
+export type FakeReceiptPlan = {
+  externalOrderId: string;
+  amount: number;
+  currency: "BRL";
+  wouldCallReceipt: false;
+  wouldCreateOrder: false;
+  wouldCreateTrackingEvent: false;
+};
+
+export type FakeReplayStore = Array<{
+  externalOrderId: string;
+  amount: number;
+  trackingKey: string;
+}>;
+
+export type FakeCrossTenantCheck =
+  | {
+      status: "ok";
+      code: "whatsapp_controlled_smoke_fake_cross_tenant_ok";
+    }
+  | {
+      status: "mapping_mismatch";
+      code: "whatsapp_controlled_smoke_fake_cross_tenant_mapping_mismatch";
+    }
+  | {
+      status: "auth_mismatch";
+      code: "whatsapp_controlled_smoke_fake_cross_tenant_auth_mismatch";
+    };
+
+export type FakeReplayCheck =
+  | {
+      status: "new_local";
+      code: "whatsapp_controlled_smoke_fake_replay_new";
+    }
+  | {
+      status: "duplicate_local";
+      code: "whatsapp_controlled_smoke_fake_replay_duplicate";
+    }
+  | {
+      status: "amount_mismatch";
+      code: "whatsapp_controlled_smoke_fake_replay_amount_mismatch";
+    }
+  | {
+      status: "tracking_mismatch";
+      code: "whatsapp_controlled_smoke_fake_replay_tracking_mismatch";
+    };
 
 export type ControlledSmokePlanInput = {
   mode?: string;
@@ -50,7 +133,43 @@ export type ControlledSmokePlanInput = {
   expectedProvider?: string;
   expectedKillSwitchState?: string;
   forbiddenParameter?: string;
+  fakeUserId?: string;
+  fakeAuthTenantId?: string;
+  fakeTrackingTenantId?: string;
+  fakeMappingTenantId?: string;
+  fakeTrackingLinkId?: string;
+  fakeKillSwitchState?: string;
+  fakeExistingExternalOrderId?: string;
+  fakeExistingAmount?: string | number;
+  fakeExistingTrackingId?: string;
+  fakeMappingProvider?: string;
+  fakeMappingStatus?: string;
   warnings?: string[];
+};
+
+type MaskedFakeTenantAuth = {
+  tenantIdMasked: string;
+  userIdMasked: string;
+  authContextTenantIdMasked: string;
+  isTestTenant: true;
+};
+
+type MaskedFakeWhatsappMapping = {
+  tenantIdMasked: string;
+  mappingIdMasked: string;
+  salesSourceIdMasked: string;
+  phoneNumberIdMasked: string;
+  businessAccountIdMasked: string;
+  provider: typeof CONTROLLED_SMOKE_REQUIRED_PROVIDER;
+  status: "active";
+};
+
+type MaskedFakeTrackingSession = {
+  tenantIdMasked: string;
+  trackingIdMasked: string;
+  shortRefMasked: string;
+  trackingLinkIdMasked: string;
+  isTestSession: true;
 };
 
 export type ControlledSmokePlanOutput = {
@@ -78,8 +197,35 @@ export type ControlledSmokePlanOutput = {
   receiptCallPlanned: false;
   supabasePlanned: false;
   cleanupPlanned: false;
+  wouldCallReceipt?: false;
+  wouldCreateOrder?: false;
+  wouldCreateTrackingEvent?: false;
+  fakeOnly?: true;
+  notProofOfRealDatabase?: true;
+  fakeTenantAuth?: MaskedFakeTenantAuth;
+  fakeWhatsappMapping?: MaskedFakeWhatsappMapping;
+  fakeTrackingSession?: MaskedFakeTrackingSession;
+  fakeKillSwitchState?: ControlledSmokeKillSwitchState;
+  fakeCrossTenantCheck?: FakeCrossTenantCheck;
+  fakeReplayCheck?: FakeReplayCheck;
   checksPlanned: string[];
   warnings: string[];
+};
+
+export type DryRunLocalResult = ControlledSmokePlanOutput & {
+  mode: "dry-run-local";
+  blocked: false;
+  fakeOnly: true;
+  notProofOfRealDatabase: true;
+  fakeTenantAuth: MaskedFakeTenantAuth;
+  fakeWhatsappMapping: MaskedFakeWhatsappMapping;
+  fakeTrackingSession: MaskedFakeTrackingSession;
+  fakeKillSwitchState: ControlledSmokeKillSwitchState;
+  fakeCrossTenantCheck: Extract<FakeCrossTenantCheck, { status: "ok" }>;
+  fakeReplayCheck: Extract<FakeReplayCheck, { status: "new_local" | "duplicate_local" }>;
+  wouldCallReceipt: false;
+  wouldCreateOrder: false;
+  wouldCreateTrackingEvent: false;
 };
 
 type RequiredStringField =
@@ -129,6 +275,15 @@ const KNOWN_CLI_PARAMETERS = new Set([
   "--external-order-id-prefix",
   "--expected-provider",
   "--expected-kill-switch-state",
+  "--fake-user-id",
+  "--fake-auth-tenant-id",
+  "--fake-tracking-tenant-id",
+  "--fake-mapping-tenant-id",
+  "--fake-tracking-link-id",
+  "--fake-kill-switch-state",
+  "--fake-existing-external-order-id",
+  "--fake-existing-amount",
+  "--fake-existing-tracking-id",
 ]);
 
 const CHECKS_PLANNED = [
@@ -263,6 +418,342 @@ function buildExternalOrderId(params: {
   return `${params.prefix}whatsapp:${params.phoneNumberId}:${params.businessAccountId}:${params.messageKey}:${params.trackingKey}`;
 }
 
+function validateOptionalFakeString(value: unknown): FieldCheck | { ok: true; value?: string } {
+  return validateOptionalString(value);
+}
+
+function makeMaskedFakeTenantAuth(fake: FakeTenantAuth): MaskedFakeTenantAuth {
+  return {
+    tenantIdMasked: maskValue(fake.tenantId) as string,
+    userIdMasked: maskValue(fake.userId) as string,
+    authContextTenantIdMasked: maskValue(fake.authContextTenantId) as string,
+    isTestTenant: true,
+  };
+}
+
+function makeMaskedFakeWhatsappMapping(fake: FakeWhatsappMapping): MaskedFakeWhatsappMapping {
+  return {
+    tenantIdMasked: maskValue(fake.tenantId) as string,
+    mappingIdMasked: maskValue(fake.mappingId) as string,
+    salesSourceIdMasked: maskValue(fake.salesSourceId) as string,
+    phoneNumberIdMasked: maskValue(fake.phoneNumberId) as string,
+    businessAccountIdMasked: maskValue(fake.businessAccountId) as string,
+    provider: CONTROLLED_SMOKE_REQUIRED_PROVIDER,
+    status: "active",
+  };
+}
+
+function makeMaskedFakeTrackingSession(fake: FakeTrackingSession): MaskedFakeTrackingSession {
+  return {
+    tenantIdMasked: maskValue(fake.tenantId) as string,
+    trackingIdMasked: maskValue(fake.trackingId) as string,
+    shortRefMasked: maskValue(fake.shortRef) as string,
+    trackingLinkIdMasked: maskValue(fake.trackingLinkId) as string,
+    isTestSession: true,
+  };
+}
+
+function evaluateFakeCrossTenant(params: {
+  fakeAuth: FakeTenantAuth;
+  fakeMapping: FakeWhatsappMapping;
+  fakeTrackingSession: FakeTrackingSession;
+}): FakeCrossTenantCheck {
+  if (params.fakeMapping.tenantId !== params.fakeTrackingSession.tenantId) {
+    return {
+      status: "mapping_mismatch",
+      code: "whatsapp_controlled_smoke_fake_cross_tenant_mapping_mismatch",
+    };
+  }
+
+  if (params.fakeAuth.authContextTenantId !== params.fakeTrackingSession.tenantId) {
+    return {
+      status: "auth_mismatch",
+      code: "whatsapp_controlled_smoke_fake_cross_tenant_auth_mismatch",
+    };
+  }
+
+  return {
+    status: "ok",
+    code: "whatsapp_controlled_smoke_fake_cross_tenant_ok",
+  };
+}
+
+function evaluateFakeReplay(params: {
+  externalOrderId: string;
+  amount: number;
+  trackingKey: string;
+  replayStore: FakeReplayStore;
+}): FakeReplayCheck {
+  const existing = params.replayStore.find(
+    (item) => item.externalOrderId === params.externalOrderId
+  );
+
+  if (!existing) {
+    return {
+      status: "new_local",
+      code: "whatsapp_controlled_smoke_fake_replay_new",
+    };
+  }
+
+  if (existing.amount !== params.amount) {
+    return {
+      status: "amount_mismatch",
+      code: "whatsapp_controlled_smoke_fake_replay_amount_mismatch",
+    };
+  }
+
+  if (existing.trackingKey !== params.trackingKey) {
+    return {
+      status: "tracking_mismatch",
+      code: "whatsapp_controlled_smoke_fake_replay_tracking_mismatch",
+    };
+  }
+
+  return {
+    status: "duplicate_local",
+    code: "whatsapp_controlled_smoke_fake_replay_duplicate",
+  };
+}
+
+function createDryRunLocalPlan(params: {
+  baseOutput: ControlledSmokePlanOutput;
+  input: ControlledSmokePlanInput;
+  fields: Record<RequiredStringField, string>;
+  businessAccountId: string;
+  trackingKey: string;
+  externalOrderId: string;
+  amount: number;
+}): ControlledSmokePlanOutput {
+  const fakeKillSwitchState = params.input.fakeKillSwitchState ?? "off";
+  if (fakeKillSwitchState !== "off" && fakeKillSwitchState !== "on") {
+    return blockedOutput({
+      mode: "dry-run-local",
+      environment: params.input.environment,
+      code: "whatsapp_controlled_smoke_fake_kill_switch_invalid",
+      warnings: params.baseOutput.warnings,
+    });
+  }
+
+  const fakeUserId = validateRequiredString(params.input.fakeUserId ?? "fake-user-local");
+  if (!fakeUserId.ok) {
+    return blockedOutput({
+      mode: "dry-run-local",
+      environment: params.input.environment,
+      code: fakeUserId.code,
+      warnings: params.baseOutput.warnings,
+    });
+  }
+
+  const fakeAuthTenantId = validateRequiredString(
+    params.input.fakeAuthTenantId ?? params.fields.tenantId
+  );
+  if (!fakeAuthTenantId.ok) {
+    return blockedOutput({
+      mode: "dry-run-local",
+      environment: params.input.environment,
+      code: fakeAuthTenantId.code,
+      warnings: params.baseOutput.warnings,
+    });
+  }
+
+  const fakeMappingTenantId = validateRequiredString(
+    params.input.fakeMappingTenantId ?? params.fields.tenantId
+  );
+  if (!fakeMappingTenantId.ok) {
+    return blockedOutput({
+      mode: "dry-run-local",
+      environment: params.input.environment,
+      code: fakeMappingTenantId.code,
+      warnings: params.baseOutput.warnings,
+    });
+  }
+
+  const fakeTrackingTenantId = validateRequiredString(
+    params.input.fakeTrackingTenantId ?? params.fields.tenantId
+  );
+  if (!fakeTrackingTenantId.ok) {
+    return blockedOutput({
+      mode: "dry-run-local",
+      environment: params.input.environment,
+      code: fakeTrackingTenantId.code,
+      warnings: params.baseOutput.warnings,
+    });
+  }
+
+  const fakeTrackingLinkId = validateRequiredString(
+    params.input.fakeTrackingLinkId ?? "fake-tracking-link-local"
+  );
+  if (!fakeTrackingLinkId.ok) {
+    return blockedOutput({
+      mode: "dry-run-local",
+      environment: params.input.environment,
+      code: fakeTrackingLinkId.code,
+      warnings: params.baseOutput.warnings,
+    });
+  }
+
+  if (params.input.fakeMappingProvider && params.input.fakeMappingProvider !== CONTROLLED_SMOKE_REQUIRED_PROVIDER) {
+    return blockedOutput({
+      mode: "dry-run-local",
+      environment: params.input.environment,
+      code: "whatsapp_controlled_smoke_fake_provider_invalid",
+      warnings: params.baseOutput.warnings,
+    });
+  }
+
+  if (params.input.fakeMappingStatus && params.input.fakeMappingStatus !== "active") {
+    return blockedOutput({
+      mode: "dry-run-local",
+      environment: params.input.environment,
+      code: "whatsapp_controlled_smoke_fake_mapping_status_invalid",
+      warnings: params.baseOutput.warnings,
+    });
+  }
+
+  const fakeAuth: FakeTenantAuth = {
+    tenantId: params.fields.tenantId,
+    userId: fakeUserId.value,
+    authContextTenantId: fakeAuthTenantId.value,
+    isTestTenant: true,
+  };
+
+  if (fakeAuth.tenantId !== fakeAuth.authContextTenantId) {
+    return blockedOutput({
+      mode: "dry-run-local",
+      environment: params.input.environment,
+      code: "whatsapp_controlled_smoke_fake_tenant_auth_mismatch",
+      warnings: params.baseOutput.warnings,
+    });
+  }
+
+  const fakeMapping: FakeWhatsappMapping = {
+    tenantId: fakeMappingTenantId.value,
+    mappingId: params.fields.mappingId,
+    salesSourceId: params.fields.salesSourceId,
+    phoneNumberId: params.fields.phoneNumberId,
+    businessAccountId: params.businessAccountId,
+    provider: CONTROLLED_SMOKE_REQUIRED_PROVIDER,
+    status: "active",
+  };
+
+  const fakeTrackingSession: FakeTrackingSession = {
+    tenantId: fakeTrackingTenantId.value,
+    trackingId: params.input.trackingId ?? "fake-tracking-id-from-short-ref",
+    shortRef: params.input.shortRef ?? "fake-short-ref-from-tracking-id",
+    trackingLinkId: fakeTrackingLinkId.value,
+    isTestSession: true,
+  };
+
+  const crossTenantCheck = evaluateFakeCrossTenant({
+    fakeAuth,
+    fakeMapping,
+    fakeTrackingSession,
+  });
+  if (crossTenantCheck.status !== "ok") {
+    return blockedOutput({
+      mode: "dry-run-local",
+      environment: params.input.environment,
+      code: crossTenantCheck.code,
+      warnings: params.baseOutput.warnings,
+    });
+  }
+
+  const fakeExistingExternalOrderId = validateOptionalFakeString(
+    params.input.fakeExistingExternalOrderId
+  );
+  if (!fakeExistingExternalOrderId.ok) {
+    return blockedOutput({
+      mode: "dry-run-local",
+      environment: params.input.environment,
+      code: fakeExistingExternalOrderId.code,
+      warnings: params.baseOutput.warnings,
+    });
+  }
+
+  const fakeExistingTrackingId = validateOptionalFakeString(params.input.fakeExistingTrackingId);
+  if (!fakeExistingTrackingId.ok) {
+    return blockedOutput({
+      mode: "dry-run-local",
+      environment: params.input.environment,
+      code: fakeExistingTrackingId.code,
+      warnings: params.baseOutput.warnings,
+    });
+  }
+
+  const fakeExistingAmount =
+    params.input.fakeExistingAmount == null
+      ? params.amount
+      : normalizeAmount(params.input.fakeExistingAmount);
+  if (!Number.isFinite(fakeExistingAmount) || fakeExistingAmount <= 0) {
+    return blockedOutput({
+      mode: "dry-run-local",
+      environment: params.input.environment,
+      code: "whatsapp_controlled_smoke_invalid_amount",
+      warnings: params.baseOutput.warnings,
+    });
+  }
+
+  const replayStore: FakeReplayStore = fakeExistingExternalOrderId.value
+    ? [
+        {
+          externalOrderId: fakeExistingExternalOrderId.value,
+          amount: fakeExistingAmount,
+          trackingKey: fakeExistingTrackingId.value ?? params.trackingKey,
+        },
+      ]
+    : [];
+
+  const fakeReplayCheck = evaluateFakeReplay({
+    externalOrderId: params.externalOrderId,
+    amount: params.amount,
+    trackingKey: params.trackingKey,
+    replayStore,
+  });
+  if (fakeReplayCheck.status === "amount_mismatch" || fakeReplayCheck.status === "tracking_mismatch") {
+    return blockedOutput({
+      mode: "dry-run-local",
+      environment: params.input.environment,
+      code: fakeReplayCheck.code,
+      warnings: params.baseOutput.warnings,
+    });
+  }
+
+  const fakeReceiptPlan: FakeReceiptPlan = {
+    externalOrderId: params.externalOrderId,
+    amount: params.amount,
+    currency: "BRL",
+    wouldCallReceipt: false,
+    wouldCreateOrder: false,
+    wouldCreateTrackingEvent: false,
+  };
+
+  return {
+    ...params.baseOutput,
+    mode: "dry-run-local",
+    fakeOnly: true,
+    notProofOfRealDatabase: true,
+    fakeTenantAuth: makeMaskedFakeTenantAuth(fakeAuth),
+    fakeWhatsappMapping: makeMaskedFakeWhatsappMapping(fakeMapping),
+    fakeTrackingSession: makeMaskedFakeTrackingSession(fakeTrackingSession),
+    fakeKillSwitchState,
+    fakeCrossTenantCheck: crossTenantCheck,
+    fakeReplayCheck,
+    wouldCallReceipt: fakeReceiptPlan.wouldCallReceipt,
+    wouldCreateOrder: fakeReceiptPlan.wouldCreateOrder,
+    wouldCreateTrackingEvent: fakeReceiptPlan.wouldCreateTrackingEvent,
+    warnings: [
+      ...params.baseOutput.warnings,
+      "dry-run-local-fakes-only",
+      "dry-run-local-no-network",
+      "dry-run-local-no-database",
+      "dry-run-local-not-proof-of-real-database",
+      fakeKillSwitchState === "on"
+        ? "fake-kill-switch-on-does-not-authorize-write"
+        : "fake-kill-switch-off-no-write",
+    ],
+  };
+}
+
 export function createControlledReceiptSmokePlan(
   input: ControlledSmokePlanInput
 ): ControlledSmokePlanOutput {
@@ -287,12 +778,12 @@ export function createControlledReceiptSmokePlan(
     });
   }
 
-  if (mode !== "plan-only") {
+  if (mode === "execute-controlled") {
     return blockedOutput({
       mode,
       environment: input.environment,
       code: "whatsapp_controlled_smoke_mode_blocked",
-      warnings: [...warnings, "stage-e4d4-allows-plan-only"],
+      warnings: [...warnings, "execute-controlled-blocked"],
     });
   }
 
@@ -402,7 +893,11 @@ export function createControlledReceiptSmokePlan(
     });
   }
 
-  if (input.expectedKillSwitchState !== "off" && input.expectedKillSwitchState !== "on") {
+  if (
+    mode === "plan-only" &&
+    input.expectedKillSwitchState !== "off" &&
+    input.expectedKillSwitchState !== "on"
+  ) {
     return blockedOutput({
       mode,
       environment: input.environment,
@@ -415,8 +910,15 @@ export function createControlledReceiptSmokePlan(
   const trackingKey = trackingId.value ?? (shortRef.value as string);
   const messageKey = messageId.value ?? (providerEventId.value as string);
   const businessAccountId = fields.businessAccountId === "none" ? "none" : fields.businessAccountId;
+  const externalOrderId = buildExternalOrderId({
+    prefix: CONTROLLED_SMOKE_REQUIRED_PREFIX,
+    phoneNumberId: fields.phoneNumberId,
+    businessAccountId,
+    messageKey,
+    trackingKey,
+  });
 
-  return {
+  const baseOutput: ControlledSmokePlanOutput = {
     ok: true,
     mode,
     environment: input.environment,
@@ -433,17 +935,13 @@ export function createControlledReceiptSmokePlan(
     ...(messageId.value
       ? { messageIdMasked: maskValue(messageId.value) }
       : { providerEventIdMasked: maskValue(providerEventId.value) }),
-    externalOrderId: buildExternalOrderId({
-      prefix: CONTROLLED_SMOKE_REQUIRED_PREFIX,
-      phoneNumberId: fields.phoneNumberId,
-      businessAccountId,
-      messageKey,
-      trackingKey,
-    }),
+    externalOrderId,
     amount,
     currency: "BRL",
     expectedProvider: CONTROLLED_SMOKE_REQUIRED_PROVIDER,
-    expectedKillSwitchState: input.expectedKillSwitchState,
+    ...(mode === "plan-only"
+      ? { expectedKillSwitchState: input.expectedKillSwitchState as ControlledSmokeKillSwitchState }
+      : {}),
     writePathAuthorized: false,
     receiptCallPlanned: false,
     supabasePlanned: false,
@@ -457,6 +955,23 @@ export function createControlledReceiptSmokePlan(
       "kill-switch-state-is-informational-in-plan-only",
     ],
   };
+
+  if (mode === "dry-run-local") {
+    return createDryRunLocalPlan({
+      baseOutput: {
+        ...baseOutput,
+        warnings,
+      },
+      input,
+      fields,
+      businessAccountId,
+      trackingKey,
+      externalOrderId,
+      amount,
+    });
+  }
+
+  return baseOutput;
 }
 
 export function parseControlledReceiptSmokeCliArgs(argv: string[]): ControlledSmokePlanInput {
@@ -529,6 +1044,33 @@ export function parseControlledReceiptSmokeCliArgs(argv: string[]): ControlledSm
         break;
       case "--expected-kill-switch-state":
         input.expectedKillSwitchState = value;
+        break;
+      case "--fake-user-id":
+        input.fakeUserId = value;
+        break;
+      case "--fake-auth-tenant-id":
+        input.fakeAuthTenantId = value;
+        break;
+      case "--fake-tracking-tenant-id":
+        input.fakeTrackingTenantId = value;
+        break;
+      case "--fake-mapping-tenant-id":
+        input.fakeMappingTenantId = value;
+        break;
+      case "--fake-tracking-link-id":
+        input.fakeTrackingLinkId = value;
+        break;
+      case "--fake-kill-switch-state":
+        input.fakeKillSwitchState = value;
+        break;
+      case "--fake-existing-external-order-id":
+        input.fakeExistingExternalOrderId = value;
+        break;
+      case "--fake-existing-amount":
+        input.fakeExistingAmount = value;
+        break;
+      case "--fake-existing-tracking-id":
+        input.fakeExistingTrackingId = value;
         break;
     }
   }
