@@ -101,6 +101,7 @@ export async function POST(request: NextRequest) {
 
   const uniqueExternalId =
     externalOrderIdRaw ?? `receipt:${trackingId}:${uuidv4()}`;
+  const decisionJobSourceEventId = externalOrderIdRaw ? uniqueExternalId : null;
 
   const metadata: Record<string, unknown> = {
     currency,
@@ -166,6 +167,7 @@ export async function POST(request: NextRequest) {
 
   const { error: enqueueError } = await supabase.rpc("enqueue_decision_job", {
     p_tenant_id: tenantId,
+    p_source_event_id: decisionJobSourceEventId,
   });
 
   if (enqueueError) {
