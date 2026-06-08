@@ -33,7 +33,14 @@ select
   a.computed_at,
   a.computed_at::date as computed_date
 from attributed a;
-create or replace view public.ad_profit_radar as
+
+-- ad_profit_radar changes its column order/name contract in this migration.
+-- Recreate the direct dependent view first, then recreate ad_profit_radar
+-- explicitly instead of relying on CREATE OR REPLACE to rename columns.
+drop view if exists public.ad_profit_projection;
+drop view if exists public.ad_profit_radar;
+
+create view public.ad_profit_radar as
 with perf as (
   select
     apm.tenant_id,
@@ -183,7 +190,7 @@ from scored s
 left join public.ad_decision_engine de
   on de.tenant_id = s.tenant_id
  and de.ad_id = s.ad_id;
-create or replace view public.ad_profit_projection as
+create view public.ad_profit_projection as
 select
   apr.tenant_id,
   apr.ad_account_id,
