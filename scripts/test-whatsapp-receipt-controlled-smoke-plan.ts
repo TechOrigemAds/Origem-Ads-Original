@@ -37,9 +37,44 @@ function validInput(overrides: Partial<ControlledSmokePlanInput> = {}): Controll
   };
 }
 
+function validFixtureInput(overrides: Partial<ControlledSmokePlanInput> = {}): ControlledSmokePlanInput {
+  return {
+    mode: "fixture-checker-plan",
+    environment: "local",
+    tenantId: "tenant-smoke-123456",
+    tenantSlug: "origem-smoke-whatsapp-receipt-tenant",
+    authUserId: "auth-user-smoke-123456",
+    authTenantId: "tenant-smoke-123456",
+    phoneNumberId: "phone-test-smoke-123456",
+    businessAccountId: "none",
+    salesSourceId: "sales-source-smoke-123456",
+    salesSourceTenantId: "tenant-smoke-123456",
+    salesSourceProvider: "whatsapp_assistant",
+    salesSourceStatus: "active",
+    mappingId: "mapping-smoke-123456",
+    mappingTenantId: "tenant-smoke-123456",
+    mappingSalesSourceId: "sales-source-smoke-123456",
+    trackingId: "tracking-smoke-abc123",
+    trackingTenantId: "tenant-smoke-123456",
+    trackingLinkSlug: "origem-smoke-whatsapp-receipt-link",
+    messageId: "message-smoke-123456",
+    amount: 123.45,
+    currency: "BRL",
+    prefix: CONTROLLED_SMOKE_REQUIRED_PREFIX,
+    ...overrides,
+  };
+}
+
 function okPlan(overrides: Partial<ControlledSmokePlanInput> = {}): ControlledSmokePlanOutput {
   const plan = createControlledReceiptSmokePlan(validInput(overrides));
   assert(plan.ok, `expected ok plan, got ${plan.reasonCode}`);
+  return plan;
+}
+
+function okFixture(overrides: Partial<ControlledSmokePlanInput> = {}): ControlledSmokePlanOutput {
+  const plan = createControlledReceiptSmokePlan(validFixtureInput(overrides));
+  assert(plan.ok, `expected ok fixture checker plan, got ${plan.reasonCode}`);
+  assert(plan.mode === "fixture-checker-plan", "expected fixture-checker-plan mode");
   return plan;
 }
 
@@ -61,6 +96,20 @@ function blocked(
   assert(plan.writePathAuthorized === false, "blocked plan must not authorize write path");
   assert(plan.receiptCallPlanned === false, "blocked plan must not plan receipt call");
   assert(plan.supabasePlanned === false, "blocked plan must not plan database access");
+}
+
+function blockedFixture(
+  overrides: Partial<ControlledSmokePlanInput>,
+  expectedCode: ControlledSmokePlanOutput["reasonCode"]
+): void {
+  const plan = createControlledReceiptSmokePlan(validFixtureInput(overrides));
+  assert(!plan.ok, "expected blocked fixture checker plan");
+  assert(plan.blocked, "expected blocked=true");
+  assert(plan.blockCode === expectedCode, `expected ${expectedCode}, got ${plan.blockCode}`);
+  assert(plan.writePathAuthorized === false, "blocked fixture must not authorize write path");
+  assert(plan.receiptCallPlanned === false, "blocked fixture must not plan receipt call");
+  assert(plan.supabasePlanned === false, "blocked fixture must not plan database access");
+  assert(plan.cleanupPlanned === false, "blocked fixture must not plan cleanup execution");
 }
 
 function assertForbiddenCliArg(arg: string): void {
@@ -101,8 +150,6 @@ function assertSourceHasNoDangerousTokens(): void {
     ".update" + "(",
     ".delete" + "(",
     "write" + "Canonical" + "Order",
-    "tracking_" + "events",
-    "or" + "ders",
     "conversation_" + "events",
     "enqueue_" + "decision_job",
   ];
@@ -388,6 +435,231 @@ const tests: TestCase[] = [
         fakeUserId: "fake-user-123456",
       });
       assertNoRawSecretHints(plan);
+    },
+  },
+  {
+    name: "fixture checker valid returns zero-write JSON plan",
+    run: () => {
+      const plan = okFixture();
+      assert(plan.writePathAuthorized === false, "fixture checker must not authorize writes");
+      assert(plan.receiptCallPlanned === false, "fixture checker must not plan receipt call");
+      assert(plan.supabasePlanned === false, "fixture checker must not plan database access");
+      assert(plan.cleanupPlanned === false, "fixture checker must not plan cleanup execution");
+      assert(plan.executeControlledBlocked === true, "execute-controlled must remain blocked");
+      assert(plan.notProofOfRealDatabase === true, "fixture checker is not database proof");
+      assert(Array.isArray(plan.preCheckPlan) && plan.preCheckPlan.length > 0, "pre-check plan missing");
+      assert(Array.isArray(plan.postCheckPlan) && plan.postCheckPlan.length > 0, "post-check plan missing");
+      assert(Array.isArray(plan.cleanupPlan) && plan.cleanupPlan.length > 0, "cleanup plan missing");
+      assert(Array.isArray(plan.blockers) && plan.blockers.length > 0, "blockers missing");
+    },
+  },
+  {
+    name: "fixture checker computes expected source event id",
+    run: () => {
+      const plan = okFixture();
+      assert(
+        plan.identifiers?.externalOrderId ===
+          "origem_smoke_whatsapp_receipt_whatsapp:phone-test-smoke-123456:none:message-smoke-123456:tracking-smoke-abc123",
+        "fixture external id mismatch"
+      );
+      assert(
+        plan.identifiers?.expectedSourceEventId === plan.identifiers?.externalOrderId,
+        "expected source event id must equal external order id"
+      );
+    },
+  },
+  {
+    name: "fixture checker prefers provider event and short ref fallback",
+    run: () => {
+      const plan = okFixture({
+        trackingId: undefined,
+        shortRef: "OA-SMOKE",
+        messageId: undefined,
+        providerEventId: "provider-event-smoke",
+      });
+      assert(
+        plan.identifiers?.externalOrderId ===
+          "origem_smoke_whatsapp_receipt_whatsapp:phone-test-smoke-123456:none:provider-event-smoke:OA-SMOKE",
+        "fixture fallback external id mismatch"
+      );
+    },
+  },
+  {
+    name: "fixture checker sanitizes fixture ids",
+    run: () => {
+      const plan = okFixture();
+      assert(plan.fixture?.tenant.id.masked !== "tenant-smoke-123456", "tenant id should be masked");
+      assert(plan.fixture?.auth.userId.masked !== "auth-user-smoke-123456", "auth user id should be masked");
+      assert(
+        plan.fixture?.whatsappMapping.phoneNumberId.masked !== "phone-test-smoke-123456",
+        "phone number id should be masked"
+      );
+    },
+  },
+  {
+    name: "fixture checker plan targets expected artifacts",
+    run: () => {
+      const plan = okFixture();
+      const targets = JSON.stringify([
+        ...(plan.preCheckPlan ?? []),
+        ...(plan.postCheckPlan ?? []),
+        ...(plan.cleanupPlan ?? []),
+      ]);
+      for (const target of [
+        "orders",
+        "tracking_events",
+        "internal.decision_jobs",
+        "tracking_sessions",
+        "tracking_links",
+        "sales_sources",
+        "whatsapp_phone_number_mappings",
+      ]) {
+        assert(targets.includes(target), `missing planned target ${target}`);
+      }
+    },
+  },
+  {
+    name: "fixture checker cli returns ok",
+    run: () => {
+      const plan = buildControlledReceiptSmokePlanFromCliArgs([
+        "--mode",
+        "fixture-checker-plan",
+        "--environment",
+        "local",
+        "--tenant-id",
+        "tenant-smoke-123456",
+        "--tenant-slug",
+        "origem-smoke-whatsapp-receipt-tenant",
+        "--auth-user-id",
+        "auth-user-smoke-123456",
+        "--auth-tenant-id",
+        "tenant-smoke-123456",
+        "--phone-number-id",
+        "phone-test-smoke-123456",
+        "--business-account-id",
+        "none",
+        "--sales-source-id",
+        "sales-source-smoke-123456",
+        "--sales-source-tenant-id",
+        "tenant-smoke-123456",
+        "--sales-source-provider",
+        "whatsapp_assistant",
+        "--sales-source-status",
+        "active",
+        "--mapping-id",
+        "mapping-smoke-123456",
+        "--mapping-tenant-id",
+        "tenant-smoke-123456",
+        "--mapping-sales-source-id",
+        "sales-source-smoke-123456",
+        "--tracking-id",
+        "tracking-smoke-abc123",
+        "--tracking-tenant-id",
+        "tenant-smoke-123456",
+        "--tracking-link-slug",
+        "origem-smoke-whatsapp-receipt-link",
+        "--message-id",
+        "message-smoke-123456",
+        "--amount",
+        "123.45",
+        "--currency",
+        "BRL",
+        "--prefix",
+        CONTROLLED_SMOKE_REQUIRED_PREFIX,
+      ]);
+      assert(plan.ok, `fixture checker cli should pass, got ${plan.reasonCode}`);
+      assert(plan.mode === "fixture-checker-plan", "fixture cli mode mismatch");
+    },
+  },
+  {
+    name: "fixture checker production blocks",
+    run: () =>
+      blockedFixture(
+        { environment: "production" },
+        "whatsapp_controlled_smoke_environment_blocked"
+      ),
+  },
+  {
+    name: "fixture checker tenant mismatches block",
+    run: () => {
+      blockedFixture({ authTenantId: "tenant-other" }, "whatsapp_controlled_smoke_tenant_auth_mismatch");
+      blockedFixture({ trackingTenantId: "tenant-other" }, "whatsapp_controlled_smoke_tracking_tenant_mismatch");
+      blockedFixture(
+        { salesSourceTenantId: "tenant-other" },
+        "whatsapp_controlled_smoke_sales_source_tenant_mismatch"
+      );
+      blockedFixture({ mappingTenantId: "tenant-other" }, "whatsapp_controlled_smoke_mapping_tenant_mismatch");
+    },
+  },
+  {
+    name: "fixture checker mapping source mismatch blocks",
+    run: () =>
+      blockedFixture(
+        { mappingSalesSourceId: "sales-source-other" },
+        "whatsapp_controlled_smoke_mapping_sales_source_mismatch"
+      ),
+  },
+  {
+    name: "fixture checker provider status prefix currency and amount block",
+    run: () => {
+      blockedFixture({ salesSourceProvider: "other" }, "whatsapp_controlled_smoke_provider_invalid");
+      blockedFixture({ salesSourceStatus: "inactive" }, "whatsapp_controlled_smoke_sales_source_status_invalid");
+      blockedFixture({ prefix: "wrong_" }, "whatsapp_controlled_smoke_prefix_invalid");
+      blockedFixture({ currency: "USD" }, "whatsapp_controlled_smoke_currency_unsupported");
+      blockedFixture({ amount: 0 }, "whatsapp_controlled_smoke_invalid_amount");
+    },
+  },
+  {
+    name: "fixture checker missing tracking or event blocks",
+    run: () => {
+      blockedFixture({ trackingId: undefined, shortRef: undefined }, "whatsapp_controlled_smoke_tracking_missing");
+      blockedFixture(
+        { messageId: undefined, providerEventId: undefined },
+        "whatsapp_controlled_smoke_event_id_missing"
+      );
+    },
+  },
+  {
+    name: "fixture checker suspicious phone and non deterministic ids block",
+    run: () => {
+      blockedFixture(
+        { phoneNumberId: "15551234567" },
+        "whatsapp_controlled_smoke_phone_number_not_test_fixture"
+      );
+      blockedFixture(
+        { trackingId: "550e8400-e29b-41d4-a716-446655440000" },
+        "whatsapp_controlled_smoke_deterministic_identifier_invalid"
+      );
+      blockedFixture(
+        { messageId: "2026-06-08T15:16:22" },
+        "whatsapp_controlled_smoke_deterministic_identifier_invalid"
+      );
+    },
+  },
+  {
+    name: "fixture checker edge whitespace blocks",
+    run: () => blockedFixture({ trackingLinkSlug: " origem-smoke-link" }, "whatsapp_controlled_smoke_edge_whitespace"),
+  },
+  {
+    name: "fixture checker forbidden parameters block",
+    run: () => {
+      for (const arg of [
+        "--allow-write",
+        "--receipt-url",
+        "--api-url",
+        "--supabase-url",
+        "--supabase-service-role",
+        "--service-role",
+        "--db-url",
+        "--execute",
+        "--cleanup-now",
+        "--production",
+        "--public-tenant-id",
+        "--message-from",
+        "--display-phone-number",
+      ]) {
+        assertForbiddenCliArg(arg);
+      }
     },
   },
   {
