@@ -42,7 +42,13 @@ type InboundInsertRow = {
   id: string;
 };
 
-function trimRequired(value: string, reason: string): { ok: true; value: string } | PersistWhatsappInboundEventResult {
+type PersistWhatsappInboundEventFailure = Extract<PersistWhatsappInboundEventResult, { ok: false }>;
+
+type RequiredTrimResult = { ok: true; value: string } | PersistWhatsappInboundEventFailure;
+
+type OptionalTrimResult = { ok: true; value: string | null } | PersistWhatsappInboundEventFailure;
+
+function trimRequired(value: string, reason: string): RequiredTrimResult {
   const trimmed = typeof value === "string" ? value.trim() : "";
   if (!trimmed) {
     return { ok: false, status: "skipped", reason };
@@ -50,15 +56,15 @@ function trimRequired(value: string, reason: string): { ok: true; value: string 
   return { ok: true, value: trimmed };
 }
 
-function trimOptional(value: string | null | undefined, reason: string) {
-  if (value == null) return { ok: true as const, value: null };
+function trimOptional(value: string | null | undefined, reason: string): OptionalTrimResult {
+  if (value == null) return { ok: true, value: null };
 
   const trimmed = value.trim();
   if (!trimmed) {
-    return { ok: false as const, status: "skipped" as const, reason };
+    return { ok: false, status: "skipped", reason };
   }
 
-  return { ok: true as const, value: trimmed };
+  return { ok: true, value: trimmed };
 }
 
 function hasForbiddenPayloadKey(input: Record<string, unknown>): boolean {
