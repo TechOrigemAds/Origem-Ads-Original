@@ -9,6 +9,7 @@ import {
   resolveWhatsappTenant,
   type ResolveWhatsappTenantErrorCode,
 } from "@/lib/origem-assistant/resolveWhatsappTenant";
+import { persistWhatsappInboundEvent } from "@/lib/origem-assistant/persistWhatsappInboundEvent";
 import { evaluateWhatsappReceiptWriteGate } from "@/lib/origem-assistant/whatsappReceiptWriteGate";
 
 export const runtime = "nodejs";
@@ -68,6 +69,7 @@ type WhatsappPayload = {
         };
         messages?: Array<{
           id?: unknown;
+          type?: unknown;
           text?: {
             body?: unknown;
           };
@@ -93,13 +95,19 @@ type SupabaseReadQuery = {
   ): PromiseLike<TResult1 | TResult2>;
 };
 
-type ReadOnlySupabaseClient = {
+type SupabaseInsertQuery = {
+  select(columns: string): SupabaseInsertQuery;
+  single<T>(): PromiseLike<QueryResult<T>>;
+};
+
+type WhatsappSupabaseClient = {
   from(table: string): {
     select(columns: string): SupabaseReadQuery;
+    insert(payload: Record<string, unknown>): SupabaseInsertQuery;
   };
 };
 
-function createMappingResolverClient(supabase: ReadOnlySupabaseClient) {
+function createMappingResolverClient(supabase: WhatsappSupabaseClient) {
   return {
     from(table: string) {
       const filters: Array<{ column: string; value: string }> = [];
@@ -255,6 +263,40 @@ function getFirstMessageText(payload: WhatsappPayload): string | null {
   return typeof body === "string" && body.trim() === body && body ? body : null;
 }
 
+function getInboundMessages(payload: WhatsappPayload) {
+  const messages: Array<{
+    providerMessageId: string;
+    messageType: string;
+    messageText?: string;
+  }> = [];
+
+  for (const entry of payload.entry) {
+    for (const change of entry.changes) {
+      const changeMessages = change.value.messages;
+      if (!Array.isArray(changeMessages)) {
+        continue;
+      }
+
+      for (const message of changeMessages) {
+        const providerMessageId = typeof message.id === "string" ? message.id.trim() : "";
+        const messageType = typeof message.type === "string" ? message.type.trim() : "";
+        if (!providerMessageId || !messageType) {
+          continue;
+        }
+
+        const textBody = typeof message.text?.body === "string" ? message.text.body : undefined;
+        messages.push({
+          providerMessageId,
+          messageType,
+          ...(messageType === "text" && textBody ? { messageText: textBody } : {}),
+        });
+      }
+    }
+  }
+
+  return messages;
+}
+
 function getMappingErrorStatus(code: ResolveWhatsappTenantErrorCode): number {
   switch (code) {
     case "whatsapp_mapping_phone_number_missing":
@@ -364,7 +406,7 @@ export async function POST(request?: NextRequest) {
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false },
     global: { fetch: globalThis.fetch },
-  }) as unknown as ReadOnlySupabaseClient;
+  }) as unknown as WhatsappSupabaseClient;
   const tenantResult = await resolveWhatsappTenant({
     supabase: createMappingResolverClient(supabase),
     phoneNumberId,
@@ -378,12 +420,34 @@ export async function POST(request?: NextRequest) {
     );
   }
 
+  const businessAccountId = getBusinessAccountId(payload);
+  for (const message of getInboundMessages(payload)) {
+    const persistResult = await persistWhatsappInboundEvent({
+      supabase,
+      tenantId: tenantResult.tenantId,
+      mappingId: tenantResult.mappingId,
+      salesSourceId: tenantResult.salesSourceId,
+      phoneNumberId,
+      businessAccountId,
+      providerMessageId: message.providerMessageId,
+      messageType: message.messageType,
+      messageText: message.messageText,
+    });
+
+    if (!persistResult.ok && persistResult.reason !== "whatsapp_inbound_write_disabled") {
+      console.warn("[whatsapp] inbound_event_persist_not_applied", {
+        status: persistResult.status,
+        reason: persistResult.reason,
+      });
+    }
+  }
+
   const receiptCandidateResult = buildWhatsappReceiptCandidate({
     tenantId: tenantResult.tenantId,
     mappingId: tenantResult.mappingId,
     salesSourceId: tenantResult.salesSourceId,
     phoneNumberId,
-    businessAccountId: getBusinessAccountId(payload),
+    businessAccountId,
     messageId: getFirstMessageId(payload),
     messageText: getFirstMessageText(payload),
   });
