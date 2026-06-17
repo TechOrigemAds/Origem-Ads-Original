@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   checkEnvironment,
   runSetup,
@@ -113,7 +114,7 @@ class FakeAdminDb implements AdminDb {
 async function run(): Promise<void> {
   const checks: Check[] = [];
 
-  // ── T1: checkEnvironment blocks NODE_ENV=production ───────────────────────
+  // ── T1: NODE_ENV=production is blocked ───────────────────────────────────
 
   let envResult = checkEnvironment();
   withEnv({ NODE_ENV: "production" }, () => {
@@ -121,76 +122,133 @@ async function run(): Promise<void> {
   });
   addCheck(checks, "check_env_blocks_production_node_env", !envResult.ok && envResult.env === "production");
 
-  // ── T2: checkEnvironment blocks VERCEL_ENV=production ────────────────────
+  // ── T2: VERCEL_ENV=production is blocked ─────────────────────────────────
 
   withEnv({ VERCEL_ENV: "production", NODE_ENV: undefined }, () => {
     envResult = checkEnvironment();
   });
   addCheck(checks, "check_env_blocks_production_vercel_env", !envResult.ok && envResult.env === "production");
 
-  // ── T3: checkEnvironment blocks VERCEL_ENV=preview ───────────────────────
+  // ── T3: VERCEL_ENV=preview is blocked ────────────────────────────────────
 
   withEnv({ VERCEL_ENV: "preview", NODE_ENV: undefined }, () => {
     envResult = checkEnvironment();
   });
   addCheck(checks, "check_env_blocks_preview_vercel_env", !envResult.ok && envResult.env === "preview");
 
-  // ── T4: checkEnvironment blocks APP_ENV=production ───────────────────────
+  // ── T4: APP_ENV=production is blocked ────────────────────────────────────
 
   withEnv({ APP_ENV: "production", NODE_ENV: undefined, VERCEL_ENV: undefined }, () => {
     envResult = checkEnvironment();
   });
   addCheck(checks, "check_env_blocks_production_app_env", !envResult.ok && envResult.env === "production");
 
-  // ── T5: checkEnvironment blocks supabase.co without ALLOW_LOCAL_SMOKE_DB ─
+  // ── T5: APP_ENV=preview is blocked ───────────────────────────────────────
+
+  withEnv({ APP_ENV: "preview", NODE_ENV: undefined, VERCEL_ENV: undefined }, () => {
+    envResult = checkEnvironment();
+  });
+  addCheck(checks, "check_env_blocks_preview_app_env", !envResult.ok && envResult.env === "preview");
+
+  // ── T6: supabase.co without ALLOW_LOCAL_SMOKE_DB is blocked ─────────────
 
   withEnv(
     {
       NODE_ENV: undefined, VERCEL_ENV: undefined, APP_ENV: undefined,
       NEXT_PUBLIC_SUPABASE_URL: "https://abcdef.supabase.co",
+      SUPABASE_URL: undefined,
       ALLOW_LOCAL_SMOKE_DB: undefined,
     },
     () => { envResult = checkEnvironment(); }
   );
   addCheck(
     checks,
-    "check_env_blocks_remote_without_allow_flag",
-    !envResult.ok && envResult.env === "remote" && !envResult.allowLocalDb
+    "check_env_blocks_remote_supabase_co_no_flag",
+    !envResult.ok && envResult.env === "remote"
   );
 
-  // ── T6: checkEnvironment allows supabase.co WITH ALLOW_LOCAL_SMOKE_DB=true ─
+  // ── T7: supabase.co WITH ALLOW_LOCAL_SMOKE_DB=true is STILL blocked ──────
 
   withEnv(
     {
       NODE_ENV: undefined, VERCEL_ENV: undefined, APP_ENV: undefined,
       NEXT_PUBLIC_SUPABASE_URL: "https://abcdef.supabase.co",
+      SUPABASE_URL: undefined,
       ALLOW_LOCAL_SMOKE_DB: "true",
     },
     () => { envResult = checkEnvironment(); }
   );
   addCheck(
     checks,
-    "check_env_allows_remote_with_allow_flag",
-    envResult.ok && envResult.allowLocalDb
+    "check_env_blocks_remote_supabase_co_even_with_allow_flag",
+    !envResult.ok && envResult.env === "remote"
   );
 
-  // ── T7: checkEnvironment allows localhost ─────────────────────────────────
+  // ── T8: SUPABASE_URL (secondary var) containing supabase.co is blocked ───
+
+  withEnv(
+    {
+      NODE_ENV: undefined, VERCEL_ENV: undefined, APP_ENV: undefined,
+      NEXT_PUBLIC_SUPABASE_URL: undefined,
+      SUPABASE_URL: "https://xyz.supabase.co",
+      ALLOW_LOCAL_SMOKE_DB: "true",
+    },
+    () => { envResult = checkEnvironment(); }
+  );
+  addCheck(
+    checks,
+    "check_env_blocks_supabase_url_secondary_var",
+    !envResult.ok && envResult.env === "remote"
+  );
+
+  // ── T9: localhost:54321 is allowed ───────────────────────────────────────
 
   withEnv(
     {
       NODE_ENV: undefined, VERCEL_ENV: undefined, APP_ENV: undefined,
       NEXT_PUBLIC_SUPABASE_URL: "http://localhost:54321",
+      SUPABASE_URL: undefined,
       ALLOW_LOCAL_SMOKE_DB: undefined,
     },
     () => { envResult = checkEnvironment(); }
   );
-  addCheck(checks, "check_env_allows_localhost", envResult.ok && envResult.env === "local");
+  addCheck(checks, "check_env_allows_localhost_54321", envResult.ok && envResult.env === "local");
 
-  // ── T8: runSetup calls all 9 steps in correct order ──────────────────────
+  // ── T10: 127.0.0.1:54321 is allowed ─────────────────────────────────────
 
-  const db8 = new FakeAdminDb();
-  const setup8 = await runSetup(db8);
-  const tableOrder = db8.ops
+  withEnv(
+    {
+      NODE_ENV: undefined, VERCEL_ENV: undefined, APP_ENV: undefined,
+      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+      SUPABASE_URL: undefined,
+      ALLOW_LOCAL_SMOKE_DB: undefined,
+    },
+    () => { envResult = checkEnvironment(); }
+  );
+  addCheck(checks, "check_env_allows_127_0_0_1", envResult.ok && envResult.env === "local");
+
+  // ── T11: no local URL (unknown URL) is blocked ───────────────────────────
+
+  withEnv(
+    {
+      NODE_ENV: undefined, VERCEL_ENV: undefined, APP_ENV: undefined,
+      NEXT_PUBLIC_SUPABASE_URL: "http://some-other-host:54321",
+      SUPABASE_URL: undefined,
+      ALLOW_LOCAL_SMOKE_DB: undefined,
+    },
+    () => { envResult = checkEnvironment(); }
+  );
+  addCheck(
+    checks,
+    "check_env_blocks_unknown_non_local_url",
+    !envResult.ok && envResult.env === "unknown"
+  );
+
+  // ── T12: runSetup calls all 9 steps in correct order ─────────────────────
+
+  const db12 = new FakeAdminDb();
+  const setup12 = await runSetup(db12);
+  const tableOrder = db12.ops
     .filter((o) => o.op !== "selectWhere")
     .map((o) => (o.op === "createUser" ? "auth.users" : (o as { table: string }).table));
 
@@ -214,7 +272,7 @@ async function run(): Promise<void> {
     orderOk ? undefined : `got: ${tableOrder.join(", ")}`
   );
 
-  // ── T9: runSetup returns ok manifest with required fields ─────────────────
+  // ── T13: runSetup returns ok manifest with required fields ────────────────
 
   const requiredFields: (keyof SmokeFixturesManifest)[] = [
     "tenantId", "userId", "salesSourceId", "mappingId", "adId",
@@ -222,29 +280,30 @@ async function run(): Promise<void> {
     "phoneNumberId", "businessAccountId", "trackingLinkSlug",
     "externalOrderId", "createdAt", "environment", "blockedReceiptWrite",
   ];
-  const manifestOk = setup8.ok && requiredFields.every((f) => f in (setup8 as { manifest: SmokeFixturesManifest }).manifest);
+  const manifestOk =
+    setup12.ok && requiredFields.every((f) => f in (setup12 as { manifest: SmokeFixturesManifest }).manifest);
   addCheck(checks, "setup_returns_manifest_with_required_fields", manifestOk);
 
-  // ── T10: manifest has blockedReceiptWrite=true ────────────────────────────
+  // ── T14: manifest has blockedReceiptWrite=true ────────────────────────────
 
   addCheck(
     checks,
     "setup_manifest_blocked_receipt_write_true",
-    setup8.ok && (setup8 as { manifest: SmokeFixturesManifest }).manifest.blockedReceiptWrite === true
+    setup12.ok && (setup12 as { manifest: SmokeFixturesManifest }).manifest.blockedReceiptWrite === true
   );
 
-  // ── T11: externalOrderId has required prefix ──────────────────────────────
+  // ── T15: externalOrderId has required prefix ──────────────────────────────
 
   const externalOrderIdOk =
-    setup8.ok &&
-    (setup8 as { manifest: SmokeFixturesManifest }).manifest.externalOrderId.startsWith(
+    setup12.ok &&
+    (setup12 as { manifest: SmokeFixturesManifest }).manifest.externalOrderId.startsWith(
       CONTROLLED_SMOKE_REQUIRED_PREFIX
     );
   addCheck(checks, "setup_external_order_id_has_required_prefix", externalOrderIdOk);
 
-  // ── T12: tracking_sessions insert uses ad_id, not tracking_link_id ────────
+  // ── T16: tracking_sessions insert uses ad_id, not tracking_link_id ────────
 
-  const sessionInsert = db8.ops.find(
+  const sessionInsert = db12.ops.find(
     (o) => o.op === "insert" && (o as { table: string }).table === "tracking_sessions"
   ) as { op: "insert"; table: string; data: Record<string, unknown> } | undefined;
   addCheck(
@@ -255,9 +314,9 @@ async function run(): Promise<void> {
       !("tracking_link_id" in sessionInsert.data)
   );
 
-  // ── T13: tracking_links insert does NOT include uuid ad_id ───────────────
+  // ── T17: tracking_links insert does NOT include uuid ad_id ───────────────
 
-  const linkInsert = db8.ops.find(
+  const linkInsert = db12.ops.find(
     (o) => o.op === "insert" && (o as { table: string }).table === "tracking_links"
   ) as { op: "insert"; table: string; data: Record<string, unknown> } | undefined;
   addCheck(
@@ -266,75 +325,78 @@ async function run(): Promise<void> {
     linkInsert !== undefined && !("ad_id" in linkInsert.data)
   );
 
-  // ── T14: runSetup aborts if pre-check finds existing active mapping ────────
+  // ── T18: runSetup aborts if pre-check finds existing active mapping ────────
 
-  const db14 = new FakeAdminDb();
-  db14.preCheckRows = [{ id: "existing-mapping-id" }];
-  const setup14 = await runSetup(db14);
+  const db18 = new FakeAdminDb();
+  db18.preCheckRows = [{ id: "existing-mapping-id" }];
+  const setup18 = await runSetup(db18);
   addCheck(
     checks,
     "setup_aborts_if_precheck_finds_existing_mapping",
-    !setup14.ok &&
-      typeof (setup14 as { error: string }).error === "string" &&
-      (setup14 as { error: string }).error.includes("active")
+    !setup18.ok &&
+      typeof (setup18 as { error: string }).error === "string" &&
+      (setup18 as { error: string }).error.includes("active")
   );
 
-  // ── T15: partial teardown runs on insert failure ──────────────────────────
+  // ── T19: partial teardown runs on insert failure ──────────────────────────
 
-  const db15 = new FakeAdminDb();
-  db15.failOnOp = "insert:ads";
-  const setup15 = await runSetup(db15);
-  const hadPartialTeardown = db15.ops.some(
+  const db19 = new FakeAdminDb();
+  db19.failOnOp = "insert:ads";
+  const setup19 = await runSetup(db19);
+  const hadPartialTeardown = db19.ops.some(
     (o) => o.op === "deleteWhere" || o.op === "deleteUser"
   );
   addCheck(
     checks,
     "setup_partial_teardown_on_insert_failure",
-    !setup15.ok && hadPartialTeardown
+    !setup19.ok && hadPartialTeardown
   );
 
-  // ── T16: runTeardown calls attribution_results before orders ─────────────
+  // ── T20: runTeardown calls attribution_results before orders ─────────────
 
-  const db16 = new FakeAdminDb();
-  const manifest16 = makeTestManifest();
-  // Return a fake order row so runTeardown captures an order_id and runs the attribution_results delete
-  db16.selectWhere = async (table, columns, filters) => {
-    db16.ops.push({ op: "selectWhere", table, columns, filters });
+  const db20 = new FakeAdminDb();
+  const manifest20 = makeTestManifest();
+  db20.selectWhere = async (table, columns, filters) => {
+    db20.ops.push({ op: "selectWhere", table, columns, filters });
     if (table === "orders") return { data: [{ id: "fake-order-id-for-test" }], error: null };
     return { data: [], error: null };
   };
-  await runTeardown(db16, manifest16);
-  const deletes16 = db16.ops.filter((o) => o.op === "deleteWhere") as {
+  await runTeardown(db20, manifest20);
+  const deletes20 = db20.ops.filter((o) => o.op === "deleteWhere") as {
     op: "deleteWhere";
     table: string;
     filters: Record<string, string>;
   }[];
-  const attrIdx16 = deletes16.findIndex((o) => o.table === "attribution_results");
-  const ordersIdx16 = deletes16.findIndex((o) => o.table === "orders");
+  const attrIdx20 = deletes20.findIndex((o) => o.table === "attribution_results");
+  const ordersIdx20 = deletes20.findIndex((o) => o.table === "orders");
   addCheck(
     checks,
     "teardown_attribution_before_orders",
-    attrIdx16 !== -1 && ordersIdx16 !== -1 && attrIdx16 < ordersIdx16,
-    `attrIdx=${attrIdx16} ordersIdx=${ordersIdx16}`
+    attrIdx20 !== -1 && ordersIdx20 !== -1 && attrIdx20 < ordersIdx20,
+    `attrIdx=${attrIdx20} ordersIdx=${ordersIdx20}`
   );
 
-  // ── T17: runTeardown never deletes whatsapp_inbound_events ───────────────
+  // ── T21: runTeardown never deletes whatsapp_inbound_events ───────────────
 
-  const touchedInbound = db16.ops.some(
+  const touchedInbound = db20.ops.some(
     (o) =>
-      (o.op === "deleteWhere") &&
+      o.op === "deleteWhere" &&
       (o as { table: string }).table.includes("whatsapp_inbound_events")
   );
   addCheck(checks, "teardown_never_deletes_whatsapp_inbound_events", !touchedInbound);
 
-  // ── T18: all teardown deleteWhere ops have tenant_id filter ──────────────
+  // ── T22: all teardown deleteWhere ops have tenant_id filter ──────────────
 
-  const publicDeletes16 = deletes16.filter(
-    (o) => o.table.startsWith("public.") || ["tracking_sessions", "tracking_links", "ads",
-      "whatsapp_phone_number_mappings", "sales_sources", "orders", "attribution_results",
-      "tracking_events", "tenant_members", "users_profile"].includes(o.table)
+  const publicDeletes20 = deletes20.filter(
+    (o) =>
+      o.table.startsWith("public.") ||
+      [
+        "tracking_sessions", "tracking_links", "ads",
+        "whatsapp_phone_number_mappings", "sales_sources", "orders",
+        "attribution_results", "tracking_events", "tenant_members", "users_profile",
+      ].includes(o.table)
   );
-  const missingTenantFilter = publicDeletes16.filter(
+  const missingTenantFilter = publicDeletes20.filter(
     (o) => o.table !== "tenants" && !("tenant_id" in o.filters)
   );
   addCheck(
@@ -346,30 +408,30 @@ async function run(): Promise<void> {
       : undefined
   );
 
-  // ── T19: runVerifyZeroResidue reports clean when all selects return empty ─
+  // ── T23: runVerifyZeroResidue reports clean when all selects return empty ─
 
-  const db19 = new FakeAdminDb();
-  const manifest19 = makeTestManifest();
-  const residue19 = await runVerifyZeroResidue(db19, manifest19);
-  addCheck(checks, "verify_zero_residue_reports_clean_when_empty", residue19.clean);
+  const db23 = new FakeAdminDb();
+  const manifest23 = makeTestManifest();
+  const residue23 = await runVerifyZeroResidue(db23, manifest23);
+  addCheck(checks, "verify_zero_residue_reports_clean_when_empty", residue23.clean);
 
-  // ── T20: runVerifyZeroResidue reports residual when a table has rows ──────
+  // ── T24: runVerifyZeroResidue reports residual when a table has rows ──────
 
-  const db20 = new FakeAdminDb();
-  const manifest20 = makeTestManifest();
-  const origSelectWhere = db20.selectWhere.bind(db20);
-  db20.selectWhere = async (table, columns, filters) => {
-    if (table === "tenants") return { data: [{ id: manifest20.tenantId }], error: null };
-    return origSelectWhere(table, columns, filters);
+  const db24 = new FakeAdminDb();
+  const manifest24 = makeTestManifest();
+  const origSelectWhere24 = db24.selectWhere.bind(db24);
+  db24.selectWhere = async (table, columns, filters) => {
+    if (table === "tenants") return { data: [{ id: manifest24.tenantId }], error: null };
+    return origSelectWhere24(table, columns, filters);
   };
-  const residue20 = await runVerifyZeroResidue(db20, manifest20);
+  const residue24 = await runVerifyZeroResidue(db24, manifest24);
   addCheck(
     checks,
     "verify_zero_residue_reports_residual_table",
-    !residue20.clean && residue20.residualTables.includes("tenants")
+    !residue24.clean && residue24.residualTables.includes("tenants")
   );
 
-  // ── T21: buildSmokeExternalOrderId has required prefix ───────────────────
+  // ── T25: buildSmokeExternalOrderId has required prefix ───────────────────
 
   const eid = buildSmokeExternalOrderId();
   addCheck(
@@ -378,7 +440,7 @@ async function run(): Promise<void> {
     eid.startsWith(CONTROLLED_SMOKE_REQUIRED_PREFIX)
   );
 
-  // ── T22: externalOrderId has no UUID shape ────────────────────────────────
+  // ── T26: externalOrderId has no UUID shape ────────────────────────────────
 
   addCheck(
     checks,
@@ -386,7 +448,7 @@ async function run(): Promise<void> {
     !/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i.test(eid)
   );
 
-  // ── T23: externalOrderId has no timestamp shape ───────────────────────────
+  // ── T27: externalOrderId has no timestamp shape ───────────────────────────
 
   addCheck(
     checks,
@@ -394,25 +456,86 @@ async function run(): Promise<void> {
     !/\d{4}-\d{2}-\d{2}(?:t|T|\s)\d{2}:\d{2}/.test(eid) && !/\b\d{13}\b/.test(eid)
   );
 
-  // ── T24: short_ref in manifest matches Crockford pattern ─────────────────
+  // ── T28: short_ref in manifest matches Crockford pattern ─────────────────
 
-  const db24 = new FakeAdminDb();
-  const setup24 = await runSetup(db24);
+  const db28 = new FakeAdminDb();
+  const setup28 = await runSetup(db28);
   const shortRefOk =
-    setup24.ok &&
-    /^OA-[A-Z2-9]{5}$/.test((setup24 as { manifest: SmokeFixturesManifest }).manifest.shortRef);
+    setup28.ok &&
+    /^OA-[A-Z2-9]{5}$/.test((setup28 as { manifest: SmokeFixturesManifest }).manifest.shortRef);
   addCheck(checks, "manifest_short_ref_matches_crockford_pattern", shortRefOk);
 
-  // ── T25: phone_number_id in manifest satisfies guard ─────────────────────
+  // ── T29: phone_number_id in manifest satisfies guard ─────────────────────
 
-  const db25 = new FakeAdminDb();
-  const setup25 = await runSetup(db25);
+  const db29 = new FakeAdminDb();
+  const setup29 = await runSetup(db29);
   const phoneOk =
-    setup25.ok &&
+    setup29.ok &&
     /(?:test|fake|smoke|sandbox|fixture)/i.test(
-      (setup25 as { manifest: SmokeFixturesManifest }).manifest.phoneNumberId
+      (setup29 as { manifest: SmokeFixturesManifest }).manifest.phoneNumberId
     );
   addCheck(checks, "manifest_phone_number_id_satisfies_guard", phoneOk);
+
+  // ── T30–T35: Source-level guards (no real connections, no endpoints, no gate) ─
+
+  const setupSource = readFileSync(
+    "scripts/setup-whatsapp-receipt-smoke-fixtures.ts",
+    "utf8"
+  );
+
+  addCheck(
+    checks,
+    "setup_source_no_api_receipt",
+    !setupSource.includes("/api/receipt"),
+    setupSource.includes("/api/receipt") ? "FOUND /api/receipt" : undefined
+  );
+  addCheck(
+    checks,
+    "setup_source_no_api_sale",
+    !setupSource.includes("/api/sale"),
+    setupSource.includes("/api/sale") ? "FOUND /api/sale" : undefined
+  );
+  addCheck(
+    checks,
+    "setup_source_no_api_webhooks_sale",
+    !setupSource.includes("/api/webhooks/sale"),
+    setupSource.includes("/api/webhooks/sale") ? "FOUND /api/webhooks/sale" : undefined
+  );
+  addCheck(
+    checks,
+    "setup_source_no_gate_enabled",
+    !setupSource.includes("ORIGEM_ASSISTANT_WHATSAPP_RECEIPT_WRITES_ENABLED"),
+    setupSource.includes("ORIGEM_ASSISTANT_WHATSAPP_RECEIPT_WRITES_ENABLED")
+      ? "FOUND gate env var"
+      : undefined
+  );
+
+  // Verify that --dry-run path exits before checkEnvironment is called.
+  // In main(), the --dry-run branch calls process.exit(0) before the checkEnvironment() call.
+  const dryRunExitIdx = setupSource.indexOf('process.exit(0)');
+  const checkEnvCallIdx = setupSource.indexOf('const envCheck = checkEnvironment()');
+  addCheck(
+    checks,
+    "setup_source_dry_run_exits_before_env_check",
+    dryRunExitIdx !== -1 && checkEnvCallIdx !== -1 && dryRunExitIdx < checkEnvCallIdx
+  );
+
+  // Verify this test script itself has no createClient or real Supabase calls
+  const testSource = readFileSync(
+    "scripts/test-whatsapp-receipt-smoke-fixtures-setup.ts",
+    "utf8"
+  );
+  // Use regex literals to avoid embedding the literal strings (self-referential match trap)
+  const realAdminDbCallInTest = /createAdminDb\s*\(/.test(testSource);
+  const realClientCallInTest = /createClient\s*\(/.test(testSource);
+  addCheck(
+    checks,
+    "test_source_no_real_supabase_client",
+    !realAdminDbCallInTest && !realClientCallInTest,
+    realAdminDbCallInTest || realClientCallInTest
+      ? "FOUND real Supabase client instantiation in test"
+      : undefined
+  );
 
   // ── Summary ───────────────────────────────────────────────────────────────
 

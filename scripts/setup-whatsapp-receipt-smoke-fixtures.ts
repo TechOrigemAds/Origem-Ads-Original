@@ -44,8 +44,8 @@ export type SmokeFixturesManifest = {
 };
 
 export type EnvCheckResult =
-  | { ok: true; env: string; allowLocalDb: boolean }
-  | { ok: false; env: string; reason: string; allowLocalDb: boolean };
+  | { ok: true; env: string }
+  | { ok: false; env: string; reason: string };
 
 export type AdminDb = {
   createUser(email: string): Promise<{ userId: string } | { error: string }>;
@@ -88,37 +88,47 @@ export function checkEnvironment(): EnvCheckResult {
   const nodeEnv = process.env.NODE_ENV?.trim() ?? "";
   const vercelEnv = process.env.VERCEL_ENV?.trim() ?? "";
   const appEnv = process.env.APP_ENV?.trim() ?? "";
-  const allowLocalDb = process.env.ALLOW_LOCAL_SMOKE_DB?.trim() === "true";
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
 
   if (nodeEnv === "production")
-    return { ok: false, env: "production", reason: "NODE_ENV=production", allowLocalDb };
+    return { ok: false, env: "production", reason: "NODE_ENV=production" };
   if (vercelEnv === "production")
-    return { ok: false, env: "production", reason: "VERCEL_ENV=production", allowLocalDb };
+    return { ok: false, env: "production", reason: "VERCEL_ENV=production" };
   if (vercelEnv === "preview")
-    return { ok: false, env: "preview", reason: "VERCEL_ENV=preview", allowLocalDb };
+    return { ok: false, env: "preview", reason: "VERCEL_ENV=preview" };
   if (appEnv === "production")
-    return { ok: false, env: "production", reason: "APP_ENV=production", allowLocalDb };
+    return { ok: false, env: "production", reason: "APP_ENV=production" };
   if (appEnv === "preview")
-    return { ok: false, env: "preview", reason: "APP_ENV=preview", allowLocalDb };
+    return { ok: false, env: "preview", reason: "APP_ENV=preview" };
 
-  const isRemote =
-    supabaseUrl.includes("supabase.co") || supabaseUrl.includes("supabase.io");
-  const isLocal =
-    supabaseUrl.includes("localhost") || supabaseUrl.includes("127.0.0.1");
+  // Check both URL env vars — ALLOW_LOCAL_SMOKE_DB cannot override this block
+  const candidateUrls = [
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "",
+    process.env.SUPABASE_URL?.trim() ?? "",
+  ].filter(Boolean);
 
-  if (isRemote && !allowLocalDb) {
+  for (const url of candidateUrls) {
+    if (url.includes("supabase.co") || url.includes("supabase.io")) {
+      return {
+        ok: false,
+        env: "remote",
+        reason: "Remote Supabase URL detected. This script is local-only (localhost / 127.0.0.1).",
+      };
+    }
+  }
+
+  const isLocal = candidateUrls.some(
+    (url) => url.includes("localhost") || url.includes("127.0.0.1")
+  );
+
+  if (!isLocal) {
     return {
       ok: false,
-      env: "remote",
-      reason:
-        "Supabase URL is supabase.co. Set ALLOW_LOCAL_SMOKE_DB=true to use dev project.",
-      allowLocalDb: false,
+      env: "unknown",
+      reason: "No local Supabase URL found. Requires localhost:54321 or 127.0.0.1:54321.",
     };
   }
 
-  const env = isLocal ? "local" : allowLocalDb ? "dev-remote-allowed" : "unknown";
-  return { ok: true, env, allowLocalDb };
+  return { ok: true, env: "local" };
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -374,7 +384,7 @@ export async function runSetup(db: AdminDb): Promise<SetupResult> {
       trackingLinkSlug,
       externalOrderId: buildSmokeExternalOrderId(),
       createdAt: now,
-      environment: checkEnvironment().ok ? checkEnvironment().env : "unknown",
+      environment: "local",
       blockedReceiptWrite: true,
     };
 
