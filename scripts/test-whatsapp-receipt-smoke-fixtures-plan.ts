@@ -222,6 +222,41 @@ async function run(): Promise<void> {
   );
   addCheck(checks, "guard_short_ref_valid", plan.guards.shortRefValid);
 
+  // ── 11b. tracking_sessions uses ad_id (not tracking_link_id) ────────────
+
+  const trackingSessionStep = setup.find(
+    (s) => s.target === "public.tracking_sessions"
+  );
+  addCheck(
+    checks,
+    "tracking_sessions_step_has_ad_id",
+    "ad_id" in (trackingSessionStep?.fields ?? {})
+  );
+  addCheck(
+    checks,
+    "tracking_sessions_step_has_tracking_id",
+    "tracking_id" in (trackingSessionStep?.fields ?? {})
+  );
+  addCheck(
+    checks,
+    "tracking_sessions_step_no_tracking_link_id",
+    !("tracking_link_id" in (trackingSessionStep?.fields ?? {}))
+  );
+  addCheck(
+    checks,
+    "tracking_sessions_depends_on_ads_not_tracking_links",
+    trackingSessionStep?.dependsOn.includes("public.ads") === true &&
+      !trackingSessionStep?.dependsOn.includes("public.tracking_links")
+  );
+  const trackingLinkStep = setup.find(
+    (s) => s.target === "public.tracking_links"
+  );
+  addCheck(
+    checks,
+    "tracking_links_step_no_uuid_ad_id",
+    !("ad_id" in (trackingLinkStep?.fields ?? {}))
+  );
+
   // ── 12. provider is whatsapp_assistant ────────────────────────────────────
 
   const salesSourceStep = setup.find(

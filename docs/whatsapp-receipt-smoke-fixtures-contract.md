@@ -68,7 +68,7 @@ A ordem abaixo é obrigatória por dependências de FK:
 6. **whatsapp_phone_number_mapping** — `public.whatsapp_phone_number_mappings` com `tenant_id`, `sales_source_id`, `phone_number_id` (prefixo smoke), `status = 'active'`
 7. **Ad smoke** — `public.ads` com `tenant_id`, `name`, `platform`
 8. **tracking_link smoke** — `public.tracking_links` com `tenant_id`, `ad_id`, `slug` (prefixo `oa-smoke-whatsapp-receipt-`)
-9. **tracking_session smoke** — `public.tracking_sessions` com `tenant_id`, `tracking_link_id`, `short_ref` válido (formato `OA-[A-Z2-9]{5}`)
+9. **tracking_session smoke** — `public.tracking_sessions` com `tenant_id`, `ad_id` (FK para o ad smoke), `tracking_id`, `short_ref` válido (formato `OA-[A-Z2-9]{5}`)
 
 Não criar: `tenant_capabilities`, `attribution_results`, `orders`, `tracking_events`, `decision_jobs`. Esses são criados ou não pelo write path sob controle do smoke.
 
@@ -140,23 +140,27 @@ destination_url text   — url placeholder
 ```
 id               uuid   — gerado pelo setup
 tenant_id        uuid   — id do tenant smoke
-ad_id            uuid   — id do ad acima
 name             text   — "Smoke WhatsApp Receipt Link"
 slug             text   — "oa-smoke-whatsapp-receipt-<random>"
-channel          text
+destination_type text   — "whatsapp"
 active           boolean — true
 ```
 
+Nota: `tracking_links.ad_id` é TEXT (external ad platform ID, nullable) — não é FK para `public.ads`. Não usar no smoke.
+
 ### `public.tracking_sessions`
 ```
-id               uuid   — gerado pelo setup
-tenant_id        uuid   — id do tenant smoke
-tracking_link_id uuid   — id do tracking_link acima
-short_ref        text   — formato "OA-[A-Z2-9]{5}" (ex: "OA-SMOKE" é inválido — must be 5 chars)
-expires_at       timestamptz — futuro (ex: now() + interval '7 days')
+id          uuid        — gerado pelo setup
+tenant_id   uuid        — id do tenant smoke
+ad_id       uuid        — id do ad smoke (FK para public.ads — NÃO é tracking_link_id)
+tracking_id text        — text ID canônico da sessão (pode ser igual ao id uuid em string)
+short_ref   text        — formato "OA-[A-Z2-9]{5}" (ex: "OA-SMKWB")
+expires_at  timestamptz — futuro (ex: now() + interval '7 days')
 ```
 
 Restrição: `(tenant_id, short_ref)` é único na tabela (unique index parcial). O `short_ref` pode ser `"OA-SMKWB"` ou similar — deve ter exatamente 5 caracteres Crockford após `"OA-"`.
+
+Vínculo com `tracking_links`: não existe FK direto de `tracking_sessions` para `tracking_links`. A relação é indireta — em produção o `/r/[slug]` cria a sessão com o `ad_id` do link. No smoke, `tracking_sessions.ad_id` aponta diretamente para o ad criado no passo 7.
 
 ## 8. External order id canônico
 

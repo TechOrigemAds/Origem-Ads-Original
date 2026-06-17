@@ -163,9 +163,6 @@ export function buildFixturesPlan(): FixturesPlan {
     warnings.push("CRITICAL: externalOrderId contains timestamp shape");
   if (!noGeneratedIdInExternalOrderId)
     warnings.push("CRITICAL: a generated UUID leaked into externalOrderId");
-  warnings.push(
-    "SCHEMA NOTE: tracking_sessions uses ad_id FK (not tracking_link_id per contract) — verify schema before real setup"
-  );
 
   // ── Setup steps (FK-safe order) ───────────────────────────────────────────
 
@@ -266,7 +263,6 @@ export function buildFixturesPlan(): FixturesPlan {
       fields: {
         id: trackingLinkId,
         tenant_id: tenantId,
-        ad_id: adId,
         name: "Smoke WhatsApp Receipt Link",
         slug: trackingLinkSlug,
         destination_type: "whatsapp",
@@ -287,7 +283,7 @@ export function buildFixturesPlan(): FixturesPlan {
         short_ref: SMOKE_SHORT_REF,
         expires_at: "[now() + interval '7 days']",
       },
-      dependsOn: ["public.tracking_links"],
+      dependsOn: ["public.ads"],
       prefixGuard: "OA-",
     },
   ];
