@@ -3,6 +3,7 @@ import {
   CONTROLLED_SMOKE_REQUIRED_PREFIX,
   buildControlledReceiptSmokePlanFromCliArgs,
   createControlledReceiptSmokePlan,
+  validateCleanupPlan,
   type ControlledSmokePlanInput,
   type ControlledSmokePlanOutput,
 } from "./run-whatsapp-receipt-controlled-smoke";
@@ -506,6 +507,7 @@ const tests: TestCase[] = [
         ...(plan.cleanupPlan ?? []),
       ]);
       for (const target of [
+        "attribution_results",
         "orders",
         "tracking_events",
         "internal.decision_jobs",
@@ -790,6 +792,212 @@ const tests: TestCase[] = [
       assert(allowWrite.writePathAuthorized === false, "allow-write must not authorize");
       assert(production.writePathAuthorized === false, "production flag must not authorize");
       assert(!allowWrite.ok && !production.ok, "dangerous flags must block");
+    },
+  },
+  {
+    name: "cleanup plan includes attribution_results before orders",
+    run: () => {
+      const plan = okFixture();
+      const cleanup = plan.cleanupPlan ?? [];
+      const attrIdx = cleanup.findIndex((s) => s.target === "attribution_results");
+      const ordersIdx = cleanup.findIndex((s) => s.target === "orders" && !s.readOnly);
+      assert(attrIdx !== -1, "attribution_results step must exist in cleanup plan");
+      assert(ordersIdx !== -1, "orders cleanup step must exist in cleanup plan");
+      assert(attrIdx < ordersIdx, `attribution_results (idx ${attrIdx}) must precede orders delete (idx ${ordersIdx})`);
+    },
+  },
+  {
+    name: "cleanup plan has read-order-id step before attribution",
+    run: () => {
+      const plan = okFixture();
+      const cleanup = plan.cleanupPlan ?? [];
+      const readIdx = cleanup.findIndex((s) => s.readOnly === true && s.capturesField === "orders.id");
+      const attrIdx = cleanup.findIndex((s) => s.target === "attribution_results" && !s.readOnly);
+      assert(readIdx !== -1, "read-order-id step must exist");
+      assert(attrIdx !== -1, "attribution_results step must exist");
+      assert(readIdx < attrIdx, `read-order-id (idx ${readIdx}) must precede attribution step (idx ${attrIdx})`);
+    },
+  },
+  {
+    name: "cleanup attribution step declares captured orders.id dependency",
+    run: () => {
+      const plan = okFixture();
+      const cleanup = plan.cleanupPlan ?? [];
+      const attrStep = cleanup.find((s) => s.target === "attribution_results" && !s.readOnly);
+      assert(attrStep !== undefined, "attribution_results step must exist");
+      assert(
+        attrStep?.requiresCapturedField === "orders.id",
+        "attribution step must declare requiresCapturedField = orders.id"
+      );
+    },
+  },
+  {
+    name: "cleanup plan has no whatsapp_inbound_events step",
+    run: () => {
+      const plan = okFixture();
+      const allTargets = (plan.cleanupPlan ?? []).map((s) => s.target ?? "");
+      assert(!allTargets.includes("whatsapp_inbound_events"), "cleanup must not touch whatsapp_inbound_events");
+    },
+  },
+  {
+    name: "cleanup plan read-order-id step has prefix_guard filter",
+    run: () => {
+      const plan = okFixture();
+      const cleanup = plan.cleanupPlan ?? [];
+      const readStep = cleanup.find((s) => s.readOnly === true && s.capturesField === "orders.id");
+      assert(readStep !== undefined, "read-order-id step must exist");
+      assert(
+        readStep?.filters?.["prefix_guard"] === CONTROLLED_SMOKE_REQUIRED_PREFIX,
+        "read-order-id step must carry prefix_guard equal to required prefix"
+      );
+    },
+  },
+  {
+    name: "cleanup plan all delete steps have tenant_id filter",
+    run: () => {
+      const plan = okFixture();
+      const cleanup = plan.cleanupPlan ?? [];
+      for (const step of cleanup) {
+        if (!step.readOnly && step.target) {
+          assert(
+            !!step.filters && "tenant_id" in step.filters,
+            `step ${step.key} is missing tenant_id filter`
+          );
+        }
+      }
+    },
+  },
+  {
+    name: "cleanup decision_jobs step has source_event_id and require_job_id filters",
+    run: () => {
+      const plan = okFixture();
+      const cleanup = plan.cleanupPlan ?? [];
+      const jobStep = cleanup.find((s) => s.target === "internal.decision_jobs");
+      assert(jobStep !== undefined, "decision_jobs step must exist");
+      assert(!!jobStep?.filters?.["source_event_id"], "decision_jobs step must filter by source_event_id");
+      assert(jobStep?.filters?.["require_job_id"] === "true", "decision_jobs step must set require_job_id");
+    },
+  },
+  {
+    name: "validate cleanup plan passes for valid generated plan",
+    run: () => {
+      const plan = okFixture();
+      const externalOrderId = plan.identifiers?.externalOrderId ?? "";
+      assert(externalOrderId.startsWith(CONTROLLED_SMOKE_REQUIRED_PREFIX), "fixture external id must have prefix");
+      const result = validateCleanupPlan(plan.cleanupPlan ?? [], {
+        tenantId: "tenant-smoke-123456",
+        externalOrderId,
+      });
+      assert(result.ok === true, `validate should pass, got: ${!result.ok ? result.code : "ok"}`);
+    },
+  },
+  {
+    name: "validate cleanup plan rejects prefix-less external order id",
+    run: () => {
+      const plan = okFixture();
+      const result = validateCleanupPlan(plan.cleanupPlan ?? [], {
+        tenantId: "tenant-smoke-123456",
+        externalOrderId: "no-prefix-here",
+      });
+      assert(!result.ok, "should reject wrong prefix");
+      assert(result.code === "cleanup_external_order_id_prefix_invalid", `wrong code: ${result.code}`);
+    },
+  },
+  {
+    name: "validate cleanup plan rejects empty tenant id",
+    run: () => {
+      const plan = okFixture();
+      const externalOrderId = plan.identifiers?.externalOrderId ?? "";
+      const result = validateCleanupPlan(plan.cleanupPlan ?? [], {
+        tenantId: "",
+        externalOrderId,
+      });
+      assert(!result.ok, "should reject empty tenant");
+      assert(result.code === "cleanup_tenant_id_required", `wrong code: ${result.code}`);
+    },
+  },
+  {
+    name: "validate cleanup plan rejects missing attribution_results step",
+    run: () => {
+      const plan = okFixture();
+      const externalOrderId = plan.identifiers?.externalOrderId ?? "";
+      const planWithoutAttribution = (plan.cleanupPlan ?? []).filter(
+        (s) => s.target !== "attribution_results"
+      );
+      const result = validateCleanupPlan(planWithoutAttribution, {
+        tenantId: "tenant-smoke-123456",
+        externalOrderId,
+      });
+      assert(!result.ok, "should reject plan without attribution_results");
+      assert(result.code === "cleanup_attribution_results_step_missing", `wrong code: ${result.code}`);
+    },
+  },
+  {
+    name: "validate cleanup plan rejects attribution_results after orders",
+    run: () => {
+      const plan = okFixture();
+      const externalOrderId = plan.identifiers?.externalOrderId ?? "";
+      const original = plan.cleanupPlan ?? [];
+      const attrStep = original.find((s) => s.target === "attribution_results" && !s.readOnly);
+      assert(attrStep !== undefined, "attribution step must exist in fixture plan");
+      const swapped = original
+        .filter((s) => s.target !== "attribution_results" || s.readOnly)
+        .concat(attrStep!);
+      const result = validateCleanupPlan(swapped, {
+        tenantId: "tenant-smoke-123456",
+        externalOrderId,
+      });
+      assert(!result.ok, "should reject attribution after orders");
+      assert(
+        result.code === "cleanup_attribution_results_must_precede_orders",
+        `wrong code: ${result.code}`
+      );
+    },
+  },
+  {
+    name: "validate cleanup plan rejects step targeting whatsapp_inbound_events",
+    run: () => {
+      const plan = okFixture();
+      const externalOrderId = plan.identifiers?.externalOrderId ?? "";
+      const poisoned = [
+        ...(plan.cleanupPlan ?? []),
+        {
+          key: "bad-step",
+          status: "planned" as const,
+          target: "whatsapp_inbound_events",
+          filters: { tenant_id: "tenant-smoke-123456" },
+          stopOnFailure: true as const,
+        },
+      ];
+      const result = validateCleanupPlan(poisoned, {
+        tenantId: "tenant-smoke-123456",
+        externalOrderId,
+      });
+      assert(!result.ok, "should reject step targeting whatsapp_inbound_events");
+      assert(result.code === "cleanup_whatsapp_inbound_events_forbidden", `wrong code: ${result.code}`);
+    },
+  },
+  {
+    name: "validate cleanup plan rejects step without tenant_id filter",
+    run: () => {
+      const plan = okFixture();
+      const externalOrderId = plan.identifiers?.externalOrderId ?? "";
+      const untargeted = [
+        ...(plan.cleanupPlan ?? []),
+        {
+          key: "step-no-tenant",
+          status: "planned" as const,
+          target: "orders",
+          filters: { order_id: externalOrderId },
+          stopOnFailure: true as const,
+        },
+      ];
+      const result = validateCleanupPlan(untargeted, {
+        tenantId: "tenant-smoke-123456",
+        externalOrderId,
+      });
+      assert(!result.ok, "should reject step without tenant_id filter");
+      assert(result.code === "cleanup_step_missing_tenant_id_filter", `wrong code: ${result.code}`);
     },
   },
   {

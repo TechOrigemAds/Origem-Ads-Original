@@ -329,10 +329,56 @@ type FixtureCheckerPlanIdentifiers = {
 type FixtureCheckerStep = {
   key: string;
   status: "planned";
+  readOnly?: true;
+  capturesField?: string;
+  requiresCapturedField?: string;
   target?: string;
   filters?: Record<string, string>;
   stopOnFailure: true;
 };
+
+export type CleanupPlanValidationResult =
+  | { ok: true }
+  | { ok: false; code: string; detail?: string };
+
+export function validateCleanupPlan(
+  plan: FixtureCheckerStep[],
+  params: { tenantId: string; externalOrderId: string }
+): CleanupPlanValidationResult {
+  if (!params.tenantId || params.tenantId.trim().length === 0) {
+    return { ok: false, code: "cleanup_tenant_id_required" };
+  }
+
+  if (!params.externalOrderId.startsWith(CONTROLLED_SMOKE_REQUIRED_PREFIX)) {
+    return { ok: false, code: "cleanup_external_order_id_prefix_invalid" };
+  }
+
+  for (const step of plan) {
+    if (step.target === "whatsapp_inbound_events") {
+      return { ok: false, code: "cleanup_whatsapp_inbound_events_forbidden", detail: step.key };
+    }
+
+    if (!step.readOnly && step.target) {
+      const hasTenantFilter = !!step.filters && "tenant_id" in step.filters;
+      if (!hasTenantFilter) {
+        return { ok: false, code: "cleanup_step_missing_tenant_id_filter", detail: step.key };
+      }
+    }
+  }
+
+  const attributionIdx = plan.findIndex((s) => s.target === "attribution_results" && !s.readOnly);
+  const ordersDeleteIdx = plan.findIndex((s) => s.target === "orders" && !s.readOnly);
+
+  if (attributionIdx === -1) {
+    return { ok: false, code: "cleanup_attribution_results_step_missing" };
+  }
+
+  if (ordersDeleteIdx !== -1 && attributionIdx > ordersDeleteIdx) {
+    return { ok: false, code: "cleanup_attribution_results_must_precede_orders" };
+  }
+
+  return { ok: true };
+}
 
 export type FixtureCheckerPlanOutput = ControlledSmokePlanOutput & {
   ok: boolean;
@@ -788,6 +834,30 @@ function buildCleanupPlan(params: {
   externalOrderId: string;
 }): FixtureCheckerStep[] {
   return [
+    {
+      key: "read-order-id-for-attribution-cleanup",
+      status: "planned",
+      readOnly: true,
+      capturesField: "orders.id",
+      target: "orders",
+      filters: {
+        tenant_id: sanitizeFilterValue(params.tenantId),
+        order_id: params.externalOrderId,
+        prefix_guard: CONTROLLED_SMOKE_REQUIRED_PREFIX,
+      },
+      stopOnFailure: true,
+    },
+    {
+      key: "cleanup-attribution-results-by-captured-order-id",
+      status: "planned",
+      requiresCapturedField: "orders.id",
+      target: "attribution_results",
+      filters: {
+        tenant_id: sanitizeFilterValue(params.tenantId),
+        order_id: "captured-from-read-order-id-step",
+      },
+      stopOnFailure: true,
+    },
     {
       key: "cleanup-order-by-tenant-tracking-and-external-id",
       status: "planned",
