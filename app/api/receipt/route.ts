@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { v4 as uuidv4 } from "uuid";
 import { requireTenantContext } from "@/lib/api-auth";
-import { writeCanonicalOrder } from "@/lib/orders/writeCanonicalOrder";
+import { writeReceiptCore, type WriteReceiptCoreSupabaseClient } from "@/lib/receipt/writeReceiptCore";
 import { toTrackingId, toText } from "@/lib/integrations/core";
 
 export const runtime = "nodejs";
@@ -68,121 +67,55 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Generate unique idempotency key; if external_order_id supplied, caller controls idempotency
-  const sessionLookupQuery = supabase
-    .from("tracking_sessions")
-    .select("tenant_id, ad_id, expires_at, tracking_id, short_ref")
-    .eq("tenant_id", tenantId)
-    .order("created_at", { ascending: false })
-    .limit(1);
-
-  const { data: session, error: sessionError } = shortRef
-    ? await sessionLookupQuery.eq("short_ref", shortRef).maybeSingle()
-    : await sessionLookupQuery
-        .eq("tracking_id", trackingIdInput as string)
-        .maybeSingle();
-
-  if (sessionError) {
-    return NextResponse.json({ error: sessionError.message }, { status: 500 });
-  }
-
-  const sessionExpired =
-    !!session?.expires_at &&
-    new Date(session.expires_at).getTime() <= Date.now();
-
-  if (!session || sessionExpired) {
-    return NextResponse.json(
-      { error: "Referência de venda não encontrada ou expirada." },
-      { status: 404 }
-    );
-  }
-
-  const trackingId = session.tracking_id;
-
-  const uniqueExternalId =
-    externalOrderIdRaw ?? `receipt:${trackingId}:${uuidv4()}`;
-  const decisionJobSourceEventId = externalOrderIdRaw ? uniqueExternalId : null;
-
-  const metadata: Record<string, unknown> = {
-    currency,
-    external_order_id: externalOrderIdRaw ?? uniqueExternalId,
-    outcome_source: "manual_receipt",
-    input_reference: referenceRaw,
-    ...(shortRef ? { short_ref: shortRef } : {}),
-    ...(productName ? { product_name: productName } : {}),
-    ...(notes ? { notes } : {}),
-  };
-
-  const rawPayload: Record<string, unknown> = {
-    revenue,
-    currency,
-    ...(externalOrderIdRaw ? { external_order_id: externalOrderIdRaw } : {}),
-    ...(productName ? { product_name: productName } : {}),
-    ...(notes ? { notes } : {}),
-  };
-
-  const { error: insertError } = await supabase.from("tracking_events").insert({
-    tenant_id: tenantId,
-    ad_id: session.ad_id,
-    tracking_id: trackingId,
-    event_type: "sale",
-    revenue,
-    metadata,
-    external_id: externalOrderIdRaw ?? uniqueExternalId,
-    unique_external_id: uniqueExternalId,
-    provider: "receipt",
-    raw_payload: rawPayload,
-    normalization_status: "pending",
-  });
-
-  if (insertError) {
-    if (insertError.code === "23505") {
-      return NextResponse.json({
-        ok: true,
-        receipt: true,
-        duplicate: true,
-        idempotency_key: uniqueExternalId,
-      });
-    }
-    return NextResponse.json(
-      { error: "Falha ao registrar evento de venda." },
-      { status: 500 }
-    );
-  }
-
-  const canonicalOrder = await writeCanonicalOrder({
-    supabase,
+  const result = await writeReceiptCore({
+    supabase: supabase as unknown as WriteReceiptCoreSupabaseClient,
     tenantId,
-    trackingId,
+    trackingRef: referenceRaw as string,
     revenue,
-    uniqueExternalId,
+    currency,
+    externalOrderId: externalOrderIdRaw,
+    productName,
+    notes,
   });
 
-  if (canonicalOrder.error) {
-    return NextResponse.json(
-      { error: "Falha ao registrar order canônica." },
-      { status: 500 }
-    );
+  if (!result.ok) {
+    switch (result.code) {
+      case "receipt_core_tracking_not_found":
+      case "receipt_core_session_expired":
+        return NextResponse.json(
+          { error: "Referência de venda não encontrada ou expirada." },
+          { status: 404 }
+        );
+      case "receipt_core_session_lookup_error":
+        return NextResponse.json({ error: result.error }, { status: 500 });
+      case "receipt_core_tracking_event_insert_error":
+        return NextResponse.json(
+          { error: "Falha ao registrar evento de venda." },
+          { status: 500 }
+        );
+      case "receipt_core_order_insert_error":
+        return NextResponse.json(
+          { error: "Falha ao registrar order canônica." },
+          { status: 500 }
+        );
+    }
   }
 
-  const { error: enqueueError } = await supabase.rpc("enqueue_decision_job", {
-    p_tenant_id: tenantId,
-    p_source_event_id: decisionJobSourceEventId,
-  });
-
-  if (enqueueError) {
-    console.warn("[receipt] enqueue_decision_job_failed", {
-      tenant_id: tenantId,
-      tracking_id: trackingId,
-      error: enqueueError.message,
+  if (result.ok && result.duplicate) {
+    return NextResponse.json({
+      ok: true,
+      receipt: true,
+      duplicate: true,
+      idempotency_key: result.idempotencyKey,
     });
   }
 
+  const success = result as Extract<typeof result, { ok: true; duplicate: false }>;
   return NextResponse.json({
     ok: true,
     receipt: true,
-    tracking_id: trackingId,
-    order_key: canonicalOrder.orderKey,
-    idempotency_key: uniqueExternalId,
+    tracking_id: success.trackingId,
+    order_key: success.orderKey,
+    idempotency_key: success.idempotencyKey,
   });
 }
