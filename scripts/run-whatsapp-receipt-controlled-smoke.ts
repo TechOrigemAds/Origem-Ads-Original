@@ -333,6 +333,8 @@ type FixtureCheckerStep = {
   capturesField?: string;
   requiresCapturedField?: string;
   target?: string;
+  operation?: string;
+  note?: string;
   filters?: Record<string, string>;
   stopOnFailure: true;
 };
