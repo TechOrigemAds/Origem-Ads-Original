@@ -868,14 +868,18 @@ const tests: TestCase[] = [
     },
   },
   {
-    name: "cleanup decision_jobs step has source_event_id and require_job_id filters",
+    name: "cleanup decision_jobs step uses RPC with p_source_event_id filter",
     run: () => {
       const plan = okFixture();
       const cleanup = plan.cleanupPlan ?? [];
       const jobStep = cleanup.find((s) => s.target === "internal.decision_jobs");
       assert(jobStep !== undefined, "decision_jobs step must exist");
-      assert(!!jobStep?.filters?.["source_event_id"], "decision_jobs step must filter by source_event_id");
-      assert(jobStep?.filters?.["require_job_id"] === "true", "decision_jobs step must set require_job_id");
+      assert(!!jobStep?.filters?.["p_source_event_id"], "decision_jobs step must filter by p_source_event_id");
+      assert(!!jobStep?.filters?.["p_tenant_id"], "decision_jobs step must filter by p_tenant_id");
+      assert(
+        String(jobStep?.operation ?? "").includes("rpc:smoke_cleanup_decision_jobs"),
+        "decision_jobs step must use smoke_cleanup_decision_jobs RPC"
+      );
     },
   },
   {

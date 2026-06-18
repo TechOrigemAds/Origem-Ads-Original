@@ -335,12 +335,12 @@ export function buildFixturesPlan(): FixturesPlan {
     {
       step: 5,
       target: "internal.decision_jobs",
-      operation: "delete",
+      operation: "rpc",
       filters: {
-        tenant_id: tenantId,
-        source_event_id: externalOrderId,
-        status: "pending OR processing",
+        p_tenant_id: tenantId,
+        p_source_event_id: externalOrderId,
       },
+      note: "via smoke_cleanup_decision_jobs RPC (SECURITY DEFINER, service_role only, prefix-guarded)",
       prefixGuard: CONTROLLED_SMOKE_REQUIRED_PREFIX,
     },
     {

@@ -806,10 +806,13 @@ function buildPostCheckPlan(params: {
       key: "confirm-decision-job-source-event-id",
       status: "planned",
       target: "internal.decision_jobs",
+      operation: "rpc:smoke_cleanup_decision_jobs",
       filters: {
         tenant_id: sanitizeFilterValue(params.tenantId),
-        source_event_id: params.externalOrderId,
+        p_tenant_id: sanitizeFilterValue(params.tenantId),
+        p_source_event_id: params.externalOrderId,
       },
+      note: "via smoke_cleanup_decision_jobs RPC (read result only, no direct table access)",
       stopOnFailure: true,
     },
     {
@@ -886,11 +889,13 @@ function buildCleanupPlan(params: {
       key: "cleanup-decision-job-by-tenant-source-event-status-and-id",
       status: "planned",
       target: "internal.decision_jobs",
+      operation: "rpc:smoke_cleanup_decision_jobs",
       filters: {
         tenant_id: sanitizeFilterValue(params.tenantId),
-        source_event_id: params.externalOrderId,
-        require_job_id: "true",
+        p_tenant_id: sanitizeFilterValue(params.tenantId),
+        p_source_event_id: params.externalOrderId,
       },
+      note: "via smoke_cleanup_decision_jobs RPC (SECURITY DEFINER, service_role only, prefix-guarded)",
       stopOnFailure: true,
     },
     {

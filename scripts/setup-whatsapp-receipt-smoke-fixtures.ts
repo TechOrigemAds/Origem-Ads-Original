@@ -65,6 +65,10 @@ export type AdminDb = {
     columns: string,
     filters: Record<string, string>
   ): Promise<{ data: Record<string, unknown>[] | null; error: string | null }>;
+  rpc(
+    fn: string,
+    params: Record<string, unknown>
+  ): Promise<{ data: unknown; error: string | null }>;
 };
 
 export type SetupResult =
@@ -194,6 +198,13 @@ export function createAdminDb(supabaseUrl: string, serviceRoleKey: string): Admi
       const { data, error } = await q;
       return {
         data: data as Record<string, unknown>[] | null,
+        error: (error as { message?: string } | null)?.message ?? null,
+      };
+    },
+    async rpc(fn, params) {
+      const { data, error } = await sb.rpc(fn, params);
+      return {
+        data,
         error: (error as { message?: string } | null)?.message ?? null,
       };
     },
@@ -465,12 +476,13 @@ export async function runTeardown(
       unique_external_id: externalOrderId,
     })
   );
-  await step("decision_jobs", () =>
-    db.deleteWhere("internal.decision_jobs", {
-      tenant_id: tenantId,
-      source_event_id: externalOrderId,
-    })
-  );
+  await step("decision_jobs", async () => {
+    const result = await db.rpc("smoke_cleanup_decision_jobs", {
+      p_tenant_id: tenantId,
+      p_source_event_id: externalOrderId,
+    });
+    return { error: result.error };
+  });
 
   // Step 6–9: fixture tables (reverse FK order)
   await step("tracking_sessions", () =>
