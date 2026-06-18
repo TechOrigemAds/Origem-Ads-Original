@@ -297,9 +297,9 @@ export function buildFixturesPlan(): FixturesPlan {
       operation: "read",
       filters: {
         tenant_id: tenantId,
-        external_order_id: externalOrderId,
+        order_id: externalOrderId,
       },
-      note: "captures order.id for FK-safe attribution_results cleanup; no delete here",
+      note: "captures order.id by order_id (writeCanonicalOrder contract); fallback by external_order_id in runtime",
     },
     {
       step: 2,
@@ -318,9 +318,10 @@ export function buildFixturesPlan(): FixturesPlan {
       operation: "delete",
       filters: {
         tenant_id: tenantId,
-        external_order_id: externalOrderId,
+        order_id: externalOrderId,
       },
       prefixGuard: CONTROLLED_SMOKE_REQUIRED_PREFIX,
+      note: "primary by order_id (writeCanonicalOrder contract); fallback by external_order_id in runtime",
     },
     {
       step: 4,

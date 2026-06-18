@@ -450,12 +450,19 @@ export async function runTeardown(
     else stepsCompleted.push(name);
   }
 
-  // Step 1: Capture order id (read-only)
-  const { data: orderRows } = await db.selectWhere("orders", "id", {
+  // Step 1: Capture order id (read-only) — primary by order_id, fallback by external_order_id
+  const { data: orderRowsPrimary } = await db.selectWhere("orders", "id", {
     tenant_id: tenantId,
-    external_order_id: externalOrderId,
+    order_id: externalOrderId,
   });
-  const capturedOrderId = (orderRows?.[0] as { id?: string } | undefined)?.id ?? null;
+  let capturedOrderId = (orderRowsPrimary?.[0] as { id?: string } | undefined)?.id ?? null;
+  if (!capturedOrderId) {
+    const { data: orderRowsFallback } = await db.selectWhere("orders", "id", {
+      tenant_id: tenantId,
+      external_order_id: externalOrderId,
+    });
+    capturedOrderId = (orderRowsFallback?.[0] as { id?: string } | undefined)?.id ?? null;
+  }
 
   // Step 2: attribution_results (must precede orders FK)
   if (capturedOrderId) {
@@ -467,9 +474,12 @@ export async function runTeardown(
   }
 
   // Step 3–5: receipt-created tables (may be absent)
-  await step("orders", () =>
-    db.deleteWhere("orders", { tenant_id: tenantId, external_order_id: externalOrderId })
-  );
+  await step("orders", async () => {
+    const r = await db.deleteWhere("orders", { tenant_id: tenantId, order_id: externalOrderId });
+    if (r.error) return r;
+    await db.deleteWhere("orders", { tenant_id: tenantId, external_order_id: externalOrderId });
+    return { error: null };
+  });
   await step("tracking_events", () =>
     db.deleteWhere("tracking_events", {
       tenant_id: tenantId,
@@ -522,10 +532,14 @@ export async function runVerifyZeroResidue(
   db: AdminDb,
   manifest: SmokeFixturesManifest
 ): Promise<ZeroResidueResult> {
-  const { tenantId, trackingSessionId, mappingId, salesSourceId, adId, trackingLinkId } = manifest;
+  const { tenantId, trackingSessionId, mappingId, salesSourceId, adId, trackingLinkId, externalOrderId } = manifest;
   const residualTables: string[] = [];
 
   const checks = [
+    // Receipt-generated tables
+    { table: "tracking_events", filters: { tenant_id: tenantId, unique_external_id: externalOrderId } },
+    { table: "orders", filters: { tenant_id: tenantId, order_id: externalOrderId } },
+    // Fixture tables
     { table: "tracking_sessions", filters: { tenant_id: tenantId, id: trackingSessionId } },
     { table: "tracking_links", filters: { tenant_id: tenantId, id: trackingLinkId } },
     { table: "ads", filters: { tenant_id: tenantId, id: adId } },
@@ -537,6 +551,16 @@ export async function runVerifyZeroResidue(
   for (const { table, filters } of checks) {
     const { data } = await db.selectWhere(table, "id", { ...filters });
     if (data && data.length > 0) residualTables.push(table);
+  }
+
+  // decision_jobs: use restricted RPC (prefix-guarded, cleans any residual + reports count)
+  const djResult = await db.rpc("smoke_cleanup_decision_jobs", {
+    p_tenant_id: tenantId,
+    p_source_event_id: externalOrderId,
+  });
+  const djData = djResult.data as { deleted?: number; remaining?: number } | null;
+  if (djResult.error || (djData && (djData.deleted ?? 0) > 0)) {
+    residualTables.push("internal.decision_jobs");
   }
 
   return { clean: residualTables.length === 0, residualTables };

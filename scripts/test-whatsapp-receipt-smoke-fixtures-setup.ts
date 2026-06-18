@@ -543,6 +543,125 @@ async function run(): Promise<void> {
       : undefined
   );
 
+  // ── T36: teardown order capture uses order_id as primary lookup ───────────
+
+  const db36 = new FakeAdminDb();
+  const manifest36 = makeTestManifest();
+  db36.selectWhere = async (table, columns, filters) => {
+    db36.ops.push({ op: "selectWhere", table, columns, filters });
+    if (table === "orders" && "order_id" in filters) return { data: [{ id: "fake-order-pk-36" }], error: null };
+    return { data: [], error: null };
+  };
+  await runTeardown(db36, manifest36);
+  const orderSelects36 = db36.ops.filter(
+    (o) => o.op === "selectWhere" && (o as { table?: string }).table === "orders"
+  ) as { op: "selectWhere"; table: string; filters: Record<string, string> }[];
+  const firstOrderSelect36 = orderSelects36[0];
+  addCheck(
+    checks,
+    "teardown_order_capture_uses_order_id",
+    firstOrderSelect36 !== undefined && "order_id" in firstOrderSelect36.filters
+  );
+
+  // ── T37: teardown orders delete uses order_id ───────────────────────────
+
+  const orderDeletes37 = db36.ops.filter(
+    (o) => o.op === "deleteWhere" && (o as { table?: string }).table === "orders"
+  ) as { op: "deleteWhere"; table: string; filters: Record<string, string> }[];
+  const hasOrderIdDelete37 = orderDeletes37.some((o) => "order_id" in o.filters);
+  addCheck(checks, "teardown_orders_delete_uses_order_id", hasOrderIdDelete37);
+
+  // ── T38: teardown orders also has external_order_id fallback delete ──────
+
+  const hasExternalFallback38 = orderDeletes37.some((o) => "external_order_id" in o.filters);
+  addCheck(checks, "teardown_orders_has_external_order_id_fallback", hasExternalFallback38);
+
+  // ── T39: verify-zero-residue checks tracking_events ─────────────────────
+
+  const db39 = new FakeAdminDb();
+  const manifest39 = makeTestManifest();
+  await runVerifyZeroResidue(db39, manifest39);
+  const verifyCalls39 = db39.ops
+    .filter((o) => o.op === "selectWhere")
+    .map((o) => (o as { table: string }).table);
+  addCheck(checks, "verify_checks_tracking_events", verifyCalls39.includes("tracking_events"));
+
+  // ── T40: verify-zero-residue checks orders by order_id ──────────────────
+
+  const orderVerify40 = db39.ops.find(
+    (o) => o.op === "selectWhere" && (o as { table?: string }).table === "orders"
+  ) as { filters: Record<string, string> } | undefined;
+  addCheck(
+    checks,
+    "verify_checks_orders_by_order_id",
+    orderVerify40 !== undefined && "order_id" in orderVerify40.filters
+  );
+
+  // ── T41: verify-zero-residue checks decision_jobs via RPC ───────────────
+
+  const djRpc41 = db39.ops.find(
+    (o) => o.op === "rpc" && (o as { fn?: string }).fn === "smoke_cleanup_decision_jobs"
+  );
+  addCheck(checks, "verify_checks_decision_jobs_via_rpc", djRpc41 !== undefined);
+
+  // ── T42: verify-zero-residue detects residual tracking_events ───────────
+
+  const db42 = new FakeAdminDb();
+  const manifest42 = makeTestManifest();
+  const origSelect42 = db42.selectWhere.bind(db42);
+  db42.selectWhere = async (table, columns, filters) => {
+    if (table === "tracking_events") return { data: [{ id: "residual-event" }], error: null };
+    return origSelect42(table, columns, filters);
+  };
+  const residue42 = await runVerifyZeroResidue(db42, manifest42);
+  addCheck(
+    checks,
+    "verify_detects_residual_tracking_events",
+    !residue42.clean && residue42.residualTables.includes("tracking_events")
+  );
+
+  // ── T43: verify-zero-residue detects residual orders ────────────────────
+
+  const db43 = new FakeAdminDb();
+  const manifest43 = makeTestManifest();
+  const origSelect43 = db43.selectWhere.bind(db43);
+  db43.selectWhere = async (table, columns, filters) => {
+    if (table === "orders") return { data: [{ id: "residual-order" }], error: null };
+    return origSelect43(table, columns, filters);
+  };
+  const residue43 = await runVerifyZeroResidue(db43, manifest43);
+  addCheck(
+    checks,
+    "verify_detects_residual_orders",
+    !residue43.clean && residue43.residualTables.includes("orders")
+  );
+
+  // ── T44: verify-zero-residue detects residual decision_jobs ─────────────
+
+  const db44 = new FakeAdminDb();
+  const manifest44 = makeTestManifest();
+  db44.rpc = async (fn, params) => {
+    db44.ops.push({ op: "rpc", fn, params });
+    return { data: { deleted: 1, remaining: 0, table_exists: true }, error: null };
+  };
+  const residue44 = await runVerifyZeroResidue(db44, manifest44);
+  addCheck(
+    checks,
+    "verify_detects_residual_decision_jobs",
+    !residue44.clean && residue44.residualTables.includes("internal.decision_jobs")
+  );
+
+  // ── T45: verify-zero-residue clean when decision_jobs RPC reports zero ──
+
+  const db45 = new FakeAdminDb();
+  const manifest45 = makeTestManifest();
+  const residue45 = await runVerifyZeroResidue(db45, manifest45);
+  addCheck(
+    checks,
+    "verify_clean_when_decision_jobs_rpc_zero",
+    residue45.clean && !residue45.residualTables.includes("internal.decision_jobs")
+  );
+
   // ── Summary ───────────────────────────────────────────────────────────────
 
   const passed = checks.filter((c) => c.ok).length;
