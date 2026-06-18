@@ -240,7 +240,7 @@ async function partialTeardown(db: AdminDb, c: CreatedTracker): Promise<void> {
 
 export async function runSetup(db: AdminDb): Promise<SetupResult> {
   const c: CreatedTracker = {};
-  const tenantId = randomUUID();
+  let tenantId = randomUUID();
   const salesSourceId = randomUUID();
   const mappingId = randomUUID();
   const adId = randomUUID();
@@ -270,18 +270,32 @@ export async function runSetup(db: AdminDb): Promise<SetupResult> {
     if ("error" in userResult) throw new Error(`auth.users: ${userResult.error}`);
     c.userId = userResult.userId;
 
-    // Step 2: Tenant
-    const tErr = await db.insert("tenants", {
-      id: tenantId,
-      name: SMOKE_TENANT_NAME,
-      email: SMOKE_EMAIL,
-      owner_id: c.userId,
-      slug: SMOKE_TENANT_SLUG,
-      created_at: now,
-      updated_at: now,
-    });
-    if (tErr.error) throw new Error(`tenants: ${tErr.error}`);
-    c.tenantId = tenantId;
+    // Step 2: Tenant — the auth trigger (handle_new_user → create_tenant_for_user)
+    // auto-creates a tenant with owner_id = user.id. Reuse it instead of inserting a new one.
+    const tenantLookup = await db.selectWhere("tenants", "id", { owner_id: c.userId });
+    if (tenantLookup.error) throw new Error(`tenants lookup: ${tenantLookup.error}`);
+    const autoTenant = tenantLookup.data?.[0];
+    if (autoTenant?.id) {
+      tenantId = autoTenant.id as string;
+      c.tenantId = tenantId;
+      const tUpd = await db.upsert("tenants", {
+        id: c.tenantId,
+        name: SMOKE_TENANT_NAME,
+        email: SMOKE_EMAIL,
+        owner_id: c.userId,
+      }, "id");
+      if (tUpd.error) throw new Error(`tenants update: ${tUpd.error}`);
+    } else {
+      const tErr = await db.insert("tenants", {
+        id: tenantId,
+        name: SMOKE_TENANT_NAME,
+        email: SMOKE_EMAIL,
+        owner_id: c.userId,
+        created_at: now,
+      });
+      if (tErr.error) throw new Error(`tenants: ${tErr.error}`);
+      c.tenantId = tenantId;
+    }
 
     // Step 3: users_profile
     const pErr = await db.upsert(
@@ -311,10 +325,14 @@ export async function runSetup(db: AdminDb): Promise<SetupResult> {
       id: salesSourceId,
       tenant_id: tenantId,
       name: "Smoke WhatsApp Receipt Source",
+      source_type: "custom",
       provider: CONTROLLED_SMOKE_REQUIRED_PROVIDER,
       status: "active",
+      auth_type: "bearer_token",
+      token_lookup_key: `smoke_receipt_${salesSourceId.slice(0, 8)}`,
+      secret_hash: "smoke_placeholder_not_a_real_secret",
+      secret_alg: "hmac_sha256",
       created_at: now,
-      updated_at: now,
     });
     if (sErr.error) throw new Error(`sales_sources: ${sErr.error}`);
     c.salesSourceId = salesSourceId;
@@ -349,6 +367,8 @@ export async function runSetup(db: AdminDb): Promise<SetupResult> {
       tenant_id: tenantId,
       name: "Smoke WhatsApp Receipt Link",
       slug: trackingLinkSlug,
+      ref_code: trackingLinkSlug,
+      channel: "whatsapp",
       destination_type: "whatsapp",
       active: true,
       created_at: now,
