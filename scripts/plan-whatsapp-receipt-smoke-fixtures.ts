@@ -54,7 +54,7 @@ export type FixtureSetupStep = {
 export type FixtureTeardownStep = {
   step: number;
   target: string;
-  operation: "delete" | "read" | "preserve";
+  operation: "delete" | "read" | "preserve" | "rpc";
   filters: Record<string, string>;
   prefixGuard?: string;
   note?: string;

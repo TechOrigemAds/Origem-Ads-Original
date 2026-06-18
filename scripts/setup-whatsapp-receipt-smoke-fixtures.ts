@@ -251,7 +251,7 @@ async function partialTeardown(db: AdminDb, c: CreatedTracker): Promise<void> {
 
 export async function runSetup(db: AdminDb): Promise<SetupResult> {
   const c: CreatedTracker = {};
-  let tenantId = randomUUID();
+  let tenantId: string = randomUUID();
   const salesSourceId = randomUUID();
   const mappingId = randomUUID();
   const adId = randomUUID();

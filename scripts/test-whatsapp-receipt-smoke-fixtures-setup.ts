@@ -65,7 +65,8 @@ type Op =
   | { op: "insert"; table: string; data: Record<string, unknown> }
   | { op: "upsert"; table: string; data: Record<string, unknown>; onConflict?: string }
   | { op: "deleteWhere"; table: string; filters: Record<string, string> }
-  | { op: "selectWhere"; table: string; columns: string; filters: Record<string, string> };
+  | { op: "selectWhere"; table: string; columns: string; filters: Record<string, string> }
+  | { op: "rpc"; fn: string; params: Record<string, unknown> };
 
 class FakeAdminDb implements AdminDb {
   ops: Op[] = [];
@@ -106,6 +107,11 @@ class FakeAdminDb implements AdminDb {
       return { data: this.preCheckRows, error: null };
     }
     return { data: [], error: null };
+  }
+
+  async rpc(fn: string, params: Record<string, unknown>) {
+    this.ops.push({ op: "rpc", fn, params });
+    return { data: { deleted: 0, remaining: 0, table_exists: true }, error: null };
   }
 }
 
