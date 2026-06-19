@@ -214,7 +214,7 @@ function runGateChecks() {
       }),
       {
         enabled: true,
-        code: "whatsapp_receipt_writes_enabled_but_no_write_path_authorized",
+        code: "whatsapp_receipt_writes_enabled",
       }
     )
   );
@@ -315,7 +315,7 @@ async function runRouteChecks() {
       "route_true_env_gate_code_enabled_but_no_write",
       trueEnv.status === 200 &&
         trueEnv.text.includes(
-          "\"receiptWriteGateCode\":\"whatsapp_receipt_writes_enabled_but_no_write_path_authorized\""
+          "\"receiptWriteGateCode\":\"whatsapp_receipt_writes_enabled\""
         ),
       trueEnv.text
     );

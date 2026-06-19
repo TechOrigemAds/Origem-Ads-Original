@@ -11,6 +11,12 @@ import {
 } from "@/lib/origem-assistant/resolveWhatsappTenant";
 import { persistWhatsappInboundEvent } from "@/lib/origem-assistant/persistWhatsappInboundEvent";
 import { evaluateWhatsappReceiptWriteGate } from "@/lib/origem-assistant/whatsappReceiptWriteGate";
+import { parseMerchantReply } from "@/lib/origem-assistant/parseMerchantReply";
+import { buildWhatsappReceiptPayload } from "@/lib/origem-assistant/buildWhatsappReceiptPayload";
+import {
+  writeReceiptCore,
+  type WriteReceiptCoreSupabaseClient,
+} from "@/lib/receipt/writeReceiptCore";
 
 export const runtime = "nodejs";
 
@@ -456,6 +462,75 @@ export async function POST(request?: NextRequest) {
     receiptCandidateResult.ok ? undefined : receiptCandidateResult.code;
   const receiptWriteGate = evaluateWhatsappReceiptWriteGate();
 
+  let saleConfirmed = false;
+  let receiptWriteAttempted = false;
+  let receiptWriteOk = false;
+  let receiptWriteDuplicate = false;
+  let receiptWriteCode: string | undefined;
+
+  if (receiptWriteGate.enabled) {
+    const msgText = getFirstMessageText(payload);
+    const parsed = msgText ? parseMerchantReply(msgText) : null;
+
+    if (
+      parsed &&
+      parsed.status === "parsed" &&
+      parsed.action === "sale" &&
+      typeof parsed.amount === "number" &&
+      parsed.amount > 0 &&
+      parsed.shortRef
+    ) {
+      const msgId = getFirstMessageId(payload);
+      if (msgId) {
+        const adapterResult = buildWhatsappReceiptPayload({
+          tenantId: tenantResult.tenantId,
+          phoneNumberId,
+          businessAccountId,
+          messageId: msgId,
+          shortRef: parsed.shortRef,
+          amount: parsed.amount,
+          currency: "BRL",
+          messageText: parsed.rawText,
+          mode: "production",
+        });
+
+        if (adapterResult.ok) {
+          receiptWriteAttempted = true;
+          try {
+            const coreResult = await writeReceiptCore({
+              supabase: supabase as unknown as WriteReceiptCoreSupabaseClient,
+              tenantId: tenantResult.tenantId,
+              trackingRef: adapterResult.receiptPayload.tracking_id,
+              revenue: adapterResult.receiptPayload.revenue,
+              currency: adapterResult.receiptPayload.currency,
+              externalOrderId: adapterResult.receiptPayload.external_order_id,
+              productName: null,
+              notes: adapterResult.receiptPayload.notes ?? null,
+            });
+
+            receiptWriteOk = coreResult.ok;
+            if (coreResult.ok) {
+              receiptWriteDuplicate = coreResult.duplicate;
+              saleConfirmed = !coreResult.duplicate;
+            } else {
+              receiptWriteCode = coreResult.code;
+              console.warn("[whatsapp] receipt_core_write_failed", {
+                code: coreResult.code,
+                tenant_id_masked: `${tenantResult.tenantId.slice(0, 8)}...`,
+              });
+            }
+          } catch (err) {
+            receiptWriteCode = "receipt_core_unexpected_error";
+            console.warn("[whatsapp] receipt_core_unexpected_error", {
+              error: err instanceof Error ? err.message : "unknown",
+              tenant_id_masked: `${tenantResult.tenantId.slice(0, 8)}...`,
+            });
+          }
+        }
+      }
+    }
+  }
+
   return NextResponse.json(
     {
       ok: true,
@@ -466,11 +541,17 @@ export async function POST(request?: NextRequest) {
       receiptCandidate: receiptCandidateResult.ok,
       ...(receiptCandidateCode ? { receiptCandidateCode } : {}),
       receiptWriteGateCode: receiptWriteGate.code,
-      saleConfirmed: false,
+      saleConfirmed,
+      ...(receiptWriteAttempted ? {
+        receiptWriteAttempted,
+        receiptWriteOk,
+        receiptWriteDuplicate,
+        ...(receiptWriteCode ? { receiptWriteCode } : {}),
+      } : {}),
       entryCount: payload.entry.length,
       messageCount: countNestedItems(payload, "messages"),
       statusCount: countNestedItems(payload, "statuses"),
-      warning: "no_writes_no_receipt_no_core",
+      ...(saleConfirmed || receiptWriteAttempted ? {} : { warning: "no_writes_no_receipt_no_core" }),
     },
     { status: 200 }
   );

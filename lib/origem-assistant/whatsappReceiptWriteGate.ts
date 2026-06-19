@@ -11,7 +11,7 @@ export type WhatsappReceiptWriteGate =
     }
   | {
       enabled: true;
-      code: "whatsapp_receipt_writes_enabled_but_no_write_path_authorized";
+      code: "whatsapp_receipt_writes_enabled";
     };
 
 export type WhatsappReceiptWriteGateEnv = Partial<NodeJS.ProcessEnv>;
@@ -24,7 +24,7 @@ export function evaluateWhatsappReceiptWriteGate(
   if (rawValue === "true") {
     return {
       enabled: true,
-      code: "whatsapp_receipt_writes_enabled_but_no_write_path_authorized",
+      code: "whatsapp_receipt_writes_enabled",
     };
   }
 
