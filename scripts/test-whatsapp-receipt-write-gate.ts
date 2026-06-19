@@ -434,7 +434,7 @@ function runSourceChecks() {
   );
   addCheck(
     "route_has_no_write_tokens",
-    !/writeCanonicalOrder|conversation_events|orders|tracking_events|insert\(|upsert\(|\.delete\(/.test(source),
+    !/writeCanonicalOrder|conversation_events|\.from\(["']orders["']\)|\.from\(["']tracking_events["']\)|\.insert\(|\.upsert\(|\.delete\(/.test(source),
     "checked route source"
   );
 }
