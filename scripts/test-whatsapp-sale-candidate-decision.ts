@@ -10,6 +10,11 @@ type Check = {
   run: () => string[];
 };
 
+type BoundarySource = {
+  path: string;
+  source: string;
+};
+
 const NO_WRITE_FLAGS = {
   saleConfirmed: false,
   canWriteOrder: false,
@@ -88,6 +93,67 @@ function assertSafeEvidencePolicy(decision: WhatsappSaleCandidateDecision): stri
 
   return failures;
 }
+
+function boundarySources(): BoundarySource[] {
+  return [
+    {
+      path: "lib/origem-assistant/buildWhatsappSaleCandidateDecision.ts",
+      source: readFileSync("lib/origem-assistant/buildWhatsappSaleCandidateDecision.ts", "utf8"),
+    },
+    {
+      path: "scripts/test-whatsapp-sale-candidate-decision.ts",
+      source: readFileSync("scripts/test-whatsapp-sale-candidate-decision.ts", "utf8"),
+    },
+  ];
+}
+
+function withoutComments(source: string): string {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:])\/\/.*$/gm, "$1");
+}
+
+function withoutCommentsAndStrings(source: string): string {
+  return withoutComments(source)
+    .replace(/`(?:\\.|[^`])*`/g, "\"\"")
+    .replace(/"(?:\\.|[^"])*"/g, "\"\"")
+    .replace(/'(?:\\.|[^'])*'/g, "\"\"");
+}
+
+function joinedPattern(parts: string[], flags?: string): RegExp {
+  return new RegExp(parts.join(""), flags);
+}
+
+function assertNoPattern(
+  name: string,
+  sources: BoundarySource[],
+  pattern: RegExp,
+  transform: (source: string) => string = withoutComments
+): string[] {
+  return sources.flatMap((source) =>
+    pattern.test(transform(source.source)) ? [`${name} matched ${source.path}`] : []
+  );
+}
+
+function assertNoSourceLine(
+  name: string,
+  sources: BoundarySource[],
+  match: (line: string) => boolean,
+  allow: (line: string) => boolean = () => false
+): string[] {
+  const failures: string[] = [];
+  for (const source of sources) {
+    const lines = withoutComments(source.source).split(/\r?\n/);
+    lines.forEach((line, index) => {
+      if (match(line) && !allow(line)) {
+        failures.push(`${name} matched ${source.path}:${index + 1}`);
+      }
+    });
+  }
+  return failures;
+}
+
+const BOUNDARY_SOURCES = boundarySources();
 
 const checks: Check[] = [
   {
@@ -260,34 +326,141 @@ const checks: Check[] = [
     },
   },
   {
-    name: "helper_and_smoke_do_not_import_or_call_write_paths",
+    name: "no_receipt_core_import",
     run: () => {
-      const helperSource = readFileSync(
-        "lib/origem-assistant/buildWhatsappSaleCandidateDecision.ts",
-        "utf8"
-      );
-      const smokeSource = readFileSync(
-        "scripts/test-whatsapp-sale-candidate-decision.ts",
-        "utf8"
-      );
-      const combined = `${helperSource}\n${smokeSource}`;
-      const forbiddenFragments = [
-        "write" + "Receipt" + "Core(",
-        "write" + "Canonical" + "Order(",
-        "enqueue_" + "decision_job",
-        "." + "insert(",
-        "." + "upsert(",
-        "." + "delete(",
-        "/api/" + "receipt",
-        "/api/" + "sale",
-        "/api/" + "webhooks/sale",
-        "lib/receipt/" + "write" + "Receipt" + "Core",
-        "lib/orders/" + "write" + "Canonical" + "Order",
+      const importPattern = joinedPattern([
+        "import[\\s\\S]{0,120}(?:",
+        "write",
+        "Receipt",
+        "Core",
+        "|lib\\/receipt\\/",
+        "write",
+        "Receipt",
+        "Core",
+        ")",
+      ]);
+      const callPattern = joinedPattern(["\\b", "write", "Receipt", "Core", "\\s*\\("]);
+      return [
+        ...assertNoPattern("receipt core import", BOUNDARY_SOURCES, importPattern),
+        ...assertNoPattern("receipt core call", BOUNDARY_SOURCES, callPattern, withoutCommentsAndStrings),
       ];
-
-      return forbiddenFragments.some((fragment) => combined.includes(fragment))
-        ? ["helper/smoke references a forbidden write path"]
-        : [];
+    },
+  },
+  {
+    name: "no_order_core_import",
+    run: () => {
+      const importPattern = joinedPattern([
+        "import[\\s\\S]{0,120}(?:",
+        "write",
+        "Canonical",
+        "Order",
+        "|lib\\/orders\\/",
+        "write",
+        "Canonical",
+        "Order",
+        ")",
+      ]);
+      const callPattern = joinedPattern(["\\b", "write", "Canonical", "Order", "\\s*\\("]);
+      return [
+        ...assertNoPattern("order core import", BOUNDARY_SOURCES, importPattern),
+        ...assertNoPattern("order core call", BOUNDARY_SOURCES, callPattern, withoutCommentsAndStrings),
+      ];
+    },
+  },
+  {
+    name: "no_enqueue_decision_job",
+    run: () =>
+      assertNoPattern(
+        "enqueue decision job",
+        BOUNDARY_SOURCES,
+        joinedPattern(["\\.rpc\\s*\\(\\s*[\"']enqueue_", "decision_job[\"']"])
+      ),
+  },
+  {
+    name: "no_radar_dependency",
+    run: () =>
+      assertNoPattern(
+        "radar dependency",
+        BOUNDARY_SOURCES,
+        joinedPattern(["(?:from\\s*\\(\\s*[\"']ad_profit_", "radar[\"']|\\/api\\/radar|canEnterRadar\\s*:\\s*true)"])
+      ),
+  },
+  {
+    name: "no_attribution_dependency",
+    run: () =>
+      assertNoPattern(
+        "attribution dependency",
+        BOUNDARY_SOURCES,
+        joinedPattern(["(?:from\\s*\\(\\s*[\"']attribution_", "results[\"']|canWriteAttribution\\s*:\\s*true)"])
+      ),
+  },
+  {
+    name: "no_supabase_client",
+    run: () =>
+      assertNoPattern(
+        "supabase client",
+        BOUNDARY_SOURCES,
+        joinedPattern(["(?:from\\s+[\"']@supabase\\/supabase-js[\"']|\\bcreate", "Client\\s*\\(|\\bget", "Supabase\\s*\\()"])
+      ),
+  },
+  {
+    name: "no_supabase_writes",
+    run: () =>
+      assertNoSourceLine(
+        "supabase write",
+        BOUNDARY_SOURCES,
+        (line) => /\.(?:insert|update|delete|upsert)\s*\(/.test(line) || /\b(?:insert|update|delete|upsert)\s*\(/.test(line),
+        (line) => /createHash\([^)]*\)\.update\(/.test(line)
+      ),
+  },
+  {
+    name: "no_external_fetch",
+    run: () =>
+      assertNoPattern(
+        "external fetch",
+        BOUNDARY_SOURCES,
+        joinedPattern(["\\b", "fetch", "\\s*\\("]),
+        withoutCommentsAndStrings
+      ),
+  },
+  {
+    name: "no_api_sale_or_receipt_call",
+    run: () =>
+      assertNoPattern(
+        "api sale or receipt call",
+        BOUNDARY_SOURCES,
+        joinedPattern(["\\/api\\/(?:", "receipt", "|sale|webhooks\\/sale)"])
+      ),
+  },
+  {
+    name: "no_forbidden_true_flags",
+    run: () =>
+      assertNoPattern(
+        "forbidden true flag",
+        BOUNDARY_SOURCES,
+        /(?:saleConfirmed|canWriteOrder|canWriteAttribution|canEnterRadar|canAutoReceipt)\s*:\s*true/,
+        withoutCommentsAndStrings
+      ),
+  },
+  {
+    name: "helper_still_exports_decision_function",
+    run: () => {
+      const helper = BOUNDARY_SOURCES.find((source) =>
+        source.path.endsWith("buildWhatsappSaleCandidateDecision.ts")
+      );
+      return helper?.source.includes("export function buildWhatsappSaleCandidateDecision(")
+        ? []
+        : ["buildWhatsappSaleCandidateDecision export not found"];
+    },
+  },
+  {
+    name: "decision_smoke_still_passes",
+    run: () => {
+      const decision = runDecision();
+      return [
+        ...expectState(decision, "candidate_created"),
+        ...assertNoWriteFlags(decision),
+      ];
     },
   },
 ];
