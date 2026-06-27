@@ -14,6 +14,7 @@
     "smoke:webhook-sale-validate": "npx tsx scripts/run-webhook-sale-validate-smoke.ts",
     "smoke:attribution-explanation-read": "npx tsx scripts/run-attribution-explanation-read-smoke.ts",
     "smoke:whatsapp-ref-per-click": "npx tsx scripts/run-whatsapp-ref-per-click-smoke.ts",
+    "smoke:whatsapp-sale-candidate-decision": "npx tsx scripts/test-whatsapp-sale-candidate-decision.ts",
     "smoke:receipt-minimal": "npx tsx scripts/run-receipt-minimal-smoke.ts",
     "smoke:receipt-radar-e2e": "npx tsx scripts/run-receipt-radar-e2e-smoke.ts",
     "smoke:origem-assistant-parser": "npx tsx scripts/test-origem-assistant-parser.ts",
