@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   buildWhatsappSaleCandidateDryRun,
   type WhatsappSaleCandidateDryRunInput,
@@ -25,6 +26,37 @@ const DECISION_NO_WRITE_FLAGS = {
   canEnterRadar: false,
   canAutoReceipt: false,
 } as const;
+
+const OFFICIAL_RESULT_KEYS = [
+  "ok",
+  "mode",
+  "decision",
+  "acceptedForWrite",
+  "touchedPersistence",
+  "touchedOrder",
+  "touchedAttribution",
+  "touchedRadar",
+  "touchedReceiptCore",
+  "warnings",
+] as const;
+
+const EXTRA_WRITE_AUTHORITY_KEYS = [
+  "writeEnabled",
+  "shouldWrite",
+  "persist",
+  "persistEnabled",
+  "orderId",
+  "attributionId",
+  "radarId",
+  "receiptId",
+  "autoReceipt",
+  "checkout",
+  "supabase",
+  "endpoint",
+] as const;
+
+const CONTRACT_DOCUMENT_PATH = "docs/whatsapp-sale-candidate-dry-run-contract.md";
+const DRY_RUN_ADAPTER_PATH = "lib/origem-assistant/buildWhatsappSaleCandidateDryRun.ts";
 
 function baseInput(): WhatsappSaleCandidateDryRunInput {
   return {
@@ -100,6 +132,12 @@ function assertResultNoWrite(result: WhatsappSaleCandidateDryRunResult): string[
   return failures;
 }
 
+function assertSourceDoesNotContain(source: string, fragments: string[]): string[] {
+  return fragments.flatMap((fragment) =>
+    source.includes(fragment) ? [`source must not contain forbidden fragment: ${fragment}`] : []
+  );
+}
+
 function expectState(
   result: WhatsappSaleCandidateDryRunResult,
   state: WhatsappSaleCandidateDryRunResult["decision"]["state"]
@@ -117,6 +155,74 @@ function expectStateOneOf(
 }
 
 const checks: Check[] = [
+  {
+    name: "dry_run_result_shape_contract_locked",
+    run: () => {
+      const result = runDryRun();
+      const resultKeys = new Set(Object.keys(result));
+
+      return [
+        ...OFFICIAL_RESULT_KEYS.flatMap((key) =>
+          resultKeys.has(key) ? [] : [`result missing official key: ${key}`]
+        ),
+        ...(result.mode === "dry_run" ? [] : [`expected mode=dry_run, got ${result.mode}`]),
+        ...(Array.isArray(result.warnings) ? [] : ["warnings must be an array"]),
+      ];
+    },
+  },
+  {
+    name: "dry_run_result_has_no_extra_write_authority",
+    run: () => {
+      const result = runDryRun();
+      const resultKeys = new Set(Object.keys(result));
+
+      return EXTRA_WRITE_AUTHORITY_KEYS.flatMap((key) =>
+        resultKeys.has(key) ? [`result must not expose extra write authority key: ${key}`] : []
+      );
+    },
+  },
+  {
+    name: "dry_run_documented_flags_are_false",
+    run: () => assertResultNoWrite(runDryRun()),
+  },
+  {
+    name: "dry_run_prohibited_keys_are_signal_not_dynamic_properties",
+    run: () => {
+      const source = readFileSync(DRY_RUN_ADAPTER_PATH, "utf8");
+
+      return [
+        ...assertSourceDoesNotContain(source, [
+          "decisionInput[key]",
+          "for (const key of prohibitedKeys)",
+          "publicTenantId",
+        ]),
+        ...(source.includes("prohibitedPayloadKeys: prohibitedKeys")
+          ? []
+          : ["adapter must pass prohibitedPayloadKeys as a security signal"]),
+      ];
+    },
+  },
+  {
+    name: "dry_run_contract_document_exists",
+    run: () => {
+      const contract = readFileSync(CONTRACT_DOCUMENT_PATH, "utf8");
+      const requiredTerms = [
+        "no-write",
+        "pre-runtime",
+        "pre-persistence",
+        "tenantContext",
+        "prohibitedPayloadKeys",
+        "acceptedForWrite=false",
+        "touchedPersistence=false",
+        "saleConfirmed=false",
+        "tracking_links → tracking_sessions/click_events → orders → attribution_results → radar",
+      ];
+
+      return requiredTerms.flatMap((term) =>
+        contract.includes(term) ? [] : [`contract document missing required term: ${term}`]
+      );
+    },
+  },
   {
     name: "dry_run_structured_message_candidate_created",
     run: () => {
