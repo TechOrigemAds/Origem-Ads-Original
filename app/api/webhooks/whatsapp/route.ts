@@ -13,6 +13,8 @@ import { persistWhatsappInboundEvent } from "@/lib/origem-assistant/persistWhats
 import { evaluateWhatsappReceiptWriteGate } from "@/lib/origem-assistant/whatsappReceiptWriteGate";
 import { parseMerchantReply } from "@/lib/origem-assistant/parseMerchantReply";
 import { buildWhatsappReceiptPayload } from "@/lib/origem-assistant/buildWhatsappReceiptPayload";
+import { buildWhatsappSaleCandidateDryRunInput } from "@/lib/origem-assistant/buildWhatsappSaleCandidateDryRunInput";
+import { buildWhatsappSaleCandidateDryRun } from "@/lib/origem-assistant/buildWhatsappSaleCandidateDryRun";
 import {
   writeReceiptCore,
   type WriteReceiptCoreSupabaseClient,
@@ -427,7 +429,9 @@ export async function POST(request?: NextRequest) {
   }
 
   const businessAccountId = getBusinessAccountId(payload);
-  for (const message of getInboundMessages(payload)) {
+  const inboundMessages = getInboundMessages(payload);
+  const firstInboundMessage = inboundMessages[0];
+  for (const message of inboundMessages) {
     const persistResult = await persistWhatsappInboundEvent({
       supabase,
       tenantId: tenantResult.tenantId,
@@ -462,6 +466,35 @@ export async function POST(request?: NextRequest) {
     receiptCandidateResult.ok ? undefined : receiptCandidateResult.code;
   const msgText = getFirstMessageText(payload);
   const parsed = msgText ? parseMerchantReply(msgText) : null;
+  const shadowDryRunInput = buildWhatsappSaleCandidateDryRunInput({
+    tenantContext: {
+      tenantId: tenantResult.tenantId,
+      mappingId: tenantResult.mappingId,
+      salesSourceId: tenantResult.salesSourceId,
+      phoneNumberId,
+      businessAccountId,
+    },
+    inboundMessage: {
+      providerMessageId: firstInboundMessage?.providerMessageId,
+      messageId: getFirstMessageId(payload) ?? undefined,
+      messageType: firstInboundMessage?.messageType,
+      messageText: msgText ?? firstInboundMessage?.messageText,
+    },
+    ...(parsed
+      ? {
+          parsedSignal: {
+            parserStatus: parsed.status,
+            parserAction: parsed.action,
+            parserReason: parsed.reason,
+            shortRef: parsed.shortRef,
+            amount: parsed.amount,
+            currency: parsed.currency,
+          },
+        }
+      : {}),
+  });
+  const shadowDryRunResult = buildWhatsappSaleCandidateDryRun(shadowDryRunInput);
+  void shadowDryRunResult;
   const receiptWriteGate = evaluateWhatsappReceiptWriteGate();
 
   let saleConfirmed = false;

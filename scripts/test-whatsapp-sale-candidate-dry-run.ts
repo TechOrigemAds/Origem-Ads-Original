@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { execSync } from "node:child_process";
 import { buildWhatsappSaleCandidateDryRunInput } from "../lib/origem-assistant/buildWhatsappSaleCandidateDryRunInput";
 import {
   buildWhatsappSaleCandidateDryRun,
@@ -444,25 +445,23 @@ const checks: Check[] = [
     },
   },
   {
-    name: "whatsapp_route_does_not_integrate_sale_candidate_runtime",
+    name: "whatsapp_route_integrates_shadow_dry_run_only_in_memory",
     run: () => {
       const source = readFileSync(WHATSAPP_ROUTE_PATH, "utf8");
 
-      return assertSourceDoesNotContain(source, [
-        "buildWhatsappSaleCandidateDryRunInput",
-        "buildWhatsappSaleCandidateDryRun(",
-        "buildWhatsappSaleCandidateDecision",
-        "acceptedForWrite",
-        "touchedPersistence",
-        "touchedOrder",
-        "touchedAttribution",
-        "touchedRadar",
-        "touchedReceiptCore",
-        "canEnterRadar",
-        "canWriteOrder",
-        "canWriteAttribution",
-        "canAutoReceipt",
-      ]);
+      return [
+        ...(source.includes("buildWhatsappSaleCandidateDryRunInput")
+          ? []
+          : ["route must import/use buildWhatsappSaleCandidateDryRunInput"]),
+        ...(source.includes("buildWhatsappSaleCandidateDryRun(")
+          ? []
+          : ["route must call buildWhatsappSaleCandidateDryRun"]),
+        ...assertSourceDoesNotContain(source, [
+          "buildWhatsappSaleCandidateDecision",
+          "writeCanonicalOrder",
+          "enqueue_decision_job",
+        ]),
+      ];
     },
   },
   {
@@ -512,6 +511,56 @@ const checks: Check[] = [
     },
   },
   {
+    name: "whatsapp_route_shadow_result_is_discarded",
+    run: () => {
+      const source = runtimeSource(WHATSAPP_ROUTE_PATH);
+      const resultMatches = source.match(/\bshadowDryRunResult\b/g) ?? [];
+      const resultIndex = source.indexOf("const shadowDryRunResult = buildWhatsappSaleCandidateDryRun(");
+      const voidIndex = source.indexOf("void shadowDryRunResult");
+      const forbiddenSinks = [
+        "saleConfirmed",
+        "receiptWriteAttempted",
+        "receiptWriteCode",
+        "receiptCandidateCode",
+        "receiptWriteGate",
+        "NextResponse",
+        "buildWhatsappReceiptPayload",
+        "writeReceiptCore",
+      ];
+      const afterResult = resultIndex >= 0 ? source.slice(resultIndex) : source;
+
+      return [
+        ...(resultIndex >= 0 ? [] : ["shadow dry-run result assignment not found"]),
+        ...(voidIndex > resultIndex ? [] : ["shadow dry-run result must be explicitly discarded with void"]),
+        ...(resultMatches.length === 2
+          ? []
+          : [`shadowDryRunResult must only appear in assignment and void discard, got ${resultMatches.length}`]),
+        ...forbiddenSinks.flatMap((sink) => {
+          const sinkIndex = afterResult.indexOf(sink);
+          return sinkIndex >= 0 && sinkIndex < voidIndex - resultIndex
+            ? [`shadow result must not feed ${sink}`]
+            : [];
+        }),
+      ];
+    },
+  },
+  {
+    name: "whatsapp_route_shadow_runs_outside_receipt_write_gate",
+    run: () => {
+      const source = runtimeSource(WHATSAPP_ROUTE_PATH);
+      const shadowIndex = source.indexOf("buildWhatsappSaleCandidateDryRun(");
+      const branchIndex = source.indexOf("if (receiptWriteGate.enabled)");
+
+      return [
+        ...(shadowIndex >= 0 ? [] : ["shadow dry-run call not found"]),
+        ...(branchIndex >= 0 ? [] : ["receiptWriteGate.enabled branch not found"]),
+        ...(shadowIndex >= 0 && branchIndex >= 0 && shadowIndex < branchIndex
+          ? []
+          : ["shadow dry-run must run before and outside receiptWriteGate.enabled branch"]),
+      ];
+    },
+  },
+  {
     name: "whatsapp_route_no_new_response_contract_terms",
     run: () => {
       const source = readFileSync(WHATSAPP_ROUTE_PATH, "utf8");
@@ -520,6 +569,15 @@ const checks: Check[] = [
         "dry_run",
         "saleCandidate",
         "acceptedForWrite",
+        "touchedPersistence",
+        "touchedOrder",
+        "touchedAttribution",
+        "touchedRadar",
+        "touchedReceiptCore",
+        "canWriteOrder",
+        "canWriteAttribution",
+        "canEnterRadar",
+        "canAutoReceipt",
         "parserSignal",
       ]);
     },
@@ -538,11 +596,53 @@ const checks: Check[] = [
           "Date.now",
           "new Date",
           "createHash",
+          "randomUUID",
         ]),
         ...(parserSource.includes("Date.now") ? ["parser must not use Date.now"] : []),
         ...(parserSource.includes("new Date") ? ["parser must not use new Date"] : []),
         ...(parserSource.includes("createHash") ? ["parser must not use createHash"] : []),
         ...(parserSource.includes("fetch(") ? ["parser must not use fetch"] : []),
+      ];
+    },
+  },
+  {
+    name: "whatsapp_route_shadow_does_not_create_new_write_paths",
+    run: () => {
+      const source = readFileSync(WHATSAPP_ROUTE_PATH, "utf8");
+      const routeDiff = execSync(`git diff -- ${WHATSAPP_ROUTE_PATH}`, { encoding: "utf8" });
+
+      return [
+        ...assertSourceDoesNotContain(source, [
+          "writeCanonicalOrder",
+          "enqueue_decision_job",
+          "/api/radar",
+          "attribution_results",
+          "fetch(",
+        ]),
+        ...[".insert(", ".update(", ".delete(", ".upsert("].flatMap((fragment) =>
+          routeDiff.includes(`+${fragment}`) || routeDiff.includes(`+    ${fragment}`)
+            ? [`route diff must not introduce ${fragment}`]
+            : []
+        ),
+      ];
+    },
+  },
+  {
+    name: "whatsapp_route_shadow_preserves_receipt_payload_gate",
+    run: () => {
+      const source = runtimeSource(WHATSAPP_ROUTE_PATH);
+      const branchIndex = source.indexOf("if (receiptWriteGate.enabled)");
+      const payloadIndex = source.indexOf("buildWhatsappReceiptPayload(");
+      const coreIndex = source.indexOf("writeReceiptCore(");
+
+      return [
+        ...(branchIndex >= 0 ? [] : ["receiptWriteGate.enabled branch not found"]),
+        ...(payloadIndex > branchIndex
+          ? []
+          : ["buildWhatsappReceiptPayload must remain inside receiptWriteGate.enabled branch"]),
+        ...(coreIndex > branchIndex
+          ? []
+          : ["writeReceiptCore must remain inside receiptWriteGate.enabled branch"]),
       ];
     },
   },
