@@ -466,6 +466,12 @@ export async function POST(request?: NextRequest) {
     receiptCandidateResult.ok ? undefined : receiptCandidateResult.code;
   const msgText = getFirstMessageText(payload);
   const parsed = msgText ? parseMerchantReply(msgText) : null;
+  const shadowInboundMessage = firstInboundMessage;
+  const shadowMessageText = shadowInboundMessage?.messageText;
+  const parsedBelongsToShadowMessage =
+    msgText !== null &&
+    shadowMessageText !== undefined &&
+    msgText === shadowMessageText;
   const shadowDryRunInput = buildWhatsappSaleCandidateDryRunInput({
     tenantContext: {
       tenantId: tenantResult.tenantId,
@@ -475,12 +481,11 @@ export async function POST(request?: NextRequest) {
       businessAccountId,
     },
     inboundMessage: {
-      providerMessageId: firstInboundMessage?.providerMessageId,
-      messageId: getFirstMessageId(payload) ?? undefined,
-      messageType: firstInboundMessage?.messageType,
-      messageText: msgText ?? firstInboundMessage?.messageText,
+      providerMessageId: shadowInboundMessage?.providerMessageId,
+      messageType: shadowInboundMessage?.messageType,
+      messageText: shadowMessageText,
     },
-    ...(parsed
+    ...(parsed && parsedBelongsToShadowMessage
       ? {
           parsedSignal: {
             parserStatus: parsed.status,

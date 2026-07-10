@@ -149,6 +149,18 @@ function runtimeSource(path: string): string {
     .join("\n");
 }
 
+function routeShadowSource(): string {
+  const source = runtimeSource(WHATSAPP_ROUTE_PATH);
+  const start = source.indexOf("const shadowInboundMessage");
+  const end = source.indexOf("const receiptWriteGate = evaluateWhatsappReceiptWriteGate()");
+
+  if (start < 0 || end < 0 || end <= start) {
+    return "";
+  }
+
+  return source.slice(start, end);
+}
+
 function expectState(
   result: WhatsappSaleCandidateDryRunResult,
   state: WhatsappSaleCandidateDryRunResult["decision"]["state"]
@@ -460,6 +472,83 @@ const checks: Check[] = [
           "buildWhatsappSaleCandidateDecision",
           "writeCanonicalOrder",
           "enqueue_decision_job",
+        ]),
+      ];
+    },
+  },
+  {
+    name: "whatsapp_route_shadow_uses_single_inbound_message_source",
+    run: () => {
+      const source = runtimeSource(WHATSAPP_ROUTE_PATH);
+      const shadowSource = routeShadowSource();
+
+      return [
+        ...(source.includes("const shadowInboundMessage = firstInboundMessage")
+          ? []
+          : ["route must define shadowInboundMessage from the selected inbound message"]),
+        ...(source.includes("const shadowMessageText = shadowInboundMessage?.messageText")
+          ? []
+          : ["route must define shadowMessageText from shadowInboundMessage"]),
+        ...(shadowSource ? [] : ["shadow source block not found"]),
+        ...(shadowSource.includes("providerMessageId: shadowInboundMessage?.providerMessageId")
+          ? []
+          : ["shadow providerMessageId must come from shadowInboundMessage"]),
+        ...(shadowSource.includes("messageType: shadowInboundMessage?.messageType")
+          ? []
+          : ["shadow messageType must come from shadowInboundMessage"]),
+        ...(shadowSource.includes("messageText: shadowMessageText")
+          ? []
+          : ["shadow messageText must come from shadowMessageText"]),
+      ];
+    },
+  },
+  {
+    name: "whatsapp_route_shadow_does_not_use_payload_wide_message_id",
+    run: () => {
+      const shadowSource = routeShadowSource();
+
+      return [
+        ...(shadowSource ? [] : ["shadow source block not found"]),
+        ...assertSourceDoesNotContain(shadowSource, [
+          "getFirstMessageId(payload)",
+          "messageId: getFirstMessageId",
+          "messageId:",
+        ]),
+      ];
+    },
+  },
+  {
+    name: "whatsapp_route_shadow_parsed_signal_requires_text_match",
+    run: () => {
+      const source = runtimeSource(WHATSAPP_ROUTE_PATH);
+      const shadowSource = routeShadowSource();
+
+      return [
+        ...(source.includes("const parsedBelongsToShadowMessage =")
+          ? []
+          : ["route must define parsedBelongsToShadowMessage"]),
+        ...(source.includes("msgText === shadowMessageText")
+          ? []
+          : ["parsedBelongsToShadowMessage must compare msgText to shadowMessageText"]),
+        ...(shadowSource.includes("parsed && parsedBelongsToShadowMessage")
+          ? []
+          : ["parsedSignal must be conditioned on parsedBelongsToShadowMessage"]),
+        ...(shadowSource.includes("parsedSignal:") ? [] : ["shadow parsedSignal block not found"]),
+      ];
+    },
+  },
+  {
+    name: "whatsapp_route_shadow_does_not_use_persist_result_yet",
+    run: () => {
+      const shadowSource = routeShadowSource();
+
+      return [
+        ...(shadowSource ? [] : ["shadow source block not found"]),
+        ...assertSourceDoesNotContain(shadowSource, [
+          "persistResult",
+          "isDuplicate",
+          "safety:",
+          "prohibitedPayloadKeys",
         ]),
       ];
     },
