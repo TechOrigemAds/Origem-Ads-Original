@@ -538,18 +538,75 @@ const checks: Check[] = [
     },
   },
   {
-    name: "whatsapp_route_shadow_does_not_use_persist_result_yet",
+    name: "whatsapp_route_shadow_maps_duplicate_only_for_single_message",
+    run: () => {
+      const source = runtimeSource(WHATSAPP_ROUTE_PATH);
+
+      return [
+        ...(source.includes("let shadowSingleMessageDuplicate: true | undefined")
+          ? []
+          : ["route must define shadowSingleMessageDuplicate as true | undefined"]),
+        ...(source.includes('inboundMessages.length === 1 && persistResult.status === "duplicate"')
+          ? []
+          : ["shadow duplicate signal must require a single inbound message and duplicate persist status"]),
+        ...(source.includes("shadowSingleMessageDuplicate = true")
+          ? []
+          : ["route must set shadowSingleMessageDuplicate only to true"]),
+      ];
+    },
+  },
+  {
+    name: "whatsapp_route_shadow_never_maps_is_duplicate_false",
+    run: () => {
+      const source = runtimeSource(WHATSAPP_ROUTE_PATH);
+
+      return assertSourceDoesNotContain(source, [
+        "isDuplicate: false",
+        "isDuplicate = false",
+        "shadowSingleMessageDuplicate = false",
+        'persistResult.status !== "duplicate"',
+        "persistResult.ok === false",
+      ]);
+    },
+  },
+  {
+    name: "whatsapp_route_shadow_omits_persist_result_unless_duplicate_true",
     run: () => {
       const shadowSource = routeShadowSource();
 
       return [
         ...(shadowSource ? [] : ["shadow source block not found"]),
-        ...assertSourceDoesNotContain(shadowSource, [
-          "persistResult",
-          "isDuplicate",
+        ...(shadowSource.includes("shadowSingleMessageDuplicate === true")
+          ? []
+          : ["shadow persistResult must be gated by shadowSingleMessageDuplicate === true"]),
+        ...(shadowSource.includes("persistResult: { isDuplicate: true }")
+          ? []
+          : ["shadow must pass only persistResult: { isDuplicate: true }"]),
+        ...assertSourceDoesNotContain(shadowSource.replace("persistResult: { isDuplicate: true }", ""), [
+          "persistResult:",
+          "isDuplicate:",
           "safety:",
           "prohibitedPayloadKeys",
         ]),
+      ];
+    },
+  },
+  {
+    name: "whatsapp_route_shadow_does_not_use_multi_message_persist_result",
+    run: () => {
+      const source = runtimeSource(WHATSAPP_ROUTE_PATH);
+      const conditionIndex = source.indexOf('inboundMessages.length === 1 && persistResult.status === "duplicate"');
+      const assignmentIndex = source.indexOf("shadowSingleMessageDuplicate = true");
+      const shadowSource = routeShadowSource();
+
+      return [
+        ...(conditionIndex >= 0 ? [] : ["single-message duplicate condition not found"]),
+        ...(assignmentIndex > conditionIndex
+          ? []
+          : ["shadowSingleMessageDuplicate assignment must follow the single-message duplicate condition"]),
+        ...(shadowSource.includes("persistResult: { isDuplicate: true }")
+          ? []
+          : ["shadow persistResult mapping not found"]),
       ];
     },
   },

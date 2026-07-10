@@ -431,6 +431,7 @@ export async function POST(request?: NextRequest) {
   const businessAccountId = getBusinessAccountId(payload);
   const inboundMessages = getInboundMessages(payload);
   const firstInboundMessage = inboundMessages[0];
+  let shadowSingleMessageDuplicate: true | undefined;
   for (const message of inboundMessages) {
     const persistResult = await persistWhatsappInboundEvent({
       supabase,
@@ -443,6 +444,10 @@ export async function POST(request?: NextRequest) {
       messageType: message.messageType,
       messageText: message.messageText,
     });
+
+    if (inboundMessages.length === 1 && persistResult.status === "duplicate") {
+      shadowSingleMessageDuplicate = true;
+    }
 
     if (!persistResult.ok && persistResult.reason !== "whatsapp_inbound_write_disabled") {
       console.warn("[whatsapp] inbound_event_persist_not_applied", {
@@ -496,6 +501,9 @@ export async function POST(request?: NextRequest) {
             currency: parsed.currency,
           },
         }
+      : {}),
+    ...(shadowSingleMessageDuplicate === true
+      ? { persistResult: { isDuplicate: true } }
       : {}),
   });
   const shadowDryRunResult = buildWhatsappSaleCandidateDryRun(shadowDryRunInput);
