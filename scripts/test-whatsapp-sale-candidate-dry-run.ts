@@ -59,6 +59,7 @@ const EXTRA_WRITE_AUTHORITY_KEYS = [
 const CONTRACT_DOCUMENT_PATH = "docs/whatsapp-sale-candidate-dry-run-contract.md";
 const DRY_RUN_ADAPTER_PATH = "lib/origem-assistant/buildWhatsappSaleCandidateDryRun.ts";
 const DRY_RUN_INPUT_MAPPER_PATH = "lib/origem-assistant/buildWhatsappSaleCandidateDryRunInput.ts";
+const WHATSAPP_ROUTE_PATH = "app/api/webhooks/whatsapp/route.ts";
 
 function baseInput(): WhatsappSaleCandidateDryRunInput {
   return {
@@ -138,6 +139,13 @@ function assertSourceDoesNotContain(source: string, fragments: string[]): string
   return fragments.flatMap((fragment) =>
     source.includes(fragment) ? [`source must not contain forbidden fragment: ${fragment}`] : []
   );
+}
+
+function runtimeSource(path: string): string {
+  return readFileSync(path, "utf8")
+    .split(/\r?\n/)
+    .filter((line) => !line.trimStart().startsWith("import "))
+    .join("\n");
 }
 
 function expectState(
@@ -433,6 +441,109 @@ const checks: Check[] = [
         "for (const key of prohibitedKeys)",
         "publicTenantId",
       ]);
+    },
+  },
+  {
+    name: "whatsapp_route_does_not_integrate_sale_candidate_runtime",
+    run: () => {
+      const source = readFileSync(WHATSAPP_ROUTE_PATH, "utf8");
+
+      return assertSourceDoesNotContain(source, [
+        "buildWhatsappSaleCandidateDryRunInput",
+        "buildWhatsappSaleCandidateDryRun(",
+        "buildWhatsappSaleCandidateDecision",
+        "acceptedForWrite",
+        "touchedPersistence",
+        "touchedOrder",
+        "touchedAttribution",
+        "touchedRadar",
+        "touchedReceiptCore",
+        "canEnterRadar",
+        "canWriteOrder",
+        "canWriteAttribution",
+        "canAutoReceipt",
+      ]);
+    },
+  },
+  {
+    name: "whatsapp_route_parser_runs_before_write_gate_source_contract",
+    run: () => {
+      const source = runtimeSource(WHATSAPP_ROUTE_PATH);
+      const parserIndex = source.indexOf("parseMerchantReply(");
+      const gateIndex = source.indexOf("evaluateWhatsappReceiptWriteGate(");
+
+      return [
+        ...(parserIndex >= 0 ? [] : ["parseMerchantReply runtime call not found"]),
+        ...(gateIndex >= 0 ? [] : ["evaluateWhatsappReceiptWriteGate runtime call not found"]),
+        ...(parserIndex >= 0 && gateIndex >= 0 && parserIndex < gateIndex
+          ? []
+          : ["parseMerchantReply must run before evaluateWhatsappReceiptWriteGate"]),
+      ];
+    },
+  },
+  {
+    name: "whatsapp_route_reuses_single_parser_call_source_contract",
+    run: () => {
+      const source = runtimeSource(WHATSAPP_ROUTE_PATH);
+      const calls = source.match(/\bparseMerchantReply\s*\(/g) ?? [];
+
+      return calls.length === 1
+        ? []
+        : [`expected exactly one runtime parseMerchantReply call, got ${calls.length}`];
+    },
+  },
+  {
+    name: "whatsapp_route_write_core_still_after_write_gate_source_contract",
+    run: () => {
+      const source = runtimeSource(WHATSAPP_ROUTE_PATH);
+      const gateIndex = source.indexOf("evaluateWhatsappReceiptWriteGate(");
+      const branchIndex = source.indexOf("if (receiptWriteGate.enabled)");
+      const coreIndex = source.indexOf("writeReceiptCore(");
+
+      return [
+        ...(gateIndex >= 0 ? [] : ["evaluateWhatsappReceiptWriteGate runtime call not found"]),
+        ...(branchIndex >= 0 ? [] : ["receiptWriteGate.enabled branch not found"]),
+        ...(coreIndex >= 0 ? [] : ["writeReceiptCore runtime call not found"]),
+        ...(gateIndex >= 0 && coreIndex > gateIndex ? [] : ["writeReceiptCore must remain after write gate"]),
+        ...(branchIndex >= 0 && coreIndex > branchIndex
+          ? []
+          : ["writeReceiptCore must remain inside the receiptWriteGate.enabled branch"]),
+      ];
+    },
+  },
+  {
+    name: "whatsapp_route_no_new_response_contract_terms",
+    run: () => {
+      const source = readFileSync(WHATSAPP_ROUTE_PATH, "utf8");
+
+      return assertSourceDoesNotContain(source, [
+        "dry_run",
+        "saleCandidate",
+        "acceptedForWrite",
+        "parserSignal",
+      ]);
+    },
+  },
+  {
+    name: "whatsapp_route_parser_pre_gate_does_not_invent_sensitive_fields",
+    run: () => {
+      const routeSource = readFileSync(WHATSAPP_ROUTE_PATH, "utf8");
+      const parserSource = readFileSync("lib/origem-assistant/parseMerchantReply.ts", "utf8");
+
+      return [
+        ...assertSourceDoesNotContain(routeSource, [
+          "payloadDigest",
+          "fromPhoneHash",
+          "receivedAt",
+          "Date.now",
+          "new Date",
+          "createHash",
+        ]),
+        ...(parserSource.includes("Date.now") ? ["parser must not use Date.now"] : []),
+        ...(parserSource.includes("new Date") ? ["parser must not use new Date"] : []),
+        ...(parserSource.includes("createHash") ? ["parser must not use createHash"] : []),
+        ...(parserSource.includes("fetch(") ? ["parser must not use fetch"] : []),
+      ];
     },
   },
   {

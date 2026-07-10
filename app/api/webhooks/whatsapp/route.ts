@@ -460,6 +460,8 @@ export async function POST(request?: NextRequest) {
 
   const receiptCandidateCode: WhatsappReceiptCandidateErrorCode | undefined =
     receiptCandidateResult.ok ? undefined : receiptCandidateResult.code;
+  const msgText = getFirstMessageText(payload);
+  const parsed = msgText ? parseMerchantReply(msgText) : null;
   const receiptWriteGate = evaluateWhatsappReceiptWriteGate();
 
   let saleConfirmed = false;
@@ -469,9 +471,6 @@ export async function POST(request?: NextRequest) {
   let receiptWriteCode: string | undefined;
 
   if (receiptWriteGate.enabled) {
-    const msgText = getFirstMessageText(payload);
-    const parsed = msgText ? parseMerchantReply(msgText) : null;
-
     if (
       parsed &&
       parsed.status === "parsed" &&
