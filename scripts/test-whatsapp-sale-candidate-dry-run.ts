@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { buildWhatsappSaleCandidateDryRunInput } from "../lib/origem-assistant/buildWhatsappSaleCandidateDryRunInput";
 import {
   buildWhatsappSaleCandidateDryRun,
   type WhatsappSaleCandidateDryRunInput,
@@ -57,6 +58,7 @@ const EXTRA_WRITE_AUTHORITY_KEYS = [
 
 const CONTRACT_DOCUMENT_PATH = "docs/whatsapp-sale-candidate-dry-run-contract.md";
 const DRY_RUN_ADAPTER_PATH = "lib/origem-assistant/buildWhatsappSaleCandidateDryRun.ts";
+const DRY_RUN_INPUT_MAPPER_PATH = "lib/origem-assistant/buildWhatsappSaleCandidateDryRunInput.ts";
 
 function baseInput(): WhatsappSaleCandidateDryRunInput {
   return {
@@ -200,6 +202,237 @@ const checks: Check[] = [
           ? []
           : ["adapter must pass prohibitedPayloadKeys as a security signal"]),
       ];
+    },
+  },
+  {
+    name: "dry_run_input_mapper_preserves_trusted_tenant_context",
+    run: () => {
+      const input = buildWhatsappSaleCandidateDryRunInput({
+        tenantContext: {
+          tenantId: "trusted-tenant-123",
+          mappingId: "trusted-mapping-123",
+          salesSourceId: "trusted-source-123",
+          phoneNumberId: "trusted-phone-123",
+          businessAccountId: "trusted-waba-123",
+        },
+        inboundMessage: {},
+        safety: {
+          prohibitedPayloadKeys: ["tenant_id", "tenantId", "x-tenant-id"],
+        },
+      });
+
+      const failures: string[] = [];
+      const expected = {
+        tenantId: "trusted-tenant-123",
+        mappingId: "trusted-mapping-123",
+        salesSourceId: "trusted-source-123",
+        phoneNumberId: "trusted-phone-123",
+        businessAccountId: "trusted-waba-123",
+      };
+
+      for (const [key, value] of Object.entries(expected)) {
+        if (input.tenantContext[key as keyof typeof expected] !== value) {
+          failures.push(`tenantContext.${key} was not preserved`);
+        }
+      }
+
+      return failures;
+    },
+  },
+  {
+    name: "dry_run_input_mapper_maps_inbound_message_without_inventing_fields",
+    run: () => {
+      const input = buildWhatsappSaleCandidateDryRunInput({
+        tenantContext: {},
+        inboundMessage: {
+          providerMessageId: "wamid.provider.1",
+          messageType: "text",
+          messageText: "OA-7F3KM venda R$ 197",
+        },
+      });
+
+      const failures: string[] = [];
+      if (input.inboundMessage.providerMessageId !== "wamid.provider.1") {
+        failures.push("providerMessageId was not mapped");
+      }
+      if (input.inboundMessage.messageType !== "text") {
+        failures.push("messageType was not mapped");
+      }
+      if (input.inboundMessage.messageText !== "OA-7F3KM venda R$ 197") {
+        failures.push("messageText was not mapped");
+      }
+      if (input.inboundMessage.payloadDigest !== undefined) {
+        failures.push("payloadDigest must remain undefined when absent");
+      }
+      if (input.inboundMessage.fromPhoneHash !== undefined) {
+        failures.push("fromPhoneHash must remain undefined when absent");
+      }
+      if (input.inboundMessage.receivedAt !== undefined) {
+        failures.push("receivedAt must remain undefined when absent");
+      }
+
+      const serialized = JSON.stringify(input);
+      if (serialized.includes("T") && serialized.includes("Z") && serialized.includes("receivedAt")) {
+        failures.push("mapper appears to invent a timestamp");
+      }
+
+      return failures;
+    },
+  },
+  {
+    name: "dry_run_input_mapper_maps_parser_signal_as_advisory_only",
+    run: () => {
+      const input = buildWhatsappSaleCandidateDryRunInput({
+        tenantContext: {},
+        inboundMessage: {},
+        parsedSignal: {
+          parserStatus: "parsed",
+          parserAction: "sale",
+          parserReason: "structured_sale",
+          shortRef: "OA-7F3KM",
+          trackingId: "tracking-123",
+          amount: 197,
+          currency: "BRL",
+        },
+      });
+      const serialized = JSON.stringify(input);
+      const forbiddenKeys = [
+        "saleConfirmed",
+        "canWriteOrder",
+        "canWriteAttribution",
+        "canEnterRadar",
+        "canAutoReceipt",
+      ];
+
+      return [
+        ...(input.parsedSignal?.parserStatus === "parsed" ? [] : ["parserStatus was not mapped"]),
+        ...(input.parsedSignal?.parserAction === "sale" ? [] : ["parserAction was not mapped"]),
+        ...(input.parsedSignal?.parserReason === "structured_sale" ? [] : ["parserReason was not mapped"]),
+        ...(input.parsedSignal?.shortRef === "OA-7F3KM" ? [] : ["shortRef was not mapped"]),
+        ...(input.parsedSignal?.trackingId === "tracking-123" ? [] : ["trackingId was not mapped"]),
+        ...(input.parsedSignal?.amount === 197 ? [] : ["amount was not mapped"]),
+        ...(input.parsedSignal?.currency === "BRL" ? [] : ["currency was not mapped"]),
+        ...forbiddenKeys.flatMap((key) =>
+          serialized.includes(key) ? [`mapper output must not create ${key}`] : []
+        ),
+      ];
+    },
+  },
+  {
+    name: "dry_run_input_mapper_maps_duplicate_signal_only_when_provided",
+    run: () => {
+      const duplicateInput = buildWhatsappSaleCandidateDryRunInput({
+        tenantContext: {},
+        inboundMessage: {},
+        persistResult: {
+          isDuplicate: true,
+        },
+      });
+      const absentInput = buildWhatsappSaleCandidateDryRunInput({
+        tenantContext: {},
+        inboundMessage: {},
+      });
+
+      return [
+        ...(duplicateInput.safety?.isDuplicate === true ? [] : ["isDuplicate=true was not mapped"]),
+        ...(absentInput.safety?.isDuplicate === undefined
+          ? []
+          : ["isDuplicate must not be forced to false when persistResult is absent"]),
+      ];
+    },
+  },
+  {
+    name: "dry_run_input_mapper_prohibited_keys_are_security_signal_only",
+    run: () => {
+      const input = buildWhatsappSaleCandidateDryRunInput({
+        tenantContext: {
+          tenantId: "trusted-tenant-123",
+          mappingId: "trusted-mapping-123",
+        },
+        inboundMessage: {},
+        safety: {
+          prohibitedPayloadKeys: ["tenant_id", "tenantId", "x-tenant-id"],
+        },
+      });
+      const output = input as unknown as Record<string, unknown>;
+      const serialized = JSON.stringify(input);
+
+      return [
+        ...(input.safety?.prohibitedPayloadKeys?.join(",") === "tenant_id,tenantId,x-tenant-id"
+          ? []
+          : ["prohibitedPayloadKeys were not preserved as safety signal"]),
+        ...(input.tenantContext.tenantId === "trusted-tenant-123"
+          ? []
+          : ["trusted tenantId was overwritten"]),
+        ...["tenant_id", "tenantId", "x-tenant-id", "publicTenantId"].flatMap((key) =>
+          Object.prototype.hasOwnProperty.call(output, key)
+            ? [`mapper output must not create top-level ${key}`]
+            : []
+        ),
+        ...(serialized.includes("\"publicTenantId\"")
+          ? ["mapper output must not create publicTenantId"]
+          : []),
+      ];
+    },
+  },
+  {
+    name: "dry_run_input_mapper_output_runs_through_dry_run_no_write",
+    run: () => {
+      const input = buildWhatsappSaleCandidateDryRunInput({
+        tenantContext: {
+          tenantId: "tenant-123",
+          mappingId: "mapping-123",
+          salesSourceId: "source-123",
+          phoneNumberId: "phone-number-id-123",
+          businessAccountId: "waba-123",
+        },
+        inboundMessage: {
+          providerMessageId: "wamid.provider.1",
+          messageId: "wamid.provider.1",
+          messageType: "text",
+          messageText: "OA-7F3KM venda R$ 197 pedido aprovado sem dados sensiveis extras",
+        },
+        parsedSignal: {
+          parserStatus: "parsed",
+          parserAction: "sale",
+          parserReason: "structured_sale",
+          shortRef: "OA-7F3KM",
+          trackingId: "tracking-123",
+          amount: 197,
+          currency: "BRL",
+        },
+        persistResult: {
+          isDuplicate: false,
+        },
+      });
+      const result = buildWhatsappSaleCandidateDryRun(input);
+
+      return [
+        ...(result.mode === "dry_run" ? [] : [`expected mode=dry_run, got ${result.mode}`]),
+        ...assertResultNoWrite(result),
+      ];
+    },
+  },
+  {
+    name: "dry_run_input_mapper_has_no_runtime_side_effect_source",
+    run: () => {
+      const source = readFileSync(DRY_RUN_INPUT_MAPPER_PATH, "utf8");
+
+      return assertSourceDoesNotContain(source, [
+        "Date.now",
+        "createHash",
+        "crypto",
+        "fetch(",
+        "createClient",
+        "getSupabase",
+        ".insert(",
+        ".update(",
+        ".delete(",
+        ".upsert(",
+        "decisionInput[key]",
+        "for (const key of prohibitedKeys)",
+        "publicTenantId",
+      ]);
     },
   },
   {

@@ -105,6 +105,10 @@ function boundarySources(): BoundarySource[] {
       source: readFileSync("lib/origem-assistant/buildWhatsappSaleCandidateDryRun.ts", "utf8"),
     },
     {
+      path: "lib/origem-assistant/buildWhatsappSaleCandidateDryRunInput.ts",
+      source: readFileSync("lib/origem-assistant/buildWhatsappSaleCandidateDryRunInput.ts", "utf8"),
+    },
+    {
       path: "scripts/test-whatsapp-sale-candidate-decision.ts",
       source: readFileSync("scripts/test-whatsapp-sale-candidate-decision.ts", "utf8"),
     },
@@ -442,7 +446,7 @@ const checks: Check[] = [
       assertNoPattern(
         "forbidden true flag",
         BOUNDARY_SOURCES,
-        /(?:saleConfirmed|canWriteOrder|canWriteAttribution|canEnterRadar|canAutoReceipt)\s*:\s*true/,
+        /(?:saleConfirmed|canWriteOrder|canWriteAttribution|canEnterRadar|canAutoReceipt|acceptedForWrite|touchedPersistence|touchedOrder|touchedAttribution|touchedRadar|touchedReceiptCore)\s*:\s*true/,
         withoutCommentsAndStrings
       ),
   },
