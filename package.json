@@ -18,6 +18,7 @@
     "smoke:whatsapp-sale-candidate-decision": "npx tsx scripts/test-whatsapp-sale-candidate-decision.ts",
     "smoke:whatsapp-sale-candidate-dry-run": "npx tsx scripts/test-whatsapp-sale-candidate-dry-run.ts",
     "smoke:whatsapp-sale-candidate-schema": "npx tsx scripts/test-whatsapp-sale-candidate-schema.ts",
+    "smoke:whatsapp-sale-candidate-writer": "npx tsx scripts/test-write-whatsapp-sale-candidate.ts",
     "smoke:receipt-minimal": "npx tsx scripts/run-receipt-minimal-smoke.ts",
     "smoke:receipt-radar-e2e": "npx tsx scripts/run-receipt-radar-e2e-smoke.ts",
     "smoke:origem-assistant-parser": "npx tsx scripts/test-origem-assistant-parser.ts",
