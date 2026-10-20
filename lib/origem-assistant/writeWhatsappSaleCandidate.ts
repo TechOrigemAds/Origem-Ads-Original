@@ -90,7 +90,7 @@ function isEquivalentExistingRow(
 ): boolean {
   return (
     existing.sales_source_id === input.salesSourceId &&
-    existing.inbound_event_id === (input.inboundEventId ?? null) &&
+    (input.inboundEventId == null || existing.inbound_event_id === input.inboundEventId) &&
     existing.candidate_status === input.candidateStatus &&
     existing.decision_code === input.decisionCode &&
     existing.evidence_level === input.evidenceLevel

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   writeWhatsappSaleCandidate,
   type TrustedWhatsappSaleCandidateInput,
@@ -276,6 +276,50 @@ async function loadCandidate(candidateId: string) {
   return rows[0] ?? null;
 }
 
+function clientWithCandidateUniqueCollision(
+  admin: SupabaseClient
+): WriteWhatsappSaleCandidateSupabaseClient {
+  return {
+    from(table: string) {
+      return {
+        insert(_payload: Record<string, unknown>) {
+          void _payload;
+          const builder = {
+            select(_columns: string) {
+              void _columns;
+              return builder;
+            },
+            async single<T>() {
+              return {
+                data: null as T | null,
+                error: { code: "23505", message: "simulated unique violation" },
+              };
+            },
+          };
+          return builder;
+        },
+        select(columns: string) {
+          let query = admin.from(table).select(columns);
+          const builder = {
+            select(nextColumns: string) {
+              query = admin.from(table).select(nextColumns);
+              return builder;
+            },
+            eq(column: string, value: string) {
+              query = query.eq(column, value);
+              return builder;
+            },
+            maybeSingle<T>() {
+              return query.maybeSingle<T>();
+            },
+          };
+          return builder;
+        },
+      };
+    },
+  };
+}
+
 async function countTenantRows(
   table: "orders" | "tracking_events" | "attribution_results",
   tenantIds: string[]
@@ -372,6 +416,103 @@ async function run() {
       })) === 1
     );
     addCheck("retry_equivalent_no_update", JSON.stringify(await loadCandidate(candidateId)) === JSON.stringify(original));
+
+    const retryWithoutInbound: TrustedWhatsappSaleCandidateInput = {
+      tenantId: base.tenantId,
+      mappingId: base.mappingId,
+      salesSourceId: base.salesSourceId,
+      providerMessageId: base.providerMessageId,
+      candidateStatus: base.candidateStatus,
+      decisionCode: base.decisionCode,
+      evidenceLevel: base.evidenceLevel,
+    };
+    const duplicateWithoutInbound = await writeWhatsappSaleCandidate(writerClient, retryWithoutInbound);
+    addCheck(
+      "retry_without_inbound_id_duplicate_same_candidate",
+      duplicateWithoutInbound.status === "duplicate" && duplicateWithoutInbound.candidateId === candidateId
+    );
+    addCheck(
+      "retry_without_inbound_id_single_row",
+      (await countCandidates({
+        tenantId: fixture.tenantA,
+        mappingId: fixture.mappingA,
+        providerMessageId: base.providerMessageId,
+      })) === 1
+    );
+    const afterDuplicateWithoutInbound = await loadCandidate(candidateId);
+    addCheck(
+      "retry_without_inbound_id_preserves_original_row",
+      JSON.stringify(afterDuplicateWithoutInbound) === JSON.stringify(original) &&
+        afterDuplicateWithoutInbound?.inbound_event_id === fixture.inboundA
+    );
+
+    const explicitInboundMismatch = await writeWhatsappSaleCandidate(
+      clientWithCandidateUniqueCollision(admin),
+      { ...base, inboundEventId: randomUUID() }
+    );
+    addCheck(
+      "retry_explicit_inbound_id_mismatch_conflict",
+      explicitInboundMismatch.status === "conflict" &&
+        explicitInboundMismatch.candidateId === candidateId &&
+        explicitInboundMismatch.reason === "duplicate_identity_payload_mismatch"
+    );
+    addCheck(
+      "retry_explicit_inbound_id_mismatch_preserves_original_row",
+      (await countCandidates({
+        tenantId: fixture.tenantA,
+        mappingId: fixture.mappingA,
+        providerMessageId: base.providerMessageId,
+      })) === 1 &&
+        JSON.stringify(await loadCandidate(candidateId)) === JSON.stringify(original)
+    );
+
+    const inconsistentInboundEventId = fixture.inboundB;
+    const { data: realCandidate, error: realCandidateReadError } = await admin
+      .from("whatsapp_sale_candidates")
+      .select("id, tenant_id, mapping_id, sales_source_id, provider_message_id, inbound_event_id")
+      .eq("id", candidateId)
+      .maybeSingle();
+    const { data: mismatchedInboundRow, error: inconsistentInboundReadError } = await admin
+      .from("whatsapp_inbound_events")
+      .select("id, tenant_id, mapping_id, sales_source_id, provider_message_id")
+      .eq("id", inconsistentInboundEventId)
+      .maybeSingle();
+    const realDbFixtureIsInconsistent =
+      !realCandidateReadError &&
+      !inconsistentInboundReadError &&
+      realCandidate?.id === candidateId &&
+      realCandidate.tenant_id === base.tenantId &&
+      realCandidate.mapping_id === base.mappingId &&
+      realCandidate.sales_source_id === base.salesSourceId &&
+      realCandidate.provider_message_id === base.providerMessageId &&
+      realCandidate.inbound_event_id === fixture.inboundA &&
+      mismatchedInboundRow?.id === inconsistentInboundEventId &&
+      mismatchedInboundRow.tenant_id === fixture.tenantB &&
+      mismatchedInboundRow.mapping_id === fixture.mappingB &&
+      mismatchedInboundRow.sales_source_id === fixture.sourceB &&
+      mismatchedInboundRow.provider_message_id === base.providerMessageId &&
+      inconsistentInboundEventId !== fixture.inboundA &&
+      mismatchedInboundRow.tenant_id !== base.tenantId;
+    addCheck("retry_inconsistent_inbound_id_real_db_fixture", realDbFixtureIsInconsistent);
+
+    const actualExplicitInboundMismatch = await writeWhatsappSaleCandidate(writerClient, {
+      ...base,
+      inboundEventId: inconsistentInboundEventId,
+    });
+    addCheck(
+      "retry_inconsistent_inbound_id_real_db_error",
+      realDbFixtureIsInconsistent && actualExplicitInboundMismatch.status === "error",
+      `status=${actualExplicitInboundMismatch.status}`
+    );
+    addCheck(
+      "retry_inconsistent_inbound_id_real_db_preserves_original_row",
+      (await countCandidates({
+        tenantId: fixture.tenantA,
+        mappingId: fixture.mappingA,
+        providerMessageId: base.providerMessageId,
+      })) === 1 &&
+        JSON.stringify(await loadCandidate(candidateId)) === JSON.stringify(original)
+    );
 
     const conflict = await writeWhatsappSaleCandidate(writerClient, {
       ...base,
